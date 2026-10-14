@@ -1,6 +1,6 @@
 UV := uv --cache-dir .local/uv-cache
 
-.PHONY: configure setup db-up db-check db-down imports catalog-init catalog-check identity-up identity-down api test check temporal worker dispatcher workflow-check delivery-cluster delivery-install delivery-check terraform-check aws-cost-estimate cloud-plan cloud-status cloud-state-check cloud-budget
+.PHONY: configure setup db-up db-check db-down imports catalog-init catalog-check identity-up identity-down api test check temporal worker dispatcher workflow-check delivery-cluster delivery-install delivery-check terraform-check aws-cost-estimate cloud-plan cloud-status cloud-state-check cloud-budget cloud-preflight
 
 configure:
 	$(UV) run --no-project --python 3.14.6 scripts/bootstrap_local.py
@@ -80,3 +80,6 @@ test:
 check:
 	$(UV) run --locked ruff check src tests scripts migrations templates
 	$(UV) run --locked ruff format --check src tests scripts migrations templates
+
+cloud-preflight:
+	.venv/bin/python scripts/cloud_preflight.py

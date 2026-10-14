@@ -1,4 +1,4 @@
-"""Verify storage configuration with mock providers and publish a bounded report."""
+"""Verify infrastructure configuration without AWS credentials or resource creation."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ("infra/bootstrap", "infra/modules/state-access")
+MODULES = ("infra/bootstrap", "infra/modules/state-access", "infra/foundation")
 
 
 def inputs() -> dict[str, str]:
@@ -94,7 +94,7 @@ def main() -> None:
         report["success"] = True
     finally:
         report["finished_at"] = datetime.now(UTC).isoformat()
-        destination = ROOT / "evidence/terraform-storage/configuration-check.json"
+        destination = ROOT / "evidence/aws-foundations/configuration-check.json"
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({"success": True, "results": report["results"], "aws_resources_created": 0}, indent=2))
