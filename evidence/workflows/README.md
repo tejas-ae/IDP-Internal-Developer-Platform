@@ -28,21 +28,12 @@ Database tests also cover concurrent claims, expired leases, pinned routing, sta
 
 These are single local samples. Dispatcher verification uses a two-second lease; normal delivery uses ten seconds. Worker recovery includes configured activity timeout and retry waits. Read [measurement definitions](../../docs/MEASUREMENTS.md) for interval boundaries. Provisioning, deployment speed, and active human effort remain unmeasured.
 
-## Reviewed screenshots
-
-The persisted verification server was reopened on loopback port 8234 after the experiment. These unmodified browser-content captures show that saved history; the HTTP fixture and temporary catalog had already been removed. Displayed event times are EDT; capture times below are UTC. All images refer to source commit `3193b71c2104f86a4e15655bfe46bbde9774db04` and the original execution above. No redactions were needed.
-
-| File and capture time | Page and observed proof |
-| --- | --- |
-| [recovered-workflow.jpg](screenshots/recovered-workflow.jpg), 07:58:29 UTC | Original run overview: expected completed status, recorded type, identity, SDK, start and end times are present |
-| [activity-retries.jpg](screenshots/activity-retries.jpg), 07:58:53 UTC | Same run timeline: expected two attempts for preparation and endpoint verification are present, with the saved verified result visible above |
+## Execution identity and screenshot checkpoints
 
 Workflow: `service-5b782ca4-4f6a-43c1-8f37-e8dc69d0299f-generation-1`.
 Run: `01a13969-77e1-7acd-97bd-9d5cb9fe7983`.
 Operation: `15a1ef9d-5424-4259-a33f-e0c68921b52a`.
-Page: `/namespaces/idp-check-28a6190e02d2437a8a1b24b11960207e/workflows/<workflow>/<run>/timeline`.
-
-Manual CLI acceptance, waiting-state, and current-health screenshots remain pending. [Capture instructions](../../docs/EVIDENCE.md) give the exact checkpoint and destination; do not treat these history images as those missing captures.
+Screenshots remain pending. [Capture instructions](../../docs/EVIDENCE.md) give the checkpoint, screen, and destination for CLI acceptance, waiting state, workflow recovery, and current health. Capture those views during a documented run and review them before publication.
 
 ## Cleanup and limits
 
