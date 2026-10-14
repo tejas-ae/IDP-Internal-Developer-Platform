@@ -284,18 +284,27 @@ def status() -> dict:
     return report
 
 
-def validate_budget(observed: dict) -> str:
+def validate_budget(observed: dict, *, billing_view: dict | None = None, account: str | None = None) -> str:
     """Accept only the account-wide unblended daily gross-cost profile."""
     if not (
         observed.get("BudgetType") == "COST"
         and observed.get("TimeUnit") == "DAILY"
         and Decimal(observed.get("BudgetLimit", {}).get("Amount", "0")) == 8
         and observed.get("BudgetLimit", {}).get("Unit") == "USD"
-        and not observed.get("BillingViewArn")
         and not observed.get("PlannedBudgetLimits")
         and not observed.get("AutoAdjustData")
     ):
         raise ValueError("The budget must use the selected fixed daily account-wide USD limit.")
+
+    if observed.get("BillingViewArn") and not (
+        billing_view is not None
+        and account is not None
+        and billing_view.get("arn") == observed["BillingViewArn"]
+        and billing_view.get("billingViewType") == "PRIMARY"
+        and billing_view.get("ownerAccountId") == account
+        and billing_view.get("healthStatus", {}).get("statusCode", "HEALTHY") == "HEALTHY"
+    ):
+        raise ValueError("The referenced billing view must be the selected account's healthy primary view.")
 
     if "FilterExpression" in observed or "Metrics" in observed:
         expression = observed.get("FilterExpression", {})
@@ -446,7 +455,12 @@ def ensure_budget() -> dict:
         ["budgets", "describe-budget", "--account-id", selected["account_id"], "--budget-name", name],
         name="budget-read",
     )["Budget"]
-    representation = validate_budget(observed)
+    billing_view = None
+    if observed.get("BillingViewArn"):
+        billing_view = aws(
+            ["billing", "get-billing-view", "--arn", observed["BillingViewArn"]], name="budget-billing-view"
+        )["billingView"]
+    representation = validate_budget(observed, billing_view=billing_view, account=selected["account_id"])
     result = {
         "budget_name": name,
         "daily_limit_usd": 8,
@@ -455,6 +469,7 @@ def ensure_budget() -> dict:
         "scope": "account-wide gross cost; includes unrelated projects",
         "automatic_shutdown": False,
         "settings_representation": representation,
+        "primary_account_billing_view_verified": billing_view is not None,
         "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "input_checksums": {
             path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest()

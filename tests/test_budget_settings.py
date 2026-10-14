@@ -51,6 +51,37 @@ def test_additional_filter_cannot_hide_unrelated_account_spend():
         validate_budget(observed)
 
 
+def primary_view():
+    return {
+        "arn": "arn:aws:billing::111122223333:billingview/primary",
+        "billingViewType": "PRIMARY",
+        "ownerAccountId": "111122223333",
+        "healthStatus": {"statusCode": "HEALTHY"},
+    }
+
+
+def test_primary_view_returned_by_console_is_validated_instead_of_rejected():
+    view = primary_view()
+    observed = budget() | {"BillingViewArn": view["arn"]}
+    assert validate_budget(observed, billing_view=view, account="111122223333") == "FilterExpression/Metrics"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"billingViewType": "CUSTOM"},
+        {"ownerAccountId": "444455556666"},
+        {"arn": "arn:aws:billing::111122223333:billingview/another-view"},
+        {"healthStatus": {"statusCode": "UNHEALTHY"}},
+    ],
+)
+def test_narrower_foreign_or_unhealthy_view_is_rejected(change):
+    view = primary_view()
+    observed = budget() | {"BillingViewArn": view["arn"]}
+    with pytest.raises(ValueError):
+        validate_budget(observed, billing_view=view | change, account="111122223333")
+
+
 @pytest.mark.parametrize(
     "legacy",
     [
