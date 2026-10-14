@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -283,6 +284,126 @@ def status() -> dict:
     return report
 
 
+def validate_budget(observed: dict) -> str:
+    """Accept only the account-wide unblended daily gross-cost profile."""
+    if not (
+        observed.get("BudgetType") == "COST"
+        and observed.get("TimeUnit") == "DAILY"
+        and Decimal(observed.get("BudgetLimit", {}).get("Amount", "0")) == 8
+        and observed.get("BudgetLimit", {}).get("Unit") == "USD"
+        and not observed.get("BillingViewArn")
+        and not observed.get("PlannedBudgetLimits")
+        and not observed.get("AutoAdjustData")
+    ):
+        raise ValueError("The budget must use the selected fixed daily account-wide USD limit.")
+
+    if "FilterExpression" in observed or "Metrics" in observed:
+        expression = observed.get("FilterExpression", {})
+        negation = expression.get("Not", {})
+        dimensions = negation.get("Dimensions", {})
+        if not (
+            observed.get("Metrics") in (["UnblendedCost"], ["UNBLENDED_COST"])
+            and set(expression) == {"Not"}
+            and set(negation) == {"Dimensions"}
+            and set(dimensions) <= {"Key", "Values", "MatchOptions"}
+            and dimensions.get("Key") == "RECORD_TYPE"
+            and sorted(dimensions.get("Values", [])) == ["Credit", "Refund"]
+            and dimensions.get("MatchOptions", ["EQUALS"]) == ["EQUALS"]
+        ):
+            raise ValueError("The budget must exclude only credits/refunds and use unblended cost.")
+        # DescribeBudget can also return the deprecated fields. Reject contradictions.
+        if observed.get("CostFilters") or (
+            "CostTypes" in observed and not _legacy_gross_cost(observed["CostTypes"])
+        ):
+            raise ValueError("Legacy and current budget settings disagree.")
+        return "FilterExpression/Metrics"
+
+    if observed.get("CostFilters") or not _legacy_gross_cost(observed.get("CostTypes", {})):
+        raise ValueError(
+            "The budget must explicitly exclude credits and refunds without narrowing its scope."
+        )
+    return "CostTypes/CostFilters"
+
+
+def _legacy_gross_cost(cost_types: dict) -> bool:
+    return (
+        cost_types.get("IncludeCredit") is False
+        and cost_types.get("IncludeRefund") is False
+        and not cost_types.get("UseBlended", False)
+        and not cost_types.get("UseAmortized", False)
+        and all(
+            cost_types.get(key, True) is True
+            for key in (
+                "IncludeTax",
+                "IncludeSupport",
+                "IncludeDiscount",
+                "IncludeOtherSubscription",
+                "IncludeRecurring",
+                "IncludeSubscription",
+                "IncludeUpfront",
+            )
+        )
+    )
+
+
+def budget_alerts(account: str, name: str) -> dict:
+    response = aws(
+        ["budgets", "describe-notifications-for-budget", "--account-id", account, "--budget-name", name],
+        name="budget-notifications",
+    )
+    if response.get("NextToken"):
+        raise RuntimeError("The notification inventory is incomplete.")
+    alerts = []
+    for index, notification in enumerate(response.get("Notifications", [])):
+        subscribers = aws(
+            [
+                "budgets",
+                "describe-subscribers-for-notification",
+                "--account-id",
+                account,
+                "--budget-name",
+                name,
+                "--notification",
+                json.dumps(notification),
+            ],
+            name=f"budget-subscribers-{index}",
+        )
+        if subscribers.get("NextToken"):
+            raise RuntimeError("The subscriber inventory is incomplete.")
+        alerts.append(
+            {
+                key: notification.get(key, "PERCENTAGE" if key == "ThresholdType" else None)
+                for key in ("NotificationType", "ComparisonOperator", "Threshold", "ThresholdType")
+            }
+            | {
+                "threshold_type_explicit": "ThresholdType" in notification,
+                "email_recipient_count": sum(
+                    recipient.get("SubscriptionType") == "EMAIL" and bool(recipient.get("Address"))
+                    for recipient in subscribers.get("Subscribers", [])
+                ),
+            }
+        )
+    configured = (
+        len(alerts) == 3
+        and sorted(a["Threshold"] for a in alerts if a["Threshold"] is not None) == [50, 80, 100]
+        and all(
+            a["NotificationType"] == "ACTUAL"
+            and a["ComparisonOperator"] == "GREATER_THAN"
+            and a["ThresholdType"] == "PERCENTAGE"
+            and a["email_recipient_count"] > 0
+            for a in alerts
+        )
+    )
+    return {
+        "notification_count": len(alerts),
+        "alerts": sorted(alerts, key=lambda a: a["Threshold"] or 0),
+        "alert_configuration_verified": configured,
+        "email_confirmation_verified": False,
+        "alert_delivery_verified": False,
+        "confirmation_note": "Subscriber presence does not prove email activation or notification delivery.",
+    }
+
+
 def ensure_budget() -> dict:
     selected = config()
     identity(selected["account_id"])
@@ -301,12 +422,9 @@ def ensure_budget() -> dict:
             "BudgetType": "COST",
             "TimeUnit": "DAILY",
             "BudgetLimit": {"Amount": "8", "Unit": "USD"},
-            "CostTypes": {
-                "IncludeCredit": False,
-                "IncludeRefund": False,
-                "UseBlended": False,
-                "UseAmortized": False,
-                "IncludeTax": True,
+            "Metrics": ["UnblendedCost"],
+            "FilterExpression": {
+                "Not": {"Dimensions": {"Key": "RECORD_TYPE", "Values": ["Credit", "Refund"]}}
             },
         }
         aws(
@@ -328,25 +446,7 @@ def ensure_budget() -> dict:
         ["budgets", "describe-budget", "--account-id", selected["account_id"], "--budget-name", name],
         name="budget-read",
     )["Budget"]
-    if not (
-        observed["TimeUnit"] == "DAILY"
-        and float(observed["BudgetLimit"]["Amount"]) == 8
-        and observed["BudgetLimit"]["Unit"] == "USD"
-        and not observed["CostTypes"]["IncludeCredit"]
-        and not observed["CostTypes"]["IncludeRefund"]
-    ):
-        raise RuntimeError("The project budget does not match the selected daily gross-cost settings.")
-    notifications = aws(
-        [
-            "budgets",
-            "describe-notifications-for-budget",
-            "--account-id",
-            selected["account_id"],
-            "--budget-name",
-            name,
-        ],
-        name="budget-notifications",
-    )
+    representation = validate_budget(observed)
     result = {
         "budget_name": name,
         "daily_limit_usd": 8,
@@ -354,8 +454,13 @@ def ensure_budget() -> dict:
         "refunds_excluded": True,
         "scope": "account-wide gross cost; includes unrelated projects",
         "automatic_shutdown": False,
-        "notification_count": len(notifications.get("Notifications", [])),
-        "alert_delivery_verified": False,
+        "settings_representation": representation,
+        "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "input_checksums": {
+            path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+            for path in ("src/platform_core/cloud_bootstrap.py", "scripts/cloud_bootstrap.py")
+        },
+        **budget_alerts(selected["account_id"], name),
         "observed_at": datetime.now(UTC).isoformat(),
     }
     destination = ROOT / "evidence/aws-foundations/budget-status.json"
