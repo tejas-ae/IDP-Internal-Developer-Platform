@@ -48,7 +48,14 @@ Two further supplied captures show the separate demonstration at implementation 
 | [application-healthy.png](screenshots/application-healthy.png), 12:17:26 | Service `f4f61d41-83c1-4a7f-a332-28bf685b0797`, expected source revision, Synced/Healthy, one desired and ready replica, ready container with the loaded image |
 | [verified-endpoint.png](screenshots/verified-endpoint.png), 12:18:56 | Loopback `/version` address and matching service UUID, generation 1, baked version 1.1.0 |
 
-Failed update, recovery, and cleanup captures remain pending until reviewed. [Manual instructions](../../docs/LOCAL_DELIVERY.md) give the screen, commands, filenames, and capture sequence. The fault command keeps its failed state visible until the operator requests recovery.
+The supplied failure and recovery captures have also been reviewed locally. Their implementation remains `af21a96`, using the same demonstration UUID. Each filename timestamp below is a file modification time; exact capture times are not independently confirmed.
+
+| File and UTC modification time, October 14 | Visible observation |
+| --- | --- |
+| [invalid-image.png](screenshots/invalid-image.png), 12:26:27 | Desired-source revision `f6ea76b167a3d6ba087190ee91ef988371324f14`; Synced/Degraded, one ready previous container, and a failed replacement with ErrImageNeverPull |
+| [recovered-application.png](screenshots/recovered-application.png), 12:30:14 | Repair revision `89a1ac985f87103169b2f68b26a6fb9987af2973`; Synced/Healthy and one ready replica, with the failed pod still visible during cleanup |
+
+The recovery image includes an initial shell command-not-found attempt followed by the successful full recovery command. It has not been edited to remove that history. It proves recovered desired state and availability, not that every old pod had already disappeared. Runtime final inventory and a cleanup screenshot remain pending. [Manual instructions](../../docs/LOCAL_DELIVERY.md) give the screen, full commands, filenames, and capture sequence.
 
 ## Retained environment and cleanup
 
