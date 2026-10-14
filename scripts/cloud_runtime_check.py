@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import time
 import uuid
@@ -15,6 +16,17 @@ from platform_core.cloud_system_network import PREFIX, check_policies
 
 IMAGE = "docker.io/library/busybox@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4"
 REPORT = ROOT / "evidence/aws-foundations/runtime-check.json"
+
+
+def selected_image():
+    private = json.loads((PRIVATE / "runtime-image.json").read_text())
+    account = json.loads((PRIVATE / "foundation.tfvars.json").read_text())["account_id"]
+    expected = account + ".dkr.ecr.us-east-1.amazonaws.com/" + private["repository_name"]
+    if private["repository_uri"] != expected or not re.fullmatch(
+        r"sha256:[a-f0-9]{64}", private["image_digest"]
+    ):
+        raise RuntimeError("Use the exact private regional fixture image and digest.")
+    return expected + "@" + private["image_digest"]
 
 
 def pod(name, namespace, role, *, storage=None):
@@ -35,7 +47,7 @@ def pod(name, namespace, role, *, storage=None):
             "containers": [
                 {
                     "name": "probe",
-                    "image": IMAGE,
+                    "image": selected_image(),
                     "imagePullPolicy": "IfNotPresent",
                     "command": ["sh", "-c", "sleep 1800"],
                     "resources": {
@@ -115,6 +127,7 @@ def check():
     revision = committed(snapshot)
     status(operation="system-addons")
     check_policies()
+    selected_image()
     token = uuid.uuid4().hex[:12]
     namespace = "idp-check-" + token
     storage_class = namespace
@@ -127,6 +140,7 @@ def check():
         "started_at": datetime.now(UTC).isoformat(),
         "region": "us-east-1",
         "image": IMAGE,
+        "regional_manifest_digest": json.loads((PRIVATE / "runtime-image.json").read_text())["image_digest"],
         "checks": {},
         "measurements": {},
         "success": False,
@@ -173,6 +187,7 @@ def check():
 
         privileged = pod("privilege-check", namespace, "denied")
         privileged["spec"]["containers"][0]["securityContext"]["privileged"] = True
+        privileged["spec"]["containers"][0]["securityContext"]["allowPrivilegeEscalation"] = True
         candidate = PRIVATE / "runtime-privileged-dry-run.json"
         write_private(candidate, privileged)
         admission = subprocess.run(
