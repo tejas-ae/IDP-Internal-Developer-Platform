@@ -1,0 +1,19 @@
+{
+  "classification": "local Kubernetes API server dry-run; not AWS network enforcement",
+  "started_at": "2026-10-14T20:14:29.022291+00:00",
+  "observed_at": "2026-10-14T20:14:29.288730+00:00",
+  "source_state": "earlier working-tree content matches this committed revision",
+  "manifest": "deploy/aws/system-network.json",
+  "manifest_sha256": "1c0420dbc98929fec91947efe63242b0a63f1e816baf4f292d422b20e94de395",
+  "context": "kind-idp-local",
+  "policy_objects_validated": 3,
+  "persistent_changes_made": false,
+  "aws_enforcement_verified": false,
+  "success": true,
+  "source_commit": "d927c0e00c493abe600163cb340c8e55cd5e2fe9",
+  "limits": [
+    "Validation ran before the named commit; manifest bytes were matched afterward.",
+    "Server dry-run did not install policy objects.",
+    "Local kind does not establish AWS VPC CNI enforcement."
+  ]
+}

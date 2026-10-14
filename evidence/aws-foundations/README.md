@@ -27,3 +27,15 @@ Capture environment: AWS Billing and Cost Management → Budgets → project tra
 The original image remains private because its email address is visible. Its recorded SHA-256 and modification time identify the reviewed input; the file timestamp is metadata rather than an independently measured capture time. The image omits the budget title, so the subscriber comparison supplies the project correlation. No address or raw subscriber response is published, and no image was edited. The earlier SDK report describes configuration only; its false confirmation field is not a claim that a legacy recipient is inactive.
 
 The owner chose to skip the additional public recipient-status capture. The reviewed private original and sanitized observation remain the evidence for recipient eligibility. Actual inbox receipt of a threshold alert has not been tested. [AWS status definitions](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-email-recipients.html) describe the legacy exception.
+
+## EKS configuration and planning
+
+[network-configuration-check.json](network-configuration-check.json) preserves the earlier fifteen-case storage/network-only mock report. The current configuration report covers the expanded EKS/access/node/addon profile with exact committed inputs. Mock success establishes neither live permissions nor provisioned capacity.
+
+[foundation-plan-guards.json](foundation-plan-guards.json) records the local operator profile/backend and saved-plan guard cases. [foundation-plan-review.json](foundation-plan-review.json) records the actual provider plan, fifty reviewed addresses, selected source/checksum and original review interval. Account/ARN/personal IP/raw state remain private. Plan preparation may create transient S3 lock versions; it creates no hourly foundation resources and performs no apply. Role, cluster, launch-template and log-group collision checks are observations rather than adoption of existing resources.
+
+The system network policies are prepared but uninstalled. CoreDNS/storage are initially disabled until those policies are checked, then require a fresh reviewed plan. Live cluster access, addon rollout, metadata/network/IAM denials, node allocatable capacity, workload performance, partial actions and cleanup remain unverified.
+
+The recorded initial plan proposed 50 creates, zero updates and zero deletes. Account, exact state destination, operator identity/address and selected-name checks passed. No apply was performed. Fifty counts Terraform-managed resource addresses; AWS-created node/cluster dependencies require their own inventory after deployment. The plan's review window is historical once it expires and must be regenerated before apply.
+
+[system-policy-schema-check.json](system-policy-schema-check.json) records server dry-run against the dedicated local kind API. The validation ran before the implementation commit, and its unchanged manifest bytes were matched afterward. No policy was installed and no AWS enforcement was tested.
