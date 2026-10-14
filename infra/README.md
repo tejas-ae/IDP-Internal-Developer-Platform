@@ -4,4 +4,4 @@ Bootstrap owns initial state storage and operator access. Foundation owns shared
 
 A service deletion workflow must never destroy shared foundation or bootstrap resources. Cloud provisioning starts after the local workflow and deployment path are verified.
 
-[Bootstrap](bootstrap/README.md) now defines protected storage; [state access](modules/state-access/README.md) emits owner-specific permissions. Mock checks cover configuration. Cloud creation, real locking, IAM attachment, and foundation deployment remain pending. Follow [AWS setup](../docs/AWS_SETUP.md).
+[Bootstrap](bootstrap/README.md) has created protected storage. [State access](modules/state-access/README.md) passed real S3 locking and denial experiments using temporary scoped sessions. Permanent IAM roles/boundaries and foundation deployment remain pending. Follow [AWS setup](../docs/AWS_SETUP.md).

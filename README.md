@@ -10,7 +10,7 @@ The local foundation, authenticated catalog, and durable request workflows are i
 
 Local Kubernetes delivery now adds a maintained Python container, namespace-scoped Argo CD, and a disposable read-only Git source. Its operating guide covers real endpoint delivery, version updates, failure recovery, and manual capture. The AWS lifecycle remains subsequent work.
 
-AWS preparation includes a dated cost estimate, protected state-storage configuration, and owner-specific state policies. Mock tests verify those inputs; cloud enforcement and the shared foundation remain pending.
+AWS state storage is created and verified. Real checks prove S3 locking and state-policy restrictions using temporary sessions; saved-plan guards and a daily cost tracker are implemented. EKS, permanent runner roles, and the full AWS lifecycle remain pending.
 
 ## Local setup
 

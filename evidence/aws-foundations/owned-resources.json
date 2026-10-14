@@ -1,0 +1,25 @@
+{
+  "observed_at": "2026-10-14T14:58:29.563415+00:00",
+  "owner": "Tejas Attarde",
+  "review_at": "2026-10-21T13:58:00Z",
+  "resources": [
+    {
+      "type": "S3 state bucket",
+      "name": "idp-state-895f64440e3d2116",
+      "region": "us-east-1",
+      "reason": "State storage for the next foundation and service roots",
+      "next_action": "Retain until service/foundation teardown; verify all versions and retire last"
+    },
+    {
+      "type": "Daily cost budget",
+      "name": "idp-daily-gross-895f6444",
+      "region": "account-wide",
+      "reason": "Track gross usage without credit offsets",
+      "next_action": "Add owner-controlled alerts; remove this project budget after final billing observations"
+    }
+  ],
+  "experiment_object_versions_retained": 0,
+  "eks_clusters_created": 0,
+  "iam_roles_created": 0,
+  "automatic_cleanup_scheduled": false
+}

@@ -1,6 +1,6 @@
 # AWS Access, Cost, and State Preparation
 
-The working region is `us-east-1`. The configured non-root operator passed a read-only STS identity check. Account details and credentials stay private. No project AWS resources have been created by the preparation checks.
+The working region is `us-east-1`. The non-root operator created and verified the protected state bucket. A separate daily cost tracker is active. Account details and credentials stay private. EKS and service infrastructure have not been created.
 
 ## Cost envelope
 
@@ -29,7 +29,7 @@ Treat $8/day as a review threshold. Review gross usage and remaining credits dai
 2. Budgets → Create budget → Customize: create an $8 daily cost budget with actual alerts at 50%, 80%, and 100%. Exclude credits and refunds from its calculation so offsets cannot conceal usage. Use the owner's address. Account-wide alerts also count unrelated projects; delayed alerts do not terminate infrastructure.
 3. Review the exact plan, account/region, ownership, retention, and cleanup order. `allowed_account_ids` rejects an accidental account change. Save state and plans privately.
 
-Grant coverage, an active budget, quotas, and live policy enforcement remain unverified before EKS creation.
+Grant coverage is owner-confirmed. The tracker and state-session isolation are verified; alert recipients, quotas, permanent runner roles, and cluster capacity remain open before EKS creation.
 
 The owner confirmed selected-service coverage and accepted proceeding without an expiry audit. `make cloud-budget` creates or reads a uniquely named $8 daily gross-cost tracker excluding credits/refunds. It adds no recipients and sends no messages. Add 50%, 80%, and 100% actual-cost email alerts manually in the console. The tracker alone is not an alert or spending cap.
 

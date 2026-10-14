@@ -1,0 +1,11 @@
+{
+  "budget_name": "idp-daily-gross-895f6444",
+  "daily_limit_usd": 8,
+  "credits_excluded": true,
+  "refunds_excluded": true,
+  "scope": "account-wide gross cost; includes unrelated projects",
+  "automatic_shutdown": false,
+  "notification_count": 0,
+  "alert_delivery_verified": false,
+  "observed_at": "2026-10-14T14:50:55.144782+00:00"
+}

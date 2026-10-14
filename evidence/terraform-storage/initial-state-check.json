@@ -1,0 +1,66 @@
+{
+  "environment": "AWS us-east-1; operator and two restricted federation sessions",
+  "source_commit": "34a3603245519da5d4eea07ac776e17dc953b946",
+  "input_checksums": {
+    "infra/bootstrap/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/bootstrap/main.tf": "904ff82398e9a9301b3ceaea8e19f05d91645fab7f8181d55e769569effa2b20",
+    "infra/bootstrap/outputs.tf": "09aee2eb812b0c0aebd240d9aee1189b55df9647989cf56f2a81560e5df71310",
+    "infra/bootstrap/tests/storage.tftest.hcl": "c9e0128fae424f786aa14a29a0bab7d68dab29f107d7e57d39bca4b0020511f0",
+    "infra/bootstrap/variables.tf": "dfa8586094706bc88cf29c6be14b4f51f26506b3725dbae6efe341b76217b2cf",
+    "infra/bootstrap/versions.tf": "f97fe4397a0c6cffd109f0ad6a3369a8b826b937b398a87f419a68787b01e43e",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/tests/isolation.tftest.hcl": "c9ff0ebc6400da43dfbf362119be16514bd39458659df263d3341bfc85b76f12",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "scripts/cloud_bootstrap.py": "0fc1b037031498593c684836d41041633066e8d9213b6200de66474a138f312b",
+    "src/platform_core/cloud_bootstrap.py": "d9cb117cddb5780f4191742e05607cc2e9c538694abe528fd6799dc7d82a6a8d",
+    "scripts/cloud_state_check.py": "111aacd09b83da86ad860153e2925eb1f1678a3f417b3020819ef435fd7fa8fb"
+  },
+  "started_at": "2026-10-14T14:54:25.617773+00:00",
+  "credential_duration_seconds": 900,
+  "credentials_written_to_disk": false,
+  "fixture_service_ids": {
+    "a": "d52e3efd-6e3e-44a5-8219-8d9f69ade73e",
+    "b": "a5b8b4b7-5d04-45c5-9237-fc5b3c256338"
+  },
+  "checks": {
+    "live_storage_configuration": true,
+    "a_federated_identity_matches_account": true,
+    "b_federated_identity_matches_account": true,
+    "a_own_lock_readable_and_encrypted": true,
+    "b_own_lock_readable_and_encrypted": true,
+    "same_state_contender_rejected": true,
+    "both_independent_writers_remain_active": true,
+    "other_service_state_denied": true,
+    "other_service_lock_denied": true,
+    "shared_foundation_state_denied": true,
+    "own_state_deletion_denied": true,
+    "bucket_administration_denied": true,
+    "unscoped_bucket_listing_denied": true,
+    "independent_state_finishes_while_first_is_held": true,
+    "a_own_state_read_write_completed": true,
+    "a_lock_released": true,
+    "b_own_state_read_write_completed": true,
+    "b_lock_released": true,
+    "previous_state_versions_retained": false,
+    "fixture_versions_and_delete_markers_removed": true
+  },
+  "timings_seconds": {
+    "contender_rejection": 1.19622,
+    "holder_release_to_completion": 0.649648,
+    "fixture_cleanup": 8.065187
+  },
+  "success": false,
+  "limitations": [
+    "These are federation session policies, not EKS runner roles or permissions boundaries.",
+    "The fixtures use Terraform's built-in data resource, not provisioned service infrastructure.",
+    "No workflow Job adoption, cancellation, partial cloud apply, or control-plane restore is verified."
+  ],
+  "policy_sha256": {
+    "a": "8931124633b13cfe0c85a6734606d332cc5b14ad5b1e40e89384b6829c150eed",
+    "b": "0d23930f893f6ad6478611db48ebbd174f8dc605adba28cd0569f47302756bc0"
+  },
+  "removed_object_versions_and_markers": 10,
+  "finished_at": "2026-10-14T14:54:50.890681+00:00",
+  "shared_bucket_retained": true,
+  "runner_roles_verified": false
+}

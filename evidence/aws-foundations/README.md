@@ -4,4 +4,4 @@
 
 The one-node proposal totals about $7.83 per 24 hours with its $0.60 variable-use allowance. Traffic, addresses, logging, snapshots, and retained storage can exceed the assumptions. Node capacity and persistent platform hosting need validation. The initial application lifecycle has no optional application database or portal.
 
-The configured non-root operator passed an STS identity read; account details stay private. Credit coverage and expiry, budget activation, quotas, deployment, and actual costs remain unverified. Follow [AWS setup](../../docs/AWS_SETUP.md) and refresh with `make aws-cost-estimate` before changing topology or creating the foundation.
+The non-root operator created state storage and the separate [daily tracker](budget-status.json), excluding credits/refunds. Notifications are not configured yet. Coverage is owner-confirmed; expiry was not independently audited. [Owned resources](owned-resources.json) list the retained bucket and tracker with review deadline and cleanup action. Quotas, EKS deployment/capacity, runner roles, and measured costs remain pending. Follow [AWS setup](../../docs/AWS_SETUP.md).

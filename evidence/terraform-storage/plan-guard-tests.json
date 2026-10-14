@@ -1,0 +1,14 @@
+{
+  "source_commit": "34a3603245519da5d4eea07ac776e17dc953b946",
+  "recorded_at": "2026-10-14T14:55:41.999471+00:00",
+  "input_checksums": {
+    "tests/test_bootstrap_plan.py": "06d1b5fa7dc01b5fe3708418bf2cd814e022ea4d76a4229049c74ef872c9c023",
+    "src/platform_core/cloud_bootstrap.py": "d9cb117cddb5780f4191742e05607cc2e9c538694abe528fd6799dc7d82a6a8d",
+    "scripts/cloud_bootstrap.py": "0fc1b037031498593c684836d41041633066e8d9213b6200de66474a138f312b"
+  },
+  "tests": 18,
+  "failures": 0,
+  "errors": 0,
+  "environment": "local unit tests; no AWS request",
+  "limitations": "Checks saved-plan rejection and credential-log exclusion; live AWS proof is recorded separately."
+}

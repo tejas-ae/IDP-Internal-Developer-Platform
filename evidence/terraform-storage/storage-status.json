@@ -1,0 +1,14 @@
+{
+  "observed_at": "2026-10-14T14:58:07.514106+00:00",
+  "region": "us-east-1",
+  "checks": {
+    "versioning_enabled": true,
+    "aes256_encryption": true,
+    "all_public_access_blocks_enabled": true,
+    "owner_enforced": true,
+    "non_tls_denied": true,
+    "bucket_policy_has_no_allow_statements": true
+  },
+  "success": true,
+  "bucket_count": 1
+}
