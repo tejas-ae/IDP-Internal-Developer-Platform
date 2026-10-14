@@ -1,0 +1,37 @@
+# Architecture and Ownership
+
+The API validates identity, team membership, and supported choices. PostgreSQL stores services and accepted operations. The dispatcher delivers committed outbox entries to Temporal. Workers execute integrations; restricted Jobs run Terraform. Trusted builds publish images to ECR, and workers publish desired application configuration to Git. Argo CD reconciles that configuration into Kubernetes.
+
+## Facts and authority
+
+| Fact | Authority | Rule |
+| --- | --- | --- |
+| Service ownership and accepted operations | Catalog | Enforce team scope and database constraints |
+| Workflow execution progress | Temporal | External work belongs in retry-safe activities |
+| Cloud resource ownership | Terraform state and resource inventory | Use one state per stable service ID; verify actual resources after failures |
+| Desired application configuration | GitOps repository | Publish controlled changes without force pushes |
+| Current application health | Timestamped deployment and endpoint observations | Reconcile the catalog without rewriting completed operation history |
+
+## Lifecycle contract
+
+An accepted request has been committed, including its pending outbox entry; it is not yet a ready service. Operation status records the progress and result of that request. Desired service state records intent. Observed state records current evidence and its age.
+
+Creation, release, migration, and deletion share service-level coordination. A stale operation must not publish changes after a newer operation has taken control. An observer timing out does not establish that the underlying cloud action stopped.
+
+Deletion first blocks new changes and settles active work. It then removes desired application configuration, verifies workload and load balancer cleanup, applies the data-retention policy, and destroys service-owned infrastructure. Completed deletion keeps a tombstone. Shared resources are removed only by operator teardown.
+
+## Implementation boundaries
+
+| Path | Responsibility |
+| --- | --- |
+| src/platform_api | HTTP routes, authentication, team authorization |
+| src/platform_core | Shared models, configuration, catalog access |
+| src/platform_dispatcher | Durable outbox delivery |
+| src/platform_worker | Workflows, activities, external integration adapters |
+| src/platform_cli | Developer commands |
+| deploy | Local dependencies and platform deployment configuration |
+| infra | Bootstrap, shared foundation, and service Terraform roots |
+| templates | Maintained application and deployment templates |
+| tests and evidence | Executable checks and reviewed observations |
+
+Detailed alternatives and open design choices remain in the learning repository. This contract will be refined before implementing API transitions and workflow coordination.

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling==1.32.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "internal-developer-platform"
+version = "0.1.0"
+description = "A controlled service lifecycle for an internal developer platform"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+license = "MIT"
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = [
+  "src/platform_api",
+  "src/platform_core",
+  "src/platform_dispatcher",
+  "src/platform_worker",
+  "src/platform_cli",
+]
+
+[tool.uv]
+cache-dir = ".local/uv-cache"
