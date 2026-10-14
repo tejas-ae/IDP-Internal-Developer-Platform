@@ -4,10 +4,12 @@ The local foundation uses a pinned Python interpreter, a locked package environm
 
 ## Prerequisites
 
-Install Git, uv, and Docker Desktop for your operating system. On macOS with Homebrew:
+Install Git, uv 0.12.19 or newer, and Docker Desktop for your operating system. On macOS with Homebrew:
 
     brew install uv
     brew install --cask docker-desktop
+
+If uv is already installed but older than the required version, upgrade it with brew upgrade uv. Older releases can lack the pinned Python version in their download catalog.
 
 Open Docker Desktop and finish its first-run setup. Confirm the engine is running:
 
@@ -22,7 +24,12 @@ The existing macOS system Python is not the project interpreter. Use uv for proj
 
 ## Create the local environment
 
-From the repository root:
+Clone the project and enter its directory:
+
+    git clone https://github.com/tejas-ae/IDP-Internal-Developer-Platform.git
+    cd IDP-Internal-Developer-Platform
+
+Then run:
 
     make setup
     make imports

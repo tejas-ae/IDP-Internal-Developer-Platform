@@ -6,7 +6,7 @@ The target is one AWS account and region, one shared EKS cluster, one developmen
 
 ## Current status
 
-Local foundation local foundations are being implemented. The source packages are scaffolds; there is no platform API, workflow, application deployment, or AWS environment yet. Completion is tied to recorded verification.
+Local foundation local foundations are implemented and verified. Locked Python installation, package imports, and PostgreSQL record persistence across restart and container replacement passed. The source packages are scaffolds; the API and durable workflows begin in API and workflow implementation. Application and AWS deployment are still planned.
 
 ## Local setup
 
