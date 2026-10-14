@@ -25,11 +25,13 @@ Treat $8/day as a review threshold. Review gross usage and remaining credits dai
 
 ## Before paid cloud work
 
-1. Billing and Cost Management → Credits: verify expiry and eligible services for the actual grant. Keep balance, credit codes, and account details private. Report the expiry date and coverage result.
+1. Billing and Cost Management → Credits: review eligible services and grant validity. Keep balance, credit codes, and account details private. Coverage can be recorded from the owner's confirmation; distinguish it from an independently inspected grant.
 2. Budgets → Create budget → Customize: create an $8 daily cost budget with actual alerts at 50%, 80%, and 100%. Exclude credits and refunds from its calculation so offsets cannot conceal usage. Use the owner's address. Account-wide alerts also count unrelated projects; delayed alerts do not terminate infrastructure.
 3. Review the exact plan, account/region, ownership, retention, and cleanup order. `allowed_account_ids` rejects an accidental account change. Save state and plans privately.
 
 Grant coverage, an active budget, quotas, and live policy enforcement remain unverified before EKS creation.
+
+The owner confirmed selected-service coverage and accepted proceeding without an expiry audit. `make cloud-budget` creates or reads a uniquely named $8 daily gross-cost tracker excluding credits/refunds. It adds no recipients and sends no messages. Add 50%, 80%, and 100% actual-cost email alerts manually in the console. The tracker alone is not an alert or spending cap.
 
 ## State storage
 
@@ -45,6 +47,21 @@ From the project root:
 
 The check uses a mock provider and dummy credentials. The plan reads AWS and creates nothing. Apply is a separate reviewed operator action with a fresh validity check; automated runner approval remains later work.
 
+Operator commands reject changed source/inputs, expired plans, another account/region, extra resources, and update/delete actions:
+
+    make cloud-plan
+    uv run --locked python scripts/cloud_bootstrap.py show-plan
+    uv run --locked python scripts/cloud_bootstrap.py apply --plan-sha256 EXACT_REVIEWED_CHECKSUM
+    make cloud-status
+
+The first command plans from committed inputs. `show-plan` reopens the recorded event; caption a later screenshot as that earlier event. Apply preserves private state backups outside this checkout at `/private/tmp/idp-bootstrap-state-backups/`. This is operator bootstrap, not the service runner's approval mechanism.
+
+After storage exists, `make cloud-state-check` exercises real S3 backends using two fifteen-minute federation sessions. Credentials stay in process memory. Sessions use the generated state policies; no permanent IAM role is created. The check holds independent applies, rejects a same-state contender, verifies cross-service/shared-state denials, checks version retention, then removes exact fixture versions and delete markers. The bucket remains for foundation work. These built-in data-resource fixtures do not prove EKS runner boundaries, Job adoption, or partial service provisioning.
+
+    uv run --locked python scripts/cloud_bootstrap.py state-report
+
+This opens the recorded experiment after fixture cleanup, without injecting another fault. Diagnostics remain private. A shared-state placeholder is conditionally created only when that key is absent; cleanup removes only its exact version, never an existing foundation state.
+
 Foundation and service roots will use S3 with `use_lockfile = true`, `encrypt = true`, and the default workspace. Use `foundation/development/terraform.tfstate` for shared resources and `services/SERVICE_UUID/terraform.tfstate` for each service. S3 lock files replace the older DynamoDB approach.
 
 The state-access module gives Get/Put on the exact state and adds Delete only for its `.tflock`. ListBucket is limited to those keys and the matching workspace-discovery prefix. The backend must use the emitted `workspace_key_prefix`; discovery grants no workspace object access. These documents are not attached roles or complete runner boundaries. Other policies can broaden authority; effective permissions and real allowed/denied actions still need verification.
@@ -58,8 +75,9 @@ Use Shift–Command–4 to select relevant content. Keep account IDs, recipients
 | Before EKS | Billing → Credits: expiry and eligible services; keep private | `.local/cloud/captures/credit-coverage.png` |
 | Budget configured | Selected budget: $8 daily, thresholds, calculation excluding credits/refunds; exclude account and recipient | `evidence/aws-foundations/screenshots/budget-alert.png` |
 | Local checks complete | `make terraform-check`: four plus six passed, zero AWS resources created | `evidence/terraform-storage/screenshots/configuration-check.png` |
-| Before bootstrap apply | Sanitized reviewed summary: source revision, checksum, account match, six creates | `evidence/terraform-storage/screenshots/bootstrap-plan.png` |
-| Storage and restricted-session experiments complete | Actual encryption/versioning/public-access settings, same-key lock contention, and other-state denial | `evidence/terraform-storage/screenshots/storage-and-locking.png` |
+| Before apply, or reopening its recorded event | `show-plan`: timestamp, source, checksum, account match, six creates; caption a later image as the recorded plan | `evidence/terraform-storage/screenshots/bootstrap-plan.png` |
+| Storage created | `make cloud-status`: live encryption, versioning, ownership, public-access blocks, transport policy | `evidence/terraform-storage/screenshots/storage-controls.png` |
+| Restricted-session experiment complete | `state-report`: recorded source/time, contention, denials, fixture cleanup, role limitation | `evidence/terraform-storage/screenshots/locking-and-isolation.png` |
 
 Future captures remain pending until observed and reviewed. Record exact capture time separately; modification time alone does not establish it.
 
@@ -73,3 +91,4 @@ Remove services first, then the shared foundation while state storage and operat
 - [Price List Query API](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-price-list-query-api.html)
 - [Credit terms](https://aws.amazon.com/awscredits/), [Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html), and [credit calculation](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_budgets_CostTypes.html)
 - [S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3) and [IAM boundaries](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html)
+- [Federation session permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_control-access_getfederationtoken.html) and [GetFederationToken](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetFederationToken.html)
