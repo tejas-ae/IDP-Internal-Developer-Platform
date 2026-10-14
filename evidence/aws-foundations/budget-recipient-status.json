@@ -19,6 +19,7 @@
     "The screenshot does not show the budget title; identity was correlated privately to live subscriber lists.",
     "File modification time is metadata, not independently measured capture time.",
     "Status eligibility does not demonstrate that a threshold notification reached the inbox.",
-    "A privacy-safe manual status capture remains pending."
-  ]
+    "The owner declined an additional public recipient-status screenshot; the reviewed original remains private."
+  ],
+  "public_status_capture": "skipped_by_owner"
 }
