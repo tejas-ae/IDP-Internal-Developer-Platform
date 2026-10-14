@@ -38,4 +38,6 @@ The system network policies are prepared but uninstalled. CoreDNS/storage are in
 
 The recorded initial plan proposed 50 creates, zero updates and zero deletes. Account, exact state destination, operator identity/address and selected-name checks passed. No apply was performed. Fifty counts Terraform-managed resource addresses; AWS-created node/cluster dependencies require their own inventory after deployment. The plan's review window is historical once it expires and must be regenerated before apply.
 
+[foundation-plan-review.png](screenshots/foundation-plan-review.png) is the original owner's terminal capture of the initial plan at source d927c0e. Its displayed checksum, time, fifty additions and checks match [the preserved planning event](initial-foundation-plan-review.json). [Capture metadata](foundation-plan-capture.json) records the unmodified image hash and file time; exact capture time is not independently verified. No account number, ARN, public IP or credentials are visible. This historical image is not deployment proof or a renewed plan selection.
+
 [system-policy-schema-check.json](system-policy-schema-check.json) records server dry-run against the dedicated local kind API. The validation ran before the implementation commit, and its unchanged manifest bytes were matched afterward. No policy was installed and no AWS enforcement was tested.

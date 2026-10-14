@@ -1,15 +1,60 @@
-"""Prepare an operator foundation plan while keeping identity and connection data private."""
+"""Bind operator foundation execution to a reviewed plan and preserve recovery state."""
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import ipaddress
 import json
 import os
+import signal
 import subprocess
+import tempfile
+import time
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from functools import wraps
+from pathlib import Path
 
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, run, write_private
+
+
+@contextmanager
+def operation_lock():
+    PRIVATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    descriptor = os.open(PRIVATE / "foundation-operation.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError(
+                "Another foundation operation is running; reconnect instead of competing."
+            ) from None
+        yield
+    finally:
+        os.close(descriptor)
+
+
+def serialized(function):
+    @wraps(function)
+    def guarded(*args, **kwargs):
+        with operation_lock():
+            return function(*args, **kwargs)
+
+    return guarded
+
+
+def terraform_environment() -> dict:
+    env = dict(os.environ)
+    for key in tuple(env):
+        if key.startswith(("TF_VAR_", "TF_CLI_ARGS", "TF_LOG")):
+            env.pop(key)
+    env["TF_WORKSPACE"] = "default"
+    data_dir = PRIVATE / "foundation-data"
+    data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    env["TF_DATA_DIR"] = str(data_dir)
+    return env
+
 
 SINGLE_RESOURCES = {
     "aws_vpc.main",
@@ -194,6 +239,7 @@ def inputs() -> dict[str, str]:
         ROOT / path
         for path in (
             "src/platform_core/cloud_foundation.py",
+            "src/platform_core/cloud_foundation_status.py",
             "src/platform_core/cloud_bootstrap.py",
             "scripts/cloud_foundation.py",
             "deploy/aws/system-network.json",
@@ -218,6 +264,7 @@ def committed(snapshot: dict[str, str]) -> str:
     return revision
 
 
+@serialized
 def prepare() -> dict:
     selected = config()
     current = identity(selected["account_id"])
@@ -260,6 +307,7 @@ def prepare() -> dict:
     }
 
 
+@serialized
 def plan() -> dict:
     snapshot = inputs()
     revision = committed(snapshot)
@@ -272,14 +320,7 @@ def plan() -> dict:
         or current_public_cidr() not in selected["operator_cidrs"]
     ):
         raise RuntimeError("The operator identity or public address changed; prepare and review again.")
-    env = dict(os.environ)
-    for key in tuple(env):
-        if key.startswith(("TF_VAR_", "TF_CLI_ARGS", "TF_LOG")):
-            env.pop(key)
-    env["TF_WORKSPACE"] = "default"
-    data_dir = PRIVATE / "foundation-data"
-    data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    env["TF_DATA_DIR"] = str(data_dir)
+    env = terraform_environment()
     prefix = ["terraform", "-chdir=infra/foundation"]
     run(
         prefix
@@ -444,4 +485,254 @@ def show_plan() -> dict:
         },
         "scope": "shared network, EKS, one private worker and system agent identities",
         "live_connectivity_permissions_capacity_verified": False,
+    }
+
+
+def state_snapshot(backend: dict, directory: Path, label: str) -> dict:
+    """Copy the observed exact S3 version, including a partial apply's state."""
+    inventory = aws(
+        ["s3api", "list-object-versions", "--bucket", backend["bucket"], "--prefix", backend["key"]],
+        name=f"foundation-state-versions-{label}",
+    )
+    if inventory.get("IsTruncated") or inventory.get("NextToken"):
+        raise RuntimeError("The state version inventory is incomplete.")
+    versions = [v for v in inventory.get("Versions", []) if v["Key"] == backend["key"]]
+    markers = [v for v in inventory.get("DeleteMarkers", []) if v["Key"] == backend["key"]]
+    latest = [v for v in versions if v["IsLatest"]]
+    if len(latest) > 1 or (latest and any(m["IsLatest"] for m in markers)):
+        raise RuntimeError("The state version inventory is inconsistent.")
+    write_private(directory / f"{label}-versions.json", {"versions": versions, "delete_markers": markers})
+    summary = {
+        "state_present": bool(latest),
+        "retained_version_count": len(versions),
+        "delete_marker_count": len(markers),
+        "backup_verified": False,
+        "tracked_resource_count": 0,
+    }
+    if not latest:
+        return summary
+    version = latest[0]["VersionId"]
+    if not version or version == "null":
+        raise RuntimeError("The foundation state must have an actual retained S3 version.")
+    destination = directory / f"{label}.tfstate"
+    write_private(destination, "")
+    aws(
+        [
+            "s3api",
+            "get-object",
+            "--bucket",
+            backend["bucket"],
+            "--key",
+            backend["key"],
+            "--version-id",
+            version,
+            str(destination),
+        ],
+        name=f"foundation-state-backup-{label}",
+    )
+    state = json.loads(destination.read_text())
+    managed = [r for r in state.get("resources", []) if r.get("mode") == "managed"]
+    summary.update(
+        {
+            "backup_verified": state.get("version") == 4 and isinstance(state.get("serial"), int),
+            "state_serial": state.get("serial"),
+            "backup_sha256": hashlib.sha256(destination.read_bytes()).hexdigest(),
+            "tracked_resource_count": sum(len(r.get("instances", [])) for r in managed),
+        }
+    )
+    if not summary["backup_verified"]:
+        raise RuntimeError("The private state backup is not a recognized Terraform state.")
+    return summary
+
+
+def execute_apply(saved: Path, env: dict, directory: Path, *, timeout: float = 5400) -> int:
+    log = directory / "apply.log"
+    write_private(log, "")
+    with log.open("w") as output:
+        process = subprocess.Popen(
+            [
+                "terraform",
+                "-chdir=infra/foundation",
+                "apply",
+                "-input=false",
+                "-no-color",
+                "-json",
+                "-lock-timeout=20s",
+                str(saved),
+            ],
+            cwd=ROOT,
+            env=env,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        started = time.monotonic()
+        try:
+            write_private(
+                PRIVATE / "foundation-process.json",
+                {
+                    "pid": process.pid,
+                    "started_at": datetime.now(UTC).isoformat(),
+                    "backup_directory": str(directory),
+                    "status": "running",
+                },
+            )
+            while True:
+                try:
+                    return process.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    print(
+                        json.dumps(
+                            {
+                                "foundation_apply_running": True,
+                                "elapsed_seconds": round(time.monotonic() - started),
+                                "competing_apply_allowed": False,
+                            }
+                        ),
+                        flush=True,
+                    )
+                    if time.monotonic() - started >= timeout:
+                        raise TimeoutError("Foundation apply exceeded its observation limit.")
+        finally:
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGINT)
+                try:
+                    process.wait(timeout=60)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+            write_private(
+                PRIVATE / "foundation-process.json",
+                {
+                    "pid": process.pid,
+                    "status": "stopped",
+                    "returncode": process.returncode,
+                    "backup_directory": str(directory),
+                    "finished_at": datetime.now(UTC).isoformat(),
+                },
+            )
+
+
+@serialized
+def apply(plan_sha256: str) -> dict:
+    selected = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
+    backend = json.loads((PRIVATE / "foundation.s3.tfbackend.json").read_text())
+    validate_inputs(selected)
+    validate_backend(backend, selected)
+    snapshot = inputs()
+    committed(snapshot)
+    current = identity(selected["account_id"])
+    record = json.loads((PRIVATE / "foundation-plan-record.json").read_text())
+    saved_bytes = (PRIVATE / "foundation.tfplan").read_bytes()
+    checksum = hashlib.sha256(saved_bytes).hexdigest()
+    if checksum != plan_sha256:
+        raise ValueError("Supply the exact checksum selected in the reviewed plan.")
+    validate_selection(
+        record,
+        checksum=checksum,
+        inputs_hash=hashlib.sha256((PRIVATE / "foundation.tfvars.json").read_bytes()).hexdigest(),
+        backend_hash=hashlib.sha256((PRIVATE / "foundation.s3.tfbackend.json").read_bytes()).hexdigest(),
+        checksums=snapshot,
+        account=current["Account"],
+        principal=current["Arn"],
+        principal_id=current["UserId"],
+        now=datetime.now(UTC),
+    )
+    if current_public_cidr() not in selected["operator_cidrs"]:
+        raise RuntimeError("The operator address changed; prepare and plan again.")
+    directory = Path(tempfile.mkdtemp(prefix="idp-foundation-state-", dir="/private/tmp"))
+    directory.chmod(0o700)
+    saved = directory / "reviewed.tfplan"
+    saved.write_bytes(saved_bytes)
+    saved.chmod(0o600)
+    write_private(directory / "selection.json", record)
+    env = terraform_environment()
+    run(
+        [
+            "terraform",
+            "-chdir=infra/foundation",
+            "init",
+            "-input=false",
+            "-no-color",
+            "-lockfile=readonly",
+            "-reconfigure",
+            "-backend-config=../../.local/cloud/foundation.s3.tfbackend.json",
+        ],
+        env=env,
+        name="foundation-apply-init",
+    )
+    before = state_snapshot(backend, directory, "before")
+    if before["state_present"] and not before["backup_verified"]:
+        raise RuntimeError("Existing state must be preserved before applying.")
+    started = datetime.now(UTC)
+    if started - datetime.fromisoformat(record["planned_at"]) > timedelta(minutes=30):
+        raise RuntimeError("The plan expired during preservation; plan again.")
+    if inputs() != snapshot:
+        raise RuntimeError("Foundation source changed before apply; plan again.")
+    receipt = {
+        "classification": "real operator foundation apply; Terraform is not transactional",
+        "source_commit": record["source_commit"],
+        "input_checksums": snapshot,
+        "started_at": started.isoformat(),
+        "plan_sha256": checksum,
+        "region": "us-east-1",
+        "before": before,
+        "apply_attempted": True,
+        "success": False,
+        "system_addons_enabled": False,
+        "node_readiness_verified": False,
+        "manual_effort_minutes": None,
+        "manual_baseline_available": False,
+    }
+    try:
+        receipt["exit_code"] = execute_apply(saved, env, directory)
+    except BaseException as failure:
+        receipt["execution_error_type"] = type(failure).__name__
+    finally:
+        receipt["finished_at"] = datetime.now(UTC).isoformat()
+        receipt["elapsed_seconds"] = (datetime.now(UTC) - started).total_seconds()
+        try:
+            receipt["after"] = state_snapshot(backend, directory, "after")
+        except Exception as failure:
+            receipt["state_preservation_error_type"] = type(failure).__name__
+        receipt["success"] = (
+            receipt.get("exit_code") == 0
+            and receipt.get("after", {}).get("backup_verified", False)
+            and receipt["after"]["tracked_resource_count"] == len(expected_addresses())
+        )
+        receipt["recovery_required"] = not receipt["success"]
+        write_private(directory / "apply-receipt.json", receipt)
+        write_private(
+            PRIVATE / "foundation-apply-receipt.json", receipt | {"backup_directory": str(directory)}
+        )
+        (ROOT / "evidence/aws-foundations/foundation-apply.json").write_text(
+            json.dumps(receipt, indent=2) + "\n"
+        )
+    if not receipt["success"]:
+        raise RuntimeError(
+            "Foundation apply did not finish successfully. Inspect preserved state/private logs; "
+            "do not start another apply or force-unlock a running operation."
+        ) from None
+    return receipt
+
+
+def show_apply() -> dict:
+    receipt = json.loads((PRIVATE / "foundation-apply-receipt.json").read_text())
+    return {
+        key: receipt[key]
+        for key in (
+            "source_commit",
+            "started_at",
+            "finished_at",
+            "plan_sha256",
+            "region",
+            "elapsed_seconds",
+            "success",
+            "recovery_required",
+            "system_addons_enabled",
+            "node_readiness_verified",
+        )
+    } | {
+        "tracked_resource_count": receipt.get("after", {}).get("tracked_resource_count"),
+        "private_state_backup_verified": receipt.get("after", {}).get("backup_verified", False),
     }

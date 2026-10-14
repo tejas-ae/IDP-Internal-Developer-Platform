@@ -92,3 +92,9 @@ foundation-plan:
 
 foundation-plan-review:
 	.venv/bin/python scripts/cloud_foundation.py show-plan
+
+foundation-apply-review:
+	.venv/bin/python scripts/cloud_foundation.py show-apply
+
+foundation-status:
+	.venv/bin/python scripts/cloud_foundation.py status

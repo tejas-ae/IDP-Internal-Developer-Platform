@@ -1,0 +1,12 @@
+{
+  "image": "screenshots/foundation-plan-review.png",
+  "source_commit": "d927c0e00c493abe600163cb340c8e55cd5e2fe9",
+  "plan_sha256": "9b08973cf43907149fa76672edfc3248b29f1f22ee048edb05cfdd0f845c9ad6",
+  "image_sha256": "c47137504aca2d2f4ed284fc33cc6785c7fd90e4c2459dbe7cc9bd8ed8fd6eef",
+  "file_modified_at": "2026-10-14T20:42:54.717637+00:00",
+  "review": "Original owner capture reviewed visually; checksum, source, time, scope and checks match the recorded initial plan.",
+  "capture_time_independently_verified": false,
+  "pixel_changes": false,
+  "account_arn_address_credentials_visible": false,
+  "classification": "Planning event; does not establish deployment or renew the original review window."
+}
