@@ -37,7 +37,7 @@ def validate_policy_objects(
     if len(actual) != len(observed) or set(actual) - names:
         raise ValueError("Unreviewed system network policies require ownership/traffic review first.")
     if not allow_absent and set(actual) != names:
-        raise ValueError("All three reviewed system policies must exist before addon activation.")
+        raise ValueError("All reviewed system policies must exist before addon activation.")
     for policy in expected:
         name = policy["metadata"]["name"]
         if name not in actual:

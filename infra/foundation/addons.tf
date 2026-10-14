@@ -109,6 +109,10 @@ resource "aws_eks_addon" "storage" {
         { name = "AWS_EC2_METADATA_DISABLED", value = "true" }
       ]
     }
+    node = {
+      metadataSources = "kubernetes"
+      env             = [{ name = "AWS_EC2_METADATA_DISABLED", value = "true" }]
+    }
   })
 
   pod_identity_association {

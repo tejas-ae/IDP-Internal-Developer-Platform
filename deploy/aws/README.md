@@ -4,11 +4,11 @@ The cluster configuration enables strict VPC CNI network enforcement. Ordinary p
 
 The initial foundation plan installs the Pod Identity agent, VPC CNI, kube-proxy and a private worker. CoreDNS and EBS CSI remain disabled until `system-network.json` is installed on the new cluster with a dedicated private kubeconfig/context. Then review a fresh plan that enables `system_addons_enabled`; do not reuse the initial plan.
 
-The prepared policies target only kube-system. CoreDNS accepts cluster DNS requests and reaches VPC DNS/private API endpoints. EBS CSI reaches DNS, private HTTPS API endpoints, external AWS HTTPS APIs and the Pod Identity agent at `169.254.170.23:80`. That agent address differs from EC2 instance metadata at `169.254.169.254`; metadata is not granted. The policies use the reviewed `10.42.0.0/16` profile and must be revised together if that network changes.
+The reviewed policies target only kube-system. CoreDNS accepts cluster DNS requests and reaches VPC DNS/private API endpoints. The EBS controller reaches DNS, private HTTPS API endpoints, external AWS HTTPS APIs and the Pod Identity agent at `169.254.170.23:80`. The storage node agent has its own narrower DNS/API policy and reads node metadata from Kubernetes. That agent address differs from EC2 instance metadata at `169.254.169.254`; metadata access is not granted. The policies use the reviewed `10.42.0.0/16` profile and must be revised together if that network changes.
 
 These policies are not installed or proven on AWS yet. Before enabling ordinary addons, check exact object content, namespace, ownership labels and live addon pod selectors. Before applications, verify allowed DNS/AWS calls, denied pod connections, denied metadata access and restricted admission. A NetworkPolicy's presence alone does not prove enforcement. Application/platform policies and controller webhooks are subsequent work.
 
-The operator commands check that the dedicated context's endpoint/certificate matches the selected active AWS cluster, validate existing ownership/content, use server-side dry-run, install without forcing conflicts, then read all three exact policy specs back:
+The operator commands check that the dedicated context's endpoint/certificate matches the selected active AWS cluster, validate existing ownership/content, use server-side dry-run, install without forcing conflicts, then read all four exact policy specs back:
 
     make system-network-install
     make system-network-review
@@ -23,6 +23,8 @@ The addon operation uses separate private input/plan/receipt files. It accepts c
     make system-addons-status
 
 The managed template supplies AWS_REGION. The storage controller disables SDK instance-metadata fallback; its Pod Identity association is its credential path, and its network rules permit the identity agent and exclude instance metadata. An explicit extra AWS_REGION entry caused a real duplicate-key creation failure and was removed. See [the driver's installation guide](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/install.md). These settings still need actual storage/IAM/credential-path verification.
+
+The first corrected creation then timed out while the storage node plugin restarted. Logs showed failed IMDS lookup followed by a Kubernetes API attempt; the default-deny policy had no node-agent allow rule. The node now explicitly uses `metadataSources=kubernetes`, with SDK metadata fallback disabled and a separate DNS/API allow policy. Host networking stays disabled. This preserves the metadata restriction rather than opening it to make startup pass.
 
 A failed stored addon may require replacement rather than the creation-only scope. `--operation storage-repair` is restricted to the selected EBS addon currently in CREATE_FAILED; prepare, plan and apply recheck that state, exact network policies and normal plan binding. Only that addon may be deleted/recreated; DNS and all fifty existing foundation addresses must remain unchanged. Healthy, creating or updating addons cannot enter this repair. Preserve the failed receipt and exact state before generating the repair selection.
 
