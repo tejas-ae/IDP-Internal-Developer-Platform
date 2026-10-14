@@ -106,7 +106,6 @@ resource "aws_eks_addon" "storage" {
     controller = {
       replicaCount = 1
       env = [
-        { name = "AWS_REGION", value = var.region },
         { name = "AWS_EC2_METADATA_DISABLED", value = "true" }
       ]
     }

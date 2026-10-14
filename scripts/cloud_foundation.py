@@ -8,7 +8,7 @@ from platform_core import cloud_foundation
 parser = argparse.ArgumentParser()
 parser.add_argument("command", choices=["prepare", "plan", "show-plan", "apply", "show-apply", "status"])
 parser.add_argument("--plan-sha256")
-parser.add_argument("--operation", choices=["initial", "system-addons"], default="initial")
+parser.add_argument("--operation", choices=["initial", "system-addons", "storage-repair"], default="initial")
 args = parser.parse_args()
 if args.command == "apply":
     if not args.plan_sha256:
@@ -22,6 +22,8 @@ elif args.command in {"plan", "show-plan", "show-apply"}:
     result = getattr(cloud_foundation, args.command.replace("-", "_"))(operation=args.operation)
 elif args.command == "prepare" and args.operation == "system-addons":
     result = cloud_foundation.prepare_system_addons()
+elif args.command == "prepare" and args.operation == "storage-repair":
+    result = cloud_foundation.prepare_storage_repair()
 else:
     result = getattr(cloud_foundation, args.command.replace("-", "_"))()
 print(json.dumps(result, indent=2))

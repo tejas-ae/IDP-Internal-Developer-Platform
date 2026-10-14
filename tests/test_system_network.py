@@ -10,6 +10,7 @@ from platform_core.cloud_foundation import (
     operation_prefix,
     validate_inputs,
     validate_scope,
+    validate_storage_repair,
 )
 from platform_core.cloud_system_network import validate_policy_objects
 
@@ -66,6 +67,33 @@ def test_initial_mode_still_rejects_addon_activation():
         validate_inputs(selected() | {"system_addons_enabled": True})
     with pytest.raises(ValueError):
         operation_prefix("arbitrary")
+
+
+def repair_changes():
+    values = changes()
+    values[-2]["actions"] = ["no-op"]
+    values[-1]["actions"] = ["delete", "create"]
+    return values
+
+
+def test_failed_storage_replacement_has_a_separate_exact_scope():
+    validate_scope(repair_changes(), operation="storage-repair")
+    validate_storage_repair({"status": "CREATE_FAILED", "addonName": "aws-ebs-csi-driver"})
+    with pytest.raises(ValueError):
+        validate_scope(repair_changes(), operation="system-addons")
+
+
+@pytest.mark.parametrize("status", ["ACTIVE", "CREATING", "UPDATING", "DEGRADED", "DELETING"])
+def test_repair_cannot_remove_a_healthy_or_running_addon(status):
+    with pytest.raises(ValueError):
+        validate_storage_repair({"status": status, "addonName": "aws-ebs-csi-driver"})
+
+
+def test_repair_cannot_replace_dns_or_other_foundation_resources():
+    values = repair_changes()
+    values[-2]["actions"] = ["delete", "create"]
+    with pytest.raises(ValueError):
+        validate_scope(values, operation="storage-repair")
 
 
 def test_expected_policy_objects_are_accepted_but_absence_is_not_activation_proof():

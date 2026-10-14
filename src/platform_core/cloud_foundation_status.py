@@ -41,7 +41,7 @@ def status(operation: str = "initial") -> dict:
     )["nodegroup"]
     addons = {}
     names = ["vpc-cni", "kube-proxy", "eks-pod-identity-agent"]
-    if operation == "system-addons":
+    if operation != "initial":
         names += ["coredns", "aws-ebs-csi-driver"]
     for name in names:
         addon = aws(
@@ -113,7 +113,7 @@ def status(operation: str = "initial") -> dict:
             a["type"] == "ExternalIP" for n in nodes for a in n["status"]["addresses"]
         ),
     }
-    if operation == "system-addons":
+    if operation != "initial":
         from platform_core.cloud_system_network import check_policies
 
         proof = check_policies()

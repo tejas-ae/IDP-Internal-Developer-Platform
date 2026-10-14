@@ -115,19 +115,27 @@ def expected_addresses() -> set[str]:
 
 
 def operation_prefix(operation: str) -> str:
-    if operation not in {"initial", "system-addons"}:
+    if operation not in {"initial", "system-addons", "storage-repair"}:
         raise ValueError("Select the initial foundation or the separate system addon operation.")
-    return "foundation" if operation == "initial" else "system-addons"
+    return "foundation" if operation == "initial" else operation
 
 
 def validate_scope(changes: list[dict], *, operation: str = "initial") -> None:
     operation_prefix(operation)
     expected = expected_addresses()
     addons = {"aws_eks_addon.dns[0]", "aws_eks_addon.storage[0]"}
-    if operation == "system-addons":
+    if operation != "initial":
         expected |= addons
     if {item["address"] for item in changes} != expected or len(changes) != len(expected):
         raise ValueError("The initial foundation plan must contain exactly the reviewed resource addresses.")
+    if operation == "storage-repair":
+        if any(
+            item["actions"]
+            != (["delete", "create"] if item["address"] == "aws_eks_addon.storage[0]" else ["no-op"])
+            for item in changes
+        ):
+            raise ValueError("Storage repair may replace only the confirmed failed EBS addon.")
+        return
     if any(item["actions"] not in (["create"], ["no-op"]) for item in changes):
         raise ValueError("Initial foundation review does not accept updates, replacement or deletion.")
     if operation == "system-addons" and any(
@@ -143,7 +151,7 @@ def validate_inputs(selected: dict, *, operation: str = "initial") -> None:
         or selected["vpc_cidr"] != "10.42.0.0/16"
         or selected["zone_ids"] != ["use1-az1", "use1-az2"]
         or selected["kubernetes_version"] != "1.36"
-        or selected["system_addons_enabled"] is not (operation == "system-addons")
+        or selected["system_addons_enabled"] is not (operation != "initial")
     ):
         raise ValueError(
             "Use the reviewed initial network/cluster profile; later addon activation needs its own plan."
@@ -337,6 +345,31 @@ def prepare_system_addons() -> dict:
     return {"private_inputs_prepared": True, "system_addons_enabled": True, **proof}
 
 
+def validate_storage_repair(addon: dict) -> None:
+    if addon.get("status") != "CREATE_FAILED" or addon.get("addonName") != "aws-ebs-csi-driver":
+        raise ValueError("Replacement is restricted to the selected CREATE_FAILED storage addon.")
+
+
+def storage_repair_check() -> dict:
+    addon = aws(
+        ["eks", "describe-addon", "--cluster-name", "idp-development", "--addon-name", "aws-ebs-csi-driver"],
+        name="storage-repair-status",
+    )["addon"]
+    validate_storage_repair(addon)
+    return {"storage_addon_status_before_repair": "CREATE_FAILED"}
+
+
+@serialized
+def prepare_storage_repair() -> dict:
+    from platform_core.cloud_system_network import check_policies
+
+    selected = json.loads((PRIVATE / "system-addons.tfvars.json").read_text())
+    validate_inputs(selected, operation="storage-repair")
+    proof = check_policies() | storage_repair_check()
+    write_private(PRIVATE / "storage-repair.tfvars.json", selected)
+    return {"private_inputs_prepared": True, **proof}
+
+
 @serialized
 def plan(operation: str = "initial") -> dict:
     prefix_name = operation_prefix(operation)
@@ -345,10 +378,12 @@ def plan(operation: str = "initial") -> dict:
     selected = json.loads((PRIVATE / f"{prefix_name}.tfvars.json").read_text())
     validate_inputs(selected, operation=operation)
     proof = {}
-    if operation == "system-addons":
+    if operation != "initial":
         from platform_core.cloud_system_network import check_policies
 
         proof = check_policies()
+        if operation == "storage-repair":
+            proof |= storage_repair_check()
     validate_backend(json.loads((PRIVATE / "foundation.s3.tfbackend.json").read_text()), selected)
     current = identity(selected["account_id"])
     if (
@@ -492,9 +527,9 @@ def plan(operation: str = "initial") -> dict:
         "region": selected["region"],
         "plan_sha256": hashlib.sha256(saved.read_bytes()).hexdigest(),
         "changes": changes,
-        "create_count": sum(c["actions"] == ["create"] for c in changes),
-        "update_count": 0,
-        "delete_count": 0,
+        "create_count": sum("create" in c["actions"] for c in changes),
+        "update_count": sum("update" in c["actions"] for c in changes),
+        "delete_count": sum("delete" in c["actions"] for c in changes),
         "provider_account_guard_passed": True,
         "state_destination_checked": True,
         "operator_identity_and_address_checked": True,
@@ -519,6 +554,7 @@ def show_plan(operation: str = "initial") -> dict:
     record = json.loads((PRIVATE / f"{prefix_name}-plan-record.json").read_text())
     return {
         "recorded_planning_event": True,
+        "operation": operation,
         **{
             key: record[key]
             for key in (
@@ -538,9 +574,11 @@ def show_plan(operation: str = "initial") -> dict:
                 "apply_performed",
             )
         },
-        "scope": "shared network, EKS, one private worker and system agent identities"
-        if operation == "initial"
-        else "CoreDNS and EBS CSI; existing foundation unchanged",
+        "scope": {
+            "initial": "shared network, EKS, one private worker and system agent identities",
+            "system-addons": "CoreDNS and EBS CSI; existing foundation unchanged",
+            "storage-repair": "Replace CREATE_FAILED EBS CSI; DNS and foundation unchanged",
+        }[operation],
         "live_connectivity_permissions_capacity_verified": False,
     }
 
@@ -700,11 +738,13 @@ def apply(plan_sha256: str, operation: str = "initial") -> dict:
     )
     if current_public_cidr() not in selected["operator_cidrs"]:
         raise RuntimeError("The operator address changed; prepare and plan again.")
-    if operation == "system-addons":
+    if operation != "initial":
         from platform_core.cloud_system_network import check_policies
 
         if check_policies()["system_policy_sha256"] != record["system_policy_sha256"]:
             raise RuntimeError("Reviewed system policy content changed; plan again.")
+        if operation == "storage-repair":
+            storage_repair_check()
     directory = Path(tempfile.mkdtemp(prefix="idp-foundation-state-", dir="/private/tmp"))
     directory.chmod(0o700)
     saved = directory / "reviewed.tfplan"
@@ -765,7 +805,7 @@ def apply(plan_sha256: str, operation: str = "initial") -> dict:
             receipt.get("exit_code") == 0
             and receipt.get("after", {}).get("backup_verified", False)
             and receipt["after"]["tracked_resource_count"]
-            == len(expected_addresses()) + (2 if operation == "system-addons" else 0)
+            == len(expected_addresses()) + (2 if operation != "initial" else 0)
         )
         receipt["recovery_required"] = not receipt["success"]
         write_private(directory / "apply-receipt.json", receipt)
