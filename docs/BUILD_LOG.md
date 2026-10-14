@@ -39,3 +39,15 @@ All 44 automated checks passed locally. They cover token rejection, scope and te
 The initial realm import omitted the subject mapper because listing custom scopes suppressed the expected built-in scope. The import now defines that mapper explicitly. The verification helper also needed to model loopback secure-cookie behavior; the exception is limited to local test code. Production CLI and API cookie handling were not weakened. Test-client dependency and migration-path warnings were resolved.
 
 The [operating guide](CATALOG_API.md) covers setup, request semantics, permissions, commands, failure recovery, and intentional local realm replacement. Detailed learning and decisions remain in the separate learning repository. The final verification report identifies its committed source and local measurements. Human effort and service deployment remain unmeasured. Workflow dispatch, release, delete, cloud identity hosting, catalog backup restoration, and AWS resources remain subsequent work.
+
+## Durable Local Workflows
+
+Date: October 14, 2026, UTC.
+
+The dispatcher now leases pending handoffs, pins routing, and starts or reattaches a stable Temporal execution. Workers prepare one receipt, wait for an operator-owned target, and verify its endpoint identity before completion. Separate database identities use constrained functions with run and generation guards. The CLI reports execution steps; structured events correlate operation, workflow, run, and activity attempts.
+
+Implementation: [3193b71](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/commit/3193b71c2104f86a4e15655bfe46bbde9774db04). All 71 tests and 12 live experiment checks passed against its committed source. Dispatcher interruption recovered the same run. Worker interruption after preparation preserved one receipt; interruption after completion recovered the committed result without replacing newer health. Persisted Temporal restart, completed-history replay, permanent endpoint mismatch, and foreign-workflow quarantine also passed. The [report and screenshots](../evidence/workflows/README.md) record the exact run and timing scope.
+
+Source checks identified import-order and formatting issues; those were repaired before the passing committed-source run. The final experiment exercised the actual operator target helper and removed its temporary database and sessions. Screenshot captures came from reopened persisted history; the viewing server was then stopped. Manual CLI and waiting-state screenshots remain pending with [documented checkpoints](EVIDENCE.md).
+
+The normal local catalog now has `catalog_workflows` applied. Temporal Python SDK 1.34.0 ran successfully with the pinned interpreter. The local HTTP fixture proves recovery and identity checks without provisioning a workload. Next: local Kubernetes application delivery and GitOps reconciliation. AWS, Terraform execution, release/delete workflows, and production control-plane restoration remain to be implemented.

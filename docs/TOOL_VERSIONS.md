@@ -13,7 +13,7 @@ Recorded October 13, 2026 on macOS with Apple silicon. Tools listed as available
 | Docker engine | 29.8.2 | Running locally |
 | Docker Compose | 5.6.0 | Local configuration validated |
 | PostgreSQL | 16.15, image pinned by digest | Record persistence verified across restart and replacement |
-| Temporal CLI | 1.9.1 | Installed; bundled Server 1.32.0 and UI 2.54.1; available for workflow development |
+| Temporal CLI | 1.9.1 | Bundled Server 1.32.0 and UI 2.54.1; persisted workflow restart and genuine UI captures verified |
 | kubectl | 1.36.2 | Available; local cluster not created |
 | kind | 0.32.0 | Available; node image selection pending local cluster setup |
 | Helm | 4.2.3 | Available; chart compatibility checks pending |
@@ -36,3 +36,7 @@ Verified October 14, 2026, UTC, against the exact versions in uv.lock.
 | HTTPX and Typer | 0.28.1 and 0.27.3 | CLI login, request retry identity, reads, and bounded observation |
 | pytest and Ruff | 9.1.1 and 0.17.0 | Automated correctness checks and source checks |
 | HTTPX2 | 2.13.1 | Test client dependency for the installed Starlette release |
+
+## Workflow Integration
+
+Verified October 14, 2026, UTC. Temporal Python SDK 1.34.0 from the locked environment passed real workflow execution, interrupted activity recovery, and completed-history replay with Python 3.14.6. The development server uses SQLite persistence. Cloud hosting compatibility remains pending.
