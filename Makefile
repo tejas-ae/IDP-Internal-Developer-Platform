@@ -1,6 +1,6 @@
 UV := uv --cache-dir .local/uv-cache
 
-.PHONY: configure setup db-up db-check db-down imports
+.PHONY: configure setup db-up db-check db-down imports catalog-init catalog-check identity-up identity-down api test check
 
 configure:
 	$(UV) run --no-project --python 3.14.6 scripts/bootstrap_local.py
@@ -19,3 +19,25 @@ db-check: configure
 
 db-down:
 	$(UV) run --locked python scripts/local_catalog.py down
+
+catalog-init: db-up
+	$(UV) run --locked python scripts/catalog_admin.py --seed-local
+
+catalog-check:
+	$(UV) run --locked python scripts/catalog_check.py
+
+identity-up: configure
+	$(UV) run --locked python scripts/identity_local.py up
+
+identity-down:
+	$(UV) run --locked python scripts/identity_local.py down
+
+api:
+	$(UV) run --locked uvicorn platform_api.app:create_app --factory --host 127.0.0.1 --port 58000 --no-access-log
+
+test:
+	$(UV) run --locked pytest -m 'not integration'
+
+check:
+	$(UV) run --locked ruff check src tests scripts migrations
+	$(UV) run --locked ruff format --check src tests scripts migrations

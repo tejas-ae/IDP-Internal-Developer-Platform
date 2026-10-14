@@ -1,0 +1,71 @@
+"""Load non-secret settings separately from local credential files."""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlparse
+
+from dotenv import dotenv_values
+from psycopg.conninfo import make_conninfo
+
+CATALOG_REVISION = "catalog_api_permissions"
+
+
+def secure_url(value: str) -> str:
+    parsed = urlparse(value)
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("URLs must not contain credentials, queries, or fragments")
+    if parsed.scheme != "https" and not (
+        parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "::1"}
+    ):
+        raise ValueError("Use HTTPS, or HTTP on a local loopback address")
+    if not parsed.hostname:
+        raise ValueError("A URL host is required")
+    return value.rstrip("/")
+
+
+@dataclass(frozen=True)
+class Settings:
+    root: Path
+    host: str
+    port: int
+    database: str
+    admin_user: str
+    issuer: str
+    audience: str
+    client_id: str
+
+    @classmethod
+    def load(cls, root: Path | None = None) -> "Settings":
+        root = (root or Path.cwd()).resolve()
+        values = {**dotenv_values(root / ".env"), **os.environ}
+        return cls(
+            root=root,
+            host=values.get("CATALOG_HOST", "127.0.0.1"),
+            port=int(values.get("CATALOG_PORT", "55432")),
+            database=values.get("CATALOG_DB", "platform_catalog"),
+            admin_user=values.get("CATALOG_USER", "idp_local_admin"),
+            issuer=secure_url(values.get("OIDC_ISSUER", "http://127.0.0.1:58080/realms/idp")),
+            audience=values.get("OIDC_AUDIENCE", "platform-api"),
+            client_id=values.get("OIDC_CLIENT_ID", "platform-cli"),
+        )
+
+    def database_options(self, role: str = "api") -> dict:
+        users = {"admin": self.admin_user, "owner": "idp_catalog_owner", "api": "idp_catalog_api"}
+        files = {
+            "admin": "catalog-password",
+            "owner": "catalog-owner-password",
+            "api": "catalog-api-password",
+        }
+        return {
+            "host": self.host,
+            "port": self.port,
+            "dbname": self.database,
+            "user": users[role],
+            "password": (self.root / ".local/secrets" / files[role]).read_text().strip(),
+            "connect_timeout": 3,
+            "options": "-c statement_timeout=5000 -c lock_timeout=3000",
+        }
+
+    def conninfo(self, role: str = "api") -> str:
+        return make_conninfo(**self.database_options(role))

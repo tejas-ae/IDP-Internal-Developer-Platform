@@ -1,0 +1,140 @@
+"""Team-scoped catalog endpoints. Acceptance does not imply deployment."""
+
+from contextlib import asynccontextmanager
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from psycopg import Error as DatabaseError
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool, PoolTimeout
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from platform_api.auth import Principal, TokenVerifier
+from platform_core.catalog import Catalog, Conflict, Forbidden, NotFound
+from platform_core.config import CATALOG_REVISION, Settings
+
+
+class CreateService(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    team: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")
+    name: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")
+    template: Literal["python-http"] = "python-http"
+    environment: Literal["dev"] = "dev"
+
+    @field_validator("team", "name", mode="before")
+    @classmethod
+    def normalize(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+def create_app(settings: Settings | None = None, verifier: TokenVerifier | None = None) -> FastAPI:
+    settings = settings or Settings.load()
+    verifier = verifier or TokenVerifier(settings)
+    pool = ConnectionPool(
+        settings.conninfo(),
+        min_size=1,
+        max_size=8,
+        timeout=5,
+        kwargs={"row_factory": dict_row},
+        open=False,
+        check=ConnectionPool.check_connection,
+    )
+    catalog = Catalog(pool)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        pool.open()
+        try:
+            pool.wait(timeout=10)
+            with pool.connection() as connection:
+                revision = connection.execute("SELECT version_num FROM catalog.alembic_version").fetchone()
+                if revision is None or revision["version_num"] != CATALOG_REVISION:
+                    raise RuntimeError("Run catalog migrations before starting the API")
+            yield
+        finally:
+            pool.close()
+
+    app = FastAPI(title="Internal Developer Platform", version="0.1.0", lifespan=lifespan)
+    bearer = HTTPBearer(auto_error=False)
+
+    def principal(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> Principal:
+        if credentials is None or len(credentials.credentials) > 16384:
+            raise HTTPException(401, "Access token required", headers={"WWW-Authenticate": "Bearer"})
+        return verifier.verify(credentials.credentials)
+
+    def reader(user: Annotated[Principal, Depends(principal)]) -> Principal:
+        if "platform:read" not in user.scopes:
+            raise HTTPException(403, "Read scope required")
+        return user
+
+    def writer(user: Annotated[Principal, Depends(principal)]) -> Principal:
+        if "platform:write" not in user.scopes:
+            raise HTTPException(403, "Write scope required")
+        return user
+
+    @app.exception_handler(Forbidden)
+    async def forbidden(_, error):
+        return JSONResponse({"detail": "Team write permission required"}, status_code=403)
+
+    @app.exception_handler(NotFound)
+    async def missing(_, error):
+        return JSONResponse({"detail": "Resource not found"}, status_code=404)
+
+    @app.exception_handler(Conflict)
+    async def conflict(_, error):
+        return JSONResponse({"detail": str(error)}, status_code=409)
+
+    async def unavailable(_, error):
+        return JSONResponse(
+            {"detail": "Catalog temporarily unavailable; retry with the same request key"}, status_code=503
+        )
+
+    app.add_exception_handler(DatabaseError, unavailable)
+    app.add_exception_handler(PoolTimeout, unavailable)
+
+    @app.get("/health/live")
+    def live():
+        return {"status": "alive"}
+
+    @app.get("/health/ready")
+    def ready():
+        with pool.connection() as connection:
+            revision = connection.execute("SELECT version_num FROM catalog.alembic_version").fetchone()
+            if revision is None or revision["version_num"] != CATALOG_REVISION:
+                raise HTTPException(503, "Catalog migration required")
+        return {"status": "ready"}
+
+    @app.get("/v1/teams")
+    def teams(user: Annotated[Principal, Depends(reader)]):
+        return catalog.teams(user.issuer, user.subject)
+
+    @app.post("/v1/services", status_code=202)
+    def create(
+        request: CreateService,
+        user: Annotated[Principal, Depends(writer)],
+        key: Annotated[
+            str, Header(alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+        ],
+    ):
+        return catalog.create(user.issuer, user.subject, key, request.model_dump())
+
+    @app.get("/v1/services")
+    def services(
+        user: Annotated[Principal, Depends(reader)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 50,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ):
+        return catalog.services(user.issuer, user.subject, limit, offset)
+
+    @app.get("/v1/services/{service_id}")
+    def service(service_id: UUID, user: Annotated[Principal, Depends(reader)]):
+        return catalog.service(user.issuer, user.subject, service_id)
+
+    @app.get("/v1/operations/{operation_id}")
+    def operation(operation_id: UUID, user: Annotated[Principal, Depends(reader)]):
+        return catalog.operation(user.issuer, user.subject, operation_id)
+
+    return app

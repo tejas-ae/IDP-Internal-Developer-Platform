@@ -25,3 +25,17 @@ Date: October 13, 2026.
 The evidence directory now uses a descriptive name, and documentation refers to capabilities rather than a numbered schedule. The catalog check was repeated against the updated source: the record survived restart and replacement, and the container identity changed. This run measured 0.753 seconds for readiness of the existing catalog, 0.403 seconds for restart recovery, and 6.047 seconds for replacement recovery. Its starting conditions differ from the initial run.
 
 A new isolated Python environment using the pinned downloaded interpreter and cached dependencies imported all five packages successfully. [Current reports](../evidence/local-foundation/README.md) identify their committed input source and checksums.
+
+## Authenticated Catalog Requests
+
+Date: October 14, 2026, UTC.
+
+The API now verifies Keycloak access tokens and checks current catalog membership and scopes. The CLI implements device login, team listing, creation, service inspection, operation inspection, bounded progress observation, and local logout. A create transaction saves the service, operation, and pending workflow handoff together. Normalized retries recover the same operation. PostgreSQL constraints prevent duplicate names and overlapping active operations for a service.
+
+Alembic applies schema and permission revisions with the schema owner. The API uses a separate identity limited to reads and acceptance-field inserts. It cannot edit memberships, schema, execution results, or outbox delivery state. API startup requires the expected catalog revision.
+
+All 44 automated checks passed locally. They cover token rejection, scope and team isolation, permission revocation with an existing token, simultaneous retries, name conflicts, controlled outbox-insert failure and rollback, API replacement, migration repetition, and obsolete-schema rejection. Real CLI login through the local provider's HTML forms also passed for the developer, outsider, and reader. The accepted operation and pending handoff survived API process and catalog restarts.
+
+The initial realm import omitted the subject mapper because listing custom scopes suppressed the expected built-in scope. The import now defines that mapper explicitly. The verification helper also needed to model loopback secure-cookie behavior; the exception is limited to local test code. Production CLI and API cookie handling were not weakened. Test-client dependency and migration-path warnings were resolved.
+
+The [operating guide](CATALOG_API.md) covers setup, request semantics, permissions, commands, failure recovery, and intentional local realm replacement. Detailed learning and decisions remain in the separate learning repository. The final verification report identifies its committed source and local measurements. Human effort and service deployment remain unmeasured. Workflow dispatch, release, delete, cloud identity hosting, catalog backup restoration, and AWS resources remain subsequent work.

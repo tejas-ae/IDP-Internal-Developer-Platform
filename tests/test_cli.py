@@ -1,0 +1,194 @@
+import time
+
+import httpx
+import pytest
+from typer.testing import CliRunner
+
+from platform_cli import main
+
+
+def test_retry_identity_remains_visible_after_lost_response(monkeypatch, tmp_path):
+    monkeypatch.setenv("IDP_TOKEN_FILE", str(tmp_path / "session.json"))
+    main.save_session(
+        {"access_token": "test-access-token", "api_url": main.api_url(), "expires_at": time.time() + 60}
+    )
+    original = httpx.Client
+
+    def offline(request):
+        raise httpx.ConnectError("controlled disconnection")
+
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kwargs: original(transport=httpx.MockTransport(offline), **kwargs)
+    )
+    result = CliRunner().invoke(
+        main.app, ["create", "sample", "--team", "demo-team", "--request-key", "retry-the-same-key"]
+    )
+    assert result.exit_code == 1
+    assert "retry-the-same-key" in result.output
+    assert "test-access-token" not in result.output
+
+
+def test_private_session_and_api_binding(monkeypatch, tmp_path):
+    path = tmp_path / "session.json"
+    monkeypatch.setenv("IDP_TOKEN_FILE", str(path))
+    main.save_session(
+        {"access_token": "test-token", "api_url": main.api_url(), "expires_at": time.time() + 60}
+    )
+    assert path.stat().st_mode & 0o077 == 0
+    monkeypatch.setenv("IDP_API_URL", "https://another-api.example")
+    with pytest.raises(ValueError, match="this API address"):
+        main.access_token()
+    path.chmod(0o644)
+    with pytest.raises(ValueError, match="private"):
+        main.access_token()
+
+
+def test_device_login_respects_pending_and_slow_down(monkeypatch):
+    issuer = "https://identity.example/realms/idp"
+    polls, sleeps = [], []
+
+    def respond(request):
+        if request.url.path.endswith("openid-configuration"):
+            return httpx.Response(
+                200,
+                json={
+                    "issuer": issuer,
+                    "device_authorization_endpoint": issuer + "/device",
+                    "token_endpoint": issuer + "/token",
+                },
+            )
+        if request.url.path.endswith("device"):
+            return httpx.Response(
+                200,
+                json={
+                    "device_code": "private-device-code",
+                    "user_code": "ABCD",
+                    "verification_uri": issuer + "/verify",
+                    "expires_in": 60,
+                    "interval": 1,
+                },
+            )
+        polls.append(request)
+        if len(polls) == 1:
+            return httpx.Response(400, json={"error": "authorization_pending"})
+        if len(polls) == 2:
+            return httpx.Response(400, json={"error": "slow_down"})
+        return httpx.Response(
+            200, json={"access_token": "test-token", "token_type": "Bearer", "expires_in": 300}
+        )
+
+    monkeypatch.setattr(main.time, "sleep", sleeps.append)
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        tokens = main.device_login(client, issuer, "platform-cli", lambda *args: None)
+    assert tokens["access_token"] == "test-token"
+    assert sleeps == [1, 1, 6]
+
+
+def test_login_does_not_follow_foreign_discovery_endpoints():
+    issuer = "https://identity.example/realms/idp"
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(
+                200,
+                json={
+                    "issuer": issuer,
+                    "device_authorization_endpoint": "https://untrusted.example/device",
+                    "token_endpoint": issuer + "/token",
+                },
+            )
+        )
+    ) as client:
+        with pytest.raises(ValueError, match="configured issuer host"):
+            main.device_login(client, issuer, "platform-cli", lambda *args: None)
+
+
+@pytest.mark.parametrize("error", ["access_denied", "expired_token"])
+def test_device_login_rejection_is_not_saved(monkeypatch, error):
+    issuer = "https://identity.example/realms/idp"
+
+    def respond(request):
+        if request.url.path.endswith("openid-configuration"):
+            return httpx.Response(
+                200,
+                json={
+                    "issuer": issuer,
+                    "device_authorization_endpoint": issuer + "/device",
+                    "token_endpoint": issuer + "/token",
+                },
+            )
+        if request.url.path.endswith("device"):
+            return httpx.Response(
+                200,
+                json={
+                    "device_code": "private-code",
+                    "user_code": "ABCD",
+                    "verification_uri": issuer + "/verify",
+                    "expires_in": 60,
+                    "interval": 1,
+                },
+            )
+        return httpx.Response(400, json={"error": error})
+
+    monkeypatch.setattr(main.time, "sleep", lambda _: None)
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        with pytest.raises(ValueError, match="declined or expired"):
+            main.device_login(client, issuer, "platform-cli", lambda *args: None)
+
+
+def test_device_poll_timeout_backs_off(monkeypatch):
+    issuer = "https://identity.example/realms/idp"
+    polls, sleeps = [], []
+
+    def respond(request):
+        if request.url.path.endswith("openid-configuration"):
+            return httpx.Response(
+                200,
+                json={
+                    "issuer": issuer,
+                    "device_authorization_endpoint": issuer + "/device",
+                    "token_endpoint": issuer + "/token",
+                },
+            )
+        if request.url.path.endswith("device"):
+            return httpx.Response(
+                200,
+                json={
+                    "device_code": "private-code",
+                    "user_code": "ABCD",
+                    "verification_uri": issuer + "/verify",
+                    "expires_in": 60,
+                    "interval": 1,
+                },
+            )
+        polls.append(request)
+        if len(polls) == 1:
+            raise httpx.ReadTimeout("controlled timeout")
+        return httpx.Response(
+            200, json={"token_type": "Bearer", "access_token": "test-token", "expires_in": 300}
+        )
+
+    monkeypatch.setattr(main.time, "sleep", sleeps.append)
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        main.device_login(client, issuer, "platform-cli", lambda *args: None)
+    assert sleeps == [1, 2]
+
+
+def test_follow_timeout_does_not_report_success_or_cancel(monkeypatch):
+    monkeypatch.setattr(main, "request", lambda *args: {"state": "accepted"})
+    monkeypatch.setattr(main.time, "sleep", lambda _: None)
+    values = iter([0, 0, 2])
+    monkeypatch.setattr(main.time, "monotonic", lambda: next(values))
+    result = CliRunner().invoke(
+        main.app, ["follow", "937fc735-a8d1-4f66-9b24-f1f353349d55", "--timeout", "1"]
+    )
+    assert result.exit_code == 2
+    assert "not cancelled" in result.output
+
+
+def test_expired_session_requires_login(monkeypatch, tmp_path):
+    monkeypatch.setenv("IDP_TOKEN_FILE", str(tmp_path / "session.json"))
+    main.save_session({"access_token": "expired-test-token", "api_url": main.api_url(), "expires_at": 0})
+    result = CliRunner().invoke(main.app, ["list"])
+    assert result.exit_code == 1
+    assert "expired" in result.output.lower()
+    assert "expired-test-token" not in result.output

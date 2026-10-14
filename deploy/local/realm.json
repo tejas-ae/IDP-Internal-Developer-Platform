@@ -1,0 +1,40 @@
+{
+  "realm": "idp",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 600,
+  "clients": [
+    {
+      "clientId": "platform-cli",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "attributes": {"oauth2.device.authorization.grant.enabled": "true"},
+      "defaultClientScopes": ["basic", "platform:read", "platform:write"],
+      "protocolMappers": [
+        {
+          "name": "platform-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.custom.audience": "platform-api", "access.token.claim": "true", "id.token.claim": "false"}
+        }
+      ]
+    }
+  ],
+  "clientScopes": [
+    {"name": "basic", "protocol": "openid-connect", "attributes": {"include.in.token.scope": "false"}, "protocolMappers": [{"name": "subject", "protocol": "openid-connect", "protocolMapper": "oidc-sub-mapper", "config": {"access.token.claim": "true", "id.token.claim": "true"}}]},
+    {"name": "platform:read", "protocol": "openid-connect", "attributes": {"include.in.token.scope": "true"}},
+    {"name": "platform:write", "protocol": "openid-connect", "attributes": {"include.in.token.scope": "true"}}
+  ],
+  "users": [
+    {"id": "a7912dd0-4c7d-4261-b61a-d31d737eb29d", "username": "developer", "enabled": true, "emailVerified": true, "email": "developer@example.test", "firstName": "Local", "lastName": "Developer"},
+    {"id": "3dc8fd79-3502-447e-9d8b-931bf6eceb63", "username": "outsider", "enabled": true, "emailVerified": true, "email": "outsider@example.test", "firstName": "Local", "lastName": "Outsider"},
+    {"id": "280b7669-83c4-440d-8daa-c3f88f3f6f99", "username": "reader", "enabled": true, "emailVerified": true, "email": "reader@example.test", "firstName": "Local", "lastName": "Reader"}
+  ]
+}

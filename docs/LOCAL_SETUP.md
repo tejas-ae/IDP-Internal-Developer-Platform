@@ -34,9 +34,9 @@ Then run:
     make setup
     make imports
 
-Configuration creates .env from .env.example and a random password in .local/secrets/catalog-password. Existing files are preserved. The password is loaded as a Compose secret file and is never written into the committed configuration.
+Configuration creates .env from .env.example and private random password files under .local/secrets. Existing values are preserved. The bootstrap database password is loaded as a Compose secret file. Additional files support the schema owner, API identity, and demonstration login users.
 
-The catalog listens on 127.0.0.1:55432 by default. Change CATALOG_PORT in .env if that port is occupied. Do not expose this local bootstrap database to the network. The local bootstrap identity is administrative; platform application permissions will be separated during API implementation.
+The catalog listens on 127.0.0.1:55432 by default. Change CATALOG_PORT in .env if that port is occupied. Keep the local bootstrap database on loopback. Catalog initialization creates separate schema-owner and restricted API identities. Continue with [the authenticated catalog setup](CATALOG_API.md) after checking the foundation.
 
 ## Verify persistence and recovery
 
@@ -52,7 +52,7 @@ Results are written to evidence/local-foundation/local-catalog-check.json. Revie
 
     make db-down
 
-This removes local containers and their network while preserving database data. Avoid adding the volume-removal flag during routine shutdown. Changing the password file after the database has been initialized does not rotate the database password; rotation needs an explicit database operation.
+Stop the API with Ctrl+C and run make identity-down first if the login server is running. The database shutdown preserves its named volume. Avoid adding the volume-removal flag during routine shutdown. Changing the bootstrap password file after initialization does not rotate that password. The operator catalog initialization command sets owner and API passwords from their files; restart the API after intentionally rotating either.
 
 ## Later tools
 

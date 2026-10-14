@@ -21,9 +21,21 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  keycloak:
+    profiles: [identity]
+    image: quay.io/keycloak/keycloak:26.6.4@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4
+    command: [start-dev, --import-realm, --hostname=http://127.0.0.1:58080]
+    ports:
+      - "127.0.0.1:58080:8080"
+    volumes:
+      - identity_data:/opt/keycloak/data
+      - ./.local/keycloak/idp-realm.json:/opt/keycloak/data/import/idp-realm.json:ro
+    restart: unless-stopped
+
 secrets:
   catalog_password:
     file: .local/secrets/catalog-password
 
 volumes:
   catalog_data:
+  identity_data:

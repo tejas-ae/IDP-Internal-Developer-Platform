@@ -1,26 +1,35 @@
 """Operate the local catalog and verify persistence with an isolated probe."""
 
-from datetime import datetime, timezone
-from pathlib import Path
 import argparse
 import hashlib
 import json
 import subprocess
 import time
 import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = [
-    "docker", "compose", "--project-directory", str(ROOT),
-    "--env-file", str(ROOT / ".env"),
-    "-f", str(ROOT / "deploy/local/compose.yaml"),
+    "docker",
+    "compose",
+    "--project-directory",
+    str(ROOT),
+    "--env-file",
+    str(ROOT / ".env"),
+    "-f",
+    str(ROOT / "deploy/local/compose.yaml"),
 ]
 
 
 def run(args: list[str], *, input_text: str | None = None, timeout: int = 180) -> str:
     result = subprocess.run(
-        args, cwd=ROOT, input=input_text, text=True,
-        capture_output=True, timeout=timeout,
+        args,
+        cwd=ROOT,
+        input=input_text,
+        text=True,
+        capture_output=True,
+        timeout=timeout,
     )
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip()
@@ -41,12 +50,23 @@ def settings() -> dict[str, str]:
 def query(sql: str) -> str:
     config = settings()
     return run(
-        COMPOSE + [
-            "exec", "-T", "postgres", "psql",
-            "-U", config["CATALOG_USER"], "-d", config["CATALOG_DB"],
-            "-v", "ON_ERROR_STOP=1", "-A", "-t",
+        COMPOSE
+        + [
+            "exec",
+            "-T",
+            "postgres",
+            "psql",
+            "-U",
+            config["CATALOG_USER"],
+            "-d",
+            config["CATALOG_DB"],
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-A",
+            "-t",
         ],
-        input_text=sql, timeout=15,
+        input_text=sql,
+        timeout=15,
     )
 
 
@@ -56,7 +76,7 @@ def wait_ready() -> None:
         try:
             if query("SELECT 1;") == "1":
                 return
-        except (RuntimeError, subprocess.TimeoutExpired):
+        except RuntimeError, subprocess.TimeoutExpired:
             pass
         time.sleep(0.5)
     raise RuntimeError("The catalog did not become ready within 60 seconds.")

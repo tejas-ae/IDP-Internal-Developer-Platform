@@ -21,3 +21,18 @@ Recorded October 13, 2026 on macOS with Apple silicon. Tools listed as available
 | AWS CLI | 2.34.45 | Available; no account operation performed |
 
 Changing a pinned runtime, dependency, or image requires updating its record and repeating the affected verification. Available tools are not evidence of a verified cloud environment.
+
+## Catalog Integration
+
+Verified October 14, 2026, UTC, against the exact versions in uv.lock.
+
+| Component | Version | Verification |
+| --- | --- | --- |
+| Keycloak | 26.6.4, digest-pinned container | Real CLI device login and provider signing-key verification |
+| FastAPI and Uvicorn | 0.143.0 and 0.54.0 | HTTP requests and API process restart |
+| psycopg | 3.3.6 | PostgreSQL transactions, concurrent requests, permissions, and recovery |
+| Alembic and SQLAlchemy | 1.20.0 and 2.1.4 | Owner-role migrations and repeated migration runs |
+| PyJWT and cryptography | 2.15.1 and 50.0.2 | Valid signatures, rejected invalid claims and signatures, real provider keys |
+| HTTPX and Typer | 0.28.1 and 0.27.3 | CLI login, request retry identity, reads, and bounded observation |
+| pytest and Ruff | 9.1.1 and 0.17.0 | Automated correctness checks and source checks |
+| HTTPX2 | 2.13.1 | Test client dependency for the installed Starlette release |
