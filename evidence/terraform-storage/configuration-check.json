@@ -1,0 +1,38 @@
+{
+  "environment": "local Terraform configuration and mock provider tests",
+  "started_at": "2026-10-14T14:07:32.504295+00:00",
+  "source_commit": "24ef50a57bab1e36f03223a3de8c28103e50ddab",
+  "source_state": "committed",
+  "input_checksums": {
+    ".gitignore": "5ca6358306a2b2957bba49d66472c6f8878d8adc6b57f0e0c6bbfc082bb98063",
+    "Makefile": "b28274a9dc138105eb01aa05db48c80a5d92efe1637c2aa35b34534b51caa04c",
+    "infra/bootstrap/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/bootstrap/main.tf": "904ff82398e9a9301b3ceaea8e19f05d91645fab7f8181d55e769569effa2b20",
+    "infra/bootstrap/outputs.tf": "09aee2eb812b0c0aebd240d9aee1189b55df9647989cf56f2a81560e5df71310",
+    "infra/bootstrap/tests/storage.tftest.hcl": "c9e0128fae424f786aa14a29a0bab7d68dab29f107d7e57d39bca4b0020511f0",
+    "infra/bootstrap/variables.tf": "dfa8586094706bc88cf29c6be14b4f51f26506b3725dbae6efe341b76217b2cf",
+    "infra/bootstrap/versions.tf": "f97fe4397a0c6cffd109f0ad6a3369a8b826b937b398a87f419a68787b01e43e",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/tests/isolation.tftest.hcl": "c9ff0ebc6400da43dfbf362119be16514bd39458659df263d3341bfc85b76f12",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "scripts/terraform_check.py": "4cdabfa323de99255c1dec72eac21a858e139835aede82a5e2e076e0571c3bfb"
+  },
+  "aws_resources_created": 0,
+  "live_aws_permissions_verified": false,
+  "real_aws_credentials_configured_for_test_processes": false,
+  "results": [
+    {
+      "module": "infra/bootstrap",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "module": "infra/modules/state-access",
+      "passed": 6,
+      "failed": 0
+    }
+  ],
+  "success": true,
+  "terraform_version": "1.15.8",
+  "finished_at": "2026-10-14T14:07:36.699758+00:00"
+}
