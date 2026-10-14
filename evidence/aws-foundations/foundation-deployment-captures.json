@@ -1,0 +1,28 @@
+{
+  "captures": [
+    {
+      "image": "screenshots/foundation-apply.png",
+      "image_sha256": "def0f2560660cbb624e44af420c6e7ec64e0de0a7af7f1731e84c89c2d996191",
+      "file_modified_at": "2026-10-14T21:35:38.954666+00:00",
+      "source_commit": "7c829eece70bf3995654425e338a4dd10bea0e2a",
+      "event": "Recorded original saved-plan deployment; readiness checked separately",
+      "observation_time": "2026-10-14T21:10:09.224205+00:00",
+      "capture_time_independently_verified": false,
+      "review": "Original owner pixels visually reviewed and matched to the corresponding source/times/results",
+      "pixel_changes": false,
+      "account_arn_address_credentials_visible": false
+    },
+    {
+      "image": "screenshots/foundation-ready.png",
+      "image_sha256": "7a5ccfc67c00e8ce6b61727e28e64cb9784b30c070bd1420eaa21196a62b6a68",
+      "file_modified_at": "2026-10-14T21:36:18.785508+00:00",
+      "source_commit": "f3cdcd816c9429bb48ec462e9c7d75d9785cbfa8",
+      "event": "Later live readiness observation with ordinary addons still disabled",
+      "observation_time": "2026-10-14T21:35:56.280750+00:00",
+      "capture_time_independently_verified": false,
+      "review": "Original owner pixels visually reviewed and matched to the corresponding source/times/results",
+      "pixel_changes": false,
+      "account_arn_address_credentials_visible": false
+    }
+  ]
+}

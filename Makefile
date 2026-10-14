@@ -98,3 +98,24 @@ foundation-apply-review:
 
 foundation-status:
 	.venv/bin/python scripts/cloud_foundation.py status
+
+system-network-install:
+	.venv/bin/python scripts/cloud_system_network.py install
+
+system-network-review:
+	.venv/bin/python scripts/cloud_system_network.py show
+
+system-addons-prepare:
+	.venv/bin/python scripts/cloud_foundation.py prepare --operation system-addons
+
+system-addons-plan:
+	.venv/bin/python scripts/cloud_foundation.py plan --operation system-addons
+
+system-addons-plan-review:
+	.venv/bin/python scripts/cloud_foundation.py show-plan --operation system-addons
+
+system-addons-apply-review:
+	.venv/bin/python scripts/cloud_foundation.py show-apply --operation system-addons
+
+system-addons-status:
+	.venv/bin/python scripts/cloud_foundation.py status --operation system-addons

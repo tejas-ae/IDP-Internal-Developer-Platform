@@ -114,21 +114,36 @@ def expected_addresses() -> set[str]:
     return addresses
 
 
-def validate_scope(changes: list[dict]) -> None:
+def operation_prefix(operation: str) -> str:
+    if operation not in {"initial", "system-addons"}:
+        raise ValueError("Select the initial foundation or the separate system addon operation.")
+    return "foundation" if operation == "initial" else "system-addons"
+
+
+def validate_scope(changes: list[dict], *, operation: str = "initial") -> None:
+    operation_prefix(operation)
     expected = expected_addresses()
+    addons = {"aws_eks_addon.dns[0]", "aws_eks_addon.storage[0]"}
+    if operation == "system-addons":
+        expected |= addons
     if {item["address"] for item in changes} != expected or len(changes) != len(expected):
         raise ValueError("The initial foundation plan must contain exactly the reviewed resource addresses.")
     if any(item["actions"] not in (["create"], ["no-op"]) for item in changes):
         raise ValueError("Initial foundation review does not accept updates, replacement or deletion.")
+    if operation == "system-addons" and any(
+        item["address"] not in addons and item["actions"] != ["no-op"] for item in changes
+    ):
+        raise ValueError("System addon activation cannot change or recreate the existing foundation.")
 
 
-def validate_inputs(selected: dict) -> None:
+def validate_inputs(selected: dict, *, operation: str = "initial") -> None:
+    operation_prefix(operation)
     if (
         selected["region"] != "us-east-1"
         or selected["vpc_cidr"] != "10.42.0.0/16"
         or selected["zone_ids"] != ["use1-az1", "use1-az2"]
         or selected["kubernetes_version"] != "1.36"
-        or selected["system_addons_enabled"] is not False
+        or selected["system_addons_enabled"] is not (operation == "system-addons")
     ):
         raise ValueError(
             "Use the reviewed initial network/cluster profile; later addon activation needs its own plan."
@@ -170,7 +185,7 @@ def validate_selection(
     principal_id: str,
     now: datetime,
 ) -> None:
-    validate_scope(record["changes"])
+    validate_scope(record["changes"], operation=record.get("operation", "initial"))
     planned = datetime.fromisoformat(record["planned_at"])
     if planned.tzinfo is None or not timedelta(seconds=-5) <= now - planned <= timedelta(minutes=30):
         raise ValueError("This foundation plan is expired or has an invalid timestamp; plan again.")
@@ -240,8 +255,10 @@ def inputs() -> dict[str, str]:
         for path in (
             "src/platform_core/cloud_foundation.py",
             "src/platform_core/cloud_foundation_status.py",
+            "src/platform_core/cloud_system_network.py",
             "src/platform_core/cloud_bootstrap.py",
             "scripts/cloud_foundation.py",
+            "scripts/cloud_system_network.py",
             "deploy/aws/system-network.json",
             "infra/bootstrap/outputs.tf",
         )
@@ -308,11 +325,30 @@ def prepare() -> dict:
 
 
 @serialized
-def plan() -> dict:
-    snapshot = inputs()
-    revision = committed(snapshot)
+def prepare_system_addons() -> dict:
+    from platform_core.cloud_system_network import check_policies
+
     selected = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
     validate_inputs(selected)
+    proof = check_policies()
+    selected["system_addons_enabled"] = True
+    validate_inputs(selected, operation="system-addons")
+    write_private(PRIVATE / "system-addons.tfvars.json", selected)
+    return {"private_inputs_prepared": True, "system_addons_enabled": True, **proof}
+
+
+@serialized
+def plan(operation: str = "initial") -> dict:
+    prefix_name = operation_prefix(operation)
+    snapshot = inputs()
+    revision = committed(snapshot)
+    selected = json.loads((PRIVATE / f"{prefix_name}.tfvars.json").read_text())
+    validate_inputs(selected, operation=operation)
+    proof = {}
+    if operation == "system-addons":
+        from platform_core.cloud_system_network import check_policies
+
+        proof = check_policies()
     validate_backend(json.loads((PRIVATE / "foundation.s3.tfbackend.json").read_text()), selected)
     current = identity(selected["account_id"])
     if (
@@ -344,8 +380,8 @@ def plan() -> dict:
             "-no-color",
             "-detailed-exitcode",
             "-lock-timeout=20s",
-            "-var-file=../../.local/cloud/foundation.tfvars.json",
-            "-out=../../.local/cloud/foundation.tfplan",
+            f"-var-file=../../.local/cloud/{prefix_name}.tfvars.json",
+            f"-out=../../.local/cloud/{prefix_name}.tfplan",
         ],
         env=env,
         name="foundation-plan",
@@ -353,20 +389,34 @@ def plan() -> dict:
     )
     raw = json.loads(
         run(
-            prefix + ["show", "-json", "../../.local/cloud/foundation.tfplan"],
+            prefix + ["show", "-json", f"../../.local/cloud/{prefix_name}.tfplan"],
             env=env,
             name="foundation-plan-json",
         )
     )
     managed = [item for item in raw.get("resource_changes", []) if item["mode"] == "managed"]
     changes = [{"address": item["address"], "actions": item["change"]["actions"]} for item in managed]
-    validate_scope(changes)
+    validate_scope(changes, operation=operation)
     for key in ("account_id", "operator_principal_arn", "operator_cidrs", "system_addons_enabled"):
         if raw["variables"][key]["value"] != selected[key]:
             raise RuntimeError("The saved plan differs from the selected private inputs.")
     if inputs() != snapshot:
         raise RuntimeError("Source changed during planning.")
-    roles = aws(["iam", "list-roles", "--max-items", "10000"], name="foundation-role-inventory")
+    suffix = "" if operation == "initial" else "-system-addons"
+    if operation == "system-addons":
+        existing_addons = aws(
+            ["eks", "list-addons", "--cluster-name", "idp-development"], name="system-addon-inventory"
+        )
+        if existing_addons.get("nextToken"):
+            raise RuntimeError("The addon inventory is incomplete.")
+        if any(
+            item["type"] == "aws_eks_addon"
+            and item["change"]["actions"] == ["create"]
+            and item["change"]["after"]["addon_name"] in existing_addons["addons"]
+            for item in managed
+        ):
+            raise RuntimeError("An addon already exists outside the selected state; review ownership first.")
+    roles = aws(["iam", "list-roles", "--max-items", "10000"], name="foundation-role-inventory" + suffix)
     if roles.get("NextToken"):
         raise RuntimeError("The role inventory is incomplete.")
     existing_roles = {role["RoleName"] for role in roles["Roles"]}
@@ -379,7 +429,9 @@ def plan() -> dict:
         raise RuntimeError(
             "A planned role name already exists outside the selected state; inspect ownership first."
         )
-    clusters = aws(["eks", "list-clusters", "--max-items", "10000"], name="foundation-cluster-inventory")
+    clusters = aws(
+        ["eks", "list-clusters", "--max-items", "10000"], name="foundation-cluster-inventory" + suffix
+    )
     if clusters.get("NextToken"):
         raise RuntimeError("The cluster inventory is incomplete.")
     if any(
@@ -396,7 +448,7 @@ def plan() -> dict:
             "--filters",
             "Name=launch-template-name,Values=idp-development-node",
         ],
-        name="foundation-template-inventory",
+        name="foundation-template-inventory" + suffix,
     )
     logs = aws(
         [
@@ -407,7 +459,7 @@ def plan() -> dict:
             "--max-items",
             "10000",
         ],
-        name="foundation-log-group-inventory",
+        name="foundation-log-group-inventory" + suffix,
     )
     if any(response.get("NextToken") or response.get("nextToken") for response in (templates, logs)):
         raise RuntimeError("The launch template or log group inventory is incomplete.")
@@ -420,16 +472,18 @@ def plan() -> dict:
             raise RuntimeError("The planned launch template name exists outside the selected state.")
         if item["type"] == "aws_cloudwatch_log_group" and item["change"]["after"]["name"] in existing_logs:
             raise RuntimeError("The planned log group exists outside the selected state.")
-    saved = PRIVATE / "foundation.tfplan"
+    saved = PRIVATE / f"{prefix_name}.tfplan"
     saved.chmod(0o600)
     record = {
         "classification": "operator foundation plan; no apply performed",
+        "operation": operation,
+        **proof,
         "planned_at": started.isoformat(),
         "review_before": (started + timedelta(minutes=30)).isoformat(),
         "source_commit": revision,
         "input_checksums": snapshot,
         "private_inputs_sha256": hashlib.sha256(
-            (PRIVATE / "foundation.tfvars.json").read_bytes()
+            (PRIVATE / f"{prefix_name}.tfvars.json").read_bytes()
         ).hexdigest(),
         "backend_sha256": hashlib.sha256((PRIVATE / "foundation.s3.tfbackend.json").read_bytes()).hexdigest(),
         "account_id": selected["account_id"],
@@ -445,7 +499,7 @@ def plan() -> dict:
         "state_destination_checked": True,
         "operator_identity_and_address_checked": True,
         "role_cluster_template_and_log_name_collisions": False,
-        "system_addons_enabled": False,
+        "system_addons_enabled": selected["system_addons_enabled"],
         "apply_performed": False,
         "limits": [
             "A saved plan is not an apply authorization or capacity reservation.",
@@ -453,15 +507,16 @@ def plan() -> dict:
             "IAM enforcement, networking, node capacity, workload identity and recovery remain live checks.",
         ],
     }
-    write_private(PRIVATE / "foundation-plan-record.json", record)
-    (ROOT / "evidence/aws-foundations/foundation-plan-review.json").write_text(
+    write_private(PRIVATE / f"{prefix_name}-plan-record.json", record)
+    (ROOT / f"evidence/aws-foundations/{prefix_name}-plan-review.json").write_text(
         json.dumps(public_record(record), indent=2) + "\n"
     )
     return public_record(record)
 
 
-def show_plan() -> dict:
-    record = json.loads((PRIVATE / "foundation-plan-record.json").read_text())
+def show_plan(operation: str = "initial") -> dict:
+    prefix_name = operation_prefix(operation)
+    record = json.loads((PRIVATE / f"{prefix_name}-plan-record.json").read_text())
     return {
         "recorded_planning_event": True,
         **{
@@ -483,7 +538,9 @@ def show_plan() -> dict:
                 "apply_performed",
             )
         },
-        "scope": "shared network, EKS, one private worker and system agent identities",
+        "scope": "shared network, EKS, one private worker and system agent identities"
+        if operation == "initial"
+        else "CoreDNS and EBS CSI; existing foundation unchanged",
         "live_connectivity_permissions_capacity_verified": False,
     }
 
@@ -614,23 +671,26 @@ def execute_apply(saved: Path, env: dict, directory: Path, *, timeout: float = 5
 
 
 @serialized
-def apply(plan_sha256: str) -> dict:
-    selected = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
+def apply(plan_sha256: str, operation: str = "initial") -> dict:
+    prefix_name = operation_prefix(operation)
+    selected = json.loads((PRIVATE / f"{prefix_name}.tfvars.json").read_text())
     backend = json.loads((PRIVATE / "foundation.s3.tfbackend.json").read_text())
-    validate_inputs(selected)
+    validate_inputs(selected, operation=operation)
     validate_backend(backend, selected)
     snapshot = inputs()
     committed(snapshot)
     current = identity(selected["account_id"])
-    record = json.loads((PRIVATE / "foundation-plan-record.json").read_text())
-    saved_bytes = (PRIVATE / "foundation.tfplan").read_bytes()
+    record = json.loads((PRIVATE / f"{prefix_name}-plan-record.json").read_text())
+    if record.get("operation", "initial") != operation:
+        raise ValueError("The plan belongs to a different foundation operation.")
+    saved_bytes = (PRIVATE / f"{prefix_name}.tfplan").read_bytes()
     checksum = hashlib.sha256(saved_bytes).hexdigest()
     if checksum != plan_sha256:
         raise ValueError("Supply the exact checksum selected in the reviewed plan.")
     validate_selection(
         record,
         checksum=checksum,
-        inputs_hash=hashlib.sha256((PRIVATE / "foundation.tfvars.json").read_bytes()).hexdigest(),
+        inputs_hash=hashlib.sha256((PRIVATE / f"{prefix_name}.tfvars.json").read_bytes()).hexdigest(),
         backend_hash=hashlib.sha256((PRIVATE / "foundation.s3.tfbackend.json").read_bytes()).hexdigest(),
         checksums=snapshot,
         account=current["Account"],
@@ -640,6 +700,11 @@ def apply(plan_sha256: str) -> dict:
     )
     if current_public_cidr() not in selected["operator_cidrs"]:
         raise RuntimeError("The operator address changed; prepare and plan again.")
+    if operation == "system-addons":
+        from platform_core.cloud_system_network import check_policies
+
+        if check_policies()["system_policy_sha256"] != record["system_policy_sha256"]:
+            raise RuntimeError("Reviewed system policy content changed; plan again.")
     directory = Path(tempfile.mkdtemp(prefix="idp-foundation-state-", dir="/private/tmp"))
     directory.chmod(0o700)
     saved = directory / "reviewed.tfplan"
@@ -671,6 +736,7 @@ def apply(plan_sha256: str) -> dict:
         raise RuntimeError("Foundation source changed before apply; plan again.")
     receipt = {
         "classification": "real operator foundation apply; Terraform is not transactional",
+        "operation": operation,
         "source_commit": record["source_commit"],
         "input_checksums": snapshot,
         "started_at": started.isoformat(),
@@ -679,7 +745,7 @@ def apply(plan_sha256: str) -> dict:
         "before": before,
         "apply_attempted": True,
         "success": False,
-        "system_addons_enabled": False,
+        "system_addons_enabled": selected["system_addons_enabled"],
         "node_readiness_verified": False,
         "manual_effort_minutes": None,
         "manual_baseline_available": False,
@@ -698,14 +764,15 @@ def apply(plan_sha256: str) -> dict:
         receipt["success"] = (
             receipt.get("exit_code") == 0
             and receipt.get("after", {}).get("backup_verified", False)
-            and receipt["after"]["tracked_resource_count"] == len(expected_addresses())
+            and receipt["after"]["tracked_resource_count"]
+            == len(expected_addresses()) + (2 if operation == "system-addons" else 0)
         )
         receipt["recovery_required"] = not receipt["success"]
         write_private(directory / "apply-receipt.json", receipt)
         write_private(
-            PRIVATE / "foundation-apply-receipt.json", receipt | {"backup_directory": str(directory)}
+            PRIVATE / f"{prefix_name}-apply-receipt.json", receipt | {"backup_directory": str(directory)}
         )
-        (ROOT / "evidence/aws-foundations/foundation-apply.json").write_text(
+        (ROOT / f"evidence/aws-foundations/{prefix_name}-apply.json").write_text(
             json.dumps(receipt, indent=2) + "\n"
         )
     if not receipt["success"]:
@@ -716,8 +783,9 @@ def apply(plan_sha256: str) -> dict:
     return receipt
 
 
-def show_apply() -> dict:
-    receipt = json.loads((PRIVATE / "foundation-apply-receipt.json").read_text())
+def show_apply(operation: str = "initial") -> dict:
+    prefix_name = operation_prefix(operation)
+    receipt = json.loads((PRIVATE / f"{prefix_name}-apply-receipt.json").read_text())
     return {
         key: receipt[key]
         for key in (

@@ -8,4 +8,22 @@ The prepared policies target only kube-system. CoreDNS accepts cluster DNS reque
 
 These policies are not installed or proven on AWS yet. Before enabling ordinary addons, check exact object content, namespace, ownership labels and live addon pod selectors. Before applications, verify allowed DNS/AWS calls, denied pod connections, denied metadata access and restricted admission. A NetworkPolicy's presence alone does not prove enforcement. Application/platform policies and controller webhooks are subsequent work.
 
+The operator commands check that the dedicated context's endpoint/certificate matches the selected active AWS cluster, validate existing ownership/content, use server-side dry-run, install without forcing conflicts, then read all three exact policy specs back:
+
+    make system-network-install
+    make system-network-review
+    make system-addons-prepare
+    make system-addons-plan
+    make system-addons-plan-review
+
+The addon operation uses separate private input/plan/receipt files. It accepts creation or unchanged state for CoreDNS and EBS CSI only; all fifty existing foundation addresses must be unchanged. Updates, replacement, deletion, missing addresses and another resource are rejected. Apply must supply the current checksum:
+
+    .venv/bin/python scripts/cloud_foundation.py apply --operation system-addons --plan-sha256 EXACT_REVIEWED_CHECKSUM
+    make system-addons-apply-review
+    make system-addons-status
+
+The storage controller sets AWS_REGION explicitly and disables SDK instance-metadata fallback. Its Pod Identity association is its credential path; its network rules permit the identity agent and exclude instance metadata. See [the driver's installation guide](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/install.md). These settings still need actual storage/IAM/credential-path verification.
+
+After the actual rollout, clear Terminal and capture `make system-network-review` to `evidence/aws-foundations/screenshots/system-network.png`, showing source/time, namespace, three exact policies and the enforcement limitation. Capture `make system-addons-status` to `evidence/aws-foundations/screenshots/system-addons-ready.png`, showing source/time, ACTIVE addons, ready system pods and version/policy checks. Use Shift–Command–4; exclude account IDs, ARN, personal IPs, credentials and full workspace paths. Capture files remain pending until supplied and visually reviewed.
+
 Never use the existing default kubeconfig for cloud commands. The dedicated AWS context will be `idp-aws`; local kind verification remains `kind-idp-local` with its own file. Preserve both and specify the intended file/context on every operation.

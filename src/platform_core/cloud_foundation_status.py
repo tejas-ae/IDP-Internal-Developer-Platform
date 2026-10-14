@@ -6,11 +6,18 @@ from datetime import UTC, datetime
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run
 
 
-def status() -> dict:
-    from platform_core.cloud_foundation import committed, current_public_cidr, inputs, validate_inputs
+def status(operation: str = "initial") -> dict:
+    from platform_core.cloud_foundation import (
+        committed,
+        current_public_cidr,
+        inputs,
+        operation_prefix,
+        validate_inputs,
+    )
 
-    selected = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
-    validate_inputs(selected)
+    prefix_name = operation_prefix(operation)
+    selected = json.loads((PRIVATE / f"{prefix_name}.tfvars.json").read_text())
+    validate_inputs(selected, operation=operation)
     actor = identity(selected["account_id"])
     if actor["Arn"] != selected["operator_principal_arn"]:
         raise RuntimeError("Observe through the selected foundation operator.")
@@ -33,7 +40,10 @@ def status() -> dict:
         name="foundation-nodegroup-status",
     )["nodegroup"]
     addons = {}
-    for name in ("vpc-cni", "kube-proxy", "eks-pod-identity-agent"):
+    names = ["vpc-cni", "kube-proxy", "eks-pod-identity-agent"]
+    if operation == "system-addons":
+        names += ["coredns", "aws-ebs-csi-driver"]
+    for name in names:
         addon = aws(
             ["eks", "describe-addon", "--cluster-name", "idp-development", "--addon-name", name],
             name=f"foundation-status-{name}",
@@ -103,6 +113,20 @@ def status() -> dict:
             a["type"] == "ExternalIP" for n in nodes for a in n["status"]["addresses"]
         ),
     }
+    if operation == "system-addons":
+        from platform_core.cloud_system_network import check_policies
+
+        proof = check_policies()
+        checks.pop("ordinary_addons_still_disabled")
+        checks["system_pods_ready"] = bool(pod_summary) and all(p["ready"] for p in pod_summary)
+        checks["reviewed_versions_running"] = all(
+            addons[name]["version"] == selected["addon_versions"][name] for name in names
+        )
+        checks["dns_and_storage_pods_observed"] = all(
+            any(p["name"].startswith(prefix) for p in pod_summary)
+            for prefix in ("coredns-", "ebs-csi-controller-", "ebs-csi-node-")
+        )
+        checks["system_policy_content_verified"] = proof["exact_policy_content_verified"]
     report = {
         "source_commit": revision,
         "input_checksums": snapshot,
@@ -124,7 +148,9 @@ def status() -> dict:
             "AWS-created infrastructure dependencies still need a separate owned-resource inventory.",
         ],
     }
-    (ROOT / "evidence/aws-foundations/foundation-status.json").write_text(json.dumps(report, indent=2) + "\n")
+    (ROOT / f"evidence/aws-foundations/{prefix_name}-status.json").write_text(
+        json.dumps(report, indent=2) + "\n"
+    )
     if not report["success"]:
         raise RuntimeError("Cluster readiness checks failed; inspect the sanitized report.")
     return {

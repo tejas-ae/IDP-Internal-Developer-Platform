@@ -102,7 +102,15 @@ resource "aws_eks_addon" "storage" {
   resolve_conflicts_on_create = "OVERWRITE"
   resolve_conflicts_on_update = "NONE"
   preserve                    = false
-  configuration_values        = jsonencode({ controller = { replicaCount = 1 } })
+  configuration_values = jsonencode({
+    controller = {
+      replicaCount = 1
+      env = [
+        { name = "AWS_REGION", value = var.region },
+        { name = "AWS_EC2_METADATA_DISABLED", value = "true" }
+      ]
+    }
+  })
 
   pod_identity_association {
     service_account = local.addon_accounts.storage.service_account
