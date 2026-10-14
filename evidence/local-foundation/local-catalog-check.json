@@ -1,11 +1,9 @@
 {
-  "started_at": "2026-10-14T03:01:32.870901+00:00",
+  "started_at": "2026-10-14T03:45:02.675608+00:00",
   "environment": "local",
   "sample_count": 1,
-  "base_commit": "73cc51c2c203483328c715bc5b1e13945bae16f5",
+  "base_commit": "f9c4b4856b603ad27f7dbf86dccb9afbb9451a9f",
   "source_state": "working-tree",
-  "input_commit": "73cc51c2c203483328c715bc5b1e13945bae16f5",
-  "review_note": "Report descriptions and output names were updated after verification. Measured values and execution timestamps are unchanged.",
   "input_checksums": {
     "deploy/local/compose.yaml": "437f2a663ce00d2216dd80aae8e903e129db7e1002f920f1609543d725a81015",
     "scripts/local_catalog.py": "2e9ee01be9b58fa36bce22c3c66b7103d98071072bacfe46b7e592d263dbb7c9"
@@ -15,9 +13,9 @@
   "deployment_time_seconds": null,
   "deployment_note": "Application deployment is not implemented yet.",
   "measurements": {
-    "catalog_startup_seconds": 11.904,
-    "restart_recovery_seconds": 0.383,
-    "replacement_recovery_seconds": 6.092
+    "catalog_startup_seconds": 0.753,
+    "restart_recovery_seconds": 0.403,
+    "replacement_recovery_seconds": 6.047
   },
   "outcome": "passed",
   "postgres_version": "16.15 (Debian 16.15-1.pgdg13+2)",
@@ -37,10 +35,6 @@
   "restart_preserved_record": true,
   "replacement_preserved_record": true,
   "container_identity_changed": true,
-  "finished_at": "2026-10-14T03:01:51.720228+00:00",
-  "original_input_checksums": {
-    "deploy/local/compose.yaml": "437f2a663ce00d2216dd80aae8e903e129db7e1002f920f1609543d725a81015",
-    "scripts/local_catalog.py": "667214ae49ce7b1cf0f88a5aae0bb4896b8e83628b7150fb8f36cac4492fbab6"
-  },
-  "provenance_note": "Measurements and execution timestamps are from the original run. Original input checksums are retained separately. The input checksums identify equivalent source with renamed report descriptions and output paths."
+  "finished_at": "2026-10-14T03:45:10.356855+00:00",
+  "input_commit": "f9c4b4856b603ad27f7dbf86dccb9afbb9451a9f"
 }
