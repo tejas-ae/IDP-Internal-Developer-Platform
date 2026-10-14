@@ -24,7 +24,7 @@ Use the exact private `foundation_backend` output from the existing bootstrap st
 
 `make terraform-check` validates this root with a mock provider and no real AWS credentials. It checks routing, subnet discovery, exact node policies, endpoint filtering, and invalid/unavailable zones. It creates no cloud resources. `make cloud-preflight` makes authenticated read-only calls for the proposed defaults, compatible versions, regional overlap, selected instance offerings, and sampled quotas. Neither command authorizes apply, reserves capacity, or proves pod/network/IAM behavior.
 
-Before apply, complete alert activation, add the cluster configuration and bounded identities, refresh prerequisites/prices, check name collisions and node capacity, and inspect an exact saved plan. Foundation teardown later removes service workloads/controllers and retained volumes first, then nodes, cluster, and network. Preserve state-storage/operator access until inventories and cleanup finish. ExpiresAt tags are review reminders rather than automatic deletion.
+Alert configuration and the legacy-active recipient are verified. Before apply, add the cluster configuration and bounded identities, refresh prerequisites/prices, check name collisions and node capacity, and inspect an exact saved plan. Foundation teardown later removes service workloads/controllers and retained volumes first, then nodes, cluster, and network. Preserve state-storage/operator access until inventories and cleanup finish. ExpiresAt tags are review reminders rather than automatic deletion.
 
 ## References
 

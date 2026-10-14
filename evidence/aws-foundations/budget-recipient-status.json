@@ -1,0 +1,24 @@
+{
+  "classification": "reviewed manual console recipient status plus read-only subscriber correlation",
+  "budget_name": "idp-daily-gross-895f6444",
+  "console_status": "Active (legacy)",
+  "linked_alert_count_shown": 3,
+  "recipient_matches_all_three_actual_cost_alerts": true,
+  "recipient_activation_verified": true,
+  "new_email_confirmation_performed": false,
+  "alert_delivery_tested": false,
+  "automatic_shutdown": false,
+  "source_image_sha256": "9ff14b1f3fafcb59c916a1791d278a5ab6fab682f1aeadf91be60488a29268a5",
+  "source_file_modified_at": "2026-10-14T18:56:42.173309+00:00",
+  "reviewed_at": "2026-10-14T18:58:41.831397+00:00",
+  "image_published": false,
+  "image_retention_reason": "Recipient address visible; original retained privately without pixel edits.",
+  "verification_method": "Recipient status read from supplied screenshot; same address compared privately to all three live budget subscriber lists.",
+  "reference": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-email-recipients.html",
+  "limits": [
+    "The screenshot does not show the budget title; identity was correlated privately to live subscriber lists.",
+    "File modification time is metadata, not independently measured capture time.",
+    "Status eligibility does not demonstrate that a threshold notification reached the inbox.",
+    "A privacy-safe manual status capture remains pending."
+  ]
+}
