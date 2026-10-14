@@ -1,6 +1,6 @@
 # Shared Network and Cluster Identities
 
-This root prepares the network and EKS cluster/node roles. It has not been applied. The EKS control plane, node group, addon identities, access entries, workload isolation, flow logging, and service runner are subsequent work. Do not apply an isolated NAT gateway while cloud integration is still being prepared.
+This root prepares the network, EKS control plane, private worker, operator access and separate system addon identities. It has not been applied. Workload isolation, flow logging, restricted service runners and platform hosting still need implementation or live verification. Review the complete initial plan before starting hourly resources.
 
 ## Layout
 
@@ -16,7 +16,7 @@ The default security group has no ingress or egress. Future nodes, control plane
 
 The cluster role trusts `eks.amazonaws.com` and receives AmazonEKSClusterPolicy. The separate node role trusts `ec2.amazonaws.com` and receives AmazonEKSWorkerNodePolicy plus AmazonEC2ContainerRegistryPullOnly. No CNI policy, state access, administrator grant, or image-push policy is attached to the node in this configuration. AWS managed policies can change; inspect their effective documents before cloud execution.
 
-The CNI, storage controller, load-balancer controller, CI publisher, and service runner need separate identities. Trust, boundaries, PassRole restrictions, credential isolation, and actual denied-request tests are not established by these two service roles.
+The prepared CNI and EBS CSI roles use Pod Identity. Their trust requires exact cluster ARN, kube-system namespace and addon service account session tags. They receive the policies recommended by the pinned addon configuration API; those managed policies are broader than service-owner permissions and can change. Node, CNI, storage, load-balancer controller, CI publisher, service runner and application identities must remain separate. Restricted runner boundaries/PassRole/admission and actual denied-request tests remain open.
 
 ## State and checks
 
@@ -24,7 +24,7 @@ Use the exact private `foundation_backend` output from the existing bootstrap st
 
 `make terraform-check` validates this root with a mock provider and no real AWS credentials. It checks routing, subnet discovery, exact node policies, endpoint filtering, and invalid/unavailable zones. It creates no cloud resources. `make cloud-preflight` makes authenticated read-only calls for the proposed defaults, compatible versions, regional overlap, selected instance offerings, and sampled quotas. Neither command authorizes apply, reserves capacity, or proves pod/network/IAM behavior.
 
-Alert configuration and the legacy-active recipient are verified. Before apply, add the cluster configuration and bounded identities, refresh prerequisites/prices, check name collisions and node capacity, and inspect an exact saved plan. Foundation teardown later removes service workloads/controllers and retained volumes first, then nodes, cluster, and network. Preserve state-storage/operator access until inventories and cleanup finish. ExpiresAt tags are review reminders rather than automatic deletion.
+Alert configuration and the legacy-active recipient are verified. Before apply, refresh prerequisites/prices, check name collisions and node capacity assumptions, and inspect an exact saved plan. Foundation teardown later removes service workloads/controllers and retained volumes first, then nodes, cluster, and network. Preserve state-storage/operator access until inventories and cleanup finish. ExpiresAt tags are review reminders rather than automatic deletion.
 
 ## References
 
@@ -33,3 +33,26 @@ Alert configuration and the legacy-active recipient are verified. Before apply, 
 - [S3 gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
 - [ECR endpoint policy and S3 layer bucket](https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html)
 - [Project cost assumptions and operator steps](../../docs/AWS_SETUP.md)
+
+## Cluster access and compute
+
+The cluster uses API access entries with implicit creator administration disabled. One private operator IAM user/role receives explicit administration of this cluster. Public API access requires the current operator's exact IPv4 /32; private API access is also enabled. Account IDs, ARN, address and connection outputs remain private. A network change requires refreshed inputs and another review, not a broad CIDR fallback.
+
+The profile uses standard-support Kubernetes 1.36, one On-Demand m7i.large AL2023 worker in the first private zone, pinned addon/AMI versions and API/audit/authenticator logs retained for seven days. The launch template enforces IMDSv2, hop limit one, hidden metadata tags and an encrypted 30 GB gp3 root disk deleted with the instance. Host-network/privileged workloads can still reach node credentials; restrict them and prove ordinary-pod denials on AWS.
+
+The owned node group has no internet ingress or SSH. Security groups permit control-plane HTTPS/kubelet connections, node/pod traffic, VPC DNS and outbound HTTPS. EKS also owns a managed cluster security group; this root does not remove its service-managed rules. Controller-specific rules still need validation. Minimal node updates terminate before replacement and can cause downtime. One node and one DNS/storage replica are demonstration settings, not high availability.
+
+## Strict networking bootstrap
+
+The initial plan enables strict VPC CNI policies and installs the host-network Pod Identity/CNI/proxy agents. CoreDNS and EBS CSI remain disabled. Install and inspect the [prepared system policies](../../deploy/aws/README.md), then review a separate plan enabling system_addons_enabled. This avoids waiting for ordinary addons whose traffic is denied before their policies exist. The boolean alone does not prove that policies were installed or enforced.
+
+## Operator planning commands
+
+1. `make cloud-preflight` refreshes dated compatibility and sampled quotas.
+2. `make foundation-prepare` privately records the non-root actor, exact current IPv4 allowlist, pinned versions and the existing protected backend.
+3. `make foundation-plan` binds committed source, account/actor/address, exact backend, selected private inputs, fifty allowed resource addresses, unchanged/create actions and a thirty-minute review window. It checks role/cluster/template/log name collisions.
+4. `make foundation-plan-review` prints only the recorded scope/checksum summary for manual review. A reopened report is historical evidence, not a renewed review window.
+
+These commands do not apply infrastructure. The initial scope rejects system addon activation, changes, replacement and deletion. A later apply must recheck exact bytes, current account/principal identity, source/backend/input digests and validity, preserve state versions and report partial failure. Terraform is not a rollback transaction. Hosted access, addon rollout, workload IAM denials, pod capacity and recovery remain real experiments.
+
+Additional sources: [Pod Identity trust/session tags](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-role.html), [strict networking](https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy-configure.html), [launch templates](https://docs.aws.amazon.com/eks/latest/userguide/launch-templates.html), and [minimal update strategy](https://docs.aws.amazon.com/eks/latest/APIReference/API_NodegroupUpdateConfig.html).

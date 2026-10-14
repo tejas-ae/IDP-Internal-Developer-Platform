@@ -19,3 +19,15 @@ output "node_role_arn" {
   value     = aws_iam_role.node.arn
   sensitive = true
 }
+
+output "cluster_connection" {
+  description = "Private operator connection data; use a dedicated kubeconfig/context."
+  sensitive   = true
+  value = {
+    name                   = aws_eks_cluster.main.name
+    region                 = var.region
+    endpoint               = aws_eks_cluster.main.endpoint
+    certificate_authority  = aws_eks_cluster.main.certificate_authority[0].data
+    node_security_group_id = aws_security_group.node.id
+  }
+}

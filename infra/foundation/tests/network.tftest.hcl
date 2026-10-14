@@ -1,14 +1,33 @@
 mock_provider "aws" {
+  mock_resource "aws_eks_cluster" {
+    defaults = { certificate_authority = [{ data = "dGVzdC1jZXJ0aWZpY2F0ZQ==" }] }
+  }
+  mock_resource "aws_iam_role" {
+    defaults = { arn = "arn:aws:iam::111122223333:role/mock-role" }
+  }
+  mock_resource "aws_launch_template" {
+    defaults = { id = "lt-0123456789abcdef0", latest_version = 1 }
+  }
   mock_data "aws_availability_zones" {
     defaults = { zone_ids = ["use1-az1", "use1-az2", "use1-az3"] }
   }
 }
 
 variables {
-  account_id        = "111122223333"
-  state_bucket_name = "idp-state-0123456789ab"
-  owner             = "Test operator"
-  expires_at        = "2026-10-21T16:00:00Z"
+  account_id             = "111122223333"
+  state_bucket_name      = "idp-state-0123456789ab"
+  owner                  = "Test operator"
+  expires_at             = "2026-10-21T16:00:00Z"
+  operator_principal_arn = "arn:aws:iam::111122223333:user/test-operator"
+  operator_cidrs         = ["203.0.113.10/32"]
+  node_ami_release       = "1.36.4-20261003"
+  addon_versions = {
+    vpc-cni                = "v1.22.4-eksbuild.3"
+    kube-proxy             = "v1.36.0-eksbuild.25"
+    coredns                = "v1.14.7-eksbuild.10"
+    eks-pod-identity-agent = "v1.3.10-eksbuild.3"
+    aws-ebs-csi-driver     = "v1.67.0-eksbuild.1"
+  }
 }
 
 run "private_workers_and_separate_public_routes" {
