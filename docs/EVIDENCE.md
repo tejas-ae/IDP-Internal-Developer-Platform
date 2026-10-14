@@ -1,0 +1,35 @@
+# Screenshots and Demonstration Evidence
+
+Capture proof when the behavior is visible, before stopping services or deleting resources. Store reviewed images under `evidence/<capability>/screenshots/` and describe them in that capability's README. Automated reports carry measurements and source checksums; screenshots show the corresponding user-visible state.
+
+## Capture checkpoints
+
+| When | What to show | Repository destination |
+| --- | --- | --- |
+| Local storage is running | Container health, persistent volume, and a probe recovered after restart | `evidence/local-foundation/screenshots/catalog-recovery.png` |
+| After CLI login and create | Accepted IDs, same-key replay, and a team access denial in terminal output | `evidence/catalog-api/screenshots/request-acceptance.png` and `team-denial.png` |
+| While a request waits for deployment | `idp operation` or `idp follow` showing running, waiting step, and unknown health | `evidence/workflows/screenshots/waiting-for-deployment.png` |
+| After a recovery experiment | Temporal workflow details and history for the original run; saved report showing retry attempts and unchanged identity | `evidence/workflows/screenshots/recovered-workflow.png` and `recovery-report.png` |
+| After endpoint verification | Successful historical operation alongside a later health observation, if that experiment was performed | `evidence/workflows/screenshots/result-and-current-health.png` |
+| When local Kubernetes delivery works | Namespace workloads, Argo CD revision and health, verified endpoint, then invalid-image failure and recovery | `evidence/local-delivery/screenshots/` |
+| Before Terraform apply | Reviewed plan summary, source revision, approval identity, checksum, and lock behavior | `evidence/provisioning/screenshots/` |
+| During IAM boundary tests | Specific allowed and denied actions, relevant restricted policy, and recorded test outcome | `evidence/cloud-permissions/screenshots/` |
+| After each real AWS lifecycle action | Verified endpoint and release identity; failure recovery; service deletion and owned-resource inventory | `evidence/aws-lifecycle/screenshots/` |
+| Before shared infrastructure teardown | Record the complete narrated demonstration while the working platform is available | `evidence/demonstration/` with video link, timestamps, and transcript |
+| After teardown | Final inventories for each resource class and dated billing/credit observations | `evidence/teardown/screenshots/` |
+
+Later destinations are planned capture locations, not claims that those components exist. A screenshot missed during an experiment stays pending until the behavior is reproduced or persisted history is reopened and accurately captioned.
+
+## Current manual workflow captures
+
+Use the terminals running the CLI and `http://127.0.0.1:8233` for Temporal. In the UI select `idp-local`, then the workflow ID returned by `idp operation`. Capture the waiting state before target registration; capture its result after verification. For the interrupted-worker experiment, select the same workflow/run and inspect its activity history. The reviewed report records the observed retry attempts; Temporal may combine retry details rather than display every attempt as a separate event.
+
+The automated check uses a separate namespace and stops its server afterward. Its ignored SQLite file and raw histories can be reopened for inspection. Caption those images as reopened persisted verification history, and cite the report's original time and source commit. Do not substitute a normal manual run for the report's interrupted execution.
+
+On macOS, use Shift–Command–4 to select only the relevant terminal or browser content. Keep the operation/run IDs visible for correlation. Save the image under the destination above after review. Do not capture password files, device-login codes, access tokens, environment files, Terraform state, or raw credentials. Keep original sensitive captures in private storage; publish only reviewed copies and disclose any redaction.
+
+For every image record filename, UTC capture time, environment, source commit, command or page, expected behavior, observed behavior, and any redaction in its README. A reopened history should also identify the original execution time. Never reconstruct proof with generated images or claim an unperformed experiment.
+
+## Final video
+
+Record approximately ten to fifteen minutes covering architecture, login, creation, progress, endpoint use, release, controlled failure and recovery, and service deletion. Use the actual working system and explain the request-to-resource path. Record before shared infrastructure removal. Add final teardown proof afterward, then publish the reviewed recording link, timestamps, transcript, cost observations, and any retained resources with owner and expiry.

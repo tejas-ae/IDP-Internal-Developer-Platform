@@ -6,7 +6,7 @@ The target is one AWS account and region, one shared EKS cluster, one developmen
 
 ## Current status
 
-The local foundation and authenticated catalog request flow are implemented. The CLI signs in, creates requests, lists services, inspects records, and follows operation status. Team isolation, concurrent retries, transactional rollback, and restart recovery have been checked locally. Requests remain accepted while durable workflow execution, application deployment, and AWS deployment are built.
+The local foundation, authenticated catalog, and durable request workflows are implemented. The CLI signs in, creates requests, and follows execution steps. A dispatcher starts stable Temporal executions; workers recover interrupted activities and verify registered local endpoints. Recovery checks use a controlled HTTP fixture. Kubernetes application delivery and the AWS lifecycle remain to be built.
 
 ## Local setup
 
@@ -31,6 +31,9 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [Measurement definitions](docs/MEASUREMENTS.md)
 - [Build log](docs/BUILD_LOG.md)
 - [Catalog API and developer commands](docs/CATALOG_API.md)
+- [Durable workflows and recovery](docs/WORKFLOWS.md)
+- [Screenshots and demonstration evidence](docs/EVIDENCE.md)
+- [Workflow recovery results](evidence/workflows/README.md)
 - [Local foundation checks](evidence/local-foundation/README.md)
 
 Learning explanations, exercises, and detailed decision reasoning live in the separate private [learning repository](https://github.com/tejas-ae/internal-platform-learning). This repository holds implementation, operating instructions, and reviewed verification evidence.

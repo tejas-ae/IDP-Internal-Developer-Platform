@@ -13,7 +13,7 @@ from platform_core.config import Settings
 
 def initialize(settings: Settings) -> None:
     with psycopg.connect(settings.conninfo("admin")) as connection:
-        for role in ("owner", "api"):
+        for role in ("owner", "api", "dispatcher", "worker"):
             options = settings.database_options(role)
             name = options["user"]
             if not connection.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (name,)).fetchone():

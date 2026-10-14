@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from platform_api.auth import Principal, TokenVerifier
 from platform_core.catalog import Catalog, Conflict, Forbidden, NotFound
 from platform_core.config import CATALOG_REVISION, Settings
+from platform_core.telemetry import configure_logging, event
 
 
 class CreateService(BaseModel):
@@ -32,6 +33,7 @@ class CreateService(BaseModel):
 
 def create_app(settings: Settings | None = None, verifier: TokenVerifier | None = None) -> FastAPI:
     settings = settings or Settings.load()
+    configure_logging()
     verifier = verifier or TokenVerifier(settings)
     pool = ConnectionPool(
         settings.conninfo(),
@@ -119,7 +121,15 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
             str, Header(alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
         ],
     ):
-        return catalog.create(user.issuer, user.subject, key, request.model_dump())
+        result = catalog.create(user.issuer, user.subject, key, request.model_dump())
+        event(
+            "api",
+            "request_accepted",
+            operation_id=str(result["operation_id"]),
+            service_id=str(result["service_id"]),
+            replayed=result["replayed"],
+        )
+        return result
 
     @app.get("/v1/services")
     def services(

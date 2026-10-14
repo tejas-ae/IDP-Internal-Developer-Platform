@@ -185,6 +185,24 @@ def test_follow_timeout_does_not_report_success_or_cancel(monkeypatch):
     assert "not cancelled" in result.output
 
 
+def test_follow_displays_progress_changes_within_running_state(monkeypatch):
+    observations = iter(
+        [
+            {"state": "running", "execution_step": "preparing"},
+            {"state": "running", "execution_step": "waiting_deployment"},
+            {"state": "succeeded", "execution_step": "complete"},
+        ]
+    )
+    monkeypatch.setattr(main, "request", lambda *args: next(observations))
+    monkeypatch.setattr(main.time, "sleep", lambda _: None)
+    monkeypatch.setattr(main.time, "monotonic", lambda: 0)
+    result = CliRunner().invoke(main.app, ["follow", "937fc735-a8d1-4f66-9b24-f1f353349d55"])
+    assert result.exit_code == 0
+    assert "preparing" in result.output
+    assert "waiting_deployment" in result.output
+    assert "complete" in result.output
+
+
 def test_expired_session_requires_login(monkeypatch, tmp_path):
     monkeypatch.setenv("IDP_TOKEN_FILE", str(tmp_path / "session.json"))
     main.save_session({"access_token": "expired-test-token", "api_url": main.api_url(), "expires_at": 0})

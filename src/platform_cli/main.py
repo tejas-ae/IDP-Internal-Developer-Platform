@@ -221,9 +221,15 @@ def follow(operation_id: UUID, timeout: int = typer.Option(60, min=1, max=3600))
     deadline, previous = time.monotonic() + timeout, None
     while True:
         result = request("GET", f"/v1/operations/{operation_id}")
-        if result["state"] != previous:
+        signature = (
+            result["state"],
+            result.get("execution_step"),
+            result.get("delivery_status"),
+            result.get("delivery_error"),
+        )
+        if signature != previous:
             typer.echo(json.dumps(result, indent=2))
-            previous = result["state"]
+            previous = signature
         if result["state"] in {"succeeded", "failed", "cancelled"}:
             raise typer.Exit(0 if result["state"] == "succeeded" else 1)
         remaining = deadline - time.monotonic()

@@ -1,6 +1,6 @@
 # Catalog API and Developer Commands
 
-The local platform accepts a team-owned service request and preserves it across process and database restarts. Keycloak handles login. PostgreSQL stores ownership, the service, the accepted operation, and its pending workflow handoff. Requests currently remain accepted; the dispatcher and worker are the next integration.
+The local platform accepts a team-owned service request and preserves it across process and database restarts. Keycloak handles login. PostgreSQL stores ownership, service state, operation history, and its workflow handoff. Start the [dispatcher and worker](WORKFLOWS.md) to advance accepted requests through durable execution.
 
 ## Start and sign in
 
@@ -32,7 +32,7 @@ The create result contains `service_id`, `operation_id`, `accepted_at`, `state`,
     uv run --locked idp operation OPERATION_UUID
     uv run --locked idp follow OPERATION_UUID --timeout 10
 
-A new service has desired state `present`, observed health `unknown`, and no observation timestamp. Its operation is `accepted`. HTTP 202 records acceptance; it does not establish a running endpoint. `follow` exits with code 2 when observation times out and leaves the operation pending. Release and delete commands arrive with their workflow implementations.
+A new service has desired state `present`, observed health `unknown`, and no observation timestamp. Its operation is `accepted`. HTTP 202 records acceptance; it does not establish a running endpoint. `follow` reports execution and delivery changes even within the same operation state. It exits with code 2 when observation times out and leaves execution active. Release and delete commands arrive with their workflow implementations.
 
 Reuse the same request key when a response is lost. The CLI prints it before sending, including when sending fails. Identical normalized inputs return the original operation. Changing inputs with that key returns 409. Keys are scoped to team, issuer, and subject. A different key cannot reserve the same service name within a team and environment.
 
@@ -51,7 +51,7 @@ Reuse the same request key when a response is lost. The CLI prints it before sen
 
 The demo `outsider` belongs to `other-team`. The demo `reader` can read `demo-team` but cannot create there. Their password files use their usernames. An operator changes membership through `platform_core.admin.grant_member` using the verified issuer and subject, with schema-owner credentials. There is no developer permission-management endpoint. A check already performed by an in-flight request can precede a concurrent revocation; subsequent checks observe the new membership.
 
-`catalog-init` creates the schema-owner and API database identities, applies Alembic migrations, and explicitly seeds demonstration memberships. It uses the local administrative identity. The API uses `idp_catalog_api`. Requests have separate operation history, desired service state, and timestamped observations. The outbox has one row per operation and a stable workflow identity derived from service ID and generation. No workflow starts inside the request transaction.
+`catalog-init` creates separate owner, API, dispatcher, and worker database identities, applies Alembic migrations, and explicitly seeds demonstration memberships. It uses the local administrative identity. The API uses `idp_catalog_api`. Requests have separate operation history, desired service state, and timestamped observations. The outbox has one row per operation and a stable workflow identity derived from service ID and generation. No workflow starts inside the request transaction.
 
 ## Endpoints and errors
 

@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from dotenv import dotenv_values
 from psycopg.conninfo import make_conninfo
 
-CATALOG_REVISION = "catalog_api_permissions"
+CATALOG_REVISION = "catalog_workflows"
 
 
 def secure_url(value: str) -> str:
@@ -51,11 +51,19 @@ class Settings:
         )
 
     def database_options(self, role: str = "api") -> dict:
-        users = {"admin": self.admin_user, "owner": "idp_catalog_owner", "api": "idp_catalog_api"}
+        users = {
+            "admin": self.admin_user,
+            "owner": "idp_catalog_owner",
+            "api": "idp_catalog_api",
+            "dispatcher": "idp_catalog_dispatcher",
+            "worker": "idp_catalog_worker",
+        }
         files = {
             "admin": "catalog-password",
             "owner": "catalog-owner-password",
             "api": "catalog-api-password",
+            "dispatcher": "catalog-dispatcher-password",
+            "worker": "catalog-worker-password",
         }
         return {
             "host": self.host,

@@ -117,7 +117,7 @@ class Catalog:
             row = connection.execute(
                 """SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
-                          o.id AS operation_id, o.state AS operation_state
+                          o.id AS operation_id, o.state AS operation_state, o.execution_step AS operation_step
                    FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id
                    JOIN catalog.memberships m ON m.team_id = s.team_id
                    JOIN catalog.operations o ON o.service_id = s.id AND o.generation = s.generation
@@ -132,8 +132,11 @@ class Catalog:
         with self.pool.connection() as connection:
             row = connection.execute(
                 """SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
-                          o.finished_at, o.result, o.workflow_id
-                   FROM catalog.operations o
+                          o.finished_at, o.result, o.workflow_id, o.workflow_run_id,
+                          o.execution_step, b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
+                          CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
+                               WHEN b.delivered_at IS NOT NULL THEN 'delivered' ELSE 'pending' END AS delivery_status
+                   FROM catalog.operations o JOIN catalog.outbox b ON b.operation_id = o.id
                    JOIN catalog.memberships m ON m.team_id = o.team_id
                    WHERE o.id = %s AND m.issuer = %s AND m.subject = %s""",
                 (operation_id, issuer, subject),
