@@ -1,0 +1,29 @@
+{
+  "classification": "Local guard and simulated recovery tests; no AWS resources created",
+  "source_commit": "7c829eece70bf3995654425e338a4dd10bea0e2a",
+  "observed_at": "2026-10-14T20:55:46.614471+00:00",
+  "input_checksums": {
+    "src/platform_core/cloud_foundation.py": "8160e87c02b9b604cfb441d54c0dc4b3dedd0eaa50ad9d50614c320092c35b2b",
+    "src/platform_core/cloud_foundation_status.py": "fa9b8d3f02a8de1d30808ea77f5b20ab948917a6f75ab576b00b390d7b1748fd",
+    "scripts/cloud_foundation.py": "8fc832cb604b150e479c1070cda3b5d2609af3a289a0d82faff1b40b3e0e1efa",
+    "tests/test_foundation_plan.py": "6ebeb05cfd0868acc9605973be82e513eafec8ddb8d22f1e8f85e481d16e7be6",
+    "tests/test_foundation_apply.py": "ef3da73e38e7620bcee5ee8f3bcb6760ced965b4c125406315a4e6e51be2dbfb",
+    "tests/test_bootstrap_plan.py": "06d1b5fa7dc01b5fe3708418bf2cd814e022ea4d76a4229049c74ef872c9c023",
+    "tests/test_budget_settings.py": "ad3d8eaccbc352013316fae6a7e589619e5c0a307d011771dd8449f11bc417ea"
+  },
+  "passed": 89,
+  "success": true,
+  "aws_resources_created": 0,
+  "covers": [
+    "Exact plan/account/principal/backend/profile selection",
+    "Competing operation exclusion",
+    "Absent initial state and exact-version backup",
+    "Partial apply, observation timeout and preservation failure receipts",
+    "Original process-group interruption; no competing apply",
+    "Budget settings and subscriber privacy"
+  ],
+  "limits": [
+    "Simulated recovery is not an interrupted real EKS deployment.",
+    "Attached IAM and workload behavior require live checks."
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "source_commit": "4b1d33907f32596e533d69a82fd7112a9d1b933e",
+  "input_checksums": {
+    "scripts/cloud_foundation_inventory.py": "8d08316d3ca15d35784b7850c8f4261c1949edc96998ee1639e078d8995722aa"
+  },
+  "observed_at": "2026-10-14T21:11:01.519740+00:00",
+  "region": "us-east-1",
+  "inventory": {
+    "instances": 1,
+    "root_volumes": 1,
+    "auto_scaling_groups": 1,
+    "node_instance_profiles": 1,
+    "network_interfaces_in_owned_vpc": 4,
+    "security_groups_in_owned_vpc": 4,
+    "nat_gateways": 1,
+    "elastic_ip_allocations": 1,
+    "foundation_roles": 4,
+    "new_service_linked_role_names": [
+      "AWSServiceRoleForAmazonEKS",
+      "AWSServiceRoleForAmazonEKSNodegroup",
+      "AWSServiceRoleForAutoScaling"
+    ]
+  },
+  "node_managed_policy_names": [
+    "AmazonEC2ContainerRegistryPullOnly",
+    "AmazonEKSWorkerNodePolicy"
+  ],
+  "checks": {
+    "one_owned_running_private_instance": true,
+    "metadata_token_required_and_hop_one": true,
+    "one_encrypted_disposable_thirty_gb_gp3_root": true,
+    "node_profile_matches_selected_node_role": true,
+    "node_has_only_selected_managed_policies": true,
+    "four_distinct_foundation_roles_observed": true,
+    "managed_cluster_security_group_in_inventory": true,
+    "one_available_nat_and_one_allocation": true
+  },
+  "success": true,
+  "limits": [
+    "Inventory/metadata settings do not prove pod credential isolation or effective permission denials.",
+    "New service-linked roles are candidates for final review; other workloads can share them.",
+    "Recount network interfaces, disks and other dependencies after later workloads and teardown."
+  ]
+}

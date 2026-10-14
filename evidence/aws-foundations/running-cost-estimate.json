@@ -1,0 +1,66 @@
+{
+  "classification": "Continuous current fixed-profile estimate; not measured spending or a cap",
+  "calculated_at": "2026-10-14T21:27:16.983022+00:00",
+  "region": "us-east-1",
+  "source_price_report": "cost-estimate.json",
+  "source_price_report_sha256": "92ccc3f5344d2afbb87cec18ec346ccd6dc64a8eec8cce7f76796eab4598f87e",
+  "prices_queried_at": "2026-10-14T20:55:16.756727+00:00",
+  "calculation": "sum(usd_per_unit * assumed_daily_quantity)",
+  "monthly_storage_conversion_days": 30,
+  "rates": [
+    {
+      "item": "eks_standard",
+      "source_rate_item": "eks_standard",
+      "unit": "Hours",
+      "usd_per_unit": "0.1000000000",
+      "assumed_daily_quantity": "24",
+      "estimated_usd_per_day": "2.4000000000"
+    },
+    {
+      "item": "node_m7i_large",
+      "source_rate_item": "node_m7i_large",
+      "unit": "Hrs",
+      "usd_per_unit": "0.1008000000",
+      "assumed_daily_quantity": "24",
+      "estimated_usd_per_day": "2.4192000000"
+    },
+    {
+      "item": "nat_gateway",
+      "source_rate_item": "nat_gateway",
+      "unit": "Hrs",
+      "usd_per_unit": "0.0450000000",
+      "assumed_daily_quantity": "24",
+      "estimated_usd_per_day": "1.0800000000"
+    },
+    {
+      "item": "one_nat_public_ipv4",
+      "source_rate_item": "three_public_ipv4_addresses",
+      "unit": "Hrs",
+      "usd_per_unit": "0.0050000000",
+      "assumed_daily_quantity": "24",
+      "estimated_usd_per_day": "0.1200000000"
+    },
+    {
+      "item": "thirty_gb_gp3_root",
+      "source_rate_item": "ninety_gb_gp3_storage",
+      "unit": "GB-Mo",
+      "usd_per_unit": "0.0800000000",
+      "assumed_daily_quantity": "1",
+      "estimated_usd_per_day": "0.0800000000"
+    }
+  ],
+  "estimated_fixed_usd_per_day": "6.0992000000",
+  "observed_resource_profile_report": "foundation-inventory.json",
+  "profile_report_sha256": "53b92728eb53a23686d4b707c93a89160353e3f2dfc0104d8141a68f6113a083",
+  "excludes": [
+    "Traffic/data processing",
+    "S3 state/version storage",
+    "CloudWatch logging",
+    "Images/snapshots",
+    "Future DNS/storage platform volumes and application load balancer"
+  ],
+  "limits": [
+    "A full 24-hour equivalent does not measure the bill for this short session.",
+    "Actual gross usage and later credit offsets need dated billing observations."
+  ]
+}

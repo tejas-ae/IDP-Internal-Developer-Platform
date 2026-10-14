@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-10-14T20:55:14.412389+00:00",
+  "region": "us-east-1",
+  "quota_code": "L-1194D53C",
+  "quota_name": "Clusters",
+  "limit": 100.0,
+  "used": 0,
+  "additional_required": 1,
+  "sufficient_at_observation": true,
+  "scope": "Cluster count only; not a capacity reservation",
+  "aws_resources_created": 0
+}

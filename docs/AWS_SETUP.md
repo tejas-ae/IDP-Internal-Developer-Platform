@@ -1,6 +1,6 @@
 # AWS Access, Cost, and State Preparation
 
-The working region is `us-east-1`. The non-root operator created and verified the protected state bucket. A separate daily cost tracker is active. Account details and credentials stay private. EKS and service infrastructure have not been created.
+The working region is `us-east-1`. The non-root operator created and verified the protected state bucket and daily cost tracker. The EKS foundation is deployed with one private Ready worker and three initial managed addons. DNS/storage and the service lifecycle are still pending. Account details and credentials stay private.
 
 ## Cost envelope
 
@@ -99,7 +99,7 @@ Remove services first, then the shared foundation while state storage and operat
 
 [The foundation root](../infra/foundation/README.md) defines the network and separate cluster/node roles without deploying them. `make terraform-check` runs credential-free mock tests across storage, state policies, and this root. `make cloud-preflight` records dated read-only checks for the proposed us-east-1 defaults: physical zones, regional VPC overlap, standard-support Kubernetes, addon/AMI compatibility, node offerings, and sampled quota headroom. Its report does not establish reserved capacity, workload sizing, cluster connectivity, or enforced IAM boundaries.
 
-Finish the EKS and workload identity configuration before starting hourly infrastructure. The public API endpoint will need a private operator CIDR allowlist; preserve account/ARN values and access details in ignored input files. Use one reviewed foundation plan, then test node registration, API access denial, DNS, outbound routes, image pulls, storage, pod isolation, and credential boundaries. Capture those outcomes only after actual execution, using the checkpoint instructions provided with that run.
+The public API endpoint uses a privately recorded operator CIDR allowlist. Preserve account/ARN values and access details in ignored input files. The reviewed initial plan has deployed the foundation; node registration and initial daemon readiness are verified. API access denial, DNS, image pulls, storage, pod isolation and credential boundaries remain live experiments. Capture those outcomes only after actual execution, using the checkpoint instructions provided with that run.
 
 ## EKS plan and access preparation
 
@@ -112,3 +112,9 @@ Strict networking needs [system policy bootstrap](../deploy/aws/README.md) befor
 Foundation apply accepts only an explicit current saved-plan checksum. Follow [the foundation command and recovery guide](../infra/foundation/README.md). It preserves exact private state versions and reports partial failure without automatic rollback. `make foundation-apply-review` prints the sanitized recorded result; `make foundation-status` reads actual cluster/node/addon status using only the dedicated `idp-aws` context.
 
 After a successful apply, clear the terminal and capture `make foundation-apply-review` with Shift–Command–4, selecting source, checksum, start/end times, success, resource count and backup verification. Save to `evidence/aws-foundations/screenshots/foundation-apply.png`. Then capture `make foundation-status` showing observed time, active cluster/node group, one ready worker, allocatable values and readiness checks; save to `evidence/aws-foundations/screenshots/foundation-ready.png`. Exclude shell history, full workspace paths, account IDs, ARN, personal IPs and credentials. These capture instructions do not imply the checks have passed.
+
+The October 14 live run completed in 791.984 seconds from saved-plan execution start to process completion. Fifty tracked resources and five retained state versions were observed. A second private recovery copy was preserved outside the checkout and temporary directories. `make foundation-status` observed one Ready worker with 1930m CPU, 7276460Ki memory and 110 configured pod slots. The latter is a scheduling limit, not proof that 110 application workloads fit.
+
+`.venv/bin/python scripts/cloud_foundation_inventory.py` reads actual EC2, EKS, IAM and network dependencies. The initial inventory observes one worker/root disk/Auto Scaling group/instance profile, four interfaces, four security groups, one NAT/allocation and four foundation roles. Three newly observed AWS service-linked roles need ownership review at teardown; other workloads can share those roles. The verified root disk is encrypted 30 GB gp3 and deleted with its worker. Metadata requires tokens with hop limit one; actual ordinary-pod credential denials remain untested.
+
+The currently deployed fixed profile estimates **$6.0992 per 24 hours**, before traffic, logging and other usage: EKS, one worker, one NAT, one public IPv4 and 30 GB gp3 using the recorded 30-day storage conversion. The fuller proposed demonstration remains $7.8312/day. Neither figure is measured spending or a cap. The foundation continues charging while retained; scaling the worker alone does not remove the control plane or NAT.

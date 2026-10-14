@@ -1,11 +1,11 @@
 {
   "classification": "planning estimate; not measured spending or a spending cap",
-  "source_commit": "24ef50a57bab1e36f03223a3de8c28103e50ddab",
+  "source_commit": "7c829eece70bf3995654425e338a4dd10bea0e2a",
   "source_state": "committed",
   "input_checksums": {
     "scripts/aws_cost_estimate.py": "9ee965082d47b458a6869fdba2aad3ffc3300ff673c2e4c18e4695537262b58a"
   },
-  "queried_at": "2026-10-14T14:07:36.434602+00:00",
+  "queried_at": "2026-10-14T20:55:16.756727+00:00",
   "region": "us-east-1",
   "source": "AWS Price List Query API, OnDemand terms",
   "rates": [

@@ -1,5 +1,5 @@
 {
-  "observed_at": "2026-10-14T14:58:29.563415+00:00",
+  "observed_at": "2026-10-14T21:27:16.983901+00:00",
   "owner": "Tejas Attarde",
   "review_at": "2026-10-21T13:58:00Z",
   "resources": [
@@ -15,11 +15,34 @@
       "name": "idp-daily-gross-895f6444",
       "region": "account-wide",
       "reason": "Track gross usage without credit offsets",
-      "next_action": "Add owner-controlled alerts; remove this project budget after final billing observations"
+      "next_action": "Keep actual 50/80/100% alerts; observe billed usage and remove the project tracker after final billing review"
+    },
+    {
+      "type": "EKS foundation",
+      "name": "idp-development",
+      "region": "us-east-1",
+      "reason": "One private worker and initial system agents for the database-free service lifecycle",
+      "next_action": "Capture readiness, install/inspect system policies, enable DNS/storage through a fresh plan, complete service lifecycle/video, then tear down with dependent-resource inventory"
+    },
+    {
+      "type": "Foundation IAM roles",
+      "count": 4,
+      "region": "account-wide",
+      "reason": "Separate cluster, node, CNI and storage identities",
+      "next_action": "Verify live credential/permission boundaries; remove owned roles with foundation teardown"
+    },
+    {
+      "type": "AWS-created foundation dependencies",
+      "inventory_report": "foundation-inventory.json",
+      "region": "us-east-1",
+      "reason": "Worker disk/profile/Auto Scaling group and network dependencies",
+      "next_action": "Recount after workloads and verify cleanup; review shared service-linked roles before any removal"
     }
   ],
   "experiment_object_versions_retained": 0,
-  "eks_clusters_created": 0,
-  "iam_roles_created": 0,
-  "automatic_cleanup_scheduled": false
+  "eks_clusters_created": 1,
+  "iam_roles_created": 4,
+  "automatic_cleanup_scheduled": false,
+  "newly_observed_service_linked_roles": 3,
+  "fixed_profile_estimated_usd_per_day": "6.0992000000"
 }

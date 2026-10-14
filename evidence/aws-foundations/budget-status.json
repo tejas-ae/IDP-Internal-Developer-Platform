@@ -7,7 +7,7 @@
   "automatic_shutdown": false,
   "settings_representation": "FilterExpression/Metrics",
   "primary_account_billing_view_verified": true,
-  "source_commit": "59282ba7b365eb77da6ebe5d39d173cd80e1b876",
+  "source_commit": "7c829eece70bf3995654425e338a4dd10bea0e2a",
   "input_checksums": {
     "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
     "scripts/cloud_bootstrap.py": "0fc1b037031498593c684836d41041633066e8d9213b6200de66474a138f312b"
@@ -43,5 +43,5 @@
   "email_confirmation_verified": false,
   "alert_delivery_verified": false,
   "confirmation_note": "Subscriber presence does not prove email activation or notification delivery.",
-  "observed_at": "2026-10-14T18:46:17.883903+00:00"
+  "observed_at": "2026-10-14T20:55:18.170176+00:00"
 }

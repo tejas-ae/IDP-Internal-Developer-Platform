@@ -1,6 +1,6 @@
 {
   "classification": "read-only prerequisites; not a capacity reservation or apply approval",
-  "source_commit": "d927c0e00c493abe600163cb340c8e55cd5e2fe9",
+  "source_commit": "7c829eece70bf3995654425e338a4dd10bea0e2a",
   "input_checksums": {
     "scripts/cloud_preflight.py": "ed5db24065e463beb225511a2cb7680d20b2976e5121da75ec742e5eab6bac3c",
     "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
@@ -13,8 +13,8 @@
     "infra/foundation/variables.tf": "712c46ed37804accef57aa6c9bad9576f26b71f4b2c88d6171d83555aaea1f83",
     "infra/foundation/versions.tf": "306f9eeec9bb951f5a75609f678595e60ea67ccb54656403f370abd458c3a621"
   },
-  "started_at": "2026-10-14T20:20:17.197351+00:00",
-  "observed_at": "2026-10-14T20:20:29.017951+00:00",
+  "started_at": "2026-10-14T20:55:11.798468+00:00",
+  "observed_at": "2026-10-14T20:55:22.842178+00:00",
   "region": "us-east-1",
   "kubernetes_version": "1.36",
   "standard_support_ends_at": "2027-08-01T20:00:00-04:00",
