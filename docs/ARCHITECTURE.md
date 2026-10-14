@@ -35,3 +35,21 @@ Deletion first blocks new changes and settles active work. It then removes desir
 | tests and evidence | Executable checks and reviewed observations |
 
 Detailed alternatives and open design choices remain in the learning repository. This contract will be refined before implementing API transitions and workflow coordination.
+
+## Implemented local delivery
+
+The local verification supplies the operator publication step while the request workflow waits for a target. Argo CD manages the application's Kubernetes resources; the worker verifies the endpoint before completing the request. The source and cluster are isolated development resources. Automated publication, trusted builds, release/delete transitions, and cloud authority remain subsequent integrations.
+
+```mermaid
+flowchart LR
+    Request[Developer request] --> Catalog[API and catalog]
+    Catalog --> Outbox[Committed handoff]
+    Outbox --> Workflow[Temporal and worker]
+    Workflow --> Wait[Wait for a target]
+    Operator[Operator build and publication] --> Git[Local desired configuration]
+    Git --> Argo[Argo CD]
+    Argo --> Workload[Deployment and Service]
+    Workload --> Verify[Worker endpoint verification]
+    Wait --> Verify
+    Verify --> Catalog
+```

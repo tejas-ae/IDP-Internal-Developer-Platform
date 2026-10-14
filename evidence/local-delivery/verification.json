@@ -1,0 +1,180 @@
+{
+  "started_at": "2026-10-14T12:07:40.519971+00:00",
+  "environment": "local",
+  "input_commit": "af21a9696445a18a2159f15fcf7f37e10e55a22a",
+  "source_state": "committed",
+  "input_checksums": {
+    ".env.example": "b70e82e6e32c7844b77ca7f124f2e9820f1da0ab728893695af51f4316a1b559",
+    ".python-version": "3a55324cbeddc91df012407d051dad08c88624c95a82fbdb856728729fbd14ab",
+    "Makefile": "b0ce46e3cec1b413c3e2da3ebf37f94d1015af1705486e37e1f7bc2915ef6d9e",
+    "alembic.ini": "e7955a0ffb9c32a9c5067d7885ee9197328f17a4a12fb4a5bb556c2b85763aa2",
+    "deploy/local/compose.yaml": "ae74edfaad7d556a6ee97eb954d48a26d35e7e52572cfab76e1025a75b4a11de",
+    "deploy/local/delivery-lock.json": "6a87abe2f590932395a8f87b1c0b19d22e96dda4baf140b4f4e4256f9fff1b73",
+    "deploy/local/realm.json": "a28ea05a891ea46de99b2be82dbbf99d6f47eab36c145683dd59c9d11206a59d",
+    "migrations/env.py": "a81d3efcbeda6e8f8e36789615e792b5a4439cb67ecbc615396c52b901dd99a7",
+    "migrations/versions/catalog_api_permissions.py": "f89c79e0cd715a5118e422eb1b3ffc9858ca6cacea90571e9903798279b733b6",
+    "migrations/versions/catalog_initial.py": "13b37afdaaabd3646ace2c48471e9ed88d237092300fb9e55d9a61280ac69b98",
+    "migrations/versions/catalog_workflows.py": "c56aecc083ea378d7b940f2cc4fcf518c495b111a3a7d6a9b374759414983a74",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "scripts/bootstrap_local.py": "eb07f6992adc4bcaf8db505b0e79376b13c153510e58a75f18c966d0a1dfcbe9",
+    "scripts/catalog_admin.py": "04aa3c7ce05a3ad5d6017b7754a9554a8c89626c3704508baddd2bd24e5fad05",
+    "scripts/catalog_check.py": "31c8b77772683d602a443d98eed1a0543b8e53a158c840a66fd8e71f78fa7778",
+    "scripts/deployment_local.py": "ab7c2bb371f1aba6fdc085105b30559533e3d37bb17bee5c9d3576a4057f4832",
+    "scripts/identity_local.py": "0d30f6e74964834deb9f75f3b011c0ee82fda4909cb7f6a449405feee8e9366b",
+    "scripts/local_catalog.py": "8d692f733e27e0295a355e43ccc5d4bb7b2504d707f8beb34647fe13c5290c4a",
+    "scripts/local_delivery.py": "1a067c2fc4b79bee680182fbb04a9d86b5c5f3d8880af4da59a30e314fb0e3cc",
+    "scripts/local_delivery_check.py": "561b13c1dc59858a6c331ae4b85ac7932f3be767e594bf714f4a1b47df2201ed",
+    "scripts/temporal_local.py": "64d3f19ebfe646569ce29a8f9e4d217bf32bfd42e44d07ffc4a3a3dce45d4803",
+    "scripts/workflow_check.py": "cbbbedd33ceb1c8e4c24c25c2be931e689b6ff47aa041dfe9abb2940e92489a9",
+    "src/platform_api/__init__.py": "f019fc8a5911b0e47e19af8116f47d7264a55d1c385ce06cdcab165405d8af78",
+    "src/platform_api/app.py": "02bc44aadee2e0e340fc83991e67f31b088016a141144d6306658aa872252fae",
+    "src/platform_api/auth.py": "4ac8ec4d85fd9fa7fecb26da2600dcb629589ad8ca65f3b58c9265455bbfb017",
+    "src/platform_cli/__init__.py": "21012b60d4434cca91b4500378a1df6ffdc7aed2a9eea7086824ffbb0db15ced",
+    "src/platform_cli/main.py": "038cf757c7a70b3bbcf037c77b41aa9277bcbc44cb5db5980038fcb6f28314f7",
+    "src/platform_core/__init__.py": "04f1c0d280fd52e878ce69d69c6591d5ff619ca4dc7d02c143b0f824dbd346ad",
+    "src/platform_core/admin.py": "8d48ed547f1099a16536007fbe42ff3d26f7bd2b7a7fa1e644adaa2a5ee174cd",
+    "src/platform_core/catalog.py": "0f5d6de5f3e2ea23ee9d61f50ad664554f480f358187121406dc938a42cc90c0",
+    "src/platform_core/config.py": "ec22341855730bfa116611a8f27604a9d667ec899b073e9afb30d51302b55afa",
+    "src/platform_core/local_delivery.py": "d30124936ecc4d4f3e67405f9dfae251486558ade4c7c3e692230dac5146e541",
+    "src/platform_core/local_manifests.py": "417b07befa089b655e98194b2fc685428ca4cd600d4382b53d1decd0be9a4469",
+    "src/platform_core/telemetry.py": "b46452a427832f5f71ed8f02e1ae0d311af4d18aa9c881a97f02d602c980ee25",
+    "src/platform_core/workflow_catalog.py": "7a13ac66b8f1925c50700f5b1a386ff94af1c92fa5c16e98a45d60cd2bbe2761",
+    "src/platform_core/workflow_config.py": "d92461fa8289d59bec14b0aa9449359535d7f81f3614a0453aa53af7e5765839",
+    "src/platform_core/workflow_models.py": "cbac3f03801cb9091222738beaae219dc198aba6bccdb71d418298f3e1a60754",
+    "src/platform_dispatcher/__init__.py": "b40207cb3428f338f04845bff93b04a4bf863c55a91ab2020cd527ecfb75667e",
+    "src/platform_dispatcher/main.py": "210073e103e987e30f97603c8816853dbd05a57d7fc168cf4b89fcbe1c46b9e3",
+    "src/platform_worker/__init__.py": "37d0e5fa65530c3b45a01c21731d841104ed57b279d87814d2ddcb3c7197949a",
+    "src/platform_worker/activities.py": "09ed48ea3f5ad0bc34f1575e718065e65eab20f3d7a043a2ff189de2f566e687",
+    "src/platform_worker/main.py": "433abd707214e205477e2f1d1c6ecd67083488b259a37b84503c3378001f67b2",
+    "src/platform_worker/workflows.py": "8d13ad7317e8ed3e5ac4699bccbedb288b7c6ed6d831804a0ec21cbdab5a4aef",
+    "templates/python-http/.dockerignore": "38a299f6deb1d1c2c8d342b124ba33eae7cb703accb43957c510fcd279331f27",
+    "templates/python-http/Dockerfile": "1219930750d448b14e629d9c117eecffee5056d520c8d145c3cc339f78c91175",
+    "templates/python-http/app.py": "e99a1194958998408d680768f887745b68dae58acabe9103300bfdbe99944bd1",
+    "tests/conftest.py": "55aca7a4f3f11c92a06c4312e1f2ab7a5383595bb53e4ede8d6b6347a8d4f989",
+    "tests/live_identity.py": "b4073377cb4fb9db608d9547493e165b1306478ab5db562b684cc52fb5d61375",
+    "tests/test_auth.py": "0210bc84a0cb31e885eb44c2c3467918bed24ffa83a3e14270d7a2f16ca61def",
+    "tests/test_catalog.py": "9ec2b2b52d796d84c759fa3197db3a9e27537e5721e06f49b307c6ba5d4bf257",
+    "tests/test_cli.py": "dc35d2b02a726f4816c1bb3f33431137a0fc895b2d927aaa170b4c782856af05",
+    "tests/test_service_template.py": "98cc4bd8a698ff49bf23097cb867fd23c4fea04d0897857e6874ed642f5eea4c",
+    "tests/test_workflow_catalog.py": "6dc6babc7463c15657ba6b2efa39fb5ae77aa5fcd9114de8c086f9d4c5f07419",
+    "tests/test_workflow_policy.py": "1548a17760b3c244ad7adf033cef3a0d26da1988794f9461719977e8dd8ed8b0",
+    "tests/workflow_process.py": "6f5a9d6edd38481db4e24f3b43a2e2c6fcc2ad6a2134900fdb9e310407dc7b9f",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "outcome": "passed",
+  "checks": {
+    "isolated_project_cluster": true,
+    "loaded_node_images_match_recorded_builds": true,
+    "authenticated_request_to_verified_real_workload": true,
+    "distinct_image_update_verified": true,
+    "invalid_update_preserves_previous_ready_version": true,
+    "git_repair_restores_healthy_revision": true,
+    "app_project_rejects_role_manifest": true,
+    "runtime_permission_denials_verified": true,
+    "privileged_workload_rejected_by_admission": true,
+    "argo_self_heals_replica_drift": true,
+    "later_local_updates_preserve_initial_operation_history": true,
+    "application_and_dependents_removed": true,
+    "repeated_workload_cleanup_is_safe": true,
+    "other_kubernetes_context_unchanged": true,
+    "source_unchanged_during_check": true
+  },
+  "measurements": {
+    "two_local_builds_and_node_load_seconds": 2.835,
+    "local_git_update_to_verified_version_seconds": 3.878,
+    "invalid_image_recovery_seconds": 0.894,
+    "replica_drift_recovery_seconds": 29.027,
+    "local_workload_deletion_seconds": 31.353
+  },
+  "sample_count": 1,
+  "manual_effort_minutes": null,
+  "manual_effort_note": "Active human effort was not timed.",
+  "deployment_time_seconds": null,
+  "scope_note": "Real local Kubernetes service and operator-controlled GitOps version updates; no AWS or trusted CI release delivery.",
+  "screenshots": "Pending manual capture; instructions accompany each checkpoint.",
+  "delivery_lock": {
+    "kind_node": "kindest/node:v1.36.1@sha256:3489c7674813ba5d8b1a9977baea8a6e553784dab7b84759d1014dbd78f7ebd5",
+    "argocd_version": "v3.5.5",
+    "upstream_checksums": {
+      "namespace-install.yaml": "39fa58721e9f8166bf3e63b67f27af04f2b7a08deb0b4b3db7f3d4776d840209",
+      "crds/application-crd.yaml": "5dde0e229249b6b707beb98674c1deae3949d5c319a6c45b9f5a80c99618e40c",
+      "crds/applicationset-crd.yaml": "7d282054f41ca2b71a22bab04a8caf0000e07e53a62432e6ea292dae5ab4f07d",
+      "crds/appproject-crd.yaml": "ab225266944322750136f1198d93786e4a79a0e43c8d149abfba44da30a3eac8"
+    },
+    "images": {
+      "quay.io/argoproj/argocd:v3.5.5": "quay.io/argoproj/argocd@sha256:13db7b10db23283b1b36f855046602e18539a8a8204c9f6f039e8896c8897518",
+      "ghcr.io/dexidp/dex:v2.45.1": "ghcr.io/dexidp/dex@sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462",
+      "public.ecr.aws/docker/library/redis:8.2.3-alpine": "docker.io/library/redis@sha256:08ad0b1d280850169a790dba1393ff7a90aef951fc19632cf4d3ce4f78e679ba"
+    }
+  },
+  "kubernetes_version": "v1.36.1",
+  "tests": {
+    "tests": 82,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "images": [
+    {
+      "image": "idp-python-http:8cc2d3fc95852163018f357028dedc75b4a8c61a4798fa007b4e9c78c030b614",
+      "image_id": "sha256:be6bb9f538f30be8ab9fe86eaeefa807ff90227332d4a4fb2de971af34bc8d37",
+      "version": "1.0.0"
+    },
+    {
+      "image": "idp-python-http:cac19ea3971e56aaab6dc6fb3d9aeedc89c2bc0630a346b04279fc7e32a13683",
+      "image_id": "sha256:ead9b67275d7635becac133a1cae134d9ea5e700324117f7bcf2c111cc4c66b3",
+      "version": "1.1.0"
+    }
+  ],
+  "loaded_images": [
+    {
+      "version": "1.0.0",
+      "docker_id": "sha256:be6bb9f538f30be8ab9fe86eaeefa807ff90227332d4a4fb2de971af34bc8d37",
+      "node_id": "sha256:82b8ad6c11a97620fa9272830e648c022b3aa3e57a55df00c6dcd80d7de89741",
+      "filesystem_and_startup_configuration_match": true
+    },
+    {
+      "version": "1.1.0",
+      "docker_id": "sha256:ead9b67275d7635becac133a1cae134d9ea5e700324117f7bcf2c111cc4c66b3",
+      "node_id": "sha256:1b6d21561b69fffac3ad54feaa84ff0556dd3b457882cf083e27ec41b6c33651",
+      "filesystem_and_startup_configuration_match": true
+    }
+  ],
+  "service_id": "4b5b6d1c-a371-4940-bc3a-eca443a89077",
+  "operation_id": "3bdf5be8-ce57-4765-ad8d-af3d81cf6808",
+  "initial_git_revision": "6afef1a9f427b56f7d3e85edfb69ee93fe5c49ef",
+  "initial_operation": {
+    "accepted_at": "2026-10-14T12:07:54.282184+00:00",
+    "finished_at": "2026-10-14T12:07:58.906122+00:00",
+    "result": {
+      "status": "verified",
+      "endpoint": "http://127.0.0.1:57740/health/ready",
+      "generation": 1,
+      "service_id": "4b5b6d1c-a371-4940-bc3a-eca443a89077",
+      "environment": "local"
+    },
+    "workflow_id": "service-4b5b6d1c-a371-4940-bc3a-eca443a89077-generation-1",
+    "run_id": "01a13a4f-dc02-7674-a54d-a0f33d3ff9ff"
+  },
+  "service_provisioning_seconds": 4.624,
+  "updated_git_revision": "74815ef9cc572288e7e4983ecf7616c630bf5be3",
+  "invalid_image": {
+    "git_revision": "e63786f5cf7b65f1fafc58c7b3a7a2408ad9e3fd",
+    "waiting_reason": "ErrImageNeverPull",
+    "health": "Degraded",
+    "previous_version": "1.1.0"
+  },
+  "rejected_resource_revision": "677b8b8d2997c0c7649daf5f2d6b4bd86864dddc",
+  "permission_decisions": {
+    "controller_manages_local_deployments": "yes",
+    "controller_cannot_read_system_secrets": "no",
+    "controller_cannot_read_application_secrets": "no",
+    "controller_cannot_create_roles": "no",
+    "application_cannot_read_secrets": "no",
+    "application_cannot_change_deployments": "no"
+  },
+  "cleanup_git_revision": "b7d1f7ffeb1b2267c2928d47f1ece9d600699328",
+  "temporary_catalog_removed": true,
+  "verification_processes_stopped": true,
+  "finished_at": "2026-10-14T12:09:50.451110+00:00"
+}

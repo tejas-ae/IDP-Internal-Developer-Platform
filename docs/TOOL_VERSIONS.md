@@ -14,8 +14,8 @@ Recorded October 13, 2026 on macOS with Apple silicon. Tools listed as available
 | Docker Compose | 5.6.0 | Local configuration validated |
 | PostgreSQL | 16.15, image pinned by digest | Record persistence verified across restart and replacement |
 | Temporal CLI | 1.9.1 | Bundled Server 1.32.0 and UI 2.54.1; persisted workflow restart and genuine UI captures verified |
-| kubectl | 1.36.2 | Available; local cluster not created |
-| kind | 0.32.0 | Available; node image selection pending local cluster setup |
+| kubectl | 1.36.2 | Dedicated local cluster and permission/admission checks verified |
+| kind | 0.32.0 | Kubernetes 1.36.1 node pinned by digest; real delivery and owned-resource cleanup verified |
 | Helm | 4.2.3 | Available; chart compatibility checks pending |
 | Terraform | 1.15.8 | Available; provider selection and cloud execution pending |
 | AWS CLI | 2.34.45 | Available; no account operation performed |
@@ -40,3 +40,7 @@ Verified October 14, 2026, UTC, against the exact versions in uv.lock.
 ## Workflow Integration
 
 Verified October 14, 2026, UTC. Temporal Python SDK 1.34.0 from the locked environment passed real workflow execution, interrupted activity recovery, and completed-history replay with Python 3.14.6. The development server uses SQLite persistence. Cloud hosting compatibility remains pending.
+
+## Local Application Delivery
+
+Argo CD 3.5.5 passed real synchronization, restricted project resources, failed-image recovery, and self-healing with Kubernetes 1.36.1. Runtime images and upstream manifest checksums are pinned in [delivery-lock.json](../deploy/local/delivery-lock.json). The namespace installation profile uses Dex 2.45.1 and Redis 8.2.3. The Python 3.14.6 slim base is pinned in the service Dockerfile; distinct baked application versions and their loaded node content were verified. The single local control-plane node and development Git transport do not establish a cloud deployment profile.
