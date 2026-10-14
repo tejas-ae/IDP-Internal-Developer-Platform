@@ -17,8 +17,8 @@ Recorded October 13, 2026 on macOS with Apple silicon. Tools listed as available
 | kubectl | 1.36.2 | Dedicated local cluster and permission/admission checks verified |
 | kind | 0.32.0 | Kubernetes 1.36.1 node pinned by digest; real delivery and owned-resource cleanup verified |
 | Helm | 4.2.3 | Available; chart compatibility checks pending |
-| Terraform | 1.15.8 | Available; provider selection and cloud execution pending |
-| AWS CLI | 2.34.45 | Available; no account operation performed |
+| Terraform | 1.15.8 | Pinned storage configuration; mock checks passed; cloud execution pending |
+| AWS CLI | 2.34.45 | Read-only identity and official pricing queries passed; creation pending |
 
 Changing a pinned runtime, dependency, or image requires updating its record and repeating the affected verification. Available tools are not evidence of a verified cloud environment.
 
@@ -44,3 +44,7 @@ Verified October 14, 2026, UTC. Temporal Python SDK 1.34.0 from the locked envir
 ## Local Application Delivery
 
 Argo CD 3.5.5 passed real synchronization, restricted project resources, failed-image recovery, and self-healing with Kubernetes 1.36.1. Runtime images and upstream manifest checksums are pinned in [delivery-lock.json](../deploy/local/delivery-lock.json). The namespace installation profile uses Dex 2.45.1 and Redis 8.2.3. The Python 3.14.6 slim base is pinned in the service Dockerfile; distinct baked application versions and their loaded node content were verified. The single local control-plane node and development Git transport do not establish a cloud deployment profile.
+
+## Terraform Storage Preparation
+
+AWS provider 6.68.0 is pinned with signed checksums for darwin_arm64 and linux_amd64. Terraform 1.15.8 passed four mock storage cases and six state-policy cases. The real operator identity and official regional prices were read successfully; no AWS resource creation or live restricted-role enforcement is established by these checks.

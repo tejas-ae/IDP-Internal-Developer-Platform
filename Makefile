@@ -1,6 +1,6 @@
 UV := uv --cache-dir .local/uv-cache
 
-.PHONY: configure setup db-up db-check db-down imports catalog-init catalog-check identity-up identity-down api test check temporal worker dispatcher workflow-check delivery-cluster delivery-install delivery-check
+.PHONY: configure setup db-up db-check db-down imports catalog-init catalog-check identity-up identity-down api test check temporal worker dispatcher workflow-check delivery-cluster delivery-install delivery-check terraform-check aws-cost-estimate
 
 configure:
 	$(UV) run --no-project --python 3.14.6 scripts/bootstrap_local.py
@@ -55,6 +55,12 @@ delivery-install:
 
 delivery-check:
 	$(UV) run --locked python scripts/local_delivery_check.py
+
+terraform-check:
+	$(UV) run --locked python scripts/terraform_check.py
+
+aws-cost-estimate:
+	$(UV) run --locked python scripts/aws_cost_estimate.py
 
 test:
 	$(UV) run --locked pytest -m 'not integration'

@@ -23,6 +23,10 @@ build/
 *.tfstate
 *.tfstate.*
 *.tfplan
+*.tfvars
+*.tfvars.json
+*.tfbackend
+*.tfbackend.json
 crash.log
 
 # Machine and editor files

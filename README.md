@@ -10,6 +10,8 @@ The local foundation, authenticated catalog, and durable request workflows are i
 
 Local Kubernetes delivery now adds a maintained Python container, namespace-scoped Argo CD, and a disposable read-only Git source. Its operating guide covers real endpoint delivery, version updates, failure recovery, and manual capture. The AWS lifecycle remains subsequent work.
 
+AWS preparation includes a dated cost estimate, protected state-storage configuration, and owner-specific state policies. Mock tests verify those inputs; cloud enforcement and the shared foundation remain pending.
+
 ## Local setup
 
 Follow [the local setup guide](docs/LOCAL_SETUP.md), then run:
@@ -35,6 +37,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [Catalog API and developer commands](docs/CATALOG_API.md)
 - [Durable workflows and recovery](docs/WORKFLOWS.md)
 - [Local Kubernetes delivery and capture commands](docs/LOCAL_DELIVERY.md)
+- [AWS cost, access, and state setup](docs/AWS_SETUP.md)
 - [Screenshots and demonstration evidence](docs/EVIDENCE.md)
 - [Workflow recovery results](evidence/workflows/README.md)
 - [Local foundation checks](evidence/local-foundation/README.md)

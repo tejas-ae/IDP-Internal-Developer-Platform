@@ -12,6 +12,7 @@ Capture proof when the behavior is visible, before stopping services or deleting
 | After a recovery experiment | Temporal workflow details and history for the original run; saved report showing retry attempts and unchanged identity | `evidence/workflows/screenshots/recovered-workflow.png` and `recovery-report.png` |
 | After endpoint verification | Successful historical operation alongside a later health observation, if that experiment was performed | `evidence/workflows/screenshots/result-and-current-health.png` |
 | When local Kubernetes delivery works | Namespace workloads, Argo CD revision and health, verified endpoint, then invalid-image failure and recovery | `evidence/local-delivery/screenshots/` |
+| Before cloud creation | Private credit coverage check, daily gross-cost budget, and mock storage results | Private credit image under `.local/cloud/captures/`; reviewed budget under `evidence/aws-foundations/screenshots/`; mock results under `evidence/terraform-storage/screenshots/` |
 | Before Terraform apply | Reviewed plan summary, source revision, approval identity, checksum, and lock behavior | `evidence/provisioning/screenshots/` |
 | During IAM boundary tests | Specific allowed and denied actions, relevant restricted policy, and recorded test outcome | `evidence/cloud-permissions/screenshots/` |
 | After each real AWS lifecycle action | Verified endpoint and release identity; failure recovery; service deletion and owned-resource inventory | `evidence/aws-lifecycle/screenshots/` |
@@ -21,6 +22,8 @@ Capture proof when the behavior is visible, before stopping services or deleting
 Later destinations are planned capture locations, not claims that those components exist. A screenshot missed during an experiment stays pending until the behavior is reproduced or persisted history is reopened and accurately captioned.
 
 Local Kubernetes delivery now has [manual commands for every capture](LOCAL_DELIVERY.md), including a persistent demonstration, a failed-image checkpoint that waits for recovery, and owned-workload deletion. Give the checkpoint instructions before advancing through a manual demonstration. Image destinations in the table remain pending until reviewed captures exist.
+
+[AWS setup](AWS_SETUP.md) identifies the preparation pages, commands, and filenames. Credit details stay private. Mock-provider captures describe configuration only; cloud enforcement needs actual restricted-session requests and real lock contention.
 
 ## Current manual workflow captures
 
