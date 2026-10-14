@@ -14,3 +14,5 @@ For every result include environment, source revision or input checksums, start 
 The local foundation records catalog startup and record recovery after restart and replacement. These observations cover database behavior; service provisioning and application deployment need their own measurements. Unavailable measures remain null or explicitly unmeasured.
 
 Establish a manual reference when an equivalent task is actually performed. Compare matching scope and environment. Do not infer time saved from an assumed manual baseline.
+
+The catalog API experiment separately measures CLI request acceptance, API process recovery, and catalog restart recovery. Acceptance starts when the CLI create process launches and ends when it receives durable acceptance. API recovery starts before stopping its process and ends when the replacement returns the original operation. Catalog recovery starts before restart and ends after reading that operation and its pending handoff. These measures do not represent service provisioning or application deployment. See [the local results](../evidence/catalog-api/README.md).

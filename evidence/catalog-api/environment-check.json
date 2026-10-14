@@ -1,0 +1,33 @@
+{
+  "recorded_at": "2026-10-14T06:39:38.006293+00:00",
+  "input_commit": "6350e4df7fff838dab49ea9a5cb434462a36c286",
+  "source_state": "committed",
+  "input_checksums": {
+    ".python-version": "3a55324cbeddc91df012407d051dad08c88624c95a82fbdb856728729fbd14ab",
+    "pyproject.toml": "412cdb892735429bef0913a2c438f612d29b6f6cd271afb910621c9184742589",
+    "uv.lock": "fc315db3813211044a92ca0bc166c21f4a74d1610d1267958bd50690ae5e3443"
+  },
+  "environment": "local",
+  "interpreter": "3.14.6",
+  "system": "Darwin",
+  "architecture": "arm64",
+  "installation_mode": "new isolated environment; locked installation using offline cached dependencies",
+  "five_package_imports": "passed",
+  "cli_entry_point": "passed",
+  "cli_commands": [
+    "login",
+    "logout",
+    "teams",
+    "create",
+    "list",
+    "inspect",
+    "operation",
+    "follow"
+  ],
+  "unit_test_result": {
+    "passed": 28,
+    "deselected": 16,
+    "outcome": "passed"
+  },
+  "outcome": "passed"
+}
