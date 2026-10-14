@@ -119,3 +119,9 @@ system-addons-apply-review:
 
 system-addons-status:
 	.venv/bin/python scripts/cloud_foundation.py status --operation system-addons
+
+cloud-runtime-check:
+	.venv/bin/python scripts/cloud_runtime_check.py check
+
+cloud-runtime-review:
+	.venv/bin/python scripts/cloud_runtime_check.py show
