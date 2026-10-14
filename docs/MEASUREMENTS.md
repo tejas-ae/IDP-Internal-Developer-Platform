@@ -11,6 +11,6 @@ Record observations from the first applicable operation. Separate simulated, loc
 
 For every result include environment, source revision or input checksums, start and end times, sample count, concurrency where relevant, outcome, and evidence. A single sample describes that run; it does not establish a performance objective.
 
-Local foundation records local catalog startup and record recovery after restart and replacement. These are foundation checks, not end-to-end service provisioning or application deployment. Unavailable measures remain null or explicitly unmeasured.
+The local foundation records catalog startup and record recovery after restart and replacement. These observations cover database behavior; service provisioning and application deployment need their own measurements. Unavailable measures remain null or explicitly unmeasured.
 
 Establish a manual reference when an equivalent task is actually performed. Compare matching scope and environment. Do not infer time saved from an assumed manual baseline.

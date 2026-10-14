@@ -1,1 +1,1 @@
-"""HTTP entry point and team authorization."""
+"""HTTP routes and team authorization."""

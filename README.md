@@ -6,7 +6,7 @@ The target is one AWS account and region, one shared EKS cluster, one developmen
 
 ## Current status
 
-Local foundation local foundations are implemented and verified. Locked Python installation, package imports, and PostgreSQL record persistence across restart and container replacement passed. The source packages are scaffolds; the API and durable workflows begin in API and workflow implementation. Application and AWS deployment are still planned.
+The local development foundation is implemented and verified. Locked Python installation, package imports, and PostgreSQL record persistence across restart and container replacement passed. The source packages are scaffolds. The API, durable workflows, application deployment, and AWS deployment are still planned.
 
 ## Local setup
 
@@ -21,10 +21,10 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 ## Project map
 
 - [Architecture and ownership](docs/ARCHITECTURE.md)
-- [Build sequence](docs/ROADMAP.md)
+- [Roadmap](docs/ROADMAP.md)
 - [Measurement definitions](docs/MEASUREMENTS.md)
 - [Build log](docs/BUILD_LOG.md)
-- [Local foundation evidence](evidence/local-foundation/README.md)
+- [Local foundation checks](evidence/local-foundation/README.md)
 
 Learning explanations, exercises, and detailed decision reasoning live in the separate private [learning repository](https://github.com/tejas-ae/internal-platform-learning). This repository holds implementation, operating instructions, and reviewed verification evidence.
 

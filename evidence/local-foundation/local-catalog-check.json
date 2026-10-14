@@ -4,6 +4,8 @@
   "sample_count": 1,
   "base_commit": "73cc51c2c203483328c715bc5b1e13945bae16f5",
   "source_state": "working-tree",
+  "input_commit": "73cc51c2c203483328c715bc5b1e13945bae16f5",
+  "review_note": "Report descriptions and output names were updated after verification. Measured values and execution timestamps are unchanged.",
   "input_checksums": {
     "deploy/local/compose.yaml": "437f2a663ce00d2216dd80aae8e903e129db7e1002f920f1609543d725a81015",
     "scripts/local_catalog.py": "2e9ee01be9b58fa36bce22c3c66b7103d98071072bacfe46b7e592d263dbb7c9"

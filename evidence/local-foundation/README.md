@@ -15,3 +15,5 @@ One local sample was measured. Startup includes any required image download and 
 Runtime inspection confirmed idp-local_catalog_data is mounted at /var/lib/postgresql/data. Its ownership labels identify Compose project idp-local and volume catalog_data. The probe record was removed after verification; the named database volume remains available for development.
 
 [The tool version record](../../docs/TOOL_VERSIONS.md) records the selected versions. Reviewed results belong here; private configuration, credentials, virtual environments, and raw sensitive material remain outside Git.
+
+The evidence folder and report descriptions were renamed after verification. Recorded measurements and execution timestamps are unchanged. Each report's input_commit identifies a committed snapshot matching its input checksums; later wording changes do not replace that execution record.

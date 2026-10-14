@@ -1,6 +1,6 @@
 # Tool Versions
 
-Recorded October 13, 2026 on macOS with Apple silicon. Versions listed as available still need compatibility checks before their later milestones.
+Recorded October 13, 2026 on macOS with Apple silicon. Tools listed as available still need compatibility checks before integration.
 
 | Tool | Version | Verification |
 | --- | --- | --- |
@@ -13,9 +13,9 @@ Recorded October 13, 2026 on macOS with Apple silicon. Versions listed as availa
 | Docker engine | 29.8.2 | Running locally |
 | Docker Compose | 5.6.0 | Local configuration validated |
 | PostgreSQL | 16.15, image pinned by digest | Record persistence verified across restart and replacement |
-| Temporal CLI | 1.9.1 | Installed; bundled Server 1.32.0 and UI 2.54.1; execution starts in Durable workflows |
+| Temporal CLI | 1.9.1 | Installed; bundled Server 1.32.0 and UI 2.54.1; available for workflow development |
 | kubectl | 1.36.2 | Available; local cluster not created |
-| kind | 0.32.0 | Available; node image selection pending Local application delivery |
+| kind | 0.32.0 | Available; node image selection pending local cluster setup |
 | Helm | 4.2.3 | Available; chart compatibility checks pending |
 | Terraform | 1.15.8 | Available; provider selection and cloud execution pending |
 | AWS CLI | 2.34.45 | Available; no account operation performed |

@@ -1,6 +1,6 @@
 # Local Development Setup
 
-The local foundation uses a pinned Python interpreter, a locked package environment, Docker Desktop, and PostgreSQL with persistent storage. No AWS account is needed for Local foundation.
+The local foundation uses a pinned Python interpreter, a locked package environment, Docker Desktop, and PostgreSQL with persistent storage. An AWS account is not needed for local development.
 
 ## Prerequisites
 
@@ -56,7 +56,7 @@ This removes local containers and their network while preserving database data. 
 
 ## Later tools
 
-Temporal CLI, kubectl, kind, and Helm are needed for workflow and local delivery work. Terraform and the AWS CLI are needed before AWS foundations. Record actual versions in docs/TOOL_VERSIONS.md when selected.
+Temporal CLI supports durable workflow development. kubectl, kind, and Helm support local application delivery. Terraform and the AWS CLI are needed for cloud provisioning. Record actual versions in docs/TOOL_VERSIONS.md when selected.
 
 ## References
 
