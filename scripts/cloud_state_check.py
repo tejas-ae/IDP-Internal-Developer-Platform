@@ -492,8 +492,56 @@ while not Path(settings['release']).exists():
             name="a-version-history",
         )
         retained = [v for v in versions["Versions"] if v["Key"] == key("a")]
-        record("previous_state_versions_retained", len(retained) >= 3)
         report["fixture_state_version_count"] = len(retained)
+        saved_values = []
+        for index, entry in enumerate(retained):
+            snapshot = folder / f"saved-state-{index}.json"
+            data(
+                [
+                    "s3api",
+                    "get-object",
+                    "--bucket",
+                    selected["state_bucket_name"],
+                    "--key",
+                    key("a"),
+                    "--version-id",
+                    entry["VersionId"],
+                    str(snapshot),
+                ],
+                name=f"read-state-version-{index}",
+            )
+            content = json.loads(snapshot.read_text())
+            receipt = content.get("outputs", {}).get("receipt", {}).get("value", {})
+            saved_values.append(
+                {
+                    "version": receipt.get("version"),
+                    "serial": content.get("serial"),
+                    "service_matches": receipt.get("service_id") == fixture_ids["a"],
+                    "latest": entry["IsLatest"],
+                }
+            )
+        report["retained_state_receipts"] = saved_values
+        record(
+            "previous_state_versions_retained",
+            len(retained) >= 2
+            and {item["version"] for item in saved_values if item["service_matches"]} >= {1, 2}
+            and any(item["latest"] and item["version"] == 2 for item in saved_values),
+        )
+        denied(
+            [
+                "s3api",
+                "get-object",
+                "--bucket",
+                selected["state_bucket_name"],
+                "--key",
+                key("a"),
+                "--version-id",
+                retained[0]["VersionId"],
+                str(folder / "denied-historical-state"),
+            ],
+            envs["a"],
+            "historical_state_read_denied_to_service",
+        )
         if any(hashlib.sha256((ROOT / p).read_bytes()).hexdigest() != d for p, d in checksums.items()):
             raise RuntimeError("Committed inputs changed during the cloud experiment")
         report["success"] = True
