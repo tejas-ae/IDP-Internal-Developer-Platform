@@ -1,0 +1,85 @@
+{
+  "classification": "read-only prerequisites; not a capacity reservation or apply approval",
+  "source_commit": "0cd3063a4218e2935e5d5c451abd343052737144",
+  "input_checksums": {
+    "scripts/cloud_preflight.py": "ed5db24065e463beb225511a2cb7680d20b2976e5121da75ec742e5eab6bac3c",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "infra/foundation/identity.tf": "87fa6b8a7d250178544d3305db3069078e9e827c33b363540136317abe2bf18a",
+    "infra/foundation/network.tf": "90a65f294bd322b1809cfe9fd7c98be077ba89296a4cafe44044c71ffd623b7a",
+    "infra/foundation/outputs.tf": "4f310e7d16dc7a93ec637b389874eed45930e0a2ea87e57439df9811f22be738",
+    "infra/foundation/variables.tf": "cdb0ef9a6ede7e1f69bf37aa5ee47dcbcae6ac73306f8613e971f05e855f26ee",
+    "infra/foundation/versions.tf": "306f9eeec9bb951f5a75609f678595e60ea67ccb54656403f370abd458c3a621"
+  },
+  "started_at": "2026-10-14T18:50:59.617693+00:00",
+  "observed_at": "2026-10-14T18:51:10.836904+00:00",
+  "region": "us-east-1",
+  "kubernetes_version": "1.36",
+  "standard_support_ends_at": "2027-08-01T20:00:00-04:00",
+  "zone_ids": [
+    "use1-az1",
+    "use1-az2"
+  ],
+  "vpc_cidr": "10.42.0.0/16",
+  "node_type": "m7i.large",
+  "node_vcpus": 2,
+  "node_memory_mib": 8192,
+  "node_ami_release": "1.36.4-20261003",
+  "addon_versions": {
+    "vpc-cni": "v1.22.4-eksbuild.3",
+    "kube-proxy": "v1.36.0-eksbuild.25",
+    "coredns": "v1.14.7-eksbuild.10",
+    "eks-pod-identity-agent": "v1.3.10-eksbuild.3",
+    "aws-ebs-csi-driver": "v1.67.0-eksbuild.1"
+  },
+  "quotas": [
+    {
+      "service": "ec2",
+      "name": "Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances",
+      "limit": 16.0,
+      "observed_use": 0,
+      "required_additional": 4,
+      "sufficient_at_observation": true
+    },
+    {
+      "service": "ec2",
+      "name": "EC2-VPC Elastic IPs",
+      "limit": 5.0,
+      "observed_use": 0,
+      "required_additional": 1,
+      "sufficient_at_observation": true
+    },
+    {
+      "service": "vpc",
+      "name": "VPCs per Region",
+      "limit": 5.0,
+      "observed_use": 1,
+      "required_additional": 1,
+      "sufficient_at_observation": true
+    },
+    {
+      "service": "vpc",
+      "name": "NAT gateways per Availability Zone",
+      "limit": 5.0,
+      "observed_use": 0,
+      "required_additional": 1,
+      "sufficient_at_observation": true
+    }
+  ],
+  "checks": {
+    "selected_zones_available": true,
+    "selected_zones_supported": true,
+    "vpc_range_has_no_observed_regional_overlap": true,
+    "kubernetes_version_in_standard_support": true,
+    "selected_node_type_offered_in_primary_zone": true,
+    "sampled_quotas_have_headroom": true,
+    "compatible_addon_versions_selected": true
+  },
+  "success": true,
+  "aws_resources_created": 0,
+  "limits": [
+    "Quotas and offerings can change; this does not reserve EC2 capacity.",
+    "Quota reads cover standard vCPU, EIP, VPC, and primary-zone NAT only.",
+    "Regional VPC overlap does not cover home, VPN, peered, or future networks.",
+    "Pod resource capacity, networking, addon behavior, cluster access, and IAM enforcement require live tests."
+  ]
+}

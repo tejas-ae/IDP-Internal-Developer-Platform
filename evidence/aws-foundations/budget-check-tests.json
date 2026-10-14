@@ -1,0 +1,17 @@
+{
+  "source_commit": "59282ba7b365eb77da6ebe5d39d173cd80e1b876",
+  "input_checksums": {
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "tests/test_bootstrap_plan.py": "06d1b5fa7dc01b5fe3708418bf2cd814e022ea4d76a4229049c74ef872c9c023",
+    "tests/test_budget_settings.py": "ad3d8eaccbc352013316fae6a7e589619e5c0a307d011771dd8449f11bc417ea"
+  },
+  "started_at": "2026-10-14T18:48:56.474255+00:00",
+  "finished_at": "2026-10-14T18:48:57.274601+00:00",
+  "elapsed_seconds": 0.8002409160035313,
+  "passed": 44,
+  "failed": 0,
+  "success": true,
+  "scope": "local budget-settings, subscriber privacy, and exact bootstrap-plan guards",
+  "aws_requests_made": 0,
+  "email_activation_or_delivery_verified": false
+}
