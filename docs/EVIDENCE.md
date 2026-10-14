@@ -20,6 +20,8 @@ Capture proof when the behavior is visible, before stopping services or deleting
 
 Later destinations are planned capture locations, not claims that those components exist. A screenshot missed during an experiment stays pending until the behavior is reproduced or persisted history is reopened and accurately captioned.
 
+Local Kubernetes delivery now has [manual commands for every capture](LOCAL_DELIVERY.md), including a persistent demonstration, a failed-image checkpoint that waits for recovery, and owned-workload deletion. Give the checkpoint instructions before advancing through a manual demonstration. Image destinations in the table remain pending until reviewed captures exist.
+
 ## Current manual workflow captures
 
 Use the terminals running the CLI and `http://127.0.0.1:8233` for Temporal. In the UI select `idp-local`, then the workflow ID returned by `idp operation`. Capture the waiting state before target registration; capture its result after verification. For the interrupted-worker experiment, select the same workflow/run and inspect its activity history. The reviewed report records the observed retry attempts; Temporal may combine retry details rather than display every attempt as a separate event.

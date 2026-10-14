@@ -1,6 +1,6 @@
 UV := uv --cache-dir .local/uv-cache
 
-.PHONY: configure setup db-up db-check db-down imports catalog-init catalog-check identity-up identity-down api test check temporal worker dispatcher workflow-check
+.PHONY: configure setup db-up db-check db-down imports catalog-init catalog-check identity-up identity-down api test check temporal worker dispatcher workflow-check delivery-cluster delivery-install delivery-check
 
 configure:
 	$(UV) run --no-project --python 3.14.6 scripts/bootstrap_local.py
@@ -47,9 +47,18 @@ dispatcher:
 workflow-check:
 	$(UV) run --locked python scripts/workflow_check.py
 
+delivery-cluster:
+	$(UV) run --locked python scripts/local_delivery.py cluster
+
+delivery-install:
+	$(UV) run --locked python scripts/local_delivery.py install
+
+delivery-check:
+	$(UV) run --locked python scripts/local_delivery_check.py
+
 test:
 	$(UV) run --locked pytest -m 'not integration'
 
 check:
-	$(UV) run --locked ruff check src tests scripts migrations
-	$(UV) run --locked ruff format --check src tests scripts migrations
+	$(UV) run --locked ruff check src tests scripts migrations templates
+	$(UV) run --locked ruff format --check src tests scripts migrations templates

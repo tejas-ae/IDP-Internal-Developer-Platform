@@ -6,7 +6,9 @@ The target is one AWS account and region, one shared EKS cluster, one developmen
 
 ## Current status
 
-The local foundation, authenticated catalog, and durable request workflows are implemented. The CLI signs in, creates requests, and follows execution steps. A dispatcher starts stable Temporal executions; workers recover interrupted activities and verify registered local endpoints. Recovery checks use a controlled HTTP fixture. Kubernetes application delivery and the AWS lifecycle remain to be built.
+The local foundation, authenticated catalog, and durable request workflows are implemented. The CLI signs in, creates requests, and follows execution steps. A dispatcher starts stable Temporal executions; workers recover interrupted activities and verify registered endpoints. Workflow recovery checks use an HTTP fixture; the local delivery check additionally completes a request against a real Kubernetes workload.
+
+Local Kubernetes delivery now adds a maintained Python container, namespace-scoped Argo CD, and a disposable read-only Git source. Its operating guide covers real endpoint delivery, version updates, failure recovery, and manual capture. The AWS lifecycle remains subsequent work.
 
 ## Local setup
 
@@ -32,6 +34,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [Build log](docs/BUILD_LOG.md)
 - [Catalog API and developer commands](docs/CATALOG_API.md)
 - [Durable workflows and recovery](docs/WORKFLOWS.md)
+- [Local Kubernetes delivery and capture commands](docs/LOCAL_DELIVERY.md)
 - [Screenshots and demonstration evidence](docs/EVIDENCE.md)
 - [Workflow recovery results](evidence/workflows/README.md)
 - [Local foundation checks](evidence/local-foundation/README.md)
