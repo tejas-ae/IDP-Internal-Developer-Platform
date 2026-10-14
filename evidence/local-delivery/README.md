@@ -39,7 +39,16 @@ Single sample; shared cluster and Argo CD were already running, and images were 
 
 The supplied file's modification timestamp is October 14, 2026, 12:01:19 UTC. Capture time is not independently confirmed. It was provided during implementation before the committed-source experiment, so it demonstrates startup state rather than that report's specific workload/run. Source context: the working implementation that became `af21a96`; runtime versions and image selection are recorded in [the delivery lock](../../deploy/local/delivery-lock.json).
 
-Commands visible in the image use the isolated kubeconfig and context for node and `argocd` pod inspection. Healthy application, endpoint, failed update, recovery, and cleanup captures remain pending until reviewed. [Manual instructions](../../docs/LOCAL_DELIVERY.md) give the screen, commands, filenames, and capture sequence. The fault command keeps its failed state visible until the operator requests recovery.
+Commands visible in the image use the isolated kubeconfig and context for node and `argocd` pod inspection.
+
+Two further supplied captures show the separate demonstration at implementation commit `af21a96`, desired-source revision `ae932741fc4379c09b141cf9732ae055c59fb5eb`. Their file timestamps are recorded below; exact capture times are not independently confirmed. Both were reviewed and published without edits or redactions and contain no visible credentials.
+
+| File and UTC modification time, October 14 | Visible observation |
+| --- | --- |
+| [application-healthy.png](screenshots/application-healthy.png), 12:17:26 | Service `f4f61d41-83c1-4a7f-a332-28bf685b0797`, expected source revision, Synced/Healthy, one desired and ready replica, ready container with the loaded image |
+| [verified-endpoint.png](screenshots/verified-endpoint.png), 12:18:56 | Loopback `/version` address and matching service UUID, generation 1, baked version 1.1.0 |
+
+Failed update, recovery, and cleanup captures remain pending until reviewed. [Manual instructions](../../docs/LOCAL_DELIVERY.md) give the screen, commands, filenames, and capture sequence. The fault command keeps its failed state visible until the operator requests recovery.
 
 ## Retained environment and cleanup
 
