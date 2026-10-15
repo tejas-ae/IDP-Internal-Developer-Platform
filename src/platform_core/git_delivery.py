@@ -51,7 +51,7 @@ def bundle(snapshot):
     container["image"] = "service-image@" + digest
     container["imagePullPolicy"] = "IfNotPresent"
     deployment["spec"]["progressDeadlineSeconds"] = 120
-    resources["kustomization.json"] = {
+    resources["kustomization.yaml"] = {
         "apiVersion": "kustomize.config.k8s.io/v1beta1",
         "kind": "Kustomization",
         "resources": sorted(resources),

@@ -118,7 +118,7 @@ with ConnectionPool(Settings.load(root).conninfo('git_publisher'),min_size=1,max
                     "service-account.json",
                     "service.json",
                     "deployment.json",
-                    "kustomization.json",
+                    "kustomization.yaml",
                     "release.json",
                 ]
             }

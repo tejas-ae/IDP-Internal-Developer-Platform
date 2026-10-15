@@ -61,6 +61,13 @@ jobs:
           uv run --locked python scripts/bootstrap_local.py
       - name: Check source
         run: make check
+      - name: Install the pinned Kubernetes rendering tool
+        run: |
+          mkdir -p .local/ci/tools
+          curl --fail --location --silent --show-error --retry 3 https://dl.k8s.io/release/v1.36.1/bin/linux/amd64/kubectl -o .local/ci/tools/kubectl
+          echo '629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7  .local/ci/tools/kubectl' | sha256sum --check
+          chmod 755 .local/ci/tools/kubectl
+          echo "$GITHUB_WORKSPACE/.local/ci/tools" >> "$GITHUB_PATH"
       - name: Start disposable catalog
         run: make db-up
       - name: Run unit and PostgreSQL integration tests

@@ -182,3 +182,15 @@ git-publication-check:
 
 git-publication-review:
 	.venv/bin/python scripts/publisher_check.py show --git
+
+aws-gitops-install:
+	.venv/bin/python scripts/cloud_delivery.py install
+
+aws-gitops-review:
+	.venv/bin/python scripts/cloud_delivery.py show
+
+aws-delivery-check:
+	.venv/bin/python scripts/publisher_check.py check --aws-delivery
+
+aws-delivery-review:
+	.venv/bin/python scripts/publisher_check.py show --aws-delivery

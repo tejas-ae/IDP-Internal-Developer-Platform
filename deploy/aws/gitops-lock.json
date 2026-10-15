@@ -1,0 +1,9 @@
+{
+  "repository": "tejas-ae/IDP-Internal-Developer-Platform",
+  "repository_ssh": "ssh://git@ssh.github.com:443/tejas-ae/IDP-Internal-Developer-Platform.git",
+  "github_host_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl",
+  "github_host_fingerprint": "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU",
+  "control_namespace": "argocd",
+  "application_namespace": "idp-apps",
+  "upstream_lock": "deploy/local/delivery-lock.json"
+}
