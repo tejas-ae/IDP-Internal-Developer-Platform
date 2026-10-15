@@ -44,7 +44,9 @@ class Dispatcher:
                 "operation_id": message["operation_id"],
                 "generation": message["generation"],
                 "catalog": self.database,
-                "protocol": "service-request-v1",
+                "protocol": "service-request-aws-v1"
+                if message["workflow_type"] == "AwsServiceRequestWorkflowV1"
+                else "service-request-v1",
             }
             if message["workflow_run_id"]:
                 handle = self.client.get_workflow_handle(
