@@ -5,6 +5,7 @@ import pytest
 
 from platform_core.runner_contract import Rejected, digest, validate_approval, validate_plan
 from platform_core.runner_jobs import job_manifest, verify_existing_job
+from platform_core.runner_kube import KubeRunner
 
 NOW = datetime(2026, 10, 14, 20, tzinfo=UTC)
 SERVICE = "f4f61d41-83c1-4a7f-a332-28bf685b0797"
@@ -144,3 +145,51 @@ def test_adoption_rejects_automatic_writer_deletion(field):
     observed["spec"][field] = 1
     with pytest.raises(Rejected):
         verify_existing_job(observed, expected)
+
+
+class MemoryClient(KubeRunner):
+    def __init__(self, directory):
+        super().__init__([], "idp-run-test", directory)
+        self.job = None
+        self.creates = 0
+
+    def get(self, kind, name, *, delegated=False):
+        return deepcopy(self.job)
+
+    def create(self, objects, label, **kwargs):
+        from types import SimpleNamespace
+
+        self.creates += 1
+        self.job = deepcopy(objects[0])
+        self.job["metadata"]["uid"] = "original-job"
+        return SimpleNamespace(returncode=0)
+
+
+def test_lost_acknowledgment_adopts_without_second_creation(tmp_path):
+    client = MemoryClient(tmp_path)
+    job, _ = job_manifest("idp-run-test", "example@sha256:" + "0" * 64, approval(), digest(approval()))
+    submitted = client.submit(job, discard_response=True)
+    assert submitted == {"uid": "original-job", "adopted": True}
+    assert client.creates == 1
+    observed = client.observe(job, uid=submitted["uid"], seconds=0)
+    assert observed["status"] == "running" and observed["observer_timed_out"] is True
+    assert client.job is not None and client.creates == 1
+
+
+def test_missing_original_job_requires_reconciliation(tmp_path):
+    client = MemoryClient(tmp_path)
+    job, _ = job_manifest("idp-run-test", "example@sha256:" + "0" * 64, approval(), digest(approval()))
+    client.submit(job)
+    client.job = None
+    with pytest.raises(Rejected, match="original_job_missing"):
+        client.submit(job)
+    assert client.creates == 1
+
+
+def test_replacement_job_cannot_be_adopted_as_original(tmp_path):
+    client = MemoryClient(tmp_path)
+    job, _ = job_manifest("idp-run-test", "example@sha256:" + "0" * 64, approval(), digest(approval()))
+    client.submit(job)
+    client.job["metadata"]["uid"] = "different-job"
+    with pytest.raises(Rejected, match="original_job_replaced"):
+        client.submit(job)

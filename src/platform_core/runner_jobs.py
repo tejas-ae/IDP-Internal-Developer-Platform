@@ -325,7 +325,11 @@ def admission_objects(namespace, fixture):
             "spec": {
                 "policyName": name,
                 "validationActions": ["Deny"],
-                "paramRef": {"name": "runner-contract", "parameterNotFoundAction": "Deny"},
+                "paramRef": {
+                    "name": "runner-contract",
+                    "namespace": namespace,
+                    "parameterNotFoundAction": "Deny",
+                },
                 "matchResources": {
                     "namespaceSelector": {
                         "matchLabels": {"kubernetes.io/metadata.name": namespace, "idp-runner": "controlled"}

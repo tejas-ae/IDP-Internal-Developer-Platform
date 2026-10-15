@@ -17,7 +17,7 @@ from platform_core.cloud_foundation import committed, serialized, state_snapshot
 from platform_core.cloud_system_network import PREFIX, check_policies
 from platform_core.runner_contract import digest, template_digest, validate_approval, validate_plan
 from platform_core.runner_jobs import admission_objects, job_manifest, role_objects
-from platform_core.runner_kube import KubeRunner, exercise_admission
+from platform_core.runner_kube import KubeRunner, ensure_admission_ready, exercise_admission
 
 REPORT = ROOT / "evidence/aws-foundations/terraform-job-check.json"
 JOURNAL = PRIVATE / "terraform-job-fixture.json"
@@ -526,6 +526,7 @@ def check():
         )["state_present"] and repository_absent(journal["repository"])
         approved, raw, backend = make_plan(journal, selected, image, mode="create", generation=2, delay=15)
         job = select_operation(client, approved, raw, image)
+        ensure_admission_ready(client, job)
         journal["active_job"] = job
         write_private(JOURNAL, journal)
         submitted = client.submit(job, discard_response=True)
@@ -547,6 +548,7 @@ def check():
         )
         approved_delete, raw, backend = make_plan(journal, selected, image, mode="delete", generation=3)
         deleting = select_operation(client, approved_delete, raw, image)
+        ensure_admission_ready(client, deleting)
         journal["active_job"] = deleting
         write_private(JOURNAL, journal)
         submitted = client.submit(deleting)

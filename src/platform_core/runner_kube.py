@@ -150,28 +150,30 @@ def admission_cases(job):
     ]
 
 
-def exercise_admission(client, expected):
-    checks = {}
+def ensure_admission_ready(client, expected):
     unsafe = admission_cases(expected)[0][1]
     started = time.monotonic()
     while True:
         readiness = client.create(
             [unsafe], "admission-enforcement-readiness", delegated=True, dry_run=True, allowed=True
         )
+        positive = client.create([expected], "approved-dry-run", delegated=True, dry_run=True, allowed=True)
         if (
             readiness.returncode
             and "idp-runner-job-" in readiness.stderr
             and "denied" in readiness.stderr.lower()
+            and "Use the reviewed image and fixed entrypoint." in readiness.stderr
+            and positive.returncode == 0
         ):
             break
         if time.monotonic() - started > 30:
             raise RuntimeError("admission_enforcement_not_observed")
         time.sleep(1)
-    checks["policy_enforcement_observed"] = True
-    positive = client.create([expected], "approved-dry-run", delegated=True, dry_run=True, allowed=True)
-    if positive.returncode:
-        raise RuntimeError("approved_template_rejected")
-    checks["approved_job_server_dry_run"] = True
+
+
+def exercise_admission(client, expected):
+    ensure_admission_ready(client, expected)
+    checks = {"policy_enforcement_observed": True, "approved_job_server_dry_run": True}
     for name, manifest in admission_cases(expected):
         result = client.create([manifest], "denied-" + name, delegated=True, dry_run=True, allowed=True)
         checks["reject_" + name] = (
