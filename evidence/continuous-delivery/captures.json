@@ -55,6 +55,39 @@
         "Reopens the completed experiment; it is not a fresh upload or live resource inventory.",
         "Publication and candidate verification do not establish a deployed AWS application."
       ]
+    },
+    {
+      "file": "build-result-checks.png",
+      "original_repository_path": "evidence/continuous-delivery/screenshots/build-result-checks 2.png",
+      "sha256": "3e452c7b48eb2954907535473b1b3c5095de1e296d6e69b5d79edce0416b4324",
+      "dimensions": [
+        2298,
+        832
+      ],
+      "file_modified_at": "2026-10-15T18:57:32.395335+00:00",
+      "reviewed_at": "2026-10-15T19:00:05.309352+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make build-result-review",
+      "source_commit": "022d4de0726dff4259a0cbb0ae7f1981c846ed23",
+      "fixture_id": "8102563195e7",
+      "service_id": "ee5bc556-ea29-47f7-aa22-36676bfc107b",
+      "operation_id": "53f79f45-b849-4d9e-83b7-5346320df9fe",
+      "run_ids": [
+        38787791201,
+        38787872374
+      ],
+      "image_digest": "sha256:77083105cbc605c612104857496167f3b71906a631abc65b4cfca4e1513b1bc9",
+      "report_file": "build-result-check.json",
+      "report_sha256": "5d392dd397923089560d80c7e03abf3d19374f48f53171522785290a65bb8189",
+      "observed": "Source, fixture/service/operation IDs, original UTC bounds, all four limitations, 17/17, success, registry digest and both run IDs match the completed experiment.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, IP, password, credential or token output.",
+      "method": "Original user-supplied pixels visually inspected and file renamed without pixel changes; original and published hashes match.",
+      "limits": [
+        "Reopens the completed experiment; it does not establish a fresh upload, new timing sample or live inventory.",
+        "Aggregate result is visible; individual admission/recovery/permission checks are recorded in the bound report.",
+        "Desired Git publication and the AWS application endpoint remain pending."
+      ]
     }
-  ]
+  ],
+  "last_reviewed_at": "2026-10-15T19:00:05.309352+00:00"
 }
