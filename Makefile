@@ -170,3 +170,9 @@ publisher-check:
 
 publisher-review:
 	.venv/bin/python scripts/publisher_check.py show
+
+build-result-check:
+	.venv/bin/python scripts/publisher_check.py check --admission
+
+build-result-review:
+	.venv/bin/python scripts/publisher_check.py show --admission

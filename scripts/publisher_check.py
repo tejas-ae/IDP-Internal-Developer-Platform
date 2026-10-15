@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import re
 import subprocess
 import time
@@ -15,10 +16,12 @@ from uuid import uuid4
 
 import psycopg
 from psycopg import sql
+from psycopg.errors import InsufficientPrivilege, RaiseException
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from platform_core.admin import initialize, seed_local
+from platform_core.build_admission import BuildCatalog, GithubReader
 from platform_core.catalog import Catalog
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, write_private
 from platform_core.cloud_foundation import committed
@@ -29,6 +32,7 @@ from platform_core.runner_contract import Rejected
 
 JOURNAL = PRIVATE / "publisher-fixture.json"
 REPORT = ROOT / "evidence/continuous-delivery/publisher-check.json"
+ADMISSION_REPORT = ROOT / "evidence/continuous-delivery/build-result-check.json"
 REPO = "tejas-ae/IDP-Internal-Developer-Platform"
 SECRETS = ["IDP_PUBLISH_ROLE_ARN", "IDP_PUBLISH_STATE_BUCKET", "IDP_PUBLISH_DENIED_REPOSITORY"]
 
@@ -80,6 +84,7 @@ def source_inputs():
         values.update(inputs(profile))
     for name in [
         "scripts/publisher_check.py",
+        "scripts/admit_publication.py",
         "scripts/publish_service_image.py",
         "scripts/github_identity_check.py",
         "src/platform_core/ci_contract.py",
@@ -149,7 +154,7 @@ def artifact(run, directory):
     }
 
 
-def dispatch(journal, branch, mode):
+def dispatch(journal, branch, mode, on_ack=None):
     inputs = {
         "service_id": journal["service_id"],
         "operation_id": journal["operation_id"],
@@ -166,6 +171,8 @@ def dispatch(journal, branch, mode):
     journal["runs"].append(run_id)
     journal.pop("dispatch_pending")
     write_private(JOURNAL, journal)
+    if on_ack is not None:
+        on_ack(run_id)
     return wait_run(run_id, journal["source_commit"], branch)
 
 
@@ -287,6 +294,7 @@ def cleanup(journal):
         c.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(journal["database"])))
     journal["completed"] = True
     write_private(JOURNAL, journal)
+    write_private(directory / "completed-fixture.json", journal)
     return {
         "service_states": states,
         "publisher_state": removed["after_state"],
@@ -297,7 +305,9 @@ def cleanup(journal):
     }
 
 
-def check():
+def check(admission=False):
+    report_path = ADMISSION_REPORT if admission else REPORT
+    expected_checks = 17 if admission else 10
     if JOURNAL.exists() and not json.loads(JOURNAL.read_text()).get("completed"):
         raise RuntimeError("reconcile_original_publisher_fixture_first")
     snapshot = source_inputs()
@@ -323,7 +333,9 @@ def check():
     }
     write_private(JOURNAL, journal)
     report = {
-        "classification": "Real scoped GitHub OIDC publication and disposable catalog candidate verification",
+        "classification": "Real hosted publication, persistent build admission and atomic deployment handoff"
+        if admission
+        else "Real scoped GitHub OIDC publication and disposable catalog candidate verification",
         "source_commit": source,
         "input_checksums": snapshot,
         "fixture_id": fixture,
@@ -332,7 +344,9 @@ def check():
         "success": False,
         "limits": [
             "Repository resources are prepared by the operator for this publication fixture; the complete Temporal/GitOps lifecycle is not established.",
-            "Candidate validation reads a locked isolated catalog row; desired Git publication and a persistent product build-result transition remain separate work.",
+            "The isolated catalog persists a verified build and pending deployment handoff; desired Git publication and the AWS endpoint remain separate work."
+            if admission
+            else "Candidate validation reads a locked isolated catalog row; desired Git publication and a persistent product build-result transition remain separate work.",
             "Shared GitHub provider and versioned empty fixture state are retained; final project teardown requires explicit owner approval.",
             "No performance guarantee, independent manual baseline, actual billed cost or application deployment is established.",
         ],
@@ -432,6 +446,20 @@ def check():
             and not inline.get("IsTruncated")
             and inline["PolicyNames"] == ["ImagePublication"],
         )
+        if admission:
+            with psycopg.connect(settings.conninfo("owner")) as c:
+                c.execute("SELECT catalog.route_cloud_request(%s,%s,%s)", (op, "build-check", "build-check"))
+                c.execute(
+                    "SELECT catalog.select_build_request(%s,%s,%s,%s,clock_timestamp()+interval '20 minutes')",
+                    (op, source, trust["repository_id"], hashlib.sha256(role["RoleId"].encode()).hexdigest()),
+                )
+            with ConnectionPool(settings.conninfo("build_verifier"), min_size=1, max_size=1) as pool:
+                selected = BuildCatalog(pool).snapshot(op)
+                require(
+                    report,
+                    "build_selection_persisted_before_dispatch",
+                    selected["source_commit"] == source and selected["run_id"] is None,
+                )
         foundation = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
         values = [role["Arn"], foundation["state_bucket_name"], "idp/services/" + peer]
         for name, value in zip(SECRETS, values):
@@ -464,7 +492,12 @@ def check():
             and receipt["success"]
             and receipt["checks"].get("foreign_ref_assumption_denied") is True,
         )
-        positive = dispatch(journal, "main", "publish")
+
+        def bind_run(run_id):
+            with psycopg.connect(settings.conninfo("owner")) as c:
+                c.execute("SELECT catalog.bind_build_run(%s,%s,%s)", (op, str(run_id), "1"))
+
+        positive = dispatch(journal, "main", "publish", on_ack=bind_run if admission else None)
         receipt, archive = artifact(positive, directory)
         report["publication_run"] = {
             "run_id": positive["id"],
@@ -497,6 +530,70 @@ def check():
             name="publisher-independent-image",
         )["imageDetails"][0]
         require(report, "independent_registry_digest_matches", own["imageDigest"] == receipt["image_digest"])
+        if admission:
+            child = """import json,os
+from pathlib import Path
+from psycopg_pool import ConnectionPool
+from platform_core.config import Settings
+from platform_core.build_admission import BuildCatalog,GithubReader
+root=Path.cwd();trust=json.loads((root/'deploy/ci/trust.json').read_text())
+with ConnectionPool(Settings.load(root).conninfo('build_verifier'),min_size=1,max_size=1) as pool:
+    BuildCatalog(pool).verify_and_admit(os.environ['IDP_CHECK_OPERATION'],GithubReader(trust['repository']),trust)
+os._exit(73)
+"""
+            env = {**os.environ, "CATALOG_DB": settings.database, "IDP_CHECK_OPERATION": op}
+            lost = subprocess.run(
+                [str(ROOT / ".venv/bin/python"), "-c", child],
+                env=env,
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=180,
+            )
+            write_private(directory / "verifier-lost-reply.log", lost.stdout + lost.stderr)
+            with ConnectionPool(settings.conninfo("build_verifier"), min_size=1, max_size=1) as pool:
+                builds = BuildCatalog(pool)
+                after = builds.snapshot(op)
+                require(
+                    report,
+                    "build_admission_survives_verifier_exit",
+                    lost.returncode == 73 and after["admitted_proof"]["image_digest"] == own["imageDigest"],
+                )
+                replay, proof = builds.verify_and_admit(op, GithubReader(trust["repository"]), trust)
+                require(
+                    report,
+                    "duplicate_build_returns_same_persisted_result",
+                    replay["duplicate"] is True and proof == after["admitted_proof"],
+                )
+                try:
+                    builds.admit(op, proof | {"image_digest": "sha256:" + "0" * 64})
+                except RaiseException as error:
+                    require(
+                        report,
+                        "conflicting_build_cannot_replace_digest",
+                        error.diag.message_primary == "BUILD_RESULT_CONFLICT",
+                    )
+                else:
+                    raise RuntimeError("conflicting_build_result_accepted")
+            report["admitted_build_proof"] = proof
+            denials = {}
+            for profile in ["api", "worker", "cloud_worker"]:
+                try:
+                    with psycopg.connect(settings.conninfo(profile)) as c:
+                        c.execute("SELECT catalog.admit_build_result(%s,%s::jsonb)", (op, json.dumps(proof)))
+                except InsufficientPrivilege:
+                    denials[profile] = True
+                else:
+                    denials[profile] = False
+            report["admission_role_denials"] = denials
+            require(report, "runtime_roles_cannot_admit_builds", all(denials.values()))
+            with psycopg.connect(settings.conninfo("owner")) as c:
+                counts = c.execute(
+                    "SELECT (SELECT count(*) FROM catalog.build_results WHERE operation_id=%s),(SELECT count(*) FROM catalog.deployment_outbox WHERE operation_id=%s AND image_digest=%s AND state='pending')",
+                    (op, op, proof["image_digest"]),
+                ).fetchone()
+            require(report, "one_build_result_and_one_pending_deployment_handoff", counts == (1, 1))
+
         request = build_request(sid, op, "1", source, str(positive["id"]), str(positive["run_attempt"]))
 
         def intent(connection):
@@ -525,6 +622,19 @@ def check():
                 "publication_does_not_complete_application",
                 row["state"] == "accepted" and row["observed_health"] == "unknown",
             )
+        if admission:
+            with ConnectionPool(settings.conninfo("build_verifier"), min_size=1, max_size=1) as pool:
+                try:
+                    BuildCatalog(pool).admit(op, proof)
+                except RaiseException as error:
+                    require(
+                        report,
+                        "database_rechecks_generation_after_verification",
+                        error.diag.message_primary == "STALE_BUILD_OPERATION",
+                    )
+                else:
+                    raise RuntimeError("stale_persisted_build_was_admitted")
+
         report["cleanup"] = cleanup(journal)
         require(
             report,
@@ -535,7 +645,7 @@ def check():
             )
             and report["cleanup"]["publisher_state"]["tracked_resource_count"] == 0,
         )
-        report["success"] = len(report["checks"]) == 10 and all(report["checks"].values())
+        report["success"] = len(report["checks"]) == expected_checks and all(report["checks"].values())
     except Exception as error:
         report["failure_type"] = type(error).__name__
         report["failure_step"] = (
@@ -544,12 +654,13 @@ def check():
         report["reconciliation_required"] = True
     finally:
         report["finished_at"] = datetime.now(UTC).isoformat()
-        REPORT.write_text(json.dumps(report, indent=2) + "\n")
+        report_path.write_text(json.dumps(report, indent=2) + "\n")
     return report
 
 
-def show():
-    r = json.loads(REPORT.read_text())
+def show(admission=False):
+    expected_checks = 17 if admission else 10
+    r = json.loads((ADMISSION_REPORT if admission else REPORT).read_text())
     return {
         k: r.get(k)
         for k in [
@@ -562,8 +673,10 @@ def show():
             "limits",
         ]
     } | {
-        "passing_checks": f"{sum(v is True for v in r['checks'].values())}/10",
-        "success": r.get("success") is True and len(r["checks"]) == 10 and all(r["checks"].values()),
+        "passing_checks": f"{sum(v is True for v in r['checks'].values())}/{expected_checks}",
+        "success": r.get("success") is True
+        and len(r["checks"]) == expected_checks
+        and all(r["checks"].values()),
         "image_digest": r.get("publication_run", {}).get("receipt", {}).get("image_digest"),
         "negative_run": r.get("denied_ref_run", {}).get("run_id"),
         "publication_run": r.get("publication_run", {}).get("run_id"),
@@ -573,8 +686,9 @@ def show():
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("command", choices=["check", "show"])
+    p.add_argument("--admission", action="store_true")
     args = p.parse_args()
-    r = check() if args.command == "check" else show()
+    r = check(args.admission) if args.command == "check" else show(args.admission)
     print(json.dumps({k: v for k, v in r.items() if k != "input_checksums"}, indent=2))
     if not r["success"]:
         raise SystemExit(1)

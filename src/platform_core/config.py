@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from dotenv import dotenv_values
 from psycopg.conninfo import make_conninfo
 
-CATALOG_REVISION = "catalog_cloud_runner"
+CATALOG_REVISION = "catalog_build_results"
 
 
 def secure_url(value: str) -> str:
@@ -58,6 +58,7 @@ class Settings:
             "dispatcher": "idp_catalog_dispatcher",
             "worker": "idp_catalog_worker",
             "cloud_worker": "idp_catalog_cloud_worker",
+            "build_verifier": "idp_catalog_build_verifier",
         }
         files = {
             "admin": "catalog-password",
@@ -66,6 +67,7 @@ class Settings:
             "dispatcher": "catalog-dispatcher-password",
             "worker": "catalog-worker-password",
             "cloud_worker": "catalog-cloud-worker-password",
+            "build_verifier": "catalog-build-verifier-password",
         }
         return {
             "host": self.host,
