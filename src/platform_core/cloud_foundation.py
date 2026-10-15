@@ -115,7 +115,7 @@ def expected_addresses() -> set[str]:
 
 
 def operation_prefix(operation: str) -> str:
-    if operation not in {"initial", "system-addons", "storage-repair"}:
+    if operation not in {"initial", "system-addons", "storage-repair", "registry-egress"}:
         raise ValueError("Select the initial foundation or the separate system addon operation.")
     return "foundation" if operation == "initial" else operation
 
@@ -128,6 +128,13 @@ def validate_scope(changes: list[dict], *, operation: str = "initial") -> None:
         expected |= addons
     if {item["address"] for item in changes} != expected or len(changes) != len(expected):
         raise ValueError("The initial foundation plan must contain exactly the reviewed resource addresses.")
+    if operation == "registry-egress":
+        if any(
+            item["actions"] != (["update"] if item["address"] == "aws_vpc_endpoint.s3" else ["no-op"])
+            for item in changes
+        ):
+            raise ValueError("Registry egress may update only the existing S3 endpoint policy.")
+        return
     if operation == "storage-repair":
         if any(
             item["actions"]
@@ -350,6 +357,38 @@ def validate_storage_repair(addon: dict) -> None:
         raise ValueError("Replacement is restricted to the selected CREATE_FAILED storage addon.")
 
 
+def validate_registry_egress(change: dict) -> None:
+    before, after = change["before"], change["after"]
+    if {k: v for k, v in before.items() if k != "policy"} != {
+        k: v for k, v in after.items() if k != "policy"
+    }:
+        raise ValueError("Registry egress cannot change endpoint routing, identity or tags.")
+    old, new = json.loads(before["policy"]), json.loads(after["policy"])
+    extra = {
+        "Sid": "PublicControllerImageLayers",
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": ["s3:GetObject"],
+        "Resource": [
+            "arn:aws:s3:::quayio-production-s3/sha256/*",
+            "arn:aws:s3:::docker-images-prod/registry-v2/docker/registry/v2/blobs/sha256/*",
+        ],
+    }
+    if len(old.get("Statement", [])) != 3 or new != old | {"Statement": old["Statement"] + [extra]}:
+        raise ValueError("Add only the two reviewed public image layer paths; preserve existing access.")
+
+
+@serialized
+def prepare_registry_egress() -> dict:
+    from platform_core.cloud_system_network import check_policies
+
+    selected = json.loads((PRIVATE / "system-addons.tfvars.json").read_text())
+    validate_inputs(selected, operation="registry-egress")
+    proof = check_policies()
+    write_private(PRIVATE / "registry-egress.tfvars.json", selected)
+    return {"private_inputs_prepared": True, **proof}
+
+
 def storage_repair_check() -> dict:
     addon = aws(
         ["eks", "describe-addon", "--cluster-name", "idp-development", "--addon-name", "aws-ebs-csi-driver"],
@@ -432,6 +471,11 @@ def plan(operation: str = "initial") -> dict:
     managed = [item for item in raw.get("resource_changes", []) if item["mode"] == "managed"]
     changes = [{"address": item["address"], "actions": item["change"]["actions"]} for item in managed]
     validate_scope(changes, operation=operation)
+    if operation == "registry-egress":
+        validate_registry_egress(
+            next(item["change"] for item in managed if item["address"] == "aws_vpc_endpoint.s3")
+        )
+        proof["only_reviewed_public_layer_paths_added"] = True
     for key in ("account_id", "operator_principal_arn", "operator_cidrs", "system_addons_enabled"):
         if raw["variables"][key]["value"] != selected[key]:
             raise RuntimeError("The saved plan differs from the selected private inputs.")

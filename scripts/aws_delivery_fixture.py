@@ -208,6 +208,8 @@ def run_check(settings, journal, journal_path):
             row == (snapshot["generation"], "present", "accepted"),
         )
         ensure_owned(app)
+        result["application_submission_started_at"] = datetime.now(UTC).isoformat()
+        submission_timer = time.monotonic()
         apply(app)
     revision = snapshot["publication"]["candidate_commit"]
     observed, deployment = wait_ready(sid, revision)
@@ -246,6 +248,8 @@ def run_check(settings, journal, journal_path):
             and version.status_code == 200
             and version.json() == expected,
         )
+    result["first_verified_endpoint_at"] = datetime.now(UTC).isoformat()
+    result["submission_to_verified_endpoint_seconds"] = time.monotonic() - submission_timer
     denials = {}
     for namespace, kind in [("kube-system", "secrets"), (APPS, "secrets"), (APPS, "roles")]:
         r = kube(

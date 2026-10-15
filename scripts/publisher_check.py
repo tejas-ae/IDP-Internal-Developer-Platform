@@ -744,7 +744,11 @@ def show(admission=False, git=False, aws_delivery=False):
             {
                 "aws_checks": f"{sum(r['aws_delivery']['checks'].values())}/{len(r['aws_delivery']['checks'])}",
                 "endpoint_response": r["aws_delivery"].get("endpoint_response"),
+                "submission_to_endpoint_seconds": r["aws_delivery"].get(
+                    "submission_to_verified_endpoint_seconds"
+                ),
                 "drift_recovery_seconds": r["aws_delivery"].get("drift_recovery", {}).get("seconds"),
+                "pod_replacement_seconds": r["aws_delivery"].get("pod_replacement", {}).get("seconds"),
                 "public_endpoint_verified": False,
             }
             if aws_delivery and "aws_delivery" in r

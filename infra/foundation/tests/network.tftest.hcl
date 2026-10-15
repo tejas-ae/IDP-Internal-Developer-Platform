@@ -70,9 +70,15 @@ run "private_workers_and_separate_public_routes" {
       aws_vpc_endpoint.s3.vpc_endpoint_type == "Gateway" &&
       jsondecode(aws_vpc_endpoint.s3.policy).Statement[2].Resource == "arn:aws:s3:::prod-us-east-1-starport-layer-bucket/*" &&
       jsondecode(aws_vpc_endpoint.s3.policy).Statement[2].Action == ["s3:GetObject"] &&
+      jsondecode(aws_vpc_endpoint.s3.policy).Statement[3].Action == ["s3:GetObject"] &&
+      toset(jsondecode(aws_vpc_endpoint.s3.policy).Statement[3].Resource) == toset([
+        "arn:aws:s3:::quayio-production-s3/sha256/*",
+        "arn:aws:s3:::docker-images-prod/registry-v2/docker/registry/v2/blobs/sha256/*",
+      ]) &&
+      length(jsondecode(aws_vpc_endpoint.s3.policy).Statement) == 4 &&
       alltrue([for s in jsondecode(aws_vpc_endpoint.s3.policy).Statement : s.Resource != "*"])
     )
-    error_message = "The S3 endpoint filter must cover reviewed state requests and read-only regional ECR layers."
+    error_message = "The S3 endpoint filter must cover reviewed state requests and read-only ECR/public controller layers."
   }
 
   assert {

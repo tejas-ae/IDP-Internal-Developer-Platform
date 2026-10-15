@@ -139,6 +139,16 @@ resource "aws_vpc_endpoint" "s3" {
         Action    = ["s3:GetObject"]
         Resource  = "arn:aws:s3:::prod-${var.region}-starport-layer-bucket/*"
       },
+      {
+        Sid       = "PublicControllerImageLayers"
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = ["s3:GetObject"]
+        Resource = [
+          "arn:aws:s3:::quayio-production-s3/sha256/*",
+          "arn:aws:s3:::docker-images-prod/registry-v2/docker/registry/v2/blobs/sha256/*",
+        ]
+      },
     ]
   })
 }
