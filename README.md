@@ -10,7 +10,7 @@ The local foundation, authenticated catalog, and durable request workflows are i
 
 Local Kubernetes delivery now adds a maintained Python container, namespace-scoped Argo CD, and a disposable read-only Git source. Its operating guide covers real endpoint delivery, version updates, failure recovery, and manual capture. The AWS lifecycle remains subsequent work.
 
-AWS state storage is created and verified. Real checks prove S3 locking and state-policy restrictions using temporary sessions; saved-plan guards and a daily cost tracker are implemented. EKS, permanent runner roles, and the full AWS lifecycle remain pending.
+AWS state storage and a one-worker EKS foundation are deployed. All five managed addons are active. Real experiments verify DNS, permitted/blocked HTTP, an ordinary pod's metadata timeout, restricted admission, and encrypted storage surviving pod replacement. Disposable test resources were removed. [Dated evidence](evidence/aws-foundations/README.md) preserves the failures, repairs, measurements and limits. Permanent runner permissions and the complete AWS service lifecycle remain pending; retained infrastructure continues charging.
 
 ## Local setup
 

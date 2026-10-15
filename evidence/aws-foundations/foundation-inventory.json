@@ -1,9 +1,9 @@
 {
-  "source_commit": "4b1d33907f32596e533d69a82fd7112a9d1b933e",
+  "source_commit": "b4def6c0065a977e46bfa82dce2d6d637dbbd603",
   "input_checksums": {
     "scripts/cloud_foundation_inventory.py": "8d08316d3ca15d35784b7850c8f4261c1949edc96998ee1639e078d8995722aa"
   },
-  "observed_at": "2026-10-14T21:11:01.519740+00:00",
+  "observed_at": "2026-10-14T23:55:04.396666+00:00",
   "region": "us-east-1",
   "inventory": {
     "instances": 1,

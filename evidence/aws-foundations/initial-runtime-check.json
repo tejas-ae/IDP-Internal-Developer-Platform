@@ -1,0 +1,27 @@
+{
+  "classification": "Real AWS runtime experiment with disposable fixtures",
+  "source_commit": "97d595a7c80a7d065f5a0633248ee81d1ce3cf9a",
+  "input_checksums": {
+    "scripts/cloud_runtime_check.py": "0ea8f9fcbaa4b2fc951608a7b3598d642104867c0fd56a29b584e374b08c7f0d",
+    "src/platform_core/cloud_foundation_status.py": "8425e199f81b2ad6c2a7694844bf357b540d9ca34743c10d62b0d88d9141bfcd",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0"
+  },
+  "fixture_id": "a098437da73b",
+  "started_at": "2026-10-14T23:46:50.445562+00:00",
+  "region": "us-east-1",
+  "image": "docker.io/library/busybox@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4",
+  "checks": {
+    "restricted_namespace_rejects_privileged_pod": false,
+    "fixture_namespace_and_class_removed": true
+  },
+  "measurements": {},
+  "success": false,
+  "limits": [
+    "Pod replacement proves retained-volume data, not backup restoration or zone recovery.",
+    "Probe traffic denial does not establish independent IMDS hop-limit enforcement.",
+    "This does not prove service runner IAM boundaries or the full application lifecycle."
+  ],
+  "failure_type": "RuntimeError",
+  "finished_at": "2026-10-14T23:49:08.091014+00:00"
+}

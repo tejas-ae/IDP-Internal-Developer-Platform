@@ -1,6 +1,6 @@
 {
   "classification": "Continuous current fixed-profile estimate; not measured spending or a cap",
-  "calculated_at": "2026-10-14T21:27:16.983022+00:00",
+  "calculated_at": "2026-10-14T23:55:59.655589+00:00",
   "region": "us-east-1",
   "source_price_report": "cost-estimate.json",
   "source_price_report_sha256": "92ccc3f5344d2afbb87cec18ec346ccd6dc64a8eec8cce7f76796eab4598f87e",
@@ -51,7 +51,7 @@
   ],
   "estimated_fixed_usd_per_day": "6.0992000000",
   "observed_resource_profile_report": "foundation-inventory.json",
-  "profile_report_sha256": "53b92728eb53a23686d4b707c93a89160353e3f2dfc0104d8141a68f6113a083",
+  "profile_report_sha256": "fd316baaedcfce4c3e95a7216c3f790152cb24cf544ffa2692cf90120eaa8de8",
   "excludes": [
     "Traffic/data processing",
     "S3 state/version storage",

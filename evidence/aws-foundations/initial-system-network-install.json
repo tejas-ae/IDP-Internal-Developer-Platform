@@ -1,0 +1,25 @@
+{
+  "classification": "Real AWS system policy installation; presence is not enforcement proof",
+  "source_commit": "27cc1ae366d9d3006417f3aa2f6cfedb572db7ce",
+  "input_checksums": {
+    "src/platform_core/cloud_system_network.py": "fed390f4f5cab9b4dc4bf102a99dc47100f0f5a7305588731a1fa020fecbe6a9",
+    "scripts/cloud_system_network.py": "0bcc408c0865fc763900542430a0a24591fe333dfd9247e65715cd40974800cd",
+    "deploy/aws/system-network.json": "1c0420dbc98929fec91947efe63242b0a63f1e816baf4f292d422b20e94de395"
+  },
+  "started_at": "2026-10-14T21:47:37.617268+00:00",
+  "observed_at": "2026-10-14T21:47:39.940618+00:00",
+  "region": "us-east-1",
+  "cluster_name": "idp-development",
+  "namespace": "kube-system",
+  "system_policy_count": 3,
+  "exact_policy_content_verified": true,
+  "dedicated_cluster_context_verified": true,
+  "system_policy_sha256": "1c0420dbc98929fec91947efe63242b0a63f1e816baf4f292d422b20e94de395",
+  "server_dry_run_passed": true,
+  "success": true,
+  "pod_traffic_enforcement_verified": false,
+  "limits": [
+    "Live allowed/denied pod traffic and credential requests remain separate experiments.",
+    "Host-network/privileged system agents remain within the trusted operator boundary."
+  ]
+}

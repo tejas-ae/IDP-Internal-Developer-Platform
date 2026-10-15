@@ -1,0 +1,32 @@
+{
+  "classification": "Local initial/addon/repair guards; no AWS resources created",
+  "source_commit": "97d595a7c80a7d065f5a0633248ee81d1ce3cf9a",
+  "observed_at": "2026-10-14T23:44:53.975535+00:00",
+  "input_checksums": {
+    "src/platform_core/cloud_foundation.py": "6101e71b9545c973cb491136f361ad73c993090874af34f3012e1cfe50f9adcf",
+    "src/platform_core/cloud_foundation_status.py": "8425e199f81b2ad6c2a7694844bf357b540d9ca34743c10d62b0d88d9141bfcd",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "scripts/cloud_foundation.py": "11cf8b9e706c047fb616a0e969cf7c9dd73ab7867364c13f0fcf887a929f50b0",
+    "scripts/cloud_system_network.py": "0bcc408c0865fc763900542430a0a24591fe333dfd9247e65715cd40974800cd",
+    "tests/test_system_network.py": "59c131cb1726edece377276f7d4b2ebcc45717ee8001d6dfa206f57afcffc123",
+    "tests/test_foundation_plan.py": "6ebeb05cfd0868acc9605973be82e513eafec8ddb8d22f1e8f85e481d16e7be6",
+    "tests/test_foundation_apply.py": "ef3da73e38e7620bcee5ee8f3bcb6760ced965b4c125406315a4e6e51be2dbfb",
+    "tests/test_bootstrap_plan.py": "06d1b5fa7dc01b5fe3708418bf2cd814e022ea4d76a4229049c74ef872c9c023",
+    "tests/test_budget_settings.py": "ad3d8eaccbc352013316fae6a7e589619e5c0a307d011771dd8449f11bc417ea",
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0"
+  },
+  "passed": 113,
+  "success": true,
+  "aws_resources_created": 0,
+  "covers": [
+    "Initial plan/account/principal/backend binding",
+    "Two-addon-only create scope",
+    "Failed-storage-only replacement scope; healthy/running addon rejection",
+    "Exact network-policy ownership and content",
+    "Simulated interruption/backup failures and budget cases"
+  ],
+  "limits": [
+    "Network policy content alone does not prove enforcement.",
+    "Live failures and recovery have separate reports."
+  ]
+}

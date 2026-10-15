@@ -1,0 +1,30 @@
+{
+  "classification": "Local system policy and plan guards; no AWS resources created",
+  "source_commit": "27cc1ae366d9d3006417f3aa2f6cfedb572db7ce",
+  "observed_at": "2026-10-14T21:47:32.050944+00:00",
+  "input_checksums": {
+    "src/platform_core/cloud_foundation.py": "9f64b93dd9305d990c95049a42bf5a6826c74f3b02d02eb4726e642758c756d7",
+    "src/platform_core/cloud_foundation_status.py": "0d1b13445df8d693e3f91506f003fe623683fd4cca3f4ac67729e4dc9551b4e7",
+    "src/platform_core/cloud_system_network.py": "fed390f4f5cab9b4dc4bf102a99dc47100f0f5a7305588731a1fa020fecbe6a9",
+    "scripts/cloud_foundation.py": "5c29f50e48a7622e9e4b7c69cb09f3eba23aaba2809dd340c36f4098a3eefda6",
+    "scripts/cloud_system_network.py": "0bcc408c0865fc763900542430a0a24591fe333dfd9247e65715cd40974800cd",
+    "tests/test_system_network.py": "7559aba268fdd5f68f14b9bc062e2bf1cc2896783b144e5aa4b25d444e0a8cd3",
+    "tests/test_foundation_plan.py": "6ebeb05cfd0868acc9605973be82e513eafec8ddb8d22f1e8f85e481d16e7be6",
+    "tests/test_foundation_apply.py": "ef3da73e38e7620bcee5ee8f3bcb6760ced965b4c125406315a4e6e51be2dbfb",
+    "tests/test_bootstrap_plan.py": "06d1b5fa7dc01b5fe3708418bf2cd814e022ea4d76a4229049c74ef872c9c023",
+    "tests/test_budget_settings.py": "ad3d8eaccbc352013316fae6a7e589619e5c0a307d011771dd8449f11bc417ea"
+  },
+  "passed": 106,
+  "success": true,
+  "aws_resources_created": 0,
+  "covers": [
+    "Original foundation/account/operator/backend/byte guards",
+    "Separate two-addon creation scope with unchanged foundation",
+    "Missing/foreign/extra/broadened policy rejection",
+    "Simulated state preservation, process interruption and budget cases"
+  ],
+  "limits": [
+    "Policy content tests do not prove live traffic enforcement.",
+    "Simulated partial results are separate from actual AWS recovery."
+  ]
+}

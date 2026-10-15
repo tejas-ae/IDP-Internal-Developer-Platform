@@ -1,5 +1,5 @@
 {
-  "observed_at": "2026-10-14T21:27:16.983901+00:00",
+  "observed_at": "2026-10-14T23:55:59.656295+00:00",
   "owner": "Tejas Attarde",
   "review_at": "2026-10-21T13:58:00Z",
   "resources": [
@@ -22,7 +22,7 @@
       "name": "idp-development",
       "region": "us-east-1",
       "reason": "One private worker and initial system agents for the database-free service lifecycle",
-      "next_action": "Capture readiness, install/inspect system policies, enable DNS/storage through a fresh plan, complete service lifecycle/video, then tear down with dependent-resource inventory"
+      "next_action": "Capture addon/runtime proof; implement restricted provisioning and the database-free service lifecycle before the final video and verified teardown"
     },
     {
       "type": "Foundation IAM roles",
@@ -44,5 +44,11 @@
   "iam_roles_created": 4,
   "automatic_cleanup_scheduled": false,
   "newly_observed_service_linked_roles": 3,
-  "fixed_profile_estimated_usd_per_day": "6.0992000000"
+  "fixed_profile_estimated_usd_per_day": "6.0992000000",
+  "system_addons_enabled": true,
+  "system_policies_installed": 4,
+  "tracked_foundation_resource_count": 52,
+  "runtime_fixture_namespaces_retained": 0,
+  "runtime_fixture_volumes_retained": 0,
+  "runtime_fixture_registries_retained": 0
 }
