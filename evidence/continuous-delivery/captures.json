@@ -26,6 +26,35 @@
         "Job-detail capture omits source revision and branch; API report supplies the correlation.",
         "This is CI verification and signed identity, not AWS publication or application deployment."
       ]
+    },
+    {
+      "file": "publisher-checks.png",
+      "sha256": "4109292f482be30dc8c62fd37359cfe557189c3f42cba4ceba109b5d5f637606",
+      "dimensions": [
+        2308,
+        834
+      ],
+      "file_modified_at": "2026-10-15T17:59:04.304192+00:00",
+      "reviewed_at": "2026-10-15T18:01:34.068513+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make publisher-review",
+      "source_commit": "f65a80371628554da43f491b817a534db9216d09",
+      "fixture_id": "9734fd249738",
+      "service_id": "c474695b-d9ec-439c-8600-f243a6484ef7",
+      "operation_id": "70c46b08-514a-438e-b2f2-e81de507ea3c",
+      "run_ids": [
+        38780149385,
+        38780225744
+      ],
+      "report_file": "publisher-check.json",
+      "report_sha256": "fa48f1fc0be2b3182e12a2a1ae8b49d5ccd59fa9ff20b8c6d9129bfda9ecf8f1",
+      "observed": "Original source, fixture/service/operation IDs, UTC bounds, four limitations, 10/10, success, registry digest and both run IDs match the recorded experiment.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, IP, password, credential or token output.",
+      "method": "User-supplied original pixels visually inspected; file published without edits.",
+      "limits": [
+        "Reopens the completed experiment; it is not a fresh upload or live resource inventory.",
+        "Publication and candidate verification do not establish a deployed AWS application."
+      ]
     }
   ]
 }
