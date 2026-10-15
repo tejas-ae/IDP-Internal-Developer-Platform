@@ -18,6 +18,8 @@ MODULES = (
     "infra/foundation",
     "infra/modules/runner-access",
     "infra/service",
+    "infra/runner-identity",
+    "infra/experiments/repository-recovery",
 )
 
 
