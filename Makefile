@@ -146,3 +146,9 @@ terraform-job-check:
 
 terraform-job-review:
 	.venv/bin/python scripts/terraform_job_check.py show
+
+operator-recovery-check:
+	.venv/bin/python scripts/operator_recovery_check.py check
+
+operator-recovery-review:
+	.venv/bin/python scripts/operator_recovery_check.py show

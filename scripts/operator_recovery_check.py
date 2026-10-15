@@ -287,8 +287,8 @@ def check():
     return report
 
 
-def show():
-    record = json.loads(REPORT.read_text())
+def show(record=None):
+    record = json.loads(REPORT.read_text()) if record is None else record
     return {
         key: record.get(key)
         for key in [
@@ -301,12 +301,24 @@ def show():
             "limits",
         ]
     } | {
-        "passing_checks": f"{sum(v is True for v in record['checks'].values())}/{len(record['checks'])}",
+        "passing_checks": f"{sum(v is True for v in record['checks'].values())}/20",
         "verification_groups": {
             "managed_identity": all(
-                v
-                for k, v in record["checks"].items()
-                if k.startswith(("identity_", "actual_", "no_unexpected_"))
+                record["checks"].get(name) is True
+                for name in [
+                    "identity_plan_creates_only_four_resources",
+                    "identity_apply_and_private_state_backup",
+                    "actual_trust_matches_contract",
+                    "actual_boundary_matches_contract",
+                    "actual_access_matches_contract",
+                    "no_unexpected_role_policies",
+                    "actual_association_binds_role_namespace_and_tags",
+                    "identity_replan_has_no_mutations",
+                    "identity_delete_plan_is_exact",
+                    "identity_delete_preserves_empty_versioned_state",
+                    "actual_role_and_boundary_absent",
+                    "actual_association_absent",
+                ]
             ),
             "failed_resource_and_state_preserved": record["checks"].get(
                 "failed_apply_retains_resource_and_private_backup", False
