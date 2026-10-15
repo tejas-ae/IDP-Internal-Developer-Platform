@@ -87,7 +87,43 @@
         "Aggregate result is visible; individual admission/recovery/permission checks are recorded in the bound report.",
         "Desired Git publication and the AWS application endpoint remain pending."
       ]
+    },
+    {
+      "file": "git-publication-checks.png",
+      "sha256": "1cb5758662adc6f81a06e6a65e96e71c17d488586939cd09058ee167bd1de433",
+      "dimensions": [
+        2312,
+        932
+      ],
+      "file_modified_at": "2026-10-15T19:37:24.380975+00:00",
+      "reviewed_at": "2026-10-15T19:39:02.440238+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make git-publication-review",
+      "source_commit": "3d5998bbdbc6e8ed34739bd01955bf19ba32221a",
+      "fixture_id": "482c33213a04",
+      "service_id": "0eede84f-e10a-4354-bc31-646d8dc5d338",
+      "operation_id": "58287665-7877-41d2-bd65-d1ef7333105c",
+      "run_ids": [
+        38794189541,
+        38794266467
+      ],
+      "image_digest": "sha256:29445a67478c6996b89fe15e2d8a61e107b22030df52dcd74adc262ff5874583",
+      "git_commit": "65ccd5671e8b224287229e0e72d114ec8f938805",
+      "passing_checks": "18/18",
+      "git_checks": "8/8",
+      "recovery_observation_seconds": 0.5185880829958478,
+      "report_file": "git-publication-check.json",
+      "report_sha256": "a6b02c119f3ef0b5e0aa0c0a067bfe474bb1cb6114ee594f37b85c2d39fcfd1b",
+      "observed": "Source, fixture/service/operation IDs, original UTC bounds, all four limitations, 18/18 overall, success, registry digest, both run IDs, original Git commit, 8/8 Git conditions and replay observation interval match the completed experiment.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, IP, password, credential or token output.",
+      "method": "Original user-supplied pixels visually inspected; file published without edits or renaming.",
+      "limits": [
+        "Reopens the completed experiment; it does not establish a fresh publication, new timing sample or live resource inventory.",
+        "Aggregate outcomes are visible; individual gate/recovery/permission checks remain in the bound report.",
+        "The replay publisher interval excludes earlier fault detection, branch readback and denial checks; total fault-to-recovery time is unmeasured.",
+        "AWS Argo/private-registry binding and the application endpoint remain pending."
+      ]
     }
   ],
-  "last_reviewed_at": "2026-10-15T19:00:05.309352+00:00"
+  "last_reviewed_at": "2026-10-15T19:39:02.440238+00:00"
 }
