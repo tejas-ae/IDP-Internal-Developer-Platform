@@ -184,7 +184,8 @@ def test_publisher_cannot_change_target_admission_or_completion(database, delive
         c.execute(statement)
 
 
-def test_terminal_operation_is_blocked_while_writer_unresolved(database, selected, delivery, store):
+@pytest.mark.parametrize("terminal", ["succeeded", "failed", "cancelled"])
+def test_terminal_operation_is_blocked_while_writer_unresolved(database, selected, delivery, store, terminal):
     store.publish = lambda *_: None
     with pytest.raises(RuntimeError, match="git_writer_unresolved"):
         publish_desired(delivery, selected["operation"], store, IDENTITY)
@@ -192,7 +193,9 @@ def test_terminal_operation_is_blocked_while_writer_unresolved(database, selecte
         psycopg.connect(database.conninfo("owner")) as c,
         pytest.raises(RaiseException, match="GIT_WRITER_UNRESOLVED"),
     ):
-        c.execute("UPDATE catalog.operations SET state='cancelled',finished_at=clock_timestamp()")
+        if terminal == "succeeded":
+            c.execute("UPDATE catalog.operations SET state='running'")
+        c.execute("UPDATE catalog.operations SET state=%s,finished_at=clock_timestamp()", (terminal,))
 
 
 @pytest.mark.parametrize("branch", ["main", "../main", "delivery-check-not-hex", "refs/heads/main"])

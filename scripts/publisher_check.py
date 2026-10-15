@@ -674,6 +674,9 @@ os._exit(73)
         )
         report["reconciliation_required"] = True
     finally:
+        git_observation = directory / "git-observation.json"
+        if git and git_observation.exists():
+            report["git_publication"] = json.loads(git_observation.read_text())
         report["finished_at"] = datetime.now(UTC).isoformat()
         report_path.write_text(json.dumps(report, indent=2) + "\n")
     return report

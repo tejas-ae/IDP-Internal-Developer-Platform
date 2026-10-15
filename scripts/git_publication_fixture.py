@@ -80,6 +80,8 @@ with ConnectionPool(Settings.load(root).conninfo('git_publisher'),min_size=1,max
         }.items():
             try:
                 with psycopg.connect(settings.conninfo("owner")) as c:
+                    if name == "completion":
+                        c.execute("UPDATE catalog.operations SET state='running'")
                     c.execute(statement)
             except RaiseException as e:
                 denials[name] = e.diag.message_primary == "GIT_WRITER_UNRESOLVED"
@@ -126,11 +128,7 @@ with ConnectionPool(Settings.load(root).conninfo('git_publisher'),min_size=1,max
             "SELECT (SELECT count(*) FROM catalog.git_publications),(SELECT count(*) FROM catalog.deployment_outbox WHERE state='published'),(SELECT count(*) FROM catalog.operations WHERE state='accepted')"
         ).fetchone()
     checks["one_published_handoff_application_still_unconfirmed"] = counts == (1, 1, 1)
-    if not all(checks.values()):
-        raise RuntimeError("git_fixture_recovery_checks_failed")
-    journal["git_writer_unresolved"] = False
-    write_private(journal_path, journal)
-    return {
+    observation = {
         "started_at": started.isoformat(),
         "finished_at": datetime.now(UTC).isoformat(),
         "branch": branch,
@@ -144,6 +142,12 @@ with ConnectionPool(Settings.load(root).conninfo('git_publisher'),min_size=1,max
         "manual_baseline_seconds": None,
         "application_deployed": False,
     }
+    write_private(Path(journal["directory"]) / "git-observation.json", observation)
+    if not all(checks.values()):
+        raise RuntimeError("git_fixture_recovery_checks_failed")
+    journal["git_writer_unresolved"] = False
+    write_private(journal_path, journal)
+    return observation
 
 
 def remove_git(journal, api):
