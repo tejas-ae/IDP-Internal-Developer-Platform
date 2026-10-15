@@ -418,6 +418,8 @@ async def check():
         with psycopg.connect(base.conninfo("admin"), autocommit=True) as c:
             c.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(settings.database)))
         require(report, "owned_local_containers_and_catalog_removed", True)
+        request["completed"] = True
+        write_private(Path(request["directory"]) / "operator.json", request)
         journal["completed"] = True
         write_private(JOURNAL, journal)
         report["success"] = all(report["checks"].values())
@@ -431,8 +433,11 @@ async def check():
     return report
 
 
-def show():
-    r = json.loads(REPORT.read_text())
+def show(record=None):
+    r = json.loads(REPORT.read_text()) if record is None else record
+    checks = r.get("checks", {})
+    measurements = r.get("measurements", {})
+    isolation = r.get("worker_isolation", {})
     return {
         k: r.get(k)
         for k in [
@@ -443,12 +448,28 @@ def show():
             "service_id",
             "started_at",
             "finished_at",
-            "success",
-            "measurements",
-            "worker_isolation",
-            "limits",
         ]
-    } | {"passing_checks": f"{sum(v is True for v in r['checks'].values())}/{len(r['checks'])}"}
+    } | {
+        "passing_checks": f"{sum(v is True for v in checks.values())}/18",
+        "success": r.get("success") is True and len(checks) == 18 and all(v is True for v in checks.values()),
+        "worker_isolation": f"{sum(v is True for v in isolation.values())}/6",
+        "seconds": {
+            key: round(measurements[key], 3)
+            for key in [
+                "accepted_to_repository_recorded_seconds",
+                "worker_kill_to_repository_recorded_seconds",
+                "terraform_create_seconds",
+            ]
+            if measurements.get(key) is not None
+        },
+        "limits": [
+            "Repository only; application deployment and health remain unverified.",
+            "Worker killed; remote Terraform writer left running.",
+            "API database role; browser login checked separately.",
+            "Isolated local Temporal; no manual baseline or speedup claim.",
+            "Fixtures removed; empty state and private histories retained.",
+        ],
+    }
 
 
 if __name__ == "__main__":

@@ -152,3 +152,15 @@ operator-recovery-check:
 
 operator-recovery-review:
 	.venv/bin/python scripts/operator_recovery_check.py show
+
+cloud-worker-image:
+	.venv/bin/python scripts/cloud_worker_image.py
+
+cloud-workflow-check:
+	.venv/bin/python scripts/cloud_workflow_check.py check
+
+cloud-workflow-review:
+	.venv/bin/python scripts/cloud_workflow_check.py show
+
+cloud-workflow-cleanup:
+	.venv/bin/python scripts/cloud_workflow_cleanup.py
