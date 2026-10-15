@@ -1,0 +1,50 @@
+{
+  "captures": [
+    {
+      "image": "screenshots/runner-identity-initial-failure.png",
+      "image_sha256": "3ab1b3b91ad5bc2785186fa56c8f18335e7e63d351baf360868a4a7b793ec083",
+      "file_modified_at": "2026-10-15T00:48:31.322141+00:00",
+      "pixel_dimensions": [
+        2308,
+        1276
+      ],
+      "source_commit": "4f18e0a5edd678cfefb8ad40830edafc08d178bd",
+      "report": "initial-runner-identity-check.json",
+      "report_sha256": "48d75d1a6a990952d9acc8dea7add09c58b76e3450751ffa3fed3095c791497f",
+      "observation_time": "2026-10-15T00:46:06.376839+00:00",
+      "capture_time_independently_verified": false,
+      "event": "Reopened first failed identity experiment: fixture1371cb14a491, 3/25 recorded checks, success=false; simulation/cleanup verified, live permission groups unproven",
+      "review": "Original owner pixels visually reviewed and matched to initial report source, fixture, times, failed result and limits",
+      "pixel_changes": false,
+      "renamed_without_pixel_changes": true,
+      "account_arn_address_credentials_visible": false,
+      "visible_local_identity": "Owner shell username/computer name are visible; preceding review error and truncated repository-relative path remain visible",
+      "limits": [
+        "The preceding review error and this failed report are historical; this image does not show the later successful attempt.",
+        "False verification groups mean not established by this attempt, not proof that those operations were allowed."
+      ]
+    },
+    {
+      "image": "screenshots/runner-identity.png",
+      "image_sha256": "ff9ef4f85437d7235ec699376fdbc59b251fed8dcf03eb3f6ab3177a18154dde",
+      "file_modified_at": "2026-10-15T00:55:58.285561+00:00",
+      "pixel_dimensions": [
+        2266,
+        1136
+      ],
+      "source_commit": "4c13889b2ed68b9a41f2235ac04b6a3a4662f98b",
+      "report": "runner-identity-check.json",
+      "report_sha256": "8932113129a30af3ff979a4ecdee287d534c800b1ff3e16679dc1d3897ca1a25",
+      "observation_time": "2026-10-15T00:52:22.084795+00:00",
+      "capture_time_independently_verified": false,
+      "event": "Reopened successful service identity experiment: fixture1393c5e588c3, 25/25 checks, all verification groups true, separately labeled IAM simulations and limits",
+      "review": "Original owner pixels visually reviewed and matched to successful report source, fixture, timestamps, grouped results and limits",
+      "pixel_changes": false,
+      "account_arn_address_credentials_visible": false,
+      "visible_local_identity": "Owner shell username and computer name appear in the prompt",
+      "limits": [
+        "This image reopens the completed experiment; it is not an additional run or proof that removed fixtures still exist."
+      ]
+    }
+  ]
+}

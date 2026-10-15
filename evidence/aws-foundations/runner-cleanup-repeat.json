@@ -1,0 +1,25 @@
+{
+  "classification": "Real repeated exact fixture cleanup after successful removal",
+  "source_commit": "4c13889b2ed68b9a41f2235ac04b6a3a4662f98b",
+  "input_checksums": {
+    "deploy/aws/runner-permission-probe.sh": "233a4e388d5ddeceaf4c8cbbc99f9128dfa0ab289546d65709ca9d6ab4939a29",
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0",
+    "infra/modules/runner-access/main.tf": "831587f970568139a8281c757c2de62f6bcc18785078e2b99186648ce81177b8",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "scripts/cloud_probe_image.py": "8df88d3c5435e0f03a2466ceff2dc6e29846fa93fd383fdae101325e55305308",
+    "scripts/cloud_runner_identity_check.py": "d1e45e0e6b84dd3bdb5cd6c595d3bdf98f8dbb70ff56630dcb42af33272b7cc3",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_foundation.py": "6101e71b9545c973cb491136f361ad73c993090874af34f3012e1cfe50f9adcf",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d"
+  },
+  "observed_at": "2026-10-15T00:55:48.332493+00:00",
+  "fixture_id": "1393c5e588c3",
+  "owned_fixture_cleanup": true,
+  "success": true,
+  "aws_resources_created": 0,
+  "method": "Cleanup command returned owned_fixture_cleanup=true after validating the already absent identity, namespace, repository and state targets.",
+  "limits": [
+    "This is repeated permission-fixture cleanup, not Terraform Job adoption or partial-apply recovery."
+  ]
+}

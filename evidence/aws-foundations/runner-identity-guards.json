@@ -1,0 +1,40 @@
+{
+  "classification": "Local operator and runner fixture guard cases; no AWS resources created",
+  "source_commit": "d6aaeb511c7f191326d9121e2abcb51366100cf1",
+  "input_checksums": {
+    "deploy/aws/runner-permission-probe.sh": "ecd3c97881e2caf1f44bd787aaade524a413acdfa525ba0304a4af0a2e3e3e8d",
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0",
+    "infra/modules/runner-access/main.tf": "831587f970568139a8281c757c2de62f6bcc18785078e2b99186648ce81177b8",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "scripts/cloud_probe_image.py": "8df88d3c5435e0f03a2466ceff2dc6e29846fa93fd383fdae101325e55305308",
+    "scripts/cloud_runner_identity_check.py": "d1e45e0e6b84dd3bdb5cd6c595d3bdf98f8dbb70ff56630dcb42af33272b7cc3",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_foundation.py": "6101e71b9545c973cb491136f361ad73c993090874af34f3012e1cfe50f9adcf",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "tests/test_runner_fixture_scope.py": "7518ca209953e9c8be70fec9f0d71d1a850f81239fa2492410a58311df54610a",
+    "tests/test_foundation_apply.py": "ef3da73e38e7620bcee5ee8f3bcb6760ced965b4c125406315a4e6e51be2dbfb",
+    "tests/test_foundation_plan.py": "6ebeb05cfd0868acc9605973be82e513eafec8ddb8d22f1e8f85e481d16e7be6",
+    "tests/test_system_network.py": "59c131cb1726edece377276f7d4b2ebcc45717ee8001d6dfa206f57afcffc123",
+    "tests/test_budget_settings.py": "ad3d8eaccbc352013316fae6a7e589619e5c0a307d011771dd8449f11bc417ea",
+    "tests/test_bootstrap_plan.py": "06d1b5fa7dc01b5fe3708418bf2cd814e022ea4d76a4229049c74ef872c9c023"
+  },
+  "observed_at": "2026-10-15T00:48:21.287461+00:00",
+  "test_files": [
+    "tests/test_runner_fixture_scope.py",
+    "tests/test_foundation_apply.py",
+    "tests/test_foundation_plan.py",
+    "tests/test_system_network.py",
+    "tests/test_budget_settings.py",
+    "tests/test_bootstrap_plan.py"
+  ],
+  "passed": 132,
+  "failed": 0,
+  "pytest_reported_seconds": 0.08,
+  "tested_before_commit_with_matching_committed_bytes": true,
+  "success": true,
+  "aws_resources_created": 0,
+  "limits": [
+    "Local cases and simulated process failures are distinct from the real EKS identity experiment."
+  ]
+}

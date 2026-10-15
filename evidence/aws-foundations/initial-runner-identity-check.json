@@ -1,0 +1,59 @@
+{
+  "classification": "Real EKS Pod Identity and permissions-boundary experiment; not Terraform Job execution",
+  "source_commit": "4f18e0a5edd678cfefb8ad40830edafc08d178bd",
+  "input_checksums": {
+    "deploy/aws/runner-permission-probe.sh": "ecd3c97881e2caf1f44bd787aaade524a413acdfa525ba0304a4af0a2e3e3e8d",
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0",
+    "infra/modules/runner-access/main.tf": "831587f970568139a8281c757c2de62f6bcc18785078e2b99186648ce81177b8",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "scripts/cloud_probe_image.py": "8df88d3c5435e0f03a2466ceff2dc6e29846fa93fd383fdae101325e55305308",
+    "scripts/cloud_runner_identity_check.py": "9a719d0b79d0f24c221c69273b1025c7c6dfabde61f0de5f73943fc7cd547d18",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_foundation.py": "6101e71b9545c973cb491136f361ad73c993090874af34f3012e1cfe50f9adcf",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d"
+  },
+  "fixture_id": "1371cb14a491",
+  "service_id": "9c1463e2-0829-4b4e-8d1e-3365a60b8e74",
+  "started_at": "2026-10-15T00:45:21.464523+00:00",
+  "checks": {
+    "boundary_attached": true,
+    "simulated_escalation_explicitly_denied": true,
+    "owned_identity_and_fixture_cleanup": true
+  },
+  "success": false,
+  "limits": [
+    "This bounded permission probe has a deadline; Terraform apply must use separate writer/adoption controls.",
+    "IAM simulation is recorded separately from actual API denials; PassRole has no standalone API call.",
+    "Operator-owned identity setup does not prove delegated Job admission or the complete service lifecycle."
+  ],
+  "simulation": [
+    {
+      "action": "iam:PassRole",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    },
+    {
+      "action": "iam:CreateRole",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    },
+    {
+      "action": "iam:PutRolePolicy",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    },
+    {
+      "action": "iam:DeleteRolePermissionsBoundary",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    },
+    {
+      "action": "sts:AssumeRole",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    }
+  ],
+  "failure_type": "RuntimeError",
+  "finished_at": "2026-10-15T00:46:06.376839+00:00"
+}

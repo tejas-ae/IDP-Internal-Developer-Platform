@@ -17,6 +17,7 @@ Capture proof when the behavior is visible, before stopping services or deleting
 | After disposable network/storage tests | Recorded source/time, permitted and blocked paths, persistence, actual fixture cleanup and limitations | Reviewed `evidence/aws-foundations/screenshots/runtime-checks.png`; exact captions/hashes in that capability's README |
 | Before Terraform apply | Reviewed plan summary, source revision, approval identity, checksum, and lock behavior | `evidence/provisioning/screenshots/` |
 | During IAM boundary tests | Specific allowed and denied actions, relevant restricted policy, and recorded test outcome | `evidence/cloud-permissions/screenshots/` |
+| After the service identity experiment | Exact role result, useful operations, actual denials, separately labeled simulations and owned cleanup | Reviewed `evidence/aws-foundations/screenshots/runner-identity.png` and `runner-identity-initial-failure.png`, with separate report bindings |
 | After each real AWS lifecycle action | Verified endpoint and release identity; failure recovery; service deletion and owned-resource inventory | `evidence/aws-lifecycle/screenshots/` |
 | Before shared infrastructure teardown | Record the complete narrated demonstration while the working platform is available | `evidence/demonstration/` with video link, timestamps, and transcript |
 | After teardown | Final inventories for each resource class and dated billing/credit observations | `evidence/teardown/screenshots/` |

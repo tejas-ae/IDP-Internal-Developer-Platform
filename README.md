@@ -10,7 +10,7 @@ The local foundation, authenticated catalog, and durable request workflows are i
 
 Local Kubernetes delivery now adds a maintained Python container, namespace-scoped Argo CD, and a disposable read-only Git source. Its operating guide covers real endpoint delivery, version updates, failure recovery, and manual capture. The AWS lifecycle remains subsequent work.
 
-AWS state storage and a one-worker EKS foundation are deployed. All five managed addons are active. Real experiments verify DNS, permitted/blocked HTTP, an ordinary pod's metadata timeout, restricted admission, and encrypted storage surviving pod replacement. Disposable test resources were removed. [Dated evidence](evidence/aws-foundations/README.md) preserves the failures, repairs, measurements and limits. Permanent runner permissions and the complete AWS service lifecycle remain pending; retained infrastructure continues charging.
+AWS state storage and a one-worker EKS foundation are deployed. All five managed addons are active. Real experiments verify DNS, permitted/blocked HTTP, an ordinary pod's metadata timeout, restricted admission, and encrypted storage surviving pod replacement. A separate EKS identity experiment verifies useful per-service state/repository access and actual permission denials under an attached boundary. Disposable test resources were removed. [Dated evidence](evidence/aws-foundations/README.md) preserves failures, repairs, measurements and limits. Permanent runner setup, delegated Terraform Job controls and the complete AWS service lifecycle remain pending; retained infrastructure continues charging.
 
 ## Local setup
 
@@ -38,6 +38,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [Durable workflows and recovery](docs/WORKFLOWS.md)
 - [Local Kubernetes delivery and capture commands](docs/LOCAL_DELIVERY.md)
 - [AWS cost, access, and state setup](docs/AWS_SETUP.md)
+- [Runner permissions and identity experiment](docs/RUNNER_PERMISSIONS.md)
 - [Screenshots and demonstration evidence](docs/EVIDENCE.md)
 - [Workflow recovery results](evidence/workflows/README.md)
 - [Local foundation checks](evidence/local-foundation/README.md)

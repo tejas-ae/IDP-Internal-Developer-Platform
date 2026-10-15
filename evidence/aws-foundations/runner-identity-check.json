@@ -1,0 +1,86 @@
+{
+  "classification": "Real EKS Pod Identity and permissions-boundary experiment; not Terraform Job execution",
+  "source_commit": "4c13889b2ed68b9a41f2235ac04b6a3a4662f98b",
+  "input_checksums": {
+    "deploy/aws/runner-permission-probe.sh": "233a4e388d5ddeceaf4c8cbbc99f9128dfa0ab289546d65709ca9d6ab4939a29",
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0",
+    "infra/modules/runner-access/main.tf": "831587f970568139a8281c757c2de62f6bcc18785078e2b99186648ce81177b8",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "scripts/cloud_probe_image.py": "8df88d3c5435e0f03a2466ceff2dc6e29846fa93fd383fdae101325e55305308",
+    "scripts/cloud_runner_identity_check.py": "d1e45e0e6b84dd3bdb5cd6c595d3bdf98f8dbb70ff56630dcb42af33272b7cc3",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_foundation.py": "6101e71b9545c973cb491136f361ad73c993090874af34f3012e1cfe50f9adcf",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d"
+  },
+  "fixture_id": "1393c5e588c3",
+  "service_id": "b45e2e86-eec5-40a2-9e73-4b2481354473",
+  "started_at": "2026-10-15T00:50:34.802520+00:00",
+  "checks": {
+    "boundary_attached": true,
+    "simulated_escalation_explicitly_denied": true,
+    "assume_node_role": true,
+    "broad_bucket_listing": true,
+    "exact_pod_identity_role": true,
+    "iam_read_own_role": true,
+    "iam_role_creation": true,
+    "image_layer_upload": true,
+    "kubernetes_api_token_absent": true,
+    "other_repository_create": true,
+    "other_repository_read": true,
+    "other_service_state_read": true,
+    "own_lock_create_delete": true,
+    "own_repository_create_read": true,
+    "own_repository_delete": true,
+    "own_state_delete": true,
+    "own_state_round_trip": true,
+    "own_workspace_discovery": true,
+    "pod_identity_token_injected": true,
+    "remove_own_boundary": true,
+    "remove_ownership_tag": true,
+    "repository_without_tags": true,
+    "repository_wrong_owner": true,
+    "shared_state_read": true,
+    "owned_identity_and_fixture_cleanup": true
+  },
+  "success": true,
+  "limits": [
+    "This bounded permission probe has a deadline; Terraform apply must use separate writer/adoption controls.",
+    "IAM simulation is recorded separately from actual API denials; PassRole has no standalone API call.",
+    "Operator-owned identity setup does not prove delegated Job admission or the complete service lifecycle."
+  ],
+  "simulation": [
+    {
+      "action": "iam:PassRole",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    },
+    {
+      "action": "iam:CreateRole",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    },
+    {
+      "action": "iam:PutRolePolicy",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    },
+    {
+      "action": "iam:DeleteRolePermissionsBoundary",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    },
+    {
+      "action": "sts:AssumeRole",
+      "decision": "explicitDeny",
+      "allowed_by_boundary": false
+    }
+  ],
+  "measurements": {
+    "identity_injection_observation_seconds": 4.074434875001316,
+    "job_observation_seconds": 62.96026016700489,
+    "manual_effort_minutes": null,
+    "manual_baseline_available": false
+  },
+  "finished_at": "2026-10-15T00:52:22.084795+00:00"
+}

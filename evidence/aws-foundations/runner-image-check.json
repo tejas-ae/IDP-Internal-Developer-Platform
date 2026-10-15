@@ -1,0 +1,23 @@
+{
+  "classification": "Local pinned container portability check; no AWS requests",
+  "source_commit": "4c13889b2ed68b9a41f2235ac04b6a3a4662f98b",
+  "input_checksums": {
+    "deploy/aws/runner-permission-probe.sh": "233a4e388d5ddeceaf4c8cbbc99f9128dfa0ab289546d65709ca9d6ab4939a29",
+    "scripts/cloud_probe_image.py": "8df88d3c5435e0f03a2466ceff2dc6e29846fa93fd383fdae101325e55305308"
+  },
+  "observed_at": "2026-10-15T00:51:14.827707+00:00",
+  "image": "docker.io/amazon/aws-cli@sha256:41136f00f52927ed439e226cae8893eb76c0748444a9dae3ce27a6821977727a",
+  "run_as_user": 10000,
+  "read_only_root": true,
+  "aws_credentials_configured": false,
+  "aws_requests": 0,
+  "checks": {
+    "aws_grep_cat_available": true,
+    "matching_marker_accepted": true,
+    "different_marker_rejected": true
+  },
+  "success": true,
+  "limits": [
+    "This checks the container commands and comparison, not the complete EKS permission probe."
+  ]
+}
