@@ -1,0 +1,30 @@
+{
+  "reviewed_at": "2026-10-15T01:57:52.770074+00:00",
+  "method": "Original user-supplied pixels inspected; unchanged image",
+  "captures": [
+    {
+      "file": "terraform-jobs.png",
+      "sha256": "ab580a4b5e706bc3a5733c9b2b78bd77caee25ca5d0000b907a5a27008f16f09",
+      "dimensions": [
+        2302,
+        1282
+      ],
+      "file_modified_at": "2026-10-15T01:54:47.347529+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make terraform-job-review",
+      "source_commit": "da140ba063c28fc814856c3f2d156b685f13e69c",
+      "runner_source_commit": "7688346c9b2884144b5a6ba41f0a85ef2441c9f8",
+      "fixture_id": "8bdfe6c60f02",
+      "original_started_at": "2026-10-15T01:44:29.302607+00:00",
+      "original_finished_at": "2026-10-15T01:47:32.947771+00:00",
+      "report_file": "terraform-job-check.json",
+      "report_sha256": "8f05249784af36fb16d0f2848568ca66b79a52463752fc1b1a27ae9cfd79672e",
+      "observed": "30/30 checks, six verification groups true, matching measurements, success true and limits visible",
+      "sensitive_content_review": "Owner shell username/computer and project folder name visible; no account, ARN, IP, email, credentials or full workspace path",
+      "limits": [
+        "Reopened completed experiment; not an additional run or evidence that removed fixtures still exist.",
+        "Trailing lines of an earlier output remain visible above the command."
+      ]
+    }
+  ]
+}

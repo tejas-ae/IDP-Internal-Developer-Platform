@@ -1,0 +1,81 @@
+{
+  "environment": "local Terraform configuration and mock provider tests",
+  "started_at": "2026-10-15T12:31:33.339494+00:00",
+  "source_commit": "929597e516e851fffa766693ad97076ccfff154a",
+  "source_state": "committed",
+  "input_checksums": {
+    ".gitignore": "5ca6358306a2b2957bba49d66472c6f8878d8adc6b57f0e0c6bbfc082bb98063",
+    "Makefile": "3b90e58ec26067b209e301eb99298b2cb397af3f9d4e6fa9580984d046c8f05f",
+    "infra/bootstrap/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/bootstrap/main.tf": "904ff82398e9a9301b3ceaea8e19f05d91645fab7f8181d55e769569effa2b20",
+    "infra/bootstrap/outputs.tf": "09aee2eb812b0c0aebd240d9aee1189b55df9647989cf56f2a81560e5df71310",
+    "infra/bootstrap/tests/storage.tftest.hcl": "c9e0128fae424f786aa14a29a0bab7d68dab29f107d7e57d39bca4b0020511f0",
+    "infra/bootstrap/variables.tf": "dfa8586094706bc88cf29c6be14b4f51f26506b3725dbae6efe341b76217b2cf",
+    "infra/bootstrap/versions.tf": "f97fe4397a0c6cffd109f0ad6a3369a8b826b937b398a87f419a68787b01e43e",
+    "infra/experiments/repository-recovery/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/experiments/repository-recovery/main.tf": "6b3426d5a943d37f4001b9b0d21366eaf210ce827780d64ad7e5f4d682bed1ef",
+    "infra/experiments/repository-recovery/tests/recovery.tftest.hcl": "7e015b2fb9d83052fefb9bd87c7a01fb321f7c56803ad67257f4afe7bca8c00a",
+    "infra/foundation/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/foundation/addons.tf": "47b89f76bdbfb85daf69205e7942e6a61820b111b3c9b6c8ff1a6c21ded91c90",
+    "infra/foundation/cluster.tf": "5f55e9fb54d6aba0933135b6f4f9159254d9dab429ea21ef07675f54c0eb94ca",
+    "infra/foundation/identity.tf": "87fa6b8a7d250178544d3305db3069078e9e827c33b363540136317abe2bf18a",
+    "infra/foundation/network.tf": "90a65f294bd322b1809cfe9fd7c98be077ba89296a4cafe44044c71ffd623b7a",
+    "infra/foundation/outputs.tf": "982227e03b8b87d593d9e579f91aeee469a8166f36069295b0a4d56f1157269d",
+    "infra/foundation/security.tf": "f6ac9e93d3b03f0b739762e118134546c9dd4031dcafdaca037cabffdfcff7b1",
+    "infra/foundation/tests/cluster.tftest.hcl": "31531c7160322b554ca619958a174c725c6aea4faf5693f8e135a32727248599",
+    "infra/foundation/tests/network.tftest.hcl": "8965c351d26317da1b1fc89a67f81de7b9d3dc10f5c94706637bc3bce6224627",
+    "infra/foundation/variables.tf": "712c46ed37804accef57aa6c9bad9576f26b71f4b2c88d6171d83555aaea1f83",
+    "infra/foundation/versions.tf": "306f9eeec9bb951f5a75609f678595e60ea67ccb54656403f370abd458c3a621",
+    "infra/modules/runner-access/main.tf": "831587f970568139a8281c757c2de62f6bcc18785078e2b99186648ce81177b8",
+    "infra/modules/runner-access/tests/permissions.tftest.hcl": "e030cdccaa8fb713e880d4ed34ded9c9425b07b7061ab265a7264712292a68be",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/tests/isolation.tftest.hcl": "c9ff0ebc6400da43dfbf362119be16514bd39458659df263d3341bfc85b76f12",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "infra/runner-identity/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/runner-identity/main.tf": "841b9eb52462cfe0c415dd9c35968ebed07c54d4c5e638af37e2c51bd5aaf22e",
+    "infra/runner-identity/tests/identity.tftest.hcl": "d651cd9f0743af04a71102a8803f7cedfcf2a876a8f6454748a165a3aad60791",
+    "infra/service/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/service/main.tf": "5c40e33204c35f45d0d684486427829954300ee493ec967733e858cc935e0111",
+    "infra/service/tests/repository.tftest.hcl": "cffabecb284b0e99db0f0846bab63d9af0aefc9abfd9142329ba8fecc6c795be",
+    "scripts/terraform_check.py": "e1a8eb8160ae56df70a4a4c01f29962fb77de51bde25e2c3896723db5fe3b707"
+  },
+  "aws_resources_created": 0,
+  "live_aws_permissions_verified": false,
+  "real_aws_credentials_configured_for_test_processes": false,
+  "results": [
+    {
+      "module": "infra/bootstrap",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "module": "infra/modules/state-access",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "module": "infra/foundation",
+      "passed": 12,
+      "failed": 0
+    },
+    {
+      "module": "infra/modules/runner-access",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "module": "infra/service",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "module": "infra/runner-identity",
+      "passed": 3,
+      "failed": 0
+    }
+  ],
+  "success": false,
+  "terraform_version": "1.15.8",
+  "finished_at": "2026-10-15T12:32:15.950261+00:00",
+  "failure_step": "recovery_mock_apply_was_blocked_during_planning_after_reusing_prior_test_state"
+}

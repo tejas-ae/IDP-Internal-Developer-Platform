@@ -1,9 +1,15 @@
 # Infrastructure Ownership
 
-Bootstrap owns initial state storage and operator access. Foundation owns shared networking, EKS, and platform dependencies. Each service owns a separate Terraform root and state identified by a stable service ID.
+Bootstrap owns protected state storage. Foundation owns shared networking, EKS and system dependencies. Each service has separate resource state identified by its stable UUID. An operator-owned identity root manages that service's runner role, boundary and Pod Identity association in a different state key.
 
-A service deletion workflow must never destroy shared foundation or bootstrap resources. Cloud provisioning starts after the local workflow and deployment path are verified.
+The shared foundation and backend are deployed. Five addons are active, and dated experiments verify networking, storage, service permissions and restricted selected-plan Jobs. [AWS setup](../docs/AWS_SETUP.md) and [dated evidence](../evidence/aws-foundations/README.md) distinguish configuration, execution, failures and remaining work.
 
-[Bootstrap](bootstrap/README.md) has created protected storage. [State access](modules/state-access/README.md) passed real S3 locking and denial experiments using temporary scoped sessions. Permanent IAM roles/boundaries and foundation deployment remain pending. Follow [AWS setup](../docs/AWS_SETUP.md).
+- [Bootstrap storage](bootstrap/README.md)
+- [State access contract](modules/state-access/README.md)
+- [Shared foundation](foundation/README.md)
+- [Runner permission contract](modules/runner-access/README.md)
+- [Operator-managed service identity](runner-identity/README.md)
+- [Restricted repository Jobs](../docs/TERRAFORM_JOBS.md)
+- [Isolated failed-apply experiment](experiments/repository-recovery/README.md)
 
-[Foundation configuration](foundation/README.md) now prepares two-zone public/private routing, one NAT, the S3 gateway endpoint, and separate EKS cluster/node service roles. It is not applied; cluster resources and bounded workload identities remain pending.
+The service runner cannot change IAM or read operator identity state. Remove workload consumers and service resources before removing identity authority. A service deletion must never destroy shared foundation/backend resources. State-history retention and final backend removal remain separate teardown decisions.

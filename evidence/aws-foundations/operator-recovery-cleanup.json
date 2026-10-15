@@ -1,0 +1,43 @@
+{
+  "classification": "Read-only final identity/repository absence and retained state audit",
+  "source_commit": "9579a695c614c4d32b8610ef13a059ea7ea3769f",
+  "observed_at": "2026-10-15T12:38:53.368476+00:00",
+  "service_id": "fa0e000e-719c-40ef-9274-c51c9c5b70e2",
+  "checks": {
+    "experiment_journal_completed": true,
+    "identity_latest_state_empty_and_backed_up": true,
+    "identity_no_current_lock": true,
+    "recovery_latest_state_empty_and_backed_up": true,
+    "recovery_no_current_lock": true,
+    "role_absent": true,
+    "boundary_absent": true,
+    "association_absent": true,
+    "recovery_repository_absent": true,
+    "recovery_apply_reports_zero_mutations": true
+  },
+  "retained_states": {
+    "identity": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "f0e536519802c70bd3bb5fe2ecf754c07979bf62c738fbe8bb81aced92219952"
+    },
+    "recovery": {
+      "state_present": true,
+      "retained_version_count": 3,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 3,
+      "backup_sha256": "8e3bd8b82a690a852dbafeb92e20e8471ca2fdb39455ab10375e4ec165133723"
+    }
+  },
+  "success": true,
+  "limits": [
+    "Empty operator state histories and exact private backups remain for recovery and later owned teardown.",
+    "The recovery check compares repository ARN plus a zero-mutation Terraform plan/apply; no external recreation race is separately injected."
+  ]
+}

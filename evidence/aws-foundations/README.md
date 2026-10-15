@@ -154,4 +154,29 @@ Apply timing excludes image preparation, fixture setup, initialization, the deli
 
 [terraform-job-guards.json](terraform-job-guards.json) records 153 local guard cases, including 21 approval/adoption cases. The module form of pytest passed; an earlier direct-entrypoint invocation failed collection because the scripts import was missing. [configuration-check.json](configuration-check.json) now contains 34 credential-free Terraform mock cases across five roots, including four service-template cases. [runner-permission-configuration-check.json](runner-permission-configuration-check.json) preserves the prior 30-case report. These are distinct from real EKS execution and actual cloud permissions.
 
-The [operating/recovery guide](../../docs/TERRAFORM_JOBS.md) describes commands and limits. `make terraform-job-review` reopens the existing report without executing another Job. The owner's manual `screenshots/terraform-jobs.png` remains pending until supplied and visually reviewed; no image is generated or reconstructed. Permanent identities, API/workflow/CI/GitOps integration, deliberate partial-apply recovery, full service lifecycle, final video, billed costs and shared teardown remain open.
+The [operating/recovery guide](../../docs/TERRAFORM_JOBS.md) describes commands and limits. `make terraform-job-review` reopens the existing report without executing another Job. [The owner's original manual screenshot](screenshots/terraform-jobs.png) was visually reviewed unchanged: source/runner source, fixture, times, 30/30, six true groups, measurements and limits match the report. [Capture metadata](terraform-job-captures.json) binds hash, dimensions, file time and report bytes; exact capture time is unverified. Owner shell username/computer are visible; no account/ARN/IP/email/credentials/full workspace path appears. Trailing lines of an earlier output remain above the command. No image was generated or edited. Permanent identities, API/workflow/CI/GitOps integration, deliberate partial-apply recovery, full service lifecycle, final video, billed costs and shared teardown remain open.
+
+
+## Operator-managed identities and retained-state recovery
+
+[operator-recovery-check.json](operator-recovery-check.json), source 9579a69 and service fa0e000e-719c-40ef-9274-c51c9c5b70e2, records **20/20 actual AWS checks** from 12:35:08 to 12:36:51 UTC on October 15, 2026 (08:35–08:36 New York). This is operator Terraform execution, distinct from the preceding EKS Job experiment.
+
+The new identity root creates exactly a boundary, role, inline access policy and Pod Identity association in operator-only state. Actual trust/access/boundary documents match the maintained contract; the association keeps its exact role/namespace/service account/tags and session tags. No unexpected role policies appear. A fresh replan is unchanged. Exact deletion succeeds only after consumers, repository and service state are absent/reconciled; actual IAM/association absence is verified.
+
+The separate repository root deliberately fails a postcondition after AWS creation. The required diagnostic appears, the original process stops, AWS shows the repository, and private state backup verifies one tracked resource at serial 1. Disabling only that fixture condition produces a fresh no-resource-change plan. Apply reports 0 added/changed/destroyed, succeeds at serial 2, and the repository ARN matches. A final reviewed delete yields empty serial 3 and actual repository absence. This does not establish interrupted EKS execution, loss before state persistence, import or backup restoration.
+
+| Apply interval | Seconds | Outcome |
+| --- | ---: | --- |
+| Managed identity create | 3.229 | Four tracked resources, serial 1, one version |
+| Managed identity delete | 2.822 | Empty state, serial 2, two versions retained |
+| Deliberate repository failure | 2.117 | Specific postcondition failed; repository/state remain |
+| Reviewed repository recovery | 1.792 | Zero resource mutations; one tracked resource, serial 2 |
+| Repository delete | 2.102 | Empty state, serial 3, three versions retained |
+
+Intervals measure the apply process wait, excluding planning, review/inventory and exact-version backups. One guided sample, unknown active manual effort and no manual baseline establish no speedup. Repository ARN comparison plus the no-mutation plan/apply is the observed recovery proof; an external recreation race was not separately injected.
+
+[operator-recovery-cleanup.json](operator-recovery-cleanup.json) independently reads final absence, verifies empty backed-up state and no current locks, and checks the zero-mutation apply receipt. Operator state history is intentionally **retained**, with private copies outside the checkout. The shared foundation/backend remain running. Final state-history and shared-resource removal still need owned teardown after the narrated video.
+
+[initial-operator-configuration-check.json](initial-operator-configuration-check.json) preserves the failed mock experiment: reusing prior test state made the computed registry ID known and blocked planning rather than failing during apply. Isolated fresh test files fixed that mismatch. [configuration-check.json](configuration-check.json), source f0bcc8b, now has 39 mock cases across 7 roots. [terraform-job-configuration-check.json](terraform-job-configuration-check.json) preserves the prior 34-case result. [operator-recovery-guards.json](operator-recovery-guards.json) records 176 local guards including 23operator cases. Configuration/unit cases create no AWS resources and do not replace the actual experiment.
+
+See [the identity operating guide](../../infra/runner-identity/README.md) and [failure/recovery sequence](../../infra/experiments/repository-recovery/README.md). `make operator-recovery-review` reopens this recorded experiment. Its manual `screenshots/operator-recovery.png` is pending until supplied and original pixels reviewed. Workflow/CI/GitOps integration, deliberate interrupted-writer recovery, the full application lifecycle, final video, billed costs and shared teardown remain open.
