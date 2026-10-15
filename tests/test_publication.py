@@ -262,3 +262,19 @@ def test_publisher_plan_scope_rejected(change):
         role["actions"] = ["delete", "create"]
     with pytest.raises(Rejected):
         validate_plan(p, "publisher", v, "create")
+
+
+def test_aws_single_action_string_matches_the_same_action_list():
+    from platform_core.publication import comparable_policy
+
+    assert comparable_policy(
+        {"Statement": [{"Action": "sts:AssumeRoleWithWebIdentity", "Resource": "one"}]}
+    ) == comparable_policy(
+        {"Statement": [{"Action": ["sts:AssumeRoleWithWebIdentity"], "Resource": ["one"]}]}
+    )
+
+
+def test_policy_normalization_does_not_accept_expanded_actions():
+    from platform_core.publication import comparable_policy
+
+    assert comparable_policy({"Action": "ecr:*"}) != comparable_policy({"Action": ["ecr:PutImage"]})

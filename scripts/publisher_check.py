@@ -24,7 +24,7 @@ from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, write_private
 from platform_core.cloud_foundation import committed
 from platform_core.config import Settings
 from platform_core.operator_terraform import apply, inputs, optional_aws, plan
-from platform_core.publication import build_request, publisher_contract, validate_candidate
+from platform_core.publication import build_request, comparable_policy, publisher_contract, validate_candidate
 from platform_core.runner_contract import Rejected
 
 JOURNAL = PRIVATE / "publisher-fixture.json"
@@ -258,27 +258,30 @@ def cleanup(journal):
         is not None
     ):
         raise RuntimeError("publication_boundary_still_exists")
-    branch = journal["denial_branch"]
-    current = api("git/ref/heads/" + branch)
-    if current["object"]["sha"] != journal["source_commit"]:
-        raise RuntimeError("denial_branch_has_new_work")
-    response = subprocess.run(
-        [
-            "git",
-            "push",
-            "origin",
-            "--delete",
-            branch,
-            "--force-with-lease=refs/heads/" + branch + ":" + journal["source_commit"],
-        ],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    write_private(directory / "branch-cleanup.log", response.stdout + response.stderr)
-    if response.returncode:
-        raise RuntimeError("denial_branch_cleanup_failed")
+    if journal.get("branch_creation_pending"):
+        raise RuntimeError("reconcile_original_branch_creation_before_cleanup")
+    if journal.get("branch_created"):
+        branch = journal["denial_branch"]
+        current = api("git/ref/heads/" + branch)
+        if current["object"]["sha"] != journal["source_commit"]:
+            raise RuntimeError("denial_branch_has_new_work")
+        response = subprocess.run(
+            [
+                "git",
+                "push",
+                "origin",
+                "--delete",
+                branch,
+                "--force-with-lease=refs/heads/" + branch + ":" + journal["source_commit"],
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        write_private(directory / "branch-cleanup.log", response.stdout + response.stderr)
+        if response.returncode:
+            raise RuntimeError("denial_branch_cleanup_failed")
     base = Settings.load(ROOT)
     with psycopg.connect(base.conninfo("admin"), autocommit=True) as c:
         c.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(journal["database"])))
@@ -421,9 +424,9 @@ def check():
         require(
             report,
             "actual_publisher_trust_boundary_and_access",
-            role["AssumeRolePolicyDocument"] == expected["trust_json"]
-            and boundary == expected["boundary_json"]
-            and access == expected["access_json"]
+            comparable_policy(role["AssumeRolePolicyDocument"]) == comparable_policy(expected["trust_json"])
+            and comparable_policy(boundary) == comparable_policy(expected["boundary_json"])
+            and comparable_policy(access) == comparable_policy(expected["access_json"])
             and not attached.get("IsTruncated")
             and not attached["AttachedPolicies"]
             and not inline.get("IsTruncated")
@@ -439,7 +442,12 @@ def check():
                 raise RuntimeError("private_publication_secret_setup_failed")
             journal["secrets"][name] = api("actions/secrets/" + name)["updated_at"]
             write_private(JOURNAL, journal)
+        journal["branch_creation_pending"] = True
+        write_private(JOURNAL, journal)
         api("git/refs", "POST", {"ref": "refs/heads/" + journal["denial_branch"], "sha": source})
+        journal.pop("branch_creation_pending")
+        journal["branch_created"] = True
+        write_private(JOURNAL, journal)
         denied = dispatch(journal, journal["denial_branch"], "denied-ref")
         receipt, archive = artifact(denied, directory)
         report["denied_ref_run"] = {

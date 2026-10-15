@@ -21,6 +21,19 @@ ACTIONS = [
 ]
 
 
+def comparable_policy(value):
+    if isinstance(value, dict):
+        return {
+            key: sorted([item] if isinstance(item, str) else item)
+            if key in {"Action", "NotAction", "Resource", "NotResource"}
+            else comparable_policy(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [comparable_policy(item) for item in value]
+    return value
+
+
 def publisher_contract(account, service, subject):
     name = "idp-publish-" + service.replace("-", "")
     repository = "idp/services/" + service
