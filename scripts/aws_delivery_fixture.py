@@ -200,7 +200,7 @@ def fixture_network(sid):
     return [ingress, outgoing]
 
 
-def run_check(settings, journal, journal_path):
+def run_check(settings, journal, journal_path, public=False):
     sid, op = journal["service_id"], journal["operation_id"]
     path = Path(journal["directory"]) / "aws-delivery-observation.json"
     result = {
@@ -412,6 +412,11 @@ def run_check(settings, journal, journal_path):
         "replacement_uid": replacement["metadata"]["uid"],
     }
     write_private(path, result)
+    if public:
+        from public_routing_fixture import run_check as check_public
+
+        result["public_routing"] = check_public(journal, journal_path, expected, snapshot["image_digest"])
+        write_private(path, result)
     for value in probes + policies:
         kube(
             ["delete", value["kind"], value["metadata"]["name"], "-n", APPS, "--wait=true", "--timeout=60s"],

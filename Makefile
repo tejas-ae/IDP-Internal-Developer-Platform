@@ -203,3 +203,9 @@ routing-install:
 
 routing-install-review:
 	.venv/bin/python scripts/cloud_routing.py show
+
+public-routing-check:
+	.venv/bin/python scripts/publisher_check.py check --public
+
+public-routing-review:
+	.venv/bin/python scripts/publisher_check.py show --public

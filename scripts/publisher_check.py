@@ -37,6 +37,7 @@ REPORT = ROOT / "evidence/continuous-delivery/publisher-check.json"
 ADMISSION_REPORT = ROOT / "evidence/continuous-delivery/build-result-check.json"
 GIT_REPORT = ROOT / "evidence/continuous-delivery/git-publication-check.json"
 AWS_REPORT = ROOT / "evidence/continuous-delivery/aws-delivery-check.json"
+PUBLIC_REPORT = ROOT / "evidence/continuous-delivery/public-routing-check.json"
 REPO = "tejas-ae/IDP-Internal-Developer-Platform"
 SECRETS = ["IDP_PUBLISH_ROLE_ARN", "IDP_PUBLISH_STATE_BUCKET", "IDP_PUBLISH_DENIED_REPOSITORY"]
 
@@ -84,7 +85,7 @@ def source_inputs():
     for folder in ["src", "migrations"]:
         for path in (ROOT / folder).rglob("*.py"):
             values[str(path.relative_to(ROOT))] = hashlib.sha256(path.read_bytes()).hexdigest()
-    for profile in ["oidc", "publisher", "service"]:
+    for profile in ["oidc", "publisher", "service", "routing", "routing-controller"]:
         values.update(inputs(profile))
     for name in [
         "scripts/publisher_check.py",
@@ -92,6 +93,8 @@ def source_inputs():
         "scripts/publish_desired.py",
         "scripts/git_publication_fixture.py",
         "scripts/aws_delivery_fixture.py",
+        "scripts/public_routing_fixture.py",
+        "scripts/cloud_routing.py",
         "scripts/cloud_delivery.py",
         "deploy/aws/gitops-lock.json",
         "deploy/local/delivery-lock.json",
@@ -187,6 +190,8 @@ def dispatch(journal, branch, mode, on_ack=None):
 
 
 def cleanup(journal):
+    if journal.get("public_routing_active"):
+        raise RuntimeError("reconcile_original_public_route_before_fixture_cleanup")
     if journal.get("aws_delivery_active"):
         raise RuntimeError("reconcile_original_aws_application_before_fixture_cleanup")
     if journal.get("dispatch_pending"):
@@ -319,13 +324,22 @@ def cleanup(journal):
     }
 
 
-def check(admission=False, git=False, aws_delivery=False):
+def check(admission=False, git=False, aws_delivery=False, public=False):
+    aws_delivery = aws_delivery or public
     git = git or aws_delivery
     admission = admission or git
     report_path = (
-        AWS_REPORT if aws_delivery else GIT_REPORT if git else ADMISSION_REPORT if admission else REPORT
+        PUBLIC_REPORT
+        if public
+        else AWS_REPORT
+        if aws_delivery
+        else GIT_REPORT
+        if git
+        else ADMISSION_REPORT
+        if admission
+        else REPORT
     )
-    expected_checks = 19 if aws_delivery else 18 if git else 17 if admission else 10
+    expected_checks = 20 if public else 19 if aws_delivery else 18 if git else 17 if admission else 10
     if JOURNAL.exists() and not json.loads(JOURNAL.read_text()).get("completed"):
         raise RuntimeError("reconcile_original_publisher_fixture_first")
     snapshot = source_inputs()
@@ -386,6 +400,13 @@ def check(admission=False, git=False, aws_delivery=False):
             "Single-replica Argo controllers and their read-only repository key remain on the retained cluster; final shared teardown requires explicit owner approval.",
             "A single guided sample establishes neither a performance guarantee nor manual speedup, backup restoration or actual billed charges.",
         ]
+    if public:
+        report["classification"] = (
+            "Actual hosted build, GitOps application and disposable public AWS HTTP route"
+        )
+        report["limits"][1] = (
+            "The public sample uses HTTP without credentials; TLS and a continuously hosted publisher are not established."
+        )
     try:
         with psycopg.connect(base.conninfo("admin"), autocommit=True) as c:
             c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(settings.database)))
@@ -636,12 +657,20 @@ os._exit(73)
                     all(report["git_publication"]["checks"].values()),
                 )
                 if aws_delivery:
-                    report["aws_delivery"] = check_aws_delivery(settings, journal, JOURNAL)
+                    report["aws_delivery"] = check_aws_delivery(settings, journal, JOURNAL, public=public)
                     require(
                         report,
                         "actual_aws_gitops_endpoint_isolation_and_recovery",
                         report["aws_delivery"]["success"],
                     )
+
+        if public:
+            report["public_routing"] = report["aws_delivery"]["public_routing"]
+            require(
+                report,
+                "actual_public_endpoint_denial_replacement_and_withdrawal",
+                report["public_routing"]["success"],
+            )
 
         request = build_request(sid, op, "1", source, str(positive["id"]), str(positive["run_attempt"]))
 
@@ -708,17 +737,29 @@ os._exit(73)
         aws_observation = directory / "aws-delivery-observation.json"
         if aws_delivery and aws_observation.exists():
             report["aws_delivery"] = json.loads(aws_observation.read_text())
+        public_observation = directory / "public-routing-observation.json"
+        if public and public_observation.exists():
+            report["public_routing"] = json.loads(public_observation.read_text())
         report["finished_at"] = datetime.now(UTC).isoformat()
         report_path.write_text(json.dumps(report, indent=2) + "\n")
     return report
 
 
-def show(admission=False, git=False, aws_delivery=False):
+def show(admission=False, git=False, aws_delivery=False, public=False):
+    aws_delivery = aws_delivery or public
     git = git or aws_delivery
-    expected_checks = 19 if aws_delivery else 18 if git else 17 if admission else 10
+    expected_checks = 20 if public else 19 if aws_delivery else 18 if git else 17 if admission else 10
     r = json.loads(
         (
-            AWS_REPORT if aws_delivery else GIT_REPORT if git else ADMISSION_REPORT if admission else REPORT
+            PUBLIC_REPORT
+            if public
+            else AWS_REPORT
+            if aws_delivery
+            else GIT_REPORT
+            if git
+            else ADMISSION_REPORT
+            if admission
+            else REPORT
         ).read_text()
     )
     return {
@@ -756,6 +797,21 @@ def show(admission=False, git=False, aws_delivery=False):
         ),
         **(
             {
+                "public_endpoint_verified": r["public_routing"].get("public_endpoint_verified", False),
+                "routing_checks": f"{sum(r['public_routing']['checks'].values())}/{len(r['public_routing']['checks'])}",
+                "public_endpoint_response": r["public_routing"].get("endpoint_response"),
+                "route_to_response_seconds": r["public_routing"].get(
+                    "route_submission_to_verified_response_seconds"
+                ),
+                "public_recovery_seconds": r["public_routing"].get("public_pod_recovery", {}).get("seconds"),
+                "protocol": r["public_routing"].get("protocol"),
+                "route_resources_removed": r["public_routing"].get("success", False),
+            }
+            if public and "public_routing" in r
+            else {}
+        ),
+        **(
+            {
                 "git_commit": r["git_publication"]["candidate_commit"],
                 "git_checks": f"{sum(r['git_publication']['checks'].values())}/{len(r['git_publication']['checks'])}",
                 "recovery_observation_seconds": r["git_publication"]["recovery_observation_seconds"],
@@ -772,11 +828,12 @@ if __name__ == "__main__":
     p.add_argument("--admission", action="store_true")
     p.add_argument("--git", action="store_true")
     p.add_argument("--aws-delivery", action="store_true")
+    p.add_argument("--public", action="store_true")
     args = p.parse_args()
     r = (
-        check(args.admission, args.git, args.aws_delivery)
+        check(args.admission, args.git, args.aws_delivery, args.public)
         if args.command == "check"
-        else show(args.admission, args.git, args.aws_delivery)
+        else show(args.admission, args.git, args.aws_delivery, args.public)
     )
     print(json.dumps({k: v for k, v in r.items() if k != "input_checksums"}, indent=2))
     if not r["success"]:
