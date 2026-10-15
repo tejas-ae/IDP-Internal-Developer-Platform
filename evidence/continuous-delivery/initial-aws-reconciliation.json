@@ -1,0 +1,56 @@
+{
+  "classification": "Explicit reconciliation and owned cleanup of the failed AWS delivery fixture",
+  "source_commit": "6617d9fc2bb79d5be8c366c170af98227542cab7",
+  "fixture_id": "124dd7ee6424",
+  "service_id": "1e2ea80e-b5fe-4137-b745-14a04e1d9d3f",
+  "application_uid": "3564aa04-4aaf-497a-9f02-fd8ad258e49b",
+  "observed_at": "2026-10-15T23:05:15.305831+00:00",
+  "checks": {
+    "original_git_candidate_still_selected": true,
+    "original_application_healthy_at_admitted_digest": true,
+    "original_failed_inventory_has_one_terminating_and_one_ready_active_pod": true,
+    "original_application_and_dependents_absent": true,
+    "scoped_registry_identity_git_and_catalog_cleanup_complete": true
+  },
+  "cleanup": {
+    "service_states": {
+      "1e2ea80e-b5fe-4137-b745-14a04e1d9d3f": {
+        "state_present": true,
+        "retained_version_count": 2,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 0,
+        "state_serial": 2,
+        "backup_sha256": "784c334644605e133db4fac6cff64766f6facbeb4abe50c13c9a537ffaba67b6"
+      },
+      "a33d6089-4cbf-4231-a7d1-7a2925f9715f": {
+        "state_present": true,
+        "retained_version_count": 2,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 0,
+        "state_serial": 2,
+        "backup_sha256": "741cd093d9c9dbcdce49476fef39c241226d3d515e6eb1d65ae7205aac12f110"
+      }
+    },
+    "publisher_state": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "9f3ef7007cfe97417bf174b6d39facc2f8b3012ce7a481cbc6bdabd06555551e"
+    },
+    "temporary_secrets_removed": true,
+    "temporary_branch_removed": true,
+    "isolated_catalog_removed": true,
+    "retained_shared_provider": true
+  },
+  "success": true,
+  "limits": [
+    "The original report stays failed; this readback and cleanup do not retroactively pass pod-loss recovery.",
+    "The old pod was terminating while its Ready replacement existed; total drift recovery timing was not retained.",
+    "Shared controllers, key, cluster, local catalog and version histories remain retained; final shared teardown requires explicit owner approval."
+  ]
+}

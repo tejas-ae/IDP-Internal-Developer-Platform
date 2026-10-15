@@ -69,9 +69,11 @@ flowchart LR
     Candidate --> Admission[Immutable build and durable handoff]
     Admission --> Gate[Current-intent reservation and fixed Git candidate]
     Gate --> Git[Desired deployment Git]
-    Git -. AWS delivery pending .-> Endpoint[Argo CD and verified endpoint]
+    Git --> Application[Operator checks current request and binds repository]
+    Application --> ArgoAWS[Restricted AWS Argo CD]
+    ArgoAWS --> Endpoint[Verified release through authenticated tunnel]
 ```
 
-Persistent build-result admission now creates its immutable digest record and one pending deployment handoff in the same transaction. A separate verifier authenticates the original GitHub attempt/job/artifact and the database rechecks current intent at commit. A deliberate post-commit verifier exit recovers the same result. The Git consumer now commits a durable current-intent gate before an exact leased branch update. It retains one immutable candidate across uncertain replies; service intent and operation completion stay blocked until resolution. This is separate from the database admission transaction. AWS Argo/private-registry binding and endpoint verification remain required. [Publication ownership and recovery](IMAGE_PUBLICATION.md) and [dated reports](../evidence/continuous-delivery/README.md) record the current boundary.
+Persistent build-result admission now creates its immutable digest record and one pending deployment handoff in the same transaction. A separate verifier authenticates the original GitHub attempt/job/artifact and the database rechecks current intent at commit. A deliberate post-commit verifier exit recovers the same result. The Git consumer now commits a durable current-intent gate before an exact leased branch update. It retains one immutable candidate across uncertain replies; service intent and operation completion stay blocked until resolution. This is separate from the database admission transaction. AWS Argo now reads the private repository and binds the selected ECR repository without replacing the admitted digest. The actual endpoint is verified through an authenticated operator tunnel. Public routing, durable unattended Application creation/deletion, catalog completion and developer release/deletion remain required. [Publication ownership and recovery](IMAGE_PUBLICATION.md) and [dated reports](../evidence/continuous-delivery/README.md) record the current boundary.
 
 [Git publication ownership and recovery](GIT_PUBLICATION.md) describes the separate publisher DB role, candidate cache, monotonic-branch assumption and remaining dedicated-credential/hosting work. A published Git commit alone cannot complete the cloud service operation.

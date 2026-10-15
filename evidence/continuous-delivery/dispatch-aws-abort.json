@@ -1,0 +1,61 @@
+{
+  "classification": "Abort an unknown denied-ref dispatch by revoking its exact AWS authority and retiring its unique Git ref",
+  "source_commit": "fd0fe77af8a95feb27b28bca030314c27b31d7f4",
+  "fixture_id": "753bb5012029",
+  "service_id": "a975c123-6a26-4c24-9537-aa4127b6291a",
+  "observed_at": "2026-10-15T23:13:40.919568+00:00",
+  "dispatch_outcome": "unknown; no matching original branch run observed before or after abort",
+  "dispatch_record_preserved": {
+    "ref": "idp-publish-denial-a975c1236a26",
+    "mode": "denied-ref",
+    "requested_at": "2026-10-15T23:08:52.345544+00:00"
+  },
+  "checks": {
+    "only_denied_ref_dispatch_attempted": true,
+    "original_ref_deleted_with_exact_source_lease": true,
+    "old_publisher_role_absent": true,
+    "three_original_temporary_secrets_removed": true,
+    "two_empty_owned_repositories_removed": true,
+    "isolated_catalog_removed": true
+  },
+  "cleanup": {
+    "service_states": {
+      "a975c123-6a26-4c24-9537-aa4127b6291a": {
+        "state_present": true,
+        "retained_version_count": 2,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 0,
+        "state_serial": 2,
+        "backup_sha256": "15b964206790cf46dd5ff1e71498106a87e8f79b7b80803d89f4d4ad5d015d93"
+      },
+      "52faaadb-4b1f-4e27-b095-f167a5039a23": {
+        "state_present": true,
+        "retained_version_count": 2,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 0,
+        "state_serial": 2,
+        "backup_sha256": "ddb6abb6b3d1fabb7737747d4bc29b931095705ec4b21a559c0e0d01e421679c"
+      }
+    },
+    "publisher_state": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "9a4e53bd99409a5775b28afe4ea78d198895143e6609440015d6fc6413c03fe1"
+    }
+  },
+  "success": true,
+  "limits": [
+    "The original experiment stays failed at 3/19; no publication or application result is claimed.",
+    "The API failure response was not retained, so a particular HTTP cause cannot be established.",
+    "No matching workflow run is visible; this does not prove a dispatch was never accepted. Its unique branch is retired and its exact role is deleted, preventing its intended AWS writes.",
+    "The attempted branch was outside exact main trust before revocation. No matching successful AWS publisher session is established.",
+    "A delayed denied-ref CI execution and its GitHub charges cannot be excluded by run-list absence; retain this original record.",
+    "No shared controller, key, provider, cluster or local working environment was removed."
+  ]
+}

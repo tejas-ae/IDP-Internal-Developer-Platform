@@ -10,7 +10,17 @@ The local foundation, authenticated catalog, and durable request workflows are i
 
 Local Kubernetes delivery now adds a maintained Python container, namespace-scoped Argo CD, and a disposable read-only Git source. Its operating guide covers real endpoint delivery, version updates, failure recovery, and manual capture. The AWS lifecycle remains subsequent work.
 
-AWS state storage and a one-worker EKS foundation are deployed. All five managed addons are active. Real experiments verify DNS, permitted/blocked HTTP, an ordinary pod's metadata timeout, restricted admission, encrypted storage surviving pod replacement, and useful service permissions under an attached boundary. Restricted Terraform Jobs now create/delete one disposable ECR repository from exact approved plans, reject changed plan bytes, and reconnect to the original Job after a lost response. Disposable fixtures were removed. [Dated evidence](evidence/aws-foundations/README.md) preserves failures, measurements and limits. An operator-owned Terraform root now manages service identities, and a separate real failed-apply experiment verifies retained-state recovery without resource mutation. A catalog request now travels through a separate Temporal workflow and scoped container worker to an approved EKS Job. A real worker interruption recovered the original Job and provisioned the repository; 18 live checks passed. The application remains waiting for deployment with unknown health. GitHub Actions now verifies source and publishes a tested image through a service-specific AWS role. Actual branch/audience and permission denials, registry digest matching, locked current-generation candidate validation and disposable cleanup pass. A separate verifier now admits an actual hosted build and one pending deployment handoff atomically, recovers a committed result after verifier exit, and rejects conflicting/stale results. An operator-launched publisher now reserves one desired Git commit behind a durable current-intent gate and uses an exact expected-parent lease. AWS Argo configuration, endpoint/release/deletion, broader interrupted-writer recovery and the complete AWS service lifecycle remain pending; retained infrastructure continues charging.
+AWS state storage and a one-worker EKS foundation are deployed. All five managed addons are active. Real experiments verify DNS, permitted/blocked HTTP, an ordinary pod's metadata timeout, restricted admission, encrypted storage surviving pod replacement, and useful service permissions under an attached boundary.
+
+Restricted Terraform Jobs now create/delete one disposable ECR repository from exact approved plans, reject changed plan bytes, and reconnect to the original Job after a lost response. Disposable fixtures were removed. [Dated evidence](evidence/aws-foundations/README.md) preserves failures, measurements and limits.
+
+An operator-owned Terraform root now manages service identities, and a separate real failed-apply experiment verifies retained-state recovery without resource mutation. A catalog request now travels through a separate Temporal workflow and scoped container worker to an approved EKS Job. A real worker interruption recovered the original Job and provisioned the repository; 18 live checks passed. The application remains waiting for deployment with unknown health.
+
+GitHub Actions now verifies source and publishes a tested image through a service-specific AWS role. Actual branch/audience and permission denials, registry digest matching, locked current-generation candidate validation and disposable cleanup pass.
+
+A separate verifier now admits an actual hosted build and one pending deployment handoff atomically, recovers a committed result after verifier exit, and rejects conflicting/stale results. An operator-launched publisher now reserves one desired Git commit behind a durable current-intent gate and uses an exact expected-parent lease.
+
+A restricted AWS Argo installation now reads the private repository, preserves the admitted ECR digest and serves the selected release through an authenticated operator tunnel. Public routing, automatic workflow completion, developer release/deletion and broader interrupted-writer recovery remain pending; retained infrastructure continues charging.
 
 ## Local setup
 
@@ -46,6 +56,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [Restricted image publication and recovery](docs/IMAGE_PUBLICATION.md)
 - [Verified build results and atomic deployment handoff](docs/BUILD_RESULTS.md)
 - [Desired Git publication and uncertain-writer recovery](docs/GIT_PUBLICATION.md)
+- [AWS GitOps, private source access and recovery checks](docs/AWS_GITOPS.md)
 - [Screenshots and demonstration evidence](docs/EVIDENCE.md)
 - [Workflow recovery results](evidence/workflows/README.md)
 - [Local foundation checks](evidence/local-foundation/README.md)

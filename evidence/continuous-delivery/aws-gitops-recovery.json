@@ -1,0 +1,39 @@
+{
+  "classification": "Actual partial-installation reconciliation retaining the original controller configuration and repository identity",
+  "source_commit": "6617d9fc2bb79d5be8c366c170af98227542cab7",
+  "initial_source_commit": "8a6453bfc42cde15cd931cf117c0fb58e67f0825",
+  "observed_at": "2026-10-15T22:58:54.929264+00:00",
+  "controller_pods": [
+    {
+      "component": "argocd-application-controller",
+      "original_pod_uid": "7e4cac88-0b23-4dbd-a20b-a5c843b052ec",
+      "ready_pod_uid": "7e4cac88-0b23-4dbd-a20b-a5c843b052ec",
+      "pod_replaced": false,
+      "ready": true
+    },
+    {
+      "component": "argocd-redis",
+      "original_pod_uid": "1f1b4f66-c14d-4d61-b09c-70525d6c6519",
+      "ready_pod_uid": "fb34234b-c3c3-460f-a246-5424e4f5be26",
+      "pod_replaced": true,
+      "ready": true
+    },
+    {
+      "component": "argocd-repo-server",
+      "original_pod_uid": "e348c0fa-c92e-450d-ac2a-3e5de9043411",
+      "ready_pod_uid": "c2c66154-2108-4cea-8515-511d0c5d1215",
+      "pod_replaced": true,
+      "ready": true
+    }
+  ],
+  "intervention": "After the saved endpoint policy update, replace only the two verified owned pods still in image-pull backoff, with original UID preconditions; do not change image digests or repository key.",
+  "repository_key_reused": true,
+  "manual_effort_seconds": null,
+  "total_fault_to_recovery_seconds": null,
+  "success": true,
+  "limits": [
+    "This was an operator-assisted startup recovery; it does not establish unattended controller installation recovery.",
+    "Exact intervention/fault timestamps and active manual effort were not instrumented.",
+    "The successful installer interval is a retry, not total fault-to-recovery time."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "classification": "Independent actual S3 endpoint policy and routing readback after the policy-only repair",
+  "source_commit": "6617d9fc2bb79d5be8c366c170af98227542cab7",
+  "observed_at": "2026-10-15T22:55:30.470990+00:00",
+  "plan_sha256": "f0e9b2a52046d1b47f4fc86cc678b30cb3eb9c2cdf6c370807cf14b7cc2d807b",
+  "checks": {
+    "endpoint_available": true,
+    "exact_policy_matches_reviewed_plan": true,
+    "route_tables_unchanged": true,
+    "read_only_two_image_layer_prefixes": true,
+    "exact_state_backups_preserved": true
+  },
+  "success": true,
+  "limits": [
+    "This verifies endpoint configuration, not successful image pulls; controller readiness is separate evidence.",
+    "Existing state/ECR access is unchanged; no application IAM authority was added.",
+    "The working environment remains retained; final shared teardown requires explicit owner approval.",
+    "The earlier direct-JSON comparison is preserved separately as failed; AWS returned single actions as strings."
+  ],
+  "comparison": "Action/Resource scalar/list equivalence only; principals, statements, conditions and routing remain exact"
+}

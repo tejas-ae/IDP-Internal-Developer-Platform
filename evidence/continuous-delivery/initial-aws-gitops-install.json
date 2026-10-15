@@ -1,0 +1,60 @@
+{
+  "classification": "Actual AWS GitOps installation stopped at controller startup",
+  "source_commit": "8a6453bfc42cde15cd931cf117c0fb58e67f0825",
+  "observed_at": "2026-10-15T22:51:12.671567+00:00",
+  "success": false,
+  "observations": [
+    {
+      "name": "argocd-application-controller-0",
+      "containers": [
+        {
+          "name": "argocd-application-controller",
+          "ready": false,
+          "waiting_reason": "ImagePullBackOff",
+          "s3_layer_http_403_observed": true,
+          "restarts": 0
+        }
+      ]
+    },
+    {
+      "name": "argocd-redis-86574599b6-8dgk4",
+      "containers": [
+        {
+          "name": "redis",
+          "ready": false,
+          "waiting_reason": "ImagePullBackOff",
+          "s3_layer_http_403_observed": true,
+          "restarts": 0
+        }
+      ]
+    },
+    {
+      "name": "argocd-repo-server-5874896cfc-jj5ln",
+      "containers": [
+        {
+          "name": "argocd-repo-server",
+          "ready": false,
+          "waiting_reason": "PodInitializing",
+          "s3_layer_http_403_observed": false,
+          "restarts": 0
+        },
+        {
+          "name": "copyutil",
+          "ready": false,
+          "waiting_reason": "ImagePullBackOff",
+          "s3_layer_http_403_observed": true,
+          "restarts": 0
+        }
+      ]
+    }
+  ],
+  "cause_assessment": "Actual layer downloads returned S3 HTTP 403; the endpoint allowlist lacks the observed public registry layer buckets. A policy-only repair and successful retry must test this diagnosis.",
+  "credentials_registered": true,
+  "application_fixture_started": false,
+  "raw_diagnostics_private": true,
+  "limits": [
+    "No application endpoint, traffic enforcement or recovery result was established.",
+    "The owned partial installation and original private repository key are retained for reconciliation.",
+    "Raw image errors include signed download URLs and are not published."
+  ]
+}
