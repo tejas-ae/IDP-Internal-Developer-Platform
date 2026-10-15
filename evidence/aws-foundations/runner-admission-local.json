@@ -1,0 +1,37 @@
+{
+  "classification": "Real local Kubernetes API admission/RBAC check; no AWS enforcement or workload execution",
+  "source_commit": "21fbd1bf7c27a5399104b953b5ca1ae9dcc0c28a",
+  "input_checksums": {
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "src/platform_core/runner_kube.py": "9438c0195f5cd7cbc166d7fdd39d30fe826e2ba14b3b0e0fa012941683e24b8d",
+    "scripts/runner_admission_check.py": "2da7cb8bdc84fd51c227194a63daa174cb4e845e8c5634dc0db0ea2e73156351"
+  },
+  "started_at": "2026-10-15T01:49:56.625338+00:00",
+  "fixture_id": "d7b5c564bd16",
+  "checks": {
+    "policy_enforcement_observed": true,
+    "approved_job_server_dry_run": true,
+    "reject_wrong_image": true,
+    "reject_arbitrary_command": true,
+    "reject_extra_environment": true,
+    "reject_other_service_account": true,
+    "reject_api_token": true,
+    "reject_other_input_bundle": true,
+    "reject_writable_inputs": true,
+    "reject_extra_host_volume": true,
+    "reject_extra_container": true,
+    "reject_host_network": true,
+    "reject_parallel_writers": true,
+    "reject_automatic_retry": true,
+    "reject_writer_deadline": true,
+    "reject_automatic_job_deletion": true,
+    "deny_approval_mutation": true,
+    "deny_service_account_mutation": true,
+    "deny_secret_read": true,
+    "deny_role_creation": true,
+    "deny_direct_pod_creation": true,
+    "owned_namespace_and_policies_removed": true
+  },
+  "success": true,
+  "finished_at": "2026-10-15T01:50:04.428913+00:00"
+}

@@ -122,3 +122,36 @@ This is an operator-submitted permission probe. It does not complete permanent i
 [runner-identity-initial-failure.png](screenshots/runner-identity-initial-failure.png) is the owner's original capture of the first failed attempt, source 4f18e0a and fixture1371cb14a491. Its 3/25 count, success=false, simulated denials and cleanup match the preserved report. False verification groups mean the attempt did not establish those behaviors. The preceding review error and truncated repository-relative path are visible; they are not an error from the later successful experiment. The image was renamed without pixel changes to identify its actual result. [Capture metadata](runner-captures.json) binds hash/dimensions/file time/source/report; exact capture time is unverified. Account/ARN/recipient/IP/credentials/full workspace paths are absent; the owner's shell username/computer name are visible.
 
 [runner-identity.png](screenshots/runner-identity.png) is the separately supplied successful summary: source 4c13889, fixture1393c5e588c3, exact recorded start/end times, 25/25 checks, all verification groups true and success=true. It shows the simulations separately and keeps the limitations visible. Its original pixels were visually reviewed unchanged, with hash/dimensions/file time/report bindings in the same metadata file. It is a reopened result, not another experiment. Only the owner's shell username/computer name are visible; no account/ARN/recipient/IP/credentials/full workspace paths appear. No repeat of these reviewed captures is needed.
+
+## Selected-plan Terraform execution
+
+[terraform-job-check.json](terraform-job-check.json), source da140ba and fixture 8bdfe6c60f02, records **30/30 successful checks** between 01:44:29 and 01:47:32 UTC on October 15, 2026 (October 14 evening in New York). The selected runner image records source 7688346 and digest e973752d. The delegated submitter could create only the selected Job shape; fourteen altered manifests were rejected by admission and five unauthorized operations by RBAC. The actual controller-created pods passed the separate Pod Identity-aware rule.
+
+A deliberately changed plan failed its checksum before AWS execution, with no state/repository created. The next approved create deliberately discarded the submission response, adopted the original Job, timed out its observer without deleting the writer, and reconnected with the same UID. That Job created the exact service repository and saved state. A fresh approved delete Job removed it. This is repository provisioning, not an endpoint or application release.
+
+| Single-run observation | Create | Delete |
+| --- | ---: | ---: |
+| Terraform apply interval, seconds | 3.761 | 3.647 |
+| Container cgroup memory peak, bytes | 561,598,464 | 539,099,136 |
+| Tracked state resources afterward | 1 | 0 |
+| State serial afterward | 1 | 2 |
+| Retained state versions before fixture cleanup | 1 | 2 |
+
+Apply timing excludes image preparation, fixture setup, initialization, the deliberate fifteen-second pre-apply observation delay, diagnosis and cleanup. Container memory accounting is not isolated provider heap usage. Manual effort/baseline remain unknown and no speedup is claimed. The real run requested 256 MiB under a 1 GiB limit; source 21fbd1b later raises the scheduling request to 768 MiB based on the observed peak. That changed profile is locally verified rather than presented as the historical AWS run. Larger templates/concurrency need further measurements.
+
+[terraform-runner-image.json](terraform-runner-image.json) verifies pinned archives, offline non-root/read-only initialization and validation, regional publication by digest, and later image-repository removal. The immutable approval bundle binds plan bytes, owner, operation/generation, private backend/inputs, template/image source, approver and age. [terraform-job-cleanup.json](terraform-job-cleanup.json) independently reads absence of the namespace, role/boundary/association, state histories, policies/bindings and both repositories. Private exact state backups remain outside the checkout. The shared hourly foundation remains running.
+
+### Preserved setup failures and local verification
+
+| Record | Actual observation |
+| --- | --- |
+| [Initial image check](initial-terraform-runner-image-check.json), c616b9f | Offline provider initialization rejected the binary-only unpacked package. Adding the package license repaired its directory hash; checksum verification stayed enabled. No AWS fixture was created by the failed build. |
+| [Initial local admission](initial-runner-admission-local.json), c616b9f | A wrong image was briefly accepted before enforcement became visible. The fixture was removed. |
+| [Readiness attempt](runner-admission-readiness-attempt.json), 7688346 | An unsafe rejection did not establish the intended rule because a good Job also failed parameter lookup. The fixture was removed. |
+| [Parameter attempt](runner-admission-parameter-attempt.json), 15aa5fc | Explicit namespace still failed the paired good/bad gate. The fixture was removed; the upstream cause was not established. |
+| [Execution-profile local check](runner-admission-execution-profile.json), da140ba | With selection values in operator-owned policy expressions, all 22 local API/admission/RBAC/cleanup checks passed. This is the profile used by the AWS experiment. |
+| [Current local check](runner-admission-local.json), 21fbd1b | Rechecks the changed 768 MiB request against the isolated local API; this creates no AWS resources or actual workload. |
+
+[terraform-job-guards.json](terraform-job-guards.json) records 153 local guard cases, including 21 approval/adoption cases. The module form of pytest passed; an earlier direct-entrypoint invocation failed collection because the scripts import was missing. [configuration-check.json](configuration-check.json) now contains 34 credential-free Terraform mock cases across five roots, including four service-template cases. [runner-permission-configuration-check.json](runner-permission-configuration-check.json) preserves the prior 30-case report. These are distinct from real EKS execution and actual cloud permissions.
+
+The [operating/recovery guide](../../docs/TERRAFORM_JOBS.md) describes commands and limits. `make terraform-job-review` reopens the existing report without executing another Job. The owner's manual `screenshots/terraform-jobs.png` remains pending until supplied and visually reviewed; no image is generated or reconstructed. Permanent identities, API/workflow/CI/GitOps integration, deliberate partial-apply recovery, full service lifecycle, final video, billed costs and shared teardown remain open.

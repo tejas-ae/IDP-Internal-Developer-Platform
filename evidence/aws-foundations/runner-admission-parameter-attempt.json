@@ -1,0 +1,18 @@
+{
+  "classification": "Real local Kubernetes API admission/RBAC check; no AWS enforcement or workload execution",
+  "source_commit": "15aa5fc2f0d1e9a330aeb7a6a4475e147065a87c",
+  "input_checksums": {
+    "src/platform_core/runner_jobs.py": "bd0a91c84eb87e534373846d58af047227e07b8996c9bf1ff37e37ef07e8877c",
+    "src/platform_core/runner_kube.py": "9438c0195f5cd7cbc166d7fdd39d30fe826e2ba14b3b0e0fa012941683e24b8d",
+    "scripts/runner_admission_check.py": "28bf564bd0c20a1f141c8b8bed9a3e23909dd28bc6a50a7e4402d322dd577464"
+  },
+  "started_at": "2026-10-15T01:38:35.814024+00:00",
+  "fixture_id": "99b76fd89456",
+  "checks": {
+    "owned_namespace_and_policies_removed": true
+  },
+  "success": false,
+  "failure_type": "RuntimeError",
+  "failure_step": "admission_enforcement_not_observed",
+  "finished_at": "2026-10-15T01:39:11.906476+00:00"
+}

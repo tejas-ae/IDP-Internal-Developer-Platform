@@ -1,11 +1,11 @@
 {
   "environment": "local Terraform configuration and mock provider tests",
-  "started_at": "2026-10-15T00:44:49.287850+00:00",
-  "source_commit": "4f18e0a5edd678cfefb8ad40830edafc08d178bd",
+  "started_at": "2026-10-15T01:47:43.662210+00:00",
+  "source_commit": "2f13579ac562dd48ee9300423b08becb7c28c36e",
   "source_state": "committed",
   "input_checksums": {
     ".gitignore": "5ca6358306a2b2957bba49d66472c6f8878d8adc6b57f0e0c6bbfc082bb98063",
-    "Makefile": "5387b022671f143a1cc43910346863208ec1ed7633d19d38247a32b7fa2cc66b",
+    "Makefile": "3b90e58ec26067b209e301eb99298b2cb397af3f9d4e6fa9580984d046c8f05f",
     "infra/bootstrap/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
     "infra/bootstrap/main.tf": "904ff82398e9a9301b3ceaea8e19f05d91645fab7f8181d55e769569effa2b20",
     "infra/bootstrap/outputs.tf": "09aee2eb812b0c0aebd240d9aee1189b55df9647989cf56f2a81560e5df71310",
@@ -28,7 +28,10 @@
     "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
     "infra/modules/state-access/tests/isolation.tftest.hcl": "c9ff0ebc6400da43dfbf362119be16514bd39458659df263d3341bfc85b76f12",
     "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
-    "scripts/terraform_check.py": "2ac4585dd872344c7e06e3bae94643e66612b02782407d27393393f30c676d78"
+    "infra/service/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/service/main.tf": "5c40e33204c35f45d0d684486427829954300ee493ec967733e858cc935e0111",
+    "infra/service/tests/repository.tftest.hcl": "cffabecb284b0e99db0f0846bab63d9af0aefc9abfd9142329ba8fecc6c795be",
+    "scripts/terraform_check.py": "2f58eaf8bc2deddde36dc58608f03b14e7624f557b930ff27dcd294e2f46dbc4"
   },
   "aws_resources_created": 0,
   "live_aws_permissions_verified": false,
@@ -53,9 +56,14 @@
       "module": "infra/modules/runner-access",
       "passed": 8,
       "failed": 0
+    },
+    {
+      "module": "infra/service",
+      "passed": 4,
+      "failed": 0
     }
   ],
   "success": true,
   "terraform_version": "1.15.8",
-  "finished_at": "2026-10-15T00:44:57.093743+00:00"
+  "finished_at": "2026-10-15T01:47:54.344463+00:00"
 }

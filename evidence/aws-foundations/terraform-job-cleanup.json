@@ -1,0 +1,18 @@
+{
+  "classification": "Read-only post-experiment fixture absence verification",
+  "source_commit": "e1c4bc49d977c0e87538ea043a6280b3861a1e0b",
+  "fixture_id": "8bdfe6c60f02",
+  "observed_at": "2026-10-15T01:49:01.046784+00:00",
+  "checks": {
+    "journal_completed": true,
+    "namespace_absent": true,
+    "service_role_absent": true,
+    "boundary_absent": true,
+    "association_absent": true,
+    "fixture_state_versions_absent": true,
+    "service_and_image_repositories_absent": true,
+    "policies_and_bindings_absent": true,
+    "private_state_recovery_copies_present": true
+  },
+  "success": true
+}

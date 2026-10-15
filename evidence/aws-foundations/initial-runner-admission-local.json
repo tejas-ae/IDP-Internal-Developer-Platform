@@ -1,0 +1,18 @@
+{
+  "classification": "Real local Kubernetes API admission/RBAC check; no AWS enforcement or workload execution",
+  "source_commit": "c616b9fcf215edd13b3d34a1841eb5035fc5227b",
+  "input_checksums": {
+    "src/platform_core/runner_jobs.py": "18bd8cc4fdc4ecf4d78416e02d478597f22d9c8c97098867a618997ebf42b0e3",
+    "src/platform_core/runner_kube.py": "82620d1cdfecff148cc88283e10e886ed8b32636f550e7f6acce87ca38218500",
+    "scripts/runner_admission_check.py": "28bf564bd0c20a1f141c8b8bed9a3e23909dd28bc6a50a7e4402d322dd577464"
+  },
+  "started_at": "2026-10-15T01:18:50.359313+00:00",
+  "fixture_id": "534ff0af478d",
+  "checks": {
+    "owned_namespace_and_policies_removed": true
+  },
+  "success": false,
+  "failure_type": "RuntimeError",
+  "failure_step": "unproven_admission_boundary_wrong_image",
+  "finished_at": "2026-10-15T01:18:56.390763+00:00"
+}
