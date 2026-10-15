@@ -10,12 +10,13 @@ The first complete AWS service lifecycle is the main milestone. Optional feature
 | Git-based delivery | Local application deployment | Version changes, invalid deployment recovery, and local deletion |
 | AWS foundations | Shared cloud infrastructure | Cost estimate, state locking, connectivity, permissions, and persistent dependencies |
 | Controlled provisioning | Restricted Terraform execution | Exact plan approval, existing-Job recovery, bounded authority, and partial-apply recovery |
-| AWS service lifecycle | Database-free service deployment | Create, call the endpoint, release again, reconcile status, and verify deletion |
+| Build and publication | GitHub Actions with scoped AWS OIDC | Test, build, publish an immutable image and verify a trusted current-generation result before GitOps promotion |
+| AWS service lifecycle | Database-free service deployment | Create, call the endpoint, release again, reconcile status, and verify deletion on disposable service fixtures |
 | Application database | Optional PostgreSQL | Application identity, rotation, migrations, failure handling, and retention |
 | Operational visibility | Useful diagnostics and current status | Explain slow and failed requests using metrics, logs, traces, and reconciliation |
 | Recovery and cleanup | Broader reliability verification | Fault experiments, restoration, cancellation, stale release rejection, and resource inventories |
 | Developer portal | Web interface using the existing API | Lifecycle behavior and authorization work through the interface |
-| Demonstration and teardown | Recorded result and cleanup | Narrated video, transcript, reviewed evidence, actual costs, and final cloud inventory |
+| Demonstration and retention | Recorded result; environment available for further features | Narrated video, transcript, reviewed evidence, actual costs and retained-resource inventory; final teardown waits for explicit owner approval |
 
 ## Rules throughout the build
 
@@ -26,3 +27,7 @@ Introduce failure experiments with every component, then broaden the accumulated
 Implement the security, logging, reconciliation, and recovery needed for the database-free AWS lifecycle before expanding scope. Additional database options, runtimes, environments, and portal features wait for that milestone.
 
 Update the build log after meaningful changes with the reason, verification, problems, evidence, and remaining work. Distinguish planned, implemented, and verified behavior.
+
+Use [GitHub Actions for build and publication](CONTINUOUS_DELIVERY.md). That selection is recorded; workflows and AWS publishing trust still need implementation and verification.
+
+Keep the working project environment available after the demonstration for additional features. Before final project teardown, present the exact resources, data/backups, expected charge changes and retention choices, then ask for explicit owner approval. Completion, a budget alert, a deadline or silence is not approval. Disposable test-fixture cleanup remains part of its verification scope; it must not remove the retained working environment. Retained AWS resources continue charging.

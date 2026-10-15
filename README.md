@@ -42,6 +42,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [Selected Terraform plans, restricted Jobs and recovery](docs/TERRAFORM_JOBS.md)
 - [Operator-managed service identity and recovery](infra/runner-identity/README.md)
 - [Catalog-to-AWS workflow and recovery](docs/CLOUD_WORKFLOWS.md)
+- [GitHub Actions delivery plan and environment retention](docs/CONTINUOUS_DELIVERY.md)
 - [Screenshots and demonstration evidence](docs/EVIDENCE.md)
 - [Workflow recovery results](evidence/workflows/README.md)
 - [Local foundation checks](evidence/local-foundation/README.md)

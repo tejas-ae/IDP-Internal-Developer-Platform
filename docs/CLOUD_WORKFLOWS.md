@@ -70,3 +70,5 @@ After the recorded experiment, open Terminal in the project folder, clear with C
 Review original pixels before publication, then record image hash/dimensions/file time and exact report binding. Keep account identifiers, ARN, credentials, tokens and full private paths outside the capture. Capture time remains unknown unless independently recorded. The final narrated demonstration still needs a real AWS endpoint, subsequent release, recovery and developer deletion before shared teardown.
 
 The owner supplied this capture; original pixels were reviewed against the recorded IDs, times and results. It is published unchanged with [capture metadata](../evidence/aws-foundations/cloud-workflow-captures.json). No repeat is needed.
+
+Final removal of the project environment now waits for explicit owner approval; see [the delivery and retention plan](CONTINUOUS_DELIVERY.md). The preceding fixture cleanup records remain historical evidence, not authorization to remove the retained environment.

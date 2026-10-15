@@ -18,7 +18,7 @@ An accepted request has been committed, including its pending outbox entry; it i
 
 Creation, release, migration, and deletion share service-level coordination. A stale operation must not publish changes after a newer operation has taken control. An observer timing out does not establish that the underlying cloud action stopped.
 
-Deletion first blocks new changes and settles active work. It then removes desired application configuration, verifies workload and load balancer cleanup, applies the data-retention policy, and destroys service-owned infrastructure. Completed deletion keeps a tombstone. Shared resources are removed only by operator teardown.
+Deletion first blocks new changes and settles active work. It then removes desired application configuration, verifies workload and load balancer cleanup, applies the data-retention policy, and destroys service-owned infrastructure. Completed deletion keeps a tombstone. Disposable verification services exercise this path without removing the retained project environment. Final project/shared-resource teardown requires explicit owner approval after review of its resource and data-retention plan; finishing the demonstration does not authorize it.
 
 ## Implementation boundaries
 

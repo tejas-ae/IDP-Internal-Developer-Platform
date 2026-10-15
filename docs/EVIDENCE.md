@@ -22,8 +22,8 @@ Capture proof when the behavior is visible, before stopping services or deleting
 | After operator identity/recovery checks | Reopened source/service/times, 20/20, identity removal, retained-state recovery, timings and limits | Reviewed `evidence/aws-foundations/screenshots/operator-recovery.png`; original hash/report binding in `operator-recovery-captures.json` |
 | After catalog-to-AWS worker recovery | Reopened original source/IDs/times, 18/18, 6/6 worker isolation, timings and explicit repository-only limits | Reviewed `evidence/aws-foundations/screenshots/cloud-workflow-review.png`; original hash/report binding in `cloud-workflow-captures.json` |
 | After each real AWS lifecycle action | Verified endpoint and release identity; failure recovery; service deletion and owned-resource inventory | `evidence/aws-lifecycle/screenshots/` |
-| Before shared infrastructure teardown | Record the complete narrated demonstration while the working platform is available | `evidence/demonstration/` with video link, timestamps, and transcript |
-| After teardown | Final inventories for each resource class and dated billing/credit observations | `evidence/teardown/screenshots/` |
+| After the working lifecycle is verified | Record the complete narrated demonstration and retained-resource inventory; keep the environment available | `evidence/demonstration/` with video link, timestamps, and transcript |
+| After explicitly approved teardown | Final inventories for each resource class and dated billing/credit observations | `evidence/teardown/screenshots/` |
 
 Later destinations are planned capture locations, not claims that those components exist. A screenshot missed during an experiment stays pending until the behavior is reproduced or persisted history is reopened and accurately captioned.
 
@@ -43,4 +43,6 @@ For every image record filename, UTC capture time, environment, source commit, c
 
 ## Final video
 
-Record approximately ten to fifteen minutes covering architecture, login, creation, progress, endpoint use, release, controlled failure and recovery, and service deletion. Use the actual working system and explain the request-to-resource path. Record before shared infrastructure removal. Add final teardown proof afterward, then publish the reviewed recording link, timestamps, transcript, cost observations, and any retained resources with owner and expiry.
+Record approximately ten to fifteen minutes covering architecture, login, creation, progress, endpoint use, release, controlled failure and recovery, and deletion of a disposable demonstration service. Use the actual working system and explain the request-to-resource path. Publish the reviewed recording link, timestamps, transcript, cost observations and retained resources with owner and review date. Keep the project environment available for further features.
+
+Final project teardown requires explicit owner approval after presenting the exact resource inventory, backups/data-retention choices and expected charge changes. Recording the video or completing verification does not authorize removal. Add final teardown proof only after that separately approved action. Do not attach automatic project destruction to CI completion, schedules or budget alerts. Retained AWS infrastructure continues charging.
