@@ -5,7 +5,7 @@ from copy import deepcopy
 import pytest
 
 from scripts.cloud_probe_image import paths
-from scripts.cloud_runner_identity_check import validate_journal
+from scripts.cloud_runner_identity_check import identity_injected, validate_journal
 
 
 def fixture():
@@ -86,3 +86,17 @@ def test_probe_purposes_cannot_overwrite_each_others_private_selection_or_report
 def test_unreviewed_probe_purpose_is_rejected():
     with pytest.raises(ValueError):
         paths("../other")
+
+
+@pytest.mark.parametrize(
+    "names,expected",
+    [
+        ([], False),
+        (["AWS_DEFAULT_REGION", "AWS_EC2_METADATA_DISABLED"], False),
+        (["AWS_CONTAINER_CREDENTIALS_FULL_URI"], False),
+        (["AWS_CONTAINER_CREDENTIALS_FULL_URI", "AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE"], True),
+    ],
+)
+def test_association_creation_is_not_enough_to_start_the_probe(names, expected):
+    pod = {"spec": {"containers": [{"env": [{"name": name} for name in names]}]}}
+    assert identity_injected(pod) is expected

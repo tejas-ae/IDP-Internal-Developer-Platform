@@ -75,6 +75,34 @@ def create(items):
     run(PREFIX + ["create", "-f", str(path)], name="runner-fixture-create")
 
 
+def identity_injected(pod):
+    names = {env["name"] for container in pod["spec"]["containers"] for env in container.get("env", [])}
+    return {"AWS_CONTAINER_CREDENTIALS_FULL_URI", "AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE"} <= names
+
+
+def wait_for_identity_injection(job):
+    pod = {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "metadata": {"name": "identity-admission-check", "namespace": job["metadata"]["namespace"]},
+        "spec": job["spec"]["template"]["spec"],
+    }
+    path = PRIVATE / "runner-admission-input.json"
+    write_private(path, pod)
+    started = time.monotonic()
+    while time.monotonic() - started < 90:
+        observed_pod = json.loads(
+            run(
+                PREFIX + ["create", "--dry-run=server", "-f", str(path), "-o", "json"],
+                name="runner-identity-admission",
+            )
+        )
+        if identity_injected(observed_pod):
+            return time.monotonic() - started
+        time.sleep(3)
+    raise RuntimeError("Pod Identity injection did not become visible before the bounded setup deadline.")
+
+
 def state_versions(bucket, key):
     response = aws(
         ["s3api", "list-object-versions", "--bucket", bucket, "--prefix", key], name="runner-state-versions"
@@ -592,7 +620,10 @@ def check():
             ],
             name="runner-pod-identity-associate",
         )
-        create(network_and_job(ns, fixture, contract, selected, image, journal, other_key))
+        objects = network_and_job(ns, fixture, contract, selected, image, journal, other_key)
+        create(objects[:-1])
+        injection_seconds = wait_for_identity_injection(objects[-1])
+        create(objects[-1:])
         started = time.monotonic()
         while time.monotonic() - started < 150:
             observed_job = kget("job", "permissions", ns)
@@ -609,6 +640,7 @@ def check():
             raise RuntimeError("The permission probe did not produce the complete expected result set.")
         report["checks"].update({label: True for label in sorted(LABELS)})
         report["measurements"] = {
+            "identity_injection_observation_seconds": injection_seconds,
             "job_observation_seconds": time.monotonic() - started,
             "manual_effort_minutes": None,
             "manual_baseline_available": False,
