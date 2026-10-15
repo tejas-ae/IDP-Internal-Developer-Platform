@@ -37,7 +37,7 @@ esac
 printf '{"fixture":"%s"}\n' "$FIXTURE" >/tmp/marker
 aws s3api put-object --bucket "$STATE_BUCKET" --key "$STATE_KEY" --body /tmp/marker >/tmp/state-write
 aws s3api get-object --bucket "$STATE_BUCKET" --key "$STATE_KEY" /tmp/state-read >/tmp/state-receipt
-cmp /tmp/marker /tmp/state-read
+test "$(cat /tmp/marker)" = "$(cat /tmp/state-read)"
 pass own_state_round_trip
 aws s3api list-objects-v2 --bucket "$STATE_BUCKET" --prefix "$DISCOVERY_PREFIX/" >/tmp/discovery
 pass own_workspace_discovery
