@@ -176,3 +176,9 @@ build-result-check:
 
 build-result-review:
 	.venv/bin/python scripts/publisher_check.py show --admission
+
+git-publication-check:
+	.venv/bin/python scripts/publisher_check.py check --git
+
+git-publication-review:
+	.venv/bin/python scripts/publisher_check.py show --git

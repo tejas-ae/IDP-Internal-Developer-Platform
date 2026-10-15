@@ -15,6 +15,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import psycopg
+from git_publication_fixture import check_git, remove_git
 from psycopg import sql
 from psycopg.errors import InsufficientPrivilege, RaiseException
 from psycopg.rows import dict_row
@@ -33,6 +34,7 @@ from platform_core.runner_contract import Rejected
 JOURNAL = PRIVATE / "publisher-fixture.json"
 REPORT = ROOT / "evidence/continuous-delivery/publisher-check.json"
 ADMISSION_REPORT = ROOT / "evidence/continuous-delivery/build-result-check.json"
+GIT_REPORT = ROOT / "evidence/continuous-delivery/git-publication-check.json"
 REPO = "tejas-ae/IDP-Internal-Developer-Platform"
 SECRETS = ["IDP_PUBLISH_ROLE_ARN", "IDP_PUBLISH_STATE_BUCKET", "IDP_PUBLISH_DENIED_REPOSITORY"]
 
@@ -85,6 +87,8 @@ def source_inputs():
     for name in [
         "scripts/publisher_check.py",
         "scripts/admit_publication.py",
+        "scripts/publish_desired.py",
+        "scripts/git_publication_fixture.py",
         "scripts/publish_service_image.py",
         "scripts/github_identity_check.py",
         "src/platform_core/ci_contract.py",
@@ -187,6 +191,8 @@ def cleanup(journal):
         raise RuntimeError("publication_runs_still_active")
     directory = Path(journal["directory"])
     sid = journal["service_id"]
+    remove_git(journal, api)
+    write_private(JOURNAL, journal)
     for name, modified in journal["secrets"].items():
         current = api("actions/secrets/" + name)
         if current["updated_at"] != modified:
@@ -305,9 +311,10 @@ def cleanup(journal):
     }
 
 
-def check(admission=False):
-    report_path = ADMISSION_REPORT if admission else REPORT
-    expected_checks = 17 if admission else 10
+def check(admission=False, git=False):
+    admission = admission or git
+    report_path = GIT_REPORT if git else ADMISSION_REPORT if admission else REPORT
+    expected_checks = 18 if git else 17 if admission else 10
     if JOURNAL.exists() and not json.loads(JOURNAL.read_text()).get("completed"):
         raise RuntimeError("reconcile_original_publisher_fixture_first")
     snapshot = source_inputs()
@@ -351,6 +358,13 @@ def check(admission=False):
             "No performance guarantee, independent manual baseline, actual billed cost or application deployment is established.",
         ],
     }
+    if git:
+        report["classification"] = (
+            "Real hosted image publication, build admission and fenced Git publication recovery"
+        )
+        report["limits"][1] = (
+            "Desired Git was published on a disposable branch; AWS Argo configuration, private registry binding and endpoint verification remain pending."
+        )
     try:
         with psycopg.connect(base.conninfo("admin"), autocommit=True) as c:
             c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(settings.database)))
@@ -593,6 +607,13 @@ os._exit(73)
                     (op, op, proof["image_digest"]),
                 ).fetchone()
             require(report, "one_build_result_and_one_pending_deployment_handoff", counts == (1, 1))
+            if git:
+                report["git_publication"] = check_git(settings, journal, JOURNAL, api)
+                require(
+                    report,
+                    "actual_git_publication_and_lost_reply_recovery",
+                    all(report["git_publication"]["checks"].values()),
+                )
 
         request = build_request(sid, op, "1", source, str(positive["id"]), str(positive["run_attempt"]))
 
@@ -658,9 +679,9 @@ os._exit(73)
     return report
 
 
-def show(admission=False):
-    expected_checks = 17 if admission else 10
-    r = json.loads((ADMISSION_REPORT if admission else REPORT).read_text())
+def show(admission=False, git=False):
+    expected_checks = 18 if git else 17 if admission else 10
+    r = json.loads((GIT_REPORT if git else ADMISSION_REPORT if admission else REPORT).read_text())
     return {
         k: r.get(k)
         for k in [
@@ -680,6 +701,15 @@ def show(admission=False):
         "image_digest": r.get("publication_run", {}).get("receipt", {}).get("image_digest"),
         "negative_run": r.get("denied_ref_run", {}).get("run_id"),
         "publication_run": r.get("publication_run", {}).get("run_id"),
+        **(
+            {
+                "git_commit": r["git_publication"]["candidate_commit"],
+                "git_checks": f"{sum(r['git_publication']['checks'].values())}/{len(r['git_publication']['checks'])}",
+                "recovery_observation_seconds": r["git_publication"]["recovery_observation_seconds"],
+            }
+            if git and "git_publication" in r
+            else {}
+        ),
     }
 
 
@@ -687,8 +717,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("command", choices=["check", "show"])
     p.add_argument("--admission", action="store_true")
+    p.add_argument("--git", action="store_true")
     args = p.parse_args()
-    r = check(args.admission) if args.command == "check" else show(args.admission)
+    r = check(args.admission, args.git) if args.command == "check" else show(args.admission, args.git)
     print(json.dumps({k: v for k, v in r.items() if k != "input_checksums"}, indent=2))
     if not r["success"]:
         raise SystemExit(1)
