@@ -1,0 +1,108 @@
+{
+  "classification": "Backed-up forward migration of the retained local catalog",
+  "source_commit": "022d4de0726dff4259a0cbb0ae7f1981c846ed23",
+  "input_checksums": {
+    "src/platform_core/admin.py": "5a85115a0caace97cb7b74615a036a75fef54468eda50285fa3503b986002935",
+    "src/platform_core/config.py": "6ab5d896f2bf5740d2426e9b50a4d274c6756a81c178c4b1d2ce30623b1878ab",
+    "migrations/versions/catalog_build_results.py": "2a202ceb03c91a5eb1c3417d86321cf0c09bd4310c33e71d84f336d94898b8b1"
+  },
+  "started_at": "2026-10-15T18:37:36.583849+00:00",
+  "finished_at": "2026-10-15T18:37:36.653310+00:00",
+  "migration_seconds": 0.069461,
+  "old_revision": "catalog_cloud_runner",
+  "new_revision": "catalog_build_results",
+  "original_tables_before": {
+    "deployment_targets": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "memberships": {
+      "rows": 3,
+      "row_set_md5": "19a352f429e72071bb8f9c221b23fe34"
+    },
+    "operations": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "outbox": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "prepared_requests": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "runner_selections": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "services": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "teams": {
+      "rows": 2,
+      "row_set_md5": "f92826620516a32bd31873f0472d30bb"
+    }
+  },
+  "original_tables_after": {
+    "deployment_targets": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "memberships": {
+      "rows": 3,
+      "row_set_md5": "19a352f429e72071bb8f9c221b23fe34"
+    },
+    "operations": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "outbox": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "prepared_requests": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "runner_selections": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "services": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "teams": {
+      "rows": 2,
+      "row_set_md5": "f92826620516a32bd31873f0472d30bb"
+    }
+  },
+  "new_tables": {
+    "build_requests": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "build_results": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "deployment_outbox": {
+      "rows": 0,
+      "row_set_md5": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+  },
+  "backup_sha256": "c4e0cec3a712ac5dcfbaaa969a3c1447a8a3695cda7449e56506b82a6cf53641",
+  "backup_bytes": 55391,
+  "archive_list_verified": true,
+  "backup_restore_tested": false,
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "success": true,
+  "limits": [
+    "The exact exported-snapshot backup and archive listing were preserved privately; restoration is not established.",
+    "Original table row sets are unchanged; new build tables are initially empty.",
+    "No AWS resource or running application was created or removed by this migration."
+  ]
+}

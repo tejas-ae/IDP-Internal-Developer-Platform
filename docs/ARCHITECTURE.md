@@ -70,4 +70,4 @@ flowchart LR
     Git -. AWS delivery pending .-> Endpoint[Argo CD and verified endpoint]
 ```
 
-Persistent build-result admission and atomic desired Git publication remain required before this can complete the AWS application workflow. [Publication ownership and recovery](IMAGE_PUBLICATION.md) and [dated reports](../evidence/continuous-delivery/README.md) record the current boundary.
+Persistent build-result admission now creates its immutable digest record and one pending deployment handoff in the same transaction. A separate verifier authenticates the original GitHub attempt/job/artifact and the database rechecks current intent at commit. A deliberate post-commit verifier exit recovers the same result. Atomic desired Git publication remains required before this can complete the AWS application workflow. [Publication ownership and recovery](IMAGE_PUBLICATION.md) and [dated reports](../evidence/continuous-delivery/README.md) record the current boundary.

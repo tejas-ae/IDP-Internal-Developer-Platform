@@ -11,7 +11,7 @@ The publisher separates GitHub authentication from AWS authority. The shared Git
 5. The job sends its GitHub token in the body of a TLS request to the regional STS API and requests a 15-minute AWS session. No permanent AWS access key or Terraform-state access is provided. The actual AWS principal is checked against the selected role; a hash of its principal ID also binds the operator's observed role incarnation.
 6. The publisher verifies its own repository and ownership tags, tests required permission denials, logs into ECR using a temporary private Docker configuration, then pushes the tested image under an immutable source/run/attempt tag.
 7. ECR returns the manifest. Its bytes must hash to the recorded registry digest, and its configuration digest must match the image that was tested. The receipt binds service, operation, generation, source, run and attempt. Temporary Docker login material and local tags are removed.
-8. The operator verifies the actual GitHub run/source and artifact archive digest, then independently reads ECR and validates the candidate against a locked current catalog row. This is candidate verification; persistent product build-result admission and desired Git publication remain further integration work. It does not mark an application healthy.
+8. The operator verifies the actual GitHub run/source and artifact archive digest, then independently reads ECR and validates the candidate against a locked current catalog row. The initial fixture establishes candidate verification. [Persistent selected-build admission and one pending deployment handoff](BUILD_RESULTS.md) now have separate actual evidence; desired Git publication remains further integration work. It does not mark an application healthy.
 
 ## Authority map
 

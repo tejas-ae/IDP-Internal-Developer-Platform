@@ -1,6 +1,6 @@
 {
   "reviewed_at": "2026-10-15T14:57:40.655449+00:00",
-  "method": "Original user-supplied pixels visually inspected; relocated and renamed without pixel changes",
+  "method": "Original user-supplied pixels visually inspected; per-image handling recorded below",
   "captures": [
     {
       "file": "actions-checks.png",

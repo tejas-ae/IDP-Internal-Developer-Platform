@@ -1,0 +1,60 @@
+{
+  "classification": "Measured original hosted publication intervals with actual GitHub run/job metadata",
+  "source_commit": "022d4de0726dff4259a0cbb0ae7f1981c846ed23",
+  "fixture_id": "8102563195e7",
+  "observed_at": "2026-10-15T18:44:58.711687+00:00",
+  "sample_count": 1,
+  "experiment_started_at": "2026-10-15T18:40:31.913308+00:00",
+  "experiment_finished_at": "2026-10-15T18:44:23.438931+00:00",
+  "experiment_seconds": 231.525623,
+  "runs": {
+    "foreign_ref": {
+      "run_id": 38787791201,
+      "run_number": 4,
+      "run_attempt": 1,
+      "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38787791201",
+      "ref": "idp-publish-denial-ee5bc556ea29",
+      "source_commit": "022d4de0726dff4259a0cbb0ae7f1981c846ed23",
+      "created_at": "2026-10-15T18:42:04Z",
+      "job_started_at": "2026-10-15T18:42:08Z",
+      "job_completed_at": "2026-10-15T18:42:21Z",
+      "run_created_to_job_completed_seconds": 17.0,
+      "job_seconds": 13.0,
+      "script_started_at": "2026-10-15T18:42:18.164214+00:00",
+      "script_finished_at": "2026-10-15T18:42:18.407346+00:00",
+      "script_seconds": 0.243132,
+      "passing_script_checks": 2,
+      "success": true
+    },
+    "main": {
+      "run_id": 38787872374,
+      "run_number": 5,
+      "run_attempt": 1,
+      "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38787872374",
+      "ref": "main",
+      "source_commit": "022d4de0726dff4259a0cbb0ae7f1981c846ed23",
+      "created_at": "2026-10-15T18:42:39Z",
+      "job_started_at": "2026-10-15T18:42:43Z",
+      "job_completed_at": "2026-10-15T18:43:21Z",
+      "run_created_to_job_completed_seconds": 42.0,
+      "job_seconds": 38.0,
+      "script_started_at": "2026-10-15T18:42:54.765883+00:00",
+      "script_finished_at": "2026-10-15T18:43:18.178776+00:00",
+      "script_seconds": 23.412893,
+      "passing_script_checks": 14,
+      "success": true
+    }
+  },
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "application_deployment_seconds": null,
+  "actual_billed_cost_usd": null,
+  "success": true,
+  "limits": [
+    "The experiment includes operator preparation, two hosted runs, durable admission/replay and cleanup; it is not application deployment speed.",
+    "Script time excludes runner queue/setup; workflow/job timing includes different surrounding work.",
+    "No manual speedup, performance objective, restoration or actual charge is established.",
+    "The verifier recovery outcome is observed, but its isolated interval was not instrumented and remains null."
+  ],
+  "verifier_recovery_seconds": null
+}

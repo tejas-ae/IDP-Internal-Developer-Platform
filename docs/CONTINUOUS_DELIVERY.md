@@ -1,6 +1,6 @@
 # Build and publication plan
 
-GitHub Actions now has a committed verification workflow for source checks, unit/PostgreSQL tests, Terraform mock tests and an isolated application-image check. A separate manual-only job verifies signed GitHub OIDC claims. A separate manual publisher now obtains a short-lived service-specific AWS session, uploads the tested image and verifies its actual manifest/configuration digests. Real foreign-branch/wrong-audience and resource-permission denials pass. Candidate validation against locked isolated catalog intent rejects stale generations. Persistent product result admission, desired Git publication and end-to-end delivery remain subsequent work. Actual hosted results and limits belong in [the evidence index](../evidence/continuous-delivery/README.md).
+GitHub Actions now has a committed verification workflow for source checks, unit/PostgreSQL tests, Terraform mock tests and an isolated application-image check. A separate manual-only job verifies signed GitHub OIDC claims. A separate manual publisher now obtains a short-lived service-specific AWS session, uploads the tested image and verifies its actual manifest/configuration digests. Real foreign-branch/wrong-audience and resource-permission denials pass. Candidate validation against locked isolated catalog intent rejects stale generations. Persistent selected-build admission and one atomic pending deployment handoff now pass a real verifier-exit/replay experiment. Desired Git publication and end-to-end delivery remain subsequent work. Actual hosted results and limits belong in [the evidence index](../evidence/continuous-delivery/README.md).
 
 ## Delivery flow
 
@@ -13,6 +13,8 @@ GitHub Actions now has a committed verification workflow for source checks, unit
 [GitHub's AWS OIDC guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) describes the short-lived authentication and trust conditions. Store no permanent AWS access keys in repository secrets. Permission grants, trusted-result handling, failure/retry behavior and actual publication require their own verification.
 
 [Restricted publication instructions](IMAGE_PUBLICATION.md) cover issuer/role/boundary ownership, exact state keys, the real fixture, credential handling and recovery. The publisher currently receives three temporary fixture configuration secrets; it is not yet the automated Temporal-to-release handoff.
+
+[Build-result admission](BUILD_RESULTS.md) explains the immutable selection, original-run binding, authenticated attempt/artifact reads, separate verifier DB role and current-intent recheck at commit. The pending outbox still needs a fenced Git consumer.
 
 ## Usage and evidence
 
