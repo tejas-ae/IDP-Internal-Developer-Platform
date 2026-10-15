@@ -16,10 +16,24 @@ from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, 
 from platform_core.cloud_foundation import committed
 
 SOURCE = "docker.io/library/busybox@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4"
-REPORT = ROOT / "evidence/aws-foundations/probe-registry.json"
+RUNNER_SOURCE = (
+    "docker.io/amazon/aws-cli@sha256:41136f00f52927ed439e226cae8893eb76c0748444a9dae3ce27a6821977727a"
+)
 
 
-def prepare():
+def paths(purpose):
+    if purpose not in {"runtime", "runner"}:
+        raise ValueError("Select a reviewed probe purpose.")
+    prefix = "" if purpose == "runtime" else "runner-"
+    return (
+        PRIVATE / ("runtime-image.json" if purpose == "runtime" else "runner-image.json"),
+        ROOT / f"evidence/aws-foundations/{prefix}probe-registry.json",
+        SOURCE if purpose == "runtime" else RUNNER_SOURCE,
+    )
+
+
+def prepare(purpose="runtime"):
+    private_path, report_path, source_image = paths(purpose)
     source = "scripts/cloud_probe_image.py"
     snapshot = {source: hashlib.sha256((ROOT / source).read_bytes()).hexdigest()}
     revision = committed(snapshot)
@@ -50,11 +64,11 @@ def prepare():
         "repository_uri": response["repositoryUri"],
         "repository_arn": response["repositoryArn"],
     }
-    write_private(PRIVATE / "runtime-image.json", private)
+    write_private(private_path, private)
     report = {
         "source_commit": revision,
         "input_checksums": snapshot,
-        "source_image": SOURCE,
+        "source_image": source_image,
         "fixture_id": fixture,
         "repository_name": name,
         "region": "us-east-1",
@@ -62,7 +76,7 @@ def prepare():
         "repository_removed": False,
         "image_pushed": False,
     }
-    REPORT.write_text(json.dumps(report, indent=2) + "\n")
+    report_path.write_text(json.dumps(report, indent=2) + "\n")
     auth_directory = Path(tempfile.mkdtemp(prefix="idp-ecr-auth-", dir="/private/tmp"))
     try:
         host = json.loads(
@@ -102,29 +116,33 @@ def prepare():
         for path in auth_directory.rglob("*"):
             if path.is_file():
                 path.chmod(0o600)
-        run(docker + ["pull", "--platform", "linux/amd64", SOURCE], env=env, name="probe-image-pull")
+        run(docker + ["pull", "--platform", "linux/amd64", source_image], env=env, name="probe-image-pull")
         target = response["repositoryUri"] + ":probe"
-        run(docker + ["tag", SOURCE, target], env=env, name="probe-image-tag")
+        run(docker + ["tag", source_image, target], env=env, name="probe-image-tag")
         run(docker + ["push", target], env=env, name="probe-image-push")
         detail = aws(
             ["ecr", "describe-images", "--repository-name", name, "--image-ids", "imageTag=probe"],
             name="probe-ecr-image",
         )["imageDetails"][0]
-        if not re.fullmatch(r"sha256:[a-f0-9]{64}", detail["imageDigest"]):
-            raise RuntimeError("The registry returned an invalid manifest digest.")
+        if (
+            not re.fullmatch(r"sha256:[a-f0-9]{64}", detail["imageDigest"])
+            or detail["imageDigest"] != source_image.split("@", 1)[1]
+        ):
+            raise RuntimeError("The regional manifest does not match the reviewed source digest.")
         private["image_digest"] = detail["imageDigest"]
-        write_private(PRIVATE / "runtime-image.json", private)
+        write_private(private_path, private)
         report.update({"image_pushed": True, "regional_manifest_digest": detail["imageDigest"]})
-        REPORT.write_text(json.dumps(report, indent=2) + "\n")
+        report_path.write_text(json.dumps(report, indent=2) + "\n")
         return report
     finally:
         shutil.rmtree(auth_directory)
 
 
-def cleanup():
+def cleanup(purpose="runtime"):
+    private_path, report_path, _ = paths(purpose)
     selected = config()
     identity(selected["account_id"])
-    private = json.loads((PRIVATE / "runtime-image.json").read_text())
+    private = json.loads(private_path.read_text())
     if private["repository_name"] != "idp-check/" + private["fixture_id"]:
         raise RuntimeError("The repository does not match the owned fixture.")
     repo = aws(
@@ -143,14 +161,15 @@ def cleanup():
         ["ecr", "delete-repository", "--repository-name", private["repository_name"], "--force"],
         name="probe-ecr-delete",
     )
-    report = json.loads(REPORT.read_text())
+    report = json.loads(report_path.read_text())
     report.update({"repository_removed": True, "removed_at": datetime.now(UTC).isoformat()})
-    REPORT.write_text(json.dumps(report, indent=2) + "\n")
+    report_path.write_text(json.dumps(report, indent=2) + "\n")
     return {"fixture_repository_removed": True, "repository_name": private["repository_name"]}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["prepare", "cleanup"])
+    parser.add_argument("--purpose", choices=["runtime", "runner"], default="runtime")
     args = parser.parse_args()
-    print(json.dumps(prepare() if args.command == "prepare" else cleanup(), indent=2))
+    print(json.dumps(prepare(args.purpose) if args.command == "prepare" else cleanup(args.purpose), indent=2))

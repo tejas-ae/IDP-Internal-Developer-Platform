@@ -125,3 +125,9 @@ cloud-runtime-check:
 
 cloud-runtime-review:
 	.venv/bin/python scripts/cloud_runtime_check.py show
+
+runner-identity-check:
+	.venv/bin/python scripts/cloud_runner_identity_check.py check
+
+runner-identity-review:
+	.venv/bin/python scripts/cloud_runner_identity_check.py show
