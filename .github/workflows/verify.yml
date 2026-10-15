@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/verify.yml'
+      - '.github/workflows/**'
       - 'deploy/**'
       - 'infra/**'
       - 'migrations/**'
@@ -19,7 +19,7 @@ on:
       - 'Makefile'
   pull_request:
     paths:
-      - '.github/workflows/verify.yml'
+      - '.github/workflows/**'
       - 'deploy/**'
       - 'infra/**'
       - 'migrations/**'

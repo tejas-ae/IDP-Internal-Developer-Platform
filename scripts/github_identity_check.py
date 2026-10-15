@@ -15,8 +15,7 @@ from platform_core.ci_contract import identity_receipt
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def check():
-    contract = json.loads((ROOT / "deploy/ci/trust.json").read_text())
+def verified_identity(contract):
     url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
     parsed = urlparse(url)
     if (
@@ -55,7 +54,13 @@ def check():
         os.environ["GITHUB_RUN_ID"],
         os.environ["GITHUB_RUN_ATTEMPT"],
     )
-    del token, response, claims
+    return token, receipt
+
+
+def check():
+    contract = json.loads((ROOT / "deploy/ci/trust.json").read_text())
+    token, receipt = verified_identity(contract)
+    del token
     names = ["deploy/ci/trust.json", "scripts/github_identity_check.py", "src/platform_core/ci_contract.py"]
     report = {
         "classification": "Actual GitHub OIDC signature and execution identity verification; no AWS role assumed",

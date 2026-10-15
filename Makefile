@@ -164,3 +164,9 @@ cloud-workflow-review:
 
 cloud-workflow-cleanup:
 	.venv/bin/python scripts/cloud_workflow_cleanup.py
+
+publisher-check:
+	.venv/bin/python scripts/publisher_check.py check
+
+publisher-review:
+	.venv/bin/python scripts/publisher_check.py show

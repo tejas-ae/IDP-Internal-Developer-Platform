@@ -1,0 +1,67 @@
+name: Publish service image
+on:
+  workflow_dispatch:
+    inputs:
+      service_id:
+        description: Catalog service UUID
+        required: true
+        type: string
+      operation_id:
+        description: Catalog operation UUID
+        required: true
+        type: string
+      generation:
+        description: Selected service generation
+        required: true
+        type: string
+      mode:
+        description: Publish on main or verify a denied test branch
+        required: true
+        default: publish
+        type: choice
+        options: [publish, denied-ref]
+permissions:
+  contents: read
+concurrency:
+  group: publish-${{ inputs.service_id }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    name: Scoped publication
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: '0.12.19'
+          python-version: '3.14.6'
+          enable-cache: false
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Check identity, verify scope and publish the tested image
+        env:
+          IDP_SERVICE_ID: ${{ inputs.service_id }}
+          IDP_OPERATION_ID: ${{ inputs.operation_id }}
+          IDP_GENERATION: ${{ inputs.generation }}
+          IDP_PUBLICATION_MODE: ${{ inputs.mode }}
+          IDP_PUBLISH_ROLE_ARN: ${{ secrets.IDP_PUBLISH_ROLE_ARN }}
+          IDP_PUBLISH_STATE_BUCKET: ${{ secrets.IDP_PUBLISH_STATE_BUCKET }}
+          IDP_PUBLISH_DENIED_REPOSITORY: ${{ secrets.IDP_PUBLISH_DENIED_REPOSITORY }}
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --locked python scripts/publish_service_image.py
+      - name: Preserve selected publication evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local/ci/publication.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1

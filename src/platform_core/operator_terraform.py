@@ -11,12 +11,16 @@ from datetime import UTC, datetime, timedelta
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run, write_private
 from platform_core.cloud_foundation import committed, serialized, state_snapshot
 from platform_core.cloud_system_network import PREFIX
+from platform_core.publication import validate_publisher_contract
 from platform_core.runner_contract import UUID, Rejected, digest
 from platform_core.runner_kube import KubeRunner
 
 PROFILES = {
     "identity": "infra/runner-identity",
     "recovery": "infra/experiments/repository-recovery",
+    "publisher": "infra/publisher-identity",
+    "oidc": "infra/github-oidc",
+    "service": "infra/service",
 }
 IDENTITY_ADDRESSES = {
     "aws_iam_policy.boundary",
@@ -27,17 +31,30 @@ IDENTITY_ADDRESSES = {
 
 
 def selected(profile, service_id, inject_failure=False):
-    if profile not in PROFILES or not re.fullmatch(UUID, service_id):
+    if (
+        profile not in PROFILES
+        or (profile == "oidc" and service_id is not None)
+        or (profile != "oidc" and (not isinstance(service_id, str) or not re.fullmatch(UUID, service_id)))
+    ):
         raise Rejected("operator_profile_or_service")
     if profile != "recovery" and inject_failure:
         raise Rejected("fault_injection_outside_experiment")
     foundation = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
     variables = {"account_id": foundation["account_id"], "service_id": service_id}
-    if profile == "identity":
+    if profile == "oidc":
+        variables.pop("service_id")
+        variables.update({key: foundation[key] for key in ["owner", "expires_at"]})
+    elif profile == "publisher":
+        variables.update({key: foundation[key] for key in ["owner", "expires_at"]})
+    elif profile == "identity":
         variables.update({key: foundation[key] for key in ["state_bucket_name", "owner", "expires_at"]})
-    else:
+    elif profile == "recovery":
         variables["inject_failure"] = inject_failure
     key = f"operator/{profile}/services/{service_id}/terraform.tfstate"
+    if profile == "oidc":
+        key = "operator/oidc/terraform.tfstate"
+    elif profile == "service":
+        key = f"services/{service_id}/terraform.tfstate"
     backend = {
         "bucket": foundation["state_bucket_name"],
         "key": key,
@@ -47,15 +64,26 @@ def selected(profile, service_id, inject_failure=False):
         "workspace_key_prefix": f"operator-discovery/{profile}/{service_id}",
         "allowed_account_ids": [foundation["account_id"]],
     }
+    if profile == "service":
+        backend["workspace_key_prefix"] = f"workspace-discovery/services/{service_id}"
+    elif profile == "oidc":
+        backend["workspace_key_prefix"] = "operator-discovery/oidc"
     return variables, backend
 
 
 def paths(profile, service_id):
-    if profile not in PROFILES or not re.fullmatch(UUID, service_id):
+    if (
+        profile not in PROFILES
+        or (profile == "oidc" and service_id is not None)
+        or (profile != "oidc" and (not isinstance(service_id, str) or not re.fullmatch(UUID, service_id)))
+    ):
         raise Rejected("operator_profile_or_service")
-    directory = PRIVATE / "operator" / profile / service_id
+    directory = PRIVATE / "operator" / profile
+    recovery = ROOT.parent / ".private-recovery/operator" / profile
+    if service_id is not None:
+        directory, recovery = directory / service_id, recovery / service_id
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    return directory, ROOT.parent / ".private-recovery/operator" / profile / service_id
+    return directory, recovery
 
 
 def inputs(profile):
@@ -77,6 +105,8 @@ def inputs(profile):
             "src/platform_core/cloud_foundation.py",
         ]
     ]
+    if profile == "publisher":
+        files += [ROOT / "src/platform_core/publication.py", ROOT / "deploy/ci/trust.json"]
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(files)}
 
 
@@ -121,24 +151,60 @@ def validate_plan(plan, profile, variables, mode):
         raise Rejected("operator_plan_mode_or_version")
     if {k: v["value"] for k, v in plan.get("variables", {}).items()} != variables:
         raise Rejected("operator_plan_variables")
-    expected = IDENTITY_ADDRESSES if profile == "identity" else {"aws_ecr_repository.probe"}
+    expected = {
+        "identity": IDENTITY_ADDRESSES,
+        "publisher": {"aws_iam_policy.boundary", "aws_iam_role.publisher", "aws_iam_role_policy.access"},
+        "oidc": {"aws_iam_openid_connect_provider.github"},
+        "service": {"aws_ecr_repository.service"},
+        "recovery": {"aws_ecr_repository.probe"},
+    }[profile]
     changes = plan.get("resource_changes", [])
     if len(changes) != len(expected) or {row["address"] for row in changes} != expected:
         raise Rejected("operator_plan_addresses")
-    name = "idp-run-" + variables["service_id"].replace("-", "")
+    if any(row["type"] != row["address"].split(".")[0] for row in changes):
+        raise Rejected("operator_resource_type")
+    if profile == "oidc":
+        if mode != "create":
+            raise Rejected("shared_provider_teardown_requires_owner_approval")
+        row = changes[0]
+        values = row["change"]["after"]
+        if not (
+            row["change"]["actions"] in [["create"], ["no-op"]]
+            and values["url"] == "https://token.actions.githubusercontent.com"
+            and values["client_id_list"] == ["sts.amazonaws.com"]
+            and values["tags"]
+            == {
+                "Project": "idp",
+                "ManagedBy": "terraform",
+                "Owner": variables["owner"],
+                "ExpiresAt": variables["expires_at"],
+            }
+        ):
+            raise Rejected("github_provider_scope")
+        return [{"address": row["address"], "actions": row["change"]["actions"]}]
+    name = ("idp-publish-" if profile == "publisher" else "idp-run-") + variables["service_id"].replace(
+        "-", ""
+    )
     account = variables["account_id"]
     contract = None
-    if profile == "identity":
+    if profile in {"identity", "publisher"}:
         outputs = (
             plan.get("planned_values", {})
             if mode == "create"
             else plan.get("prior_state", {}).get("values", {})
         ).get("outputs", {})
         contract = outputs["contract"]["value"]
-        if (
-            contract["role_name"] != name
-            or contract["namespace"] != name
-            or contract["state_key"] != f"services/{variables['service_id']}/terraform.tfstate"
+        if profile == "publisher":
+            trust = json.loads((ROOT / "deploy/ci/trust.json").read_text())
+            validate_publisher_contract(
+                contract, account, variables["service_id"], trust["subject_prefix"] + ":ref:" + trust["ref"]
+            )
+        if contract["role_name"] != name or (
+            profile == "identity"
+            and (
+                contract["namespace"] != name
+                or contract["state_key"] != f"services/{variables['service_id']}/terraform.tfstate"
+            )
         ):
             raise Rejected("operator_identity_contract")
     for row in changes:
@@ -146,14 +212,19 @@ def validate_plan(plan, profile, variables, mode):
         if change["actions"] not in [[mode], ["no-op"]]:
             raise Rejected("operator_unreviewed_update_or_replacement")
         values = change["before" if mode == "delete" else "after"]
-        if profile == "recovery":
+        if profile in {"recovery", "service"}:
+            prefix = "idp-recovery/" if profile == "recovery" else "idp/services/"
             if not (
-                values["name"] == "idp-recovery/" + variables["service_id"]
+                values["name"] == prefix + variables["service_id"]
                 and values["image_tag_mutability"] == "IMMUTABLE"
                 and values["force_delete"] is False
                 and values["encryption_configuration"][0]["encryption_type"] == "AES256"
                 and values["tags"]
-                == {"Project": "idp-check", "ServiceId": variables["service_id"], "ManagedBy": "terraform"}
+                == {
+                    "Project": "idp-check" if profile == "recovery" else "idp",
+                    "ServiceId": variables["service_id"],
+                    "ManagedBy": "terraform",
+                }
             ):
                 raise Rejected("recovery_repository_scope")
             continue
@@ -189,7 +260,7 @@ def validate_plan(plan, profile, variables, mode):
             )
         elif kind == "aws_iam_role_policy":
             okay = (
-                values["name"] == "ServiceAccess"
+                values["name"] == ("ImagePublication" if profile == "publisher" else "ServiceAccess")
                 and values["role"] == name
                 and json.loads(values["policy"]) == json.loads(contract["access_json"])
             )
@@ -249,18 +320,37 @@ def optional_aws(args, absence, directory):
 
 
 def check_collisions(profile, variables, changes, directory):
-    if profile == "recovery":
+    if profile == "oidc":
         if changes[0]["actions"] == ["create"] and optional_aws(
-            ["ecr", "describe-repositories", "--repository-names", "idp-recovery/" + variables["service_id"]],
+            [
+                "iam",
+                "get-open-id-connect-provider",
+                "--open-id-connect-provider-arn",
+                f"arn:aws:iam::{variables['account_id']}:oidc-provider/token.actions.githubusercontent.com",
+            ],
+            "NoSuchEntity",
+            directory,
+        ):
+            raise Rejected("existing_github_provider_requires_explicit_reuse")
+        return
+    if profile in {"recovery", "service"}:
+        prefix = "idp-recovery/" if profile == "recovery" else "idp/services/"
+        if changes[0]["actions"] == ["create"] and optional_aws(
+            ["ecr", "describe-repositories", "--repository-names", prefix + variables["service_id"]],
             "RepositoryNotFoundException",
             directory,
         ):
             raise Rejected("untracked_recovery_repository")
         return
-    name = "idp-run-" + variables["service_id"].replace("-", "")
+    name = ("idp-publish-" if profile == "publisher" else "idp-run-") + variables["service_id"].replace(
+        "-", ""
+    )
     actions = {row["address"]: row["actions"] for row in changes}
     for address, args in [
-        ("aws_iam_role.runner", ["iam", "get-role", "--role-name", name]),
+        (
+            "aws_iam_role.publisher" if profile == "publisher" else "aws_iam_role.runner",
+            ["iam", "get-role", "--role-name", name],
+        ),
         (
             "aws_iam_policy.boundary",
             [
@@ -273,7 +363,7 @@ def check_collisions(profile, variables, changes, directory):
     ]:
         if actions[address] == ["create"] and optional_aws(args, "NoSuchEntity", directory):
             raise Rejected("untracked_service_identity")
-    if actions["aws_eks_pod_identity_association.runner"] == ["create"]:
+    if profile == "identity" and actions["aws_eks_pod_identity_association.runner"] == ["create"]:
         response = aws(
             [
                 "eks",
@@ -310,13 +400,15 @@ def identity_delete_guard(variables, backend, directory):
 
 @serialized
 def plan(profile, service_id, mode, inject_failure=False):
+    if profile == "oidc" and mode != "create":
+        raise Rejected("shared_provider_teardown_requires_owner_approval")
     variables, backend = selected(profile, service_id, inject_failure)
     directory, _ = paths(profile, service_id)
     no_unresolved_writer(directory)
     snapshot = inputs(profile)
     revision = committed(snapshot)
     actor = operator(variables["account_id"])
-    if profile == "identity" and mode == "delete":
+    if profile in {"identity", "publisher"} and mode == "delete":
         identity_delete_guard(variables, backend, directory)
     write_private(directory / "variables.json", variables)
     write_private(directory / "backend.json", backend)
@@ -393,6 +485,8 @@ def apply(profile, service_id, checksum):
     directory, recovery = paths(profile, service_id)
     no_unresolved_writer(directory)
     record = json.loads((directory / "review.json").read_text())
+    if profile == "oidc" and record["mode"] != "create":
+        raise Rejected("shared_provider_teardown_requires_owner_approval")
     stored = json.loads((directory / "variables.json").read_text())
     variables, backend = selected(profile, service_id, stored.get("inject_failure", False))
     if stored != variables or json.loads((directory / "backend.json").read_text()) != backend:
@@ -415,7 +509,7 @@ def apply(profile, service_id, checksum):
         or record["service_id"] != service_id
     ):
         raise Rejected("operator_explicit_selection_mismatch")
-    if profile == "identity" and record["mode"] == "delete":
+    if profile in {"identity", "publisher"} and record["mode"] == "delete":
         identity_delete_guard(variables, backend, directory)
     if record["mode"] == "create":
         check_collisions(profile, variables, record["changes"], directory)

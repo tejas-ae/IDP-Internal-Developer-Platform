@@ -21,6 +21,8 @@ MODULES = (
     "infra/service",
     "infra/runner-identity",
     "infra/experiments/repository-recovery",
+    "infra/github-oidc",
+    "infra/publisher-identity",
 )
 
 
