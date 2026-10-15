@@ -1,0 +1,31 @@
+{
+  "classification": "Actual GitHub OIDC signature and execution identity verification; no AWS role assumed",
+  "source_commit": "345484c8383bd78e11c5c52b5135909aba7b1c15",
+  "input_checksums": {
+    "deploy/ci/trust.json": "411e23c250ae293452ffc7e686df8a2dedb76e2e1df6034342fca8ebe8d24de4",
+    "scripts/github_identity_check.py": "98f75b0c4e1874e274daff2a6a7bcaafea13e36a29ac48559e17d4e93df1868a",
+    "src/platform_core/ci_contract.py": "1befd2327a1fa07daca449f40fc76d1ca3a0599094561fdf2ea74b0e1efd8617"
+  },
+  "observed_at": "2026-10-15T14:52:38.968536+00:00",
+  "selected_claims": {
+    "iss": "https://token.actions.githubusercontent.com",
+    "aud": "sts.amazonaws.com",
+    "sub": "repo:tejas-ae@201814263/IDP-Internal-Developer-Platform@1417915690:ref:refs/heads/main",
+    "repository": "tejas-ae/IDP-Internal-Developer-Platform",
+    "repository_id": "1417915690",
+    "repository_owner_id": "201814263",
+    "ref": "refs/heads/main",
+    "ref_type": "branch",
+    "sha": "345484c8383bd78e11c5c52b5135909aba7b1c15",
+    "workflow_ref": "tejas-ae/IDP-Internal-Developer-Platform/.github/workflows/verify.yml@refs/heads/main",
+    "workflow_sha": "345484c8383bd78e11c5c52b5135909aba7b1c15",
+    "run_id": "38754969421",
+    "run_attempt": "1",
+    "event_name": "workflow_dispatch",
+    "runner_environment": "github-hosted"
+  },
+  "signature_issuer_audience_and_time_verified": true,
+  "aws_role_assumed": false,
+  "raw_token_stored": false,
+  "success": true
+}

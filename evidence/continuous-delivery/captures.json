@@ -1,0 +1,31 @@
+{
+  "reviewed_at": "2026-10-15T14:57:40.655449+00:00",
+  "method": "Original user-supplied pixels visually inspected; relocated and renamed without pixel changes",
+  "captures": [
+    {
+      "file": "actions-checks.png",
+      "original_repository_path": "evidence/aws-foundations/screenshots/actions-check.png",
+      "sha256": "bf3c48ee65effa74d20e904b04253a910f173e90cd8d0126fe54751faf9a3266",
+      "dimensions": [
+        3600,
+        1996
+      ],
+      "file_modified_at": "2026-10-15T14:53:17.931864+00:00",
+      "capture_time_independently_verified": false,
+      "page": "GitHub Actions > Verify platform #2 > Tests and container job details",
+      "run_id": 38754969421,
+      "run_number": 2,
+      "source_commit": "345484c8383bd78e11c5c52b5135909aba7b1c15",
+      "source_and_branch_visible_in_image": false,
+      "source_and_branch_binding": "Separate GitHub run/job API and verified artifacts bind repository/run #2 to main and source 345484c",
+      "report_file": "manual-run.json",
+      "report_sha256": "df7ea6fdf1fae630e5c5842e0c9b95a4dbb7c75720673fcff78b227682b3f5c8",
+      "observed": "Correct repository and Verify platform #2; both jobs green; checks job succeeded in 1m59s; all visible setup/check/test/build/artifact/cleanup steps successful",
+      "sensitive_content_review": "Public GitHub handle/repository and avatar visible; no account menu, email, AWS account, ARN, IP, credential or token output",
+      "limits": [
+        "Job-detail capture omits source revision and branch; API report supplies the correlation.",
+        "This is CI verification and signed identity, not AWS publication or application deployment."
+      ]
+    }
+  ]
+}

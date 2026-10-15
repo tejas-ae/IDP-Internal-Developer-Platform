@@ -1,8 +1,8 @@
 # Build and publication plan
 
-GitHub Actions is selected for the next build/publishing integration. This document records the intended path; Actions workflows, publisher identity and end-to-end delivery are not yet implemented or verified.
+GitHub Actions now has a committed verification workflow for source checks, unit/PostgreSQL tests, Terraform mock tests and an isolated application-image check. A separate manual-only job verifies signed GitHub OIDC claims. AWS publisher permissions, registry upload, trusted release-result acceptance and end-to-end delivery remain subsequent work. Actual hosted results and limits belong in [the evidence index](../evidence/continuous-delivery/README.md).
 
-## Intended flow
+## Delivery flow
 
 1. Pull requests run checks and tests without AWS publishing authority.
 2. A trusted accepted revision builds and checks the maintained application image on a standard Linux hosted runner. Pin third-party actions to reviewed full commit IDs.
@@ -23,3 +23,18 @@ After the first actual pipeline, record the workflow/run/source, tests, build re
 Keep the project running after the demonstration for additional feature work. Final project teardown requires explicit owner approval. Prepare a concrete resource inventory, data/backups and retention choices, cleanup order and expected charge changes, then ask before executing that removal. A completion message, demonstration recording, scheduled date, budget warning or lack of reply does not authorize teardown.
 
 Do not add automatic project destruction to Actions, a schedule, a budget event or a completion hook. Cleanup of disposable verification fixtures remains scoped to those fixtures and must preserve the retained environment. Retained EKS, worker, networking and storage resources continue to incur AWS charges. Until approval is given, report retained resources and costs accurately rather than marking final teardown complete.
+
+
+## Run verification
+
+`.github/workflows/verify.yml` runs for relevant main-branch pushes and pull requests. Documentation/evidence-only updates do not start another build. Use GitHub → Actions → Verify platform → Run workflow on main for the manual verification that also checks the publishing identity. Standard checks have only `contents: read`; the manual identity job additionally has `id-token: write`. It makes no AWS role request. The repository uses immutable owner/repository IDs in its subject; `deploy/ci/trust.json` records the exact observed configuration. Signature, issuer, audience, time, repository IDs, ref, workflow/source and run identity are all checked before selected claims are retained. The raw token is never written or printed.
+
+The hosted Linux job installs pinned Python/uv and locked dependencies, generates fresh disposable catalog credentials, starts only PostgreSQL, runs the full test suite, then validates seven Terraform roots with mock providers. No real AWS credentials are supplied. The application build context contains only the maintained Dockerfile and app source. The smoke container uses no external network, a read-only root, non-root identity, dropped capabilities and bounded CPU/memory. It checks readiness and the baked source version, then removes its owned container/tag. This is local execution on the runner, not an AWS deployment or reproducible-image claim across machines.
+
+Actions are pinned to full commit IDs; tool/runtime versions and the application/PostgreSQL base images are pinned. Dependency caching is disabled for the initial verification. The checks job has a 20-minute limit and the manual identity job five minutes; superseded verification can be cancelled because it does not own a remote AWS writer. Artifacts retain only three explicit verification files plus the manual selected-claims receipt, for one day. Do not upload `.local` broadly: it contains credentials and private diagnostics. Copy source-bound summaries into durable project evidence before those artifacts expire.
+
+Local checks use `make check`, `.venv/bin/python -m pytest`, and, after committing image inputs, `.venv/bin/python scripts/ci_image_check.py`. Terraform can write an isolated report with `.venv/bin/python scripts/terraform_check.py --output .local/ci/terraform-check.json`; the default dated evidence destination is preserved for existing operators. The signed identity check runs inside GitHub, where its token endpoint exists. Local fabricated claims only exercise rejection logic; they do not establish real GitHub authentication.
+
+For the manual capture, wait for the main-branch manual run to finish. Open its GitHub summary with both jobs and the branch/short source/run number visible. Use Shift–Command–4 and save the original as `evidence/continuous-delivery/screenshots/actions-checks.png`, excluding account menus, emails and token output. Inspect original pixels and bind the run/source before publication. No screenshot is implied by a passed automated report.
+
+The owner supplied the run #2 job-detail image; it is now reviewed and published unchanged with its [capture metadata](../evidence/continuous-delivery/captures.json). That view omits branch/source, whose binding comes from the API report. No repeat is needed.
