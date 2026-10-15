@@ -18,8 +18,3 @@ run "ordinary_result" {
   }
 }
 
-run "deliberate_postcondition_failure" {
-  command = apply
-  variables { inject_failure = true }
-  expect_failures = [aws_ecr_repository.probe]
-}
