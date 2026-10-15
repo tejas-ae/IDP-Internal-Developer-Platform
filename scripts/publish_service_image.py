@@ -15,20 +15,14 @@ import httpx
 from github_identity_check import verified_identity
 
 from platform_core.publication import build_request
+from platform_core.web_identity import AwsFailure, exchange_token
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class AwsFailure(RuntimeError):
-    def __init__(self, code):
-        self.code = code
-        super().__init__("aws_request_failed_" + code)
-
-
-def aws(args, env, payload=None):
+def aws(args, env):
     response = subprocess.run(
         ["aws", *args, "--region", "us-east-1", "--output", "json", "--no-cli-pager"],
-        input=json.dumps(payload) if payload else None,
         env=env,
         capture_output=True,
         text=True,
@@ -40,17 +34,8 @@ def aws(args, env, payload=None):
     return json.loads(response.stdout) if response.stdout.strip() else {}
 
 
-def assume(token, arn, env):
-    return aws(
-        ["sts", "assume-role-with-web-identity", "--cli-input-json", "file:///dev/stdin"],
-        env,
-        {
-            "RoleArn": arn,
-            "RoleSessionName": "idp-publish-" + os.environ["GITHUB_RUN_ID"],
-            "WebIdentityToken": token,
-            "DurationSeconds": 900,
-        },
-    )["Credentials"]
+def assume(token, arn):
+    return exchange_token(token, arn, "idp-publish-" + os.environ["GITHUB_RUN_ID"])
 
 
 def require(report, name, condition):
@@ -96,6 +81,7 @@ def check():
         "mode": mode,
         "started_at": datetime.now(UTC).isoformat(),
         "checks": {},
+        "denial_codes": {},
         "success": False,
         "application_deployment_verified": False,
         "aws_session_credentials_written_to_disk": False,
@@ -120,10 +106,10 @@ def check():
         require(report, "signed_github_execution_verified", True)
         if mode == "denied-ref":
             try:
-                assume(token, role, env)
+                assume(token, role)
             except AwsFailure as error:
-                require(report, "foreign_ref_assumption_denied", error.code == "AccessDenied")
                 report["denial_code"] = error.code
+                require(report, "foreign_ref_assumption_denied", error.code == "AccessDenied")
             else:
                 raise RuntimeError("foreign_ref_unexpectedly_received_credentials")
             del token
@@ -249,7 +235,7 @@ def check():
             container_created = False
             for _ in range(20):
                 try:
-                    credentials = assume(token, role, env)
+                    credentials = assume(token, role)
                     break
                 except AwsFailure as error:
                     if error.code not in {"AccessDenied", "InvalidIdentityToken", "IDPCommunicationError"}:
@@ -335,22 +321,16 @@ def check():
                 try:
                     aws(args, env)
                 except AwsFailure as error:
+                    report["denial_codes"][name] = error.code
                     require(report, name, error.code in codes)
                 else:
                     raise RuntimeError("unexpected_permission_" + name)
             wrong = dict(contract, audience="idp-denied-audience")
             wrong_token, _ = verified_identity(wrong)
             try:
-                assume(
-                    wrong_token,
-                    role,
-                    {
-                        k: v
-                        for k, v in env.items()
-                        if k not in {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"}
-                    },
-                )
+                assume(wrong_token, role)
             except AwsFailure as error:
+                report["denial_codes"]["wrong_audience_assumption_denied"] = error.code
                 require(
                     report,
                     "wrong_audience_assumption_denied",
@@ -426,6 +406,7 @@ def check():
             "scripts/publish_service_image.py",
             "scripts/github_identity_check.py",
             "src/platform_core/publication.py",
+            "src/platform_core/web_identity.py",
             "src/platform_core/ci_contract.py",
             ".github/workflows/publish.yml",
             "templates/python-http/Dockerfile",
