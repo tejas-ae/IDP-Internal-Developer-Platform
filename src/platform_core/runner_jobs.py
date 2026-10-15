@@ -67,7 +67,7 @@ def job_manifest(namespace, image, approval, approval_sha):
                                 for key, value in zip(ENV_KEYS, values, strict=True)
                             ],
                             "resources": {
-                                "requests": {"cpu": "100m", "memory": "256Mi"},
+                                "requests": {"cpu": "100m", "memory": "768Mi"},
                                 "limits": {"cpu": "1", "memory": "1Gi"},
                             },
                             "securityContext": {
@@ -215,7 +215,7 @@ def admission_objects(namespace, fixture, selected):
             "No alternate DNS, device claims or interactive execution hooks.",
         ),
         (
-            "variables.c.resources.requests.size() == 2 && variables.c.resources.limits.size() == 2 && variables.c.resources.requests['cpu'] == '100m' && variables.c.resources.requests['memory'] == '256Mi' && variables.c.resources.limits['cpu'] == '1' && variables.c.resources.limits['memory'] == '1Gi'",
+            "variables.c.resources.requests.size() == 2 && variables.c.resources.limits.size() == 2 && variables.c.resources.requests['cpu'] == '100m' && variables.c.resources.requests['memory'] == '768Mi' && variables.c.resources.limits['cpu'] == '1' && variables.c.resources.limits['memory'] == '1Gi'",
             "Use the bounded CPU and memory profile.",
         ),
         (
