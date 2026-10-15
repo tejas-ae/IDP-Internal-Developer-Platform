@@ -155,7 +155,7 @@ def policy_if_present(arn):
     raise RuntimeError("Could not establish boundary ownership or absence.")
 
 
-def cleanup(journal):
+def cleanup(journal, *, journal_path=JOURNAL):
     validate_journal(journal, json.loads((PRIVATE / "foundation.tfvars.json").read_text()))
     namespace = kget("namespace", journal["namespace"])
     if namespace:
@@ -333,7 +333,7 @@ def cleanup(journal):
     ):
         raise RuntimeError("A fixture repository remains or its inventory is incomplete.")
     journal["cleanup_complete"] = True
-    write_private(JOURNAL, journal)
+    write_private(journal_path, journal)
 
 
 def validate_journal(journal, selected):
