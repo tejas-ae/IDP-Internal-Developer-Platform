@@ -128,3 +128,24 @@ def test_an_unresolved_writer_blocks_another_apply(tmp_path):
         no_unresolved_writer(tmp_path)
     (tmp_path / "process.json").write_text(json.dumps({"status": "stopped", "returncode": 1}))
     no_unresolved_writer(tmp_path)
+
+
+@pytest.mark.parametrize("blocker", ["namespace", "repository", "nonempty_state"])
+def test_identity_deletion_requires_service_cleanup(monkeypatch, tmp_path, blocker):
+    from types import SimpleNamespace
+
+    import platform_core.operator_terraform as operator
+
+    client = SimpleNamespace(get=lambda *args: {} if blocker == "namespace" else None)
+    monkeypatch.setattr(operator, "KubeRunner", lambda *args: client)
+    monkeypatch.setattr(operator, "optional_aws", lambda *args: {} if blocker == "repository" else None)
+    # A nonempty API response is needed for the repository existence check.
+    if blocker == "repository":
+        monkeypatch.setattr(operator, "optional_aws", lambda *args: {"repositories": [{}]})
+    monkeypatch.setattr(
+        operator,
+        "state_snapshot",
+        lambda *args: {"state_present": True, "backup_verified": True, "tracked_resource_count": 1},
+    )
+    with pytest.raises(Rejected):
+        operator.identity_delete_guard({"service_id": SERVICE}, {"key": "operator-state"}, tmp_path)
