@@ -194,3 +194,12 @@ aws-delivery-check:
 
 aws-delivery-review:
 	.venv/bin/python scripts/publisher_check.py show --aws-delivery
+
+routing-prepare:
+	.venv/bin/python scripts/cloud_routing.py prepare
+
+routing-install:
+	.venv/bin/python scripts/cloud_routing.py install
+
+routing-install-review:
+	.venv/bin/python scripts/cloud_routing.py show

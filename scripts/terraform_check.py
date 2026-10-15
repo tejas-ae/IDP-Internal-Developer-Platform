@@ -23,6 +23,8 @@ MODULES = (
     "infra/experiments/repository-recovery",
     "infra/github-oidc",
     "infra/publisher-identity",
+    "infra/routing-controller",
+    "infra/routing",
 )
 
 

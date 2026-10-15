@@ -3,14 +3,12 @@
 import argparse
 import json
 
-from platform_core.operator_terraform import apply, paths, plan
+from platform_core.operator_terraform import PROFILES, apply, paths, plan
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["plan", "apply", "show"])
-    parser.add_argument(
-        "--profile", choices=["identity", "recovery", "oidc", "publisher", "service"], required=True
-    )
+    parser.add_argument("--profile", choices=sorted(PROFILES), required=True)
     parser.add_argument("--service-id")
     parser.add_argument("--mode", choices=["create", "delete"], default="create")
     parser.add_argument("--inject-failure", action="store_true")

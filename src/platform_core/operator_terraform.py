@@ -21,6 +21,8 @@ PROFILES = {
     "publisher": "infra/publisher-identity",
     "oidc": "infra/github-oidc",
     "service": "infra/service",
+    "routing-controller": "infra/routing-controller",
+    "routing": "infra/routing",
 }
 IDENTITY_ADDRESSES = {
     "aws_iam_policy.boundary",
@@ -30,17 +32,25 @@ IDENTITY_ADDRESSES = {
 }
 
 
+def valid_target(profile, service_id):
+    return profile in PROFILES and (
+        service_id is None
+        if profile in {"oidc", "routing-controller"}
+        else isinstance(service_id, str) and re.fullmatch(UUID, service_id)
+    )
+
+
 def selected(profile, service_id, inject_failure=False):
-    if (
-        profile not in PROFILES
-        or (profile == "oidc" and service_id is not None)
-        or (profile != "oidc" and (not isinstance(service_id, str) or not re.fullmatch(UUID, service_id)))
-    ):
+    if not valid_target(profile, service_id):
         raise Rejected("operator_profile_or_service")
     if profile != "recovery" and inject_failure:
         raise Rejected("fault_injection_outside_experiment")
     foundation = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
     variables = {"account_id": foundation["account_id"], "service_id": service_id}
+    if profile in {"routing", "routing-controller"}:
+        from platform_core.routing_contract import parameters
+
+        variables = parameters(profile, service_id, foundation)
     if profile == "oidc":
         variables.pop("service_id")
         variables.update({key: foundation[key] for key in ["owner", "expires_at"]})
@@ -55,6 +65,8 @@ def selected(profile, service_id, inject_failure=False):
         key = "operator/oidc/terraform.tfstate"
     elif profile == "service":
         key = f"services/{service_id}/terraform.tfstate"
+    elif profile == "routing-controller":
+        key = "operator/routing-controller/terraform.tfstate"
     backend = {
         "bucket": foundation["state_bucket_name"],
         "key": key,
@@ -68,15 +80,13 @@ def selected(profile, service_id, inject_failure=False):
         backend["workspace_key_prefix"] = f"workspace-discovery/services/{service_id}"
     elif profile == "oidc":
         backend["workspace_key_prefix"] = "operator-discovery/oidc"
+    elif profile == "routing-controller":
+        backend["workspace_key_prefix"] = "operator-discovery/routing-controller"
     return variables, backend
 
 
 def paths(profile, service_id):
-    if (
-        profile not in PROFILES
-        or (profile == "oidc" and service_id is not None)
-        or (profile != "oidc" and (not isinstance(service_id, str) or not re.fullmatch(UUID, service_id)))
-    ):
+    if not valid_target(profile, service_id):
         raise Rejected("operator_profile_or_service")
     directory = PRIVATE / "operator" / profile
     recovery = ROOT.parent / ".private-recovery/operator" / profile
@@ -107,6 +117,12 @@ def inputs(profile):
     ]
     if profile == "publisher":
         files += [ROOT / "src/platform_core/publication.py", ROOT / "deploy/ci/trust.json"]
+    if profile in {"routing", "routing-controller"}:
+        files += [
+            ROOT / "src/platform_core/routing_contract.py",
+            ROOT / "src/platform_core/cloud_routing.py",
+            ROOT / "deploy/aws/routing-lock.json",
+        ]
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(files)}
 
 
@@ -151,6 +167,10 @@ def validate_plan(plan, profile, variables, mode):
         raise Rejected("operator_plan_mode_or_version")
     if {k: v["value"] for k, v in plan.get("variables", {}).items()} != variables:
         raise Rejected("operator_plan_variables")
+    if profile in {"routing", "routing-controller"}:
+        from platform_core.routing_contract import validate
+
+        return validate(plan, profile, variables, mode)
     expected = {
         "identity": IDENTITY_ADDRESSES,
         "publisher": {"aws_iam_policy.boundary", "aws_iam_role.publisher", "aws_iam_role_policy.access"},
@@ -320,6 +340,10 @@ def optional_aws(args, absence, directory):
 
 
 def check_collisions(profile, variables, changes, directory):
+    if profile in {"routing", "routing-controller"}:
+        from platform_core.routing_contract import collisions
+
+        return collisions(profile, variables, changes, directory)
     if profile == "oidc":
         if changes[0]["actions"] == ["create"] and optional_aws(
             [
@@ -400,7 +424,7 @@ def identity_delete_guard(variables, backend, directory):
 
 @serialized
 def plan(profile, service_id, mode, inject_failure=False):
-    if profile == "oidc" and mode != "create":
+    if profile in {"oidc", "routing-controller"} and mode != "create":
         raise Rejected("shared_provider_teardown_requires_owner_approval")
     variables, backend = selected(profile, service_id, inject_failure)
     directory, _ = paths(profile, service_id)
@@ -410,6 +434,10 @@ def plan(profile, service_id, mode, inject_failure=False):
     actor = operator(variables["account_id"])
     if profile in {"identity", "publisher"} and mode == "delete":
         identity_delete_guard(variables, backend, directory)
+    if profile == "routing" and mode == "delete":
+        from platform_core.routing_contract import deletion_guard
+
+        deletion_guard(service_id)
     write_private(directory / "variables.json", variables)
     write_private(directory / "backend.json", backend)
     prefix = ["terraform", "-chdir=" + PROFILES[profile]]
@@ -485,7 +513,7 @@ def apply(profile, service_id, checksum):
     directory, recovery = paths(profile, service_id)
     no_unresolved_writer(directory)
     record = json.loads((directory / "review.json").read_text())
-    if profile == "oidc" and record["mode"] != "create":
+    if profile in {"oidc", "routing-controller"} and record["mode"] != "create":
         raise Rejected("shared_provider_teardown_requires_owner_approval")
     stored = json.loads((directory / "variables.json").read_text())
     variables, backend = selected(profile, service_id, stored.get("inject_failure", False))
@@ -511,6 +539,10 @@ def apply(profile, service_id, checksum):
         raise Rejected("operator_explicit_selection_mismatch")
     if profile in {"identity", "publisher"} and record["mode"] == "delete":
         identity_delete_guard(variables, backend, directory)
+    if profile == "routing" and record["mode"] == "delete":
+        from platform_core.routing_contract import deletion_guard
+
+        deletion_guard(service_id)
     if record["mode"] == "create":
         check_collisions(profile, variables, record["changes"], directory)
     attempt = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")

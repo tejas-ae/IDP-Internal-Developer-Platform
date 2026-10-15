@@ -1,0 +1,13 @@
+{
+  "version": "v3.6.0",
+  "published_at": "2026-10-05T20:21:13Z",
+  "manifest_url": "https://github.com/kubernetes-sigs/aws-load-balancer-controller/releases/download/v3.6.0/v3_6_0_full.yaml",
+  "manifest_sha256": "dee50b5928a24104fb8b0bcb4bac26f33370fd927bbb5bca0579d380efc6f248",
+  "image": "public.ecr.aws/eks/aws-load-balancer-controller@sha256:337a9bf9a99bbac372c8da20afad7b059e0bc89034f1087e325455b28c7fd488",
+  "namespace": "idp-routing",
+  "service_account": "idp-target-registrar",
+  "application_namespace": "idp-apps",
+  "webhook_port": 9443,
+  "application_port": 8080,
+  "public_listener_port": 80
+}
