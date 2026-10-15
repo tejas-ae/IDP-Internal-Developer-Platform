@@ -4,6 +4,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import re
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -535,6 +536,22 @@ def application_network(sid, network):
     )
 
 
+def crd_source(raw):
+    wanted = {"targetgroupbindings.elbv2.k8s.aws", "ingressclassparams.elbv2.k8s.aws"}
+    selected = {}
+    for document in re.split(r"(?m)^---[ \t]*\r?$", raw):
+        if not re.search(r"(?m)^kind: CustomResourceDefinition$", document):
+            continue
+        for crd_name in wanted:
+            if re.search(r"(?m)^  name: " + re.escape(crd_name) + r"$", document):
+                if crd_name in selected:
+                    raise RuntimeError("duplicate_pinned_routing_crd")
+                selected[crd_name] = document.strip()
+    if set(selected) != wanted:
+        raise RuntimeError("pinned_routing_crd_documents_missing")
+    return "\n---\n".join(selected[name] for name in sorted(selected)) + "\n"
+
+
 @serialized
 def install():
     source_inputs = inputs()
@@ -550,9 +567,11 @@ def install():
         raise RuntimeError("routing_upstream_manifest_changed")
     path = DIRECTORY / "upstream.yaml"
     write_private(path, response.text)
+    selected_path = DIRECTORY / "selected-crds.yaml"
+    write_private(selected_path, crd_source(response.text))
     upstream = parse_documents(
         kube(
-            ["create", "--dry-run=client", "--validate=false", "-f", str(path), "-o", "json"],
+            ["create", "--dry-run=client", "--validate=false", "-f", str(selected_path), "-o", "json"],
             name="routing-parse-upstream",
         ).stdout
     )

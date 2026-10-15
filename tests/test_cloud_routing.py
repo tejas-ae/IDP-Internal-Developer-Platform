@@ -272,3 +272,18 @@ def test_binding_cannot_refer_to_another_account_or_service():
     network = routing.application_network(SID, NETWORK)["spec"]
     assert network["ingress"][0]["ports"] == [{"protocol": "TCP", "port": 8080}]
     assert len(network["ingress"][0]["from"]) == 2
+
+
+def test_pinned_document_selection_excludes_optional_certificate_objects():
+    documents = [
+        "apiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition\nmetadata:\n  name: " + n + "\n"
+        for n in ["targetgroupbindings.elbv2.k8s.aws", "ingressclassparams.elbv2.k8s.aws"]
+    ]
+    optional = "apiVersion: cert-manager.io/v1\nkind: Certificate\nmetadata:\n  name: unrelated\n"
+    selected = routing.crd_source("---\n".join([optional, *documents]))
+    assert "cert-manager" not in selected
+    assert selected.count("kind: CustomResourceDefinition") == 2
+    with pytest.raises(RuntimeError, match="duplicate"):
+        routing.crd_source("---\n".join(documents + documents))
+    with pytest.raises(RuntimeError, match="missing"):
+        routing.crd_source(documents[0])
