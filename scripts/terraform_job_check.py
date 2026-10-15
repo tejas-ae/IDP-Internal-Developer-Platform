@@ -595,10 +595,41 @@ def check():
     return report
 
 
+def show():
+    report = json.loads(REPORT.read_text())
+    checks = report["checks"]
+    return {
+        "source_commit": report["source_commit"],
+        "runner_source_commit": report["runner_source_commit"],
+        "fixture_id": report["fixture_id"],
+        "started_at": report["started_at"],
+        "finished_at": report["finished_at"],
+        "passing_checks": f"{sum(value is True for value in checks.values())}/{len(checks)}",
+        "verification_groups": {
+            "admission_and_rbac": all(
+                value
+                for key, value in checks.items()
+                if key.startswith(("reject_", "deny_", "policy_", "approved_job_"))
+            ),
+            "altered_plan_rejected": checks.get("altered_plan_rejected_before_execution", False),
+            "same_job_after_lost_response": checks.get("lost_response_adopts_original_job", False)
+            and checks.get("retry_keeps_job_uid", False),
+            "observer_leaves_writer_running": checks.get("observer_timeout_leaves_job_running", False),
+            "actual_repository_create_delete": checks.get("approved_plan_creates_repository", False)
+            and checks.get("approved_plan_deletes_repository", False),
+            "state_backups_and_owned_cleanup": checks.get("created_state_version_preserved", False)
+            and checks.get("owned_fixture_cleanup_and_private_state_backups", False),
+        },
+        "measurements": report.get("measurements", {}),
+        "success": report["success"],
+        "limits": report["limits"],
+    }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["check", "show"])
     args = parser.parse_args()
-    result = check() if args.command == "check" else json.loads(REPORT.read_text())
+    result = check() if args.command == "check" else show()
     result.pop("input_checksums", None)
     print(json.dumps(result, indent=2))
