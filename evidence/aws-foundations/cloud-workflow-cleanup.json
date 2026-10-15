@@ -1,0 +1,57 @@
+{
+  "classification": "Independent read-only cloud workflow fixture cleanup audit",
+  "source_commit": "46bbd1c77ff88107a4c2a90fdb85454cb0ec58c7",
+  "input_checksums": {
+    "scripts/cloud_workflow_cleanup.py": "12ff70012d7de971db698e6121acfa274f028654600ec249af2b6e92ee794037",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_foundation.py": "6101e71b9545c973cb491136f361ad73c993090874af34f3012e1cfe50f9adcf",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "src/platform_core/operator_terraform.py": "93a70c5e3ab2a029f2271a39870181510797fa07faf9fe6ee0aa86aa083d1cb5",
+    "src/platform_core/runner_kube.py": "9438c0195f5cd7cbc166d7fdd39d30fe826e2ba14b3b0e0fa012941683e24b8d"
+  },
+  "original_source_commit": "8406f70353a388fd1d124994c8561b25b43afce4",
+  "fixture_id": "425583610446",
+  "service_id": "61692a5a-83f5-419a-875c-2d3b7ac64832",
+  "observed_at": "2026-10-15T14:20:51.068450+00:00",
+  "checks": {
+    "completed_original_fixture": true,
+    "namespace_and_jobs_absent": true,
+    "all_four_admission_objects_absent": true,
+    "role_and_boundary_absent": true,
+    "association_absent": true,
+    "service_repository_absent": true,
+    "runner_image_repository_absent": true,
+    "service_state_empty_and_backed_up": true,
+    "service_current_lock_absent": true,
+    "identity_state_empty_and_backed_up": true,
+    "identity_current_lock_absent": true,
+    "owned_local_containers_absent": true,
+    "isolated_catalog_absent": true
+  },
+  "retained_states": {
+    "service": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "229b3b13cac624a080c172bee081282e1fa080f7ea7808ff136012946c6771fb"
+    },
+    "identity": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "b70a1bc9dcb661be4466dc43ed37cfeeb04bae35abfe0b991d3259b268754120"
+    }
+  },
+  "success": true,
+  "limits": [
+    "Empty versioned state and private histories remain for final owned teardown.",
+    "Shared EKS, worker, networking and backend remain running and charging.",
+    "Absence reads do not establish application delivery, backup restoration or broader capacity."
+  ]
+}

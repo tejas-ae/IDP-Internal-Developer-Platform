@@ -1,0 +1,28 @@
+{
+  "reviewed_at": "2026-10-15T14:07:59.800908+00:00",
+  "method": "Original user-supplied pixels visually inspected; image unchanged",
+  "captures": [
+    {
+      "file": "operator-recovery.png",
+      "sha256": "d0f4637f3d09fe30769a938b2a4055ba4f02fe2a44107aec74ebef498bc85b3b",
+      "dimensions": [
+        2296,
+        1066
+      ],
+      "file_modified_at": "2026-10-15T12:55:52.620333+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make operator-recovery-review",
+      "source_commit": "9579a695c614c4d32b8610ef13a059ea7ea3769f",
+      "service_id": "fa0e000e-719c-40ef-9274-c51c9c5b70e2",
+      "original_started_at": "2026-10-15T12:35:08.051303+00:00",
+      "original_finished_at": "2026-10-15T12:36:51.920622+00:00",
+      "report_file": "operator-recovery-check.json",
+      "report_sha256": "6101213944d3e962ecc2588018bc819438410b93e9dd5b937ed9534c9480ff75",
+      "observed": "20/20, success true, all five groups true, matching times and measurements, limitations visible",
+      "sensitive_content_review": "Owner shell username/computer/project folder visible; no account, ARN, IP, email, credentials or full workspace path",
+      "limits": [
+        "Reopened completed operator experiment; not another run or a deliberately interrupted EKS writer."
+      ]
+    }
+  ]
+}

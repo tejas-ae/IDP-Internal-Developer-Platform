@@ -1,5 +1,5 @@
 {
-  "source_commit": "7688346c9b2884144b5a6ba41f0a85ef2441c9f8",
+  "source_commit": "97b559cb99b1734b87f453f95c98f08ebb487a9f",
   "input_checksums": {
     "scripts/terraform_runner_image.py": "c2c75254fe1bf5196d243111f907e3d19f7bd9e1d4e639851106f30c98e5da7f",
     "deploy/runner/Dockerfile": "53505fc96c36a2fc7f58be3702e20a9b8a931985ad4f8ceddc5f740b7cef604f",
@@ -9,9 +9,9 @@
     "infra/service/main.tf": "5c40e33204c35f45d0d684486427829954300ee493ec967733e858cc935e0111",
     "infra/service/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af"
   },
-  "fixture_id": "f5f5c71fc16f",
-  "repository_name": "idp-check/f5f5c71fc16f",
-  "created_at": "2026-10-15T01:26:05.934955+00:00",
+  "fixture_id": "d6f85da185f9",
+  "repository_name": "idp-check/d6f85da185f9",
+  "created_at": "2026-10-15T14:07:00.883969+00:00",
   "region": "us-east-1",
   "platform": "linux/amd64",
   "terraform_version": "1.15.8",
@@ -20,6 +20,6 @@
   "offline_nonroot_readonly_smoke_passed": true,
   "repository_removed": true,
   "image_pushed": true,
-  "image_digest": "sha256:e973752dbce585e1bcc838385c3d266f21bedbb366be887fe9e5b06beb0121d8",
-  "removed_at": "2026-10-15T01:48:04.804809+00:00"
+  "image_digest": "sha256:f875fe7592d308af1c5d294ea03a73dfef060b7ee73be88217fd4c7ebad489e4",
+  "removed_at": "2026-10-15T14:18:45.837314+00:00"
 }

@@ -1,0 +1,27 @@
+{
+  "source_commit": "9f2cda6ed91f665c85f995718f2e24eebc262c91",
+  "input_checksums": {
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4",
+    "deploy/cloud-worker/Dockerfile": "e8c61c97c94ee00ea01d5d259a2f9c04ff71c911954be75261b2aa82311675ca",
+    "scripts/cloud_worker_image.py": "9d7c39f46defddbdc9eb97857e7ed763d81f125b15c778a589998550954b0a67",
+    "src/platform_core/__init__.py": "04f1c0d280fd52e878ce69d69c6591d5ff619ca4dc7d02c143b0f824dbd346ad",
+    "src/platform_core/config.py": "4db449bc4c9464f473a2ec9ae92ba58e2f8376a46af56321fe73f2fab218de52",
+    "src/platform_core/telemetry.py": "b46452a427832f5f71ed8f02e1ae0d311af4d18aa9c881a97f02d602c980ee25",
+    "src/platform_core/workflow_catalog.py": "7a13ac66b8f1925c50700f5b1a386ff94af1c92fa5c16e98a45d60cd2bbe2761",
+    "src/platform_core/workflow_models.py": "cbac3f03801cb9091222738beaae219dc198aba6bccdb71d418298f3e1a60754",
+    "src/platform_core/runner_contract.py": "3460998ea696d0cb47346173dfd93de9f556568c8f0cda004459f4ecafe5677a",
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "src/platform_core/cloud_runner.py": "7eeccaf51b7083320e6887ff6b4ac6a4112b66180593e300c7da1e2fc2848576",
+    "src/platform_worker/__init__.py": "37d0e5fa65530c3b45a01c21731d841104ed57b279d87814d2ddcb3c7197949a",
+    "src/platform_worker/activities.py": "09ed48ea3f5ad0bc34f1575e718065e65eab20f3d7a043a2ff189de2f566e687",
+    "src/platform_worker/cloud.py": "2bdd80b22c03f2be395932ca2d41c0855c9147a6419ca1f9989630dbd75f18fb",
+    "src/platform_worker/cloud_workflow.py": "db8b4a5e7a17dc70479407b5cf62c8548a76b228d80c11f05920491cfe7ec931"
+  },
+  "image_id": "sha256:62ed491492edae8922af8c332187f61e3b3c685c42e380e86217e36a108c6f4d",
+  "local_tag": "idp-cloud-worker:9f2cda6ed91f",
+  "requirements_sha256": "c4a64fc48b50d5fbe52323afa06517734d467a922f76a6fbbecd29d999dbc135",
+  "source_allowlist_only": true,
+  "operator_modules_included": false,
+  "aws_credentials_included": false
+}

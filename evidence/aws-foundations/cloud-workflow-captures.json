@@ -1,0 +1,32 @@
+{
+  "reviewed_at": "2026-10-15T14:26:12.550624+00:00",
+  "method": "Original user-supplied pixels visually inspected; image unchanged",
+  "captures": [
+    {
+      "file": "cloud-workflow-review.png",
+      "sha256": "80468bc58e876c342acda3271f09c444e5bf4d9fa4e7f646e326fa9b9b77d7cd",
+      "dimensions": [
+        2152,
+        924
+      ],
+      "file_modified_at": "2026-10-15T14:22:27.073474+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make cloud-workflow-review",
+      "renderer_source_commit": "46bbd1c77ff88107a4c2a90fdb85454cb0ec58c7",
+      "source_commit": "8406f70353a388fd1d124994c8561b25b43afce4",
+      "worker_source_commit": "9f2cda6ed91f665c85f995718f2e24eebc262c91",
+      "fixture_id": "425583610446",
+      "operation_id": "1635cc94-a605-4319-b284-a1be60be43aa",
+      "service_id": "61692a5a-83f5-419a-875c-2d3b7ac64832",
+      "original_started_at": "2026-10-15T14:10:16.687084+00:00",
+      "original_finished_at": "2026-10-15T14:12:37.258919+00:00",
+      "report_file": "cloud-workflow-check.json",
+      "report_sha256": "ce53f143cdfac01021a9e8afb986386cae1f8f0ce384a0cdc789580459ec58b0",
+      "observed": "18/18, success true, 6/6 isolation, exact source/IDs/times, three rounded intervals and all five limits visible",
+      "sensitive_content_review": "Owner shell username/computer/project folder visible; no account, ARN, IP, email, credentials or full workspace path",
+      "limits": [
+        "Reopened completed repository-only experiment; no application endpoint or deliberately interrupted Terraform writer."
+      ]
+    }
+  ]
+}

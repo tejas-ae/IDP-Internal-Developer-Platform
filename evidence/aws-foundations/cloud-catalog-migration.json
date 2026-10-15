@@ -1,0 +1,15 @@
+{
+  "classification": "Existing local catalog forward migration with private logical backup",
+  "source_commit": "8406f70353a388fd1d124994c8561b25b43afce4",
+  "observed_at": "2026-10-15T14:13:11.377306+00:00",
+  "revision_before": "catalog_workflows",
+  "revision_after": "catalog_cloud_runner",
+  "existing_business_table_rows_unchanged": true,
+  "private_logical_backup_sha256": "c6155172506f1b3d3f432afa08d4c70c603c3f9ea61f4b8d4528507e7db7ea88",
+  "backup_outside_checkout": true,
+  "success": true,
+  "limits": [
+    "A logical backup was created and hashed; restoring it was not tested.",
+    "Existing local workflow code and persisted histories are retained."
+  ]
+}
