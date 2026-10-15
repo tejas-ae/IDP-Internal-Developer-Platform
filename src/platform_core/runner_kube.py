@@ -152,6 +152,22 @@ def admission_cases(job):
 
 def exercise_admission(client, expected):
     checks = {}
+    unsafe = admission_cases(expected)[0][1]
+    started = time.monotonic()
+    while True:
+        readiness = client.create(
+            [unsafe], "admission-enforcement-readiness", delegated=True, dry_run=True, allowed=True
+        )
+        if (
+            readiness.returncode
+            and "idp-runner-job-" in readiness.stderr
+            and "denied" in readiness.stderr.lower()
+        ):
+            break
+        if time.monotonic() - started > 30:
+            raise RuntimeError("admission_enforcement_not_observed")
+        time.sleep(1)
+    checks["policy_enforcement_observed"] = True
     positive = client.create([expected], "approved-dry-run", delegated=True, dry_run=True, allowed=True)
     if positive.returncode:
         raise RuntimeError("approved_template_rejected")

@@ -78,6 +78,13 @@ def build():
         ):
             shutil.copyfileobj(incoming, output)
         destination.chmod(0o755)
+        if product == "terraform-provider-aws":
+            with (
+                zipfile.ZipFile(archive) as zipped,
+                zipped.open("LICENSE.txt") as incoming,
+                (destination.parent / "LICENSE.txt").open("wb") as output,
+            ):
+                shutil.copyfileobj(incoming, output)
     for source, target in [
         ("deploy/runner/Dockerfile", "Dockerfile"),
         ("deploy/runner/entry.py", "entry.py"),
