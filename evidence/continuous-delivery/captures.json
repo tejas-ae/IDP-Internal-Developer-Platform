@@ -123,7 +123,58 @@
         "The replay publisher interval excludes earlier fault detection, branch readback and denial checks; total fault-to-recovery time is unmeasured.",
         "AWS Argo/private-registry binding and the application endpoint remain pending."
       ]
+    },
+    {
+      "file": "aws-delivery-checks.png",
+      "sha256": "819cde7623c63a434bc05001624f3d4e397df04f3fcc6e2e22c09c8900d8239c",
+      "dimensions": [
+        2478,
+        1246
+      ],
+      "file_modified_at": "2026-10-15T23:26:02.037363+00:00",
+      "reviewed_at": "2026-10-15T23:28:27.618430+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make aws-delivery-review",
+      "source_commit": "fd0fe77af8a95feb27b28bca030314c27b31d7f4",
+      "fixture_id": "c6860f1b4bef",
+      "service_id": "22ce0786-e62c-4da8-905f-25844949ee9d",
+      "operation_id": "22eb338b-2c9c-49e2-b2e6-b0ff38a67a1f",
+      "started_at": "2026-10-15T23:14:09.965091+00:00",
+      "finished_at": "2026-10-15T23:20:33.504650+00:00",
+      "image_digest": "sha256:5c24cd35598eebb6b2017b2c7211d0f6e1e8eae289653af6cab73b59a093b4e7",
+      "git_commit": "ea11f6d633c48ca4b2da3daadbc2fa0337819d5b",
+      "passing_checks": "19/19",
+      "git_checks": "8/8",
+      "aws_checks": "12/12",
+      "endpoint_response": {
+        "generation": 1,
+        "service_id": "22ce0786-e62c-4da8-905f-25844949ee9d",
+        "version": "build-fd0fe77af8a9"
+      },
+      "submission_to_endpoint_seconds": 9.098913333000382,
+      "drift_recovery_seconds": 7.245856499997899,
+      "pod_replacement_seconds": 32.71086849999847,
+      "public_endpoint_verified": false,
+      "recovery_observation_seconds": 0.47568683300050907,
+      "run_ids": [
+        38822479726,
+        38822535045
+      ],
+      "report_file": "aws-delivery-check.json",
+      "report_sha256": "cddb3dc1d23305b0a8df377adacebd0f56a43fa8c8811ea7aa63a904f7c6c8ec",
+      "renderer_file": "scripts/publisher_check.py",
+      "renderer_sha256": "d4c29a61139babfc1d95105915ef9ad7112c04d2441a620762bd30026e409529",
+      "observed": "Source, fixture/service/operation IDs, original UTC bounds, 19/19 overall, 8/8 Git, 12/12 AWS, success, image digest, both run IDs, desired Git commit, exact generation/service/baked-source response, all three AWS intervals, Git replay interval, public endpoint false and all four limitations match the recorded experiment.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, IP, password, credential or token output.",
+      "method": "Original user-supplied pixels visually inspected at original resolution; file published without edits or renaming.",
+      "limits": [
+        "Reopens the completed recorded experiment; it does not establish a fresh deployment, new timing sample or live inventory.",
+        "Aggregate outcomes are visible; individual permission, traffic, recovery and cleanup observations remain in the bound reports.",
+        "The endpoint uses an authenticated loopback tunnel; public routing and automatic developer release/deletion remain open.",
+        "The Git replay interval covers the publisher call only; total Git fault-to-recovery remains unmeasured.",
+        "File modification time is metadata, not an independently established capture time."
+      ]
     }
   ],
-  "last_reviewed_at": "2026-10-15T19:39:02.440238+00:00"
+  "last_reviewed_at": "2026-10-15T23:28:27.618430+00:00"
 }
