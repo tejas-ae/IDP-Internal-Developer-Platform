@@ -50,6 +50,34 @@ def wait_ready(sid, revision, timeout=180):
     raise RuntimeError("aws_application_not_at_expected_healthy_revision")
 
 
+def ready_active_pod(rows, previous_uid=None):
+    active = [p for p in rows if not p["metadata"].get("deletionTimestamp")]
+    if len(active) != 1:
+        return None
+    pod = active[0]
+    if pod["metadata"]["uid"] == previous_uid or not any(
+        c["type"] == "Ready" and c["status"] == "True" for c in pod.get("status", {}).get("conditions", [])
+    ):
+        return None
+    return pod
+
+
+def wait_active_pod(sid, previous_uid=None, timeout=90):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        rows = json.loads(
+            kube(
+                ["get", "pods", "-n", APPS, "-l", "idp.local/service-id=" + sid, "-o", "json"],
+                name="active-workload-pod",
+            ).stdout
+        )["items"]
+        pod = ready_active_pod(rows, previous_uid)
+        if pod is not None:
+            return pod
+        time.sleep(1)
+    raise RuntimeError("aws_workload_has_no_single_ready_active_pod")
+
+
 @contextmanager
 def endpoint(sid):
     with socket.socket() as probe:
@@ -355,44 +383,17 @@ def run_check(settings, journal, journal_path):
         "restored_at": datetime.now(UTC).isoformat(),
         "seconds": time.monotonic() - timer,
     }
-    current_pods = json.loads(
-        kube(
-            ["get", "pods", "-n", APPS, "-l", "idp.local/service-id=" + sid, "-o", "json"],
-            name="before-replacement",
-        ).stdout
-    )["items"]
-    if len(current_pods) != 1:
-        raise RuntimeError("unexpected_workload_inventory_before_pod_fault")
-    old_uid = current_pods[0]["metadata"]["uid"]
+    write_private(path, result)
+    current_pod = wait_active_pod(sid)
+    old_uid = current_pod["metadata"]["uid"]
     fault = datetime.now(UTC)
     timer = time.monotonic()
     kube(
-        ["delete", "pod", current_pods[0]["metadata"]["name"], "-n", APPS, "--wait=true", "--timeout=60s"],
+        ["delete", "pod", current_pod["metadata"]["name"], "-n", APPS, "--wait=true", "--timeout=60s"],
         name="inject-pod-loss",
         timeout=70,
     )
-    end = time.monotonic() + 90
-    replacement = None
-    while time.monotonic() < end:
-        rows = json.loads(
-            kube(
-                ["get", "pods", "-n", APPS, "-l", "idp.local/service-id=" + sid, "-o", "json"],
-                name="replacement-pod",
-            ).stdout
-        )["items"]
-        if (
-            len(rows) == 1
-            and rows[0]["metadata"]["uid"] != old_uid
-            and any(
-                c["type"] == "Ready" and c["status"] == "True"
-                for c in rows[0].get("status", {}).get("conditions", [])
-            )
-        ):
-            replacement = rows[0]
-            break
-        time.sleep(1)
-    if replacement is None:
-        raise RuntimeError("aws_workload_pod_not_replaced")
+    replacement = wait_active_pod(sid, old_uid)
     with endpoint(sid) as (url, _):
         response = httpx.get(url + "/version", timeout=3)
         require(
@@ -410,6 +411,7 @@ def run_check(settings, journal, journal_path):
         "old_uid": old_uid,
         "replacement_uid": replacement["metadata"]["uid"],
     }
+    write_private(path, result)
     for value in probes + policies:
         kube(
             ["delete", value["kind"], value["metadata"]["name"], "-n", APPS, "--wait=true", "--timeout=60s"],
