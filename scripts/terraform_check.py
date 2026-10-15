@@ -12,7 +12,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ("infra/bootstrap", "infra/modules/state-access", "infra/foundation", "infra/modules/runner-access")
+MODULES = (
+    "infra/bootstrap",
+    "infra/modules/state-access",
+    "infra/foundation",
+    "infra/modules/runner-access",
+    "infra/service",
+)
 
 
 def inputs() -> dict[str, str]:

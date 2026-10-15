@@ -131,3 +131,18 @@ runner-identity-check:
 
 runner-identity-review:
 	.venv/bin/python scripts/cloud_runner_identity_check.py show
+
+terraform-runner-image:
+	.venv/bin/python scripts/terraform_runner_image.py build
+
+terraform-runner-cleanup:
+	.venv/bin/python scripts/terraform_runner_image.py cleanup
+
+runner-admission-check:
+	.venv/bin/python scripts/runner_admission_check.py
+
+terraform-job-check:
+	.venv/bin/python scripts/terraform_job_check.py check
+
+terraform-job-review:
+	.venv/bin/python scripts/terraform_job_check.py show
