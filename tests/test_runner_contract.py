@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from platform_core.runner_contract import Rejected, digest, validate_approval, validate_plan
-from platform_core.runner_jobs import job_manifest, verify_existing_job
+from platform_core.runner_jobs import admission_objects, job_manifest, verify_existing_job
 from platform_core.runner_kube import KubeRunner
 
 NOW = datetime(2026, 10, 14, 20, tzinfo=UTC)
@@ -193,3 +193,18 @@ def test_replacement_job_cannot_be_adopted_as_original(tmp_path):
     client.job["metadata"]["uid"] = "different-job"
     with pytest.raises(Rejected, match="original_job_replaced"):
         client.submit(job)
+
+
+def test_admission_uses_operator_selected_values_without_parameter_lookup():
+    import json
+
+    _, selected = job_manifest("idp-run-test", "example@sha256:" + "0" * 64, approval(), digest(approval()))
+    objects = admission_objects("idp-run-test", "fixture", selected["data"])
+    for item in objects:
+        assert item["spec"].get("failurePolicy", "Fail") == "Fail"
+        assert "paramKind" not in item["spec"] and "paramRef" not in item["spec"]
+        if item["kind"] == "ValidatingAdmissionPolicy":
+            bound = item["spec"]["variables"][0]
+            assert json.loads(bound["expression"]) == selected["data"]
+    with pytest.raises(Rejected, match="admission_namespace_mismatch"):
+        admission_objects("other", "fixture", selected["data"])

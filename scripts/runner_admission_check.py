@@ -37,7 +37,7 @@ def check():
     expected, contract = job_manifest(
         namespace, "example.invalid/runner@sha256:" + "0" * 64, approval, "a" * 64
     )
-    objects = admission_objects(namespace, fixture)
+    objects = admission_objects(namespace, fixture, contract["data"])
     try:
         client.create(
             [

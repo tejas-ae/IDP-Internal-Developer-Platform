@@ -1,6 +1,6 @@
 """Approved Job templates, admission rules and safe existing-Job adoption."""
 
-from copy import deepcopy
+import json
 
 from platform_core.runner_contract import Rejected, digest
 
@@ -163,16 +163,6 @@ def role_objects(namespace):
         "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": "submitter"},
         "subjects": [{"kind": "ServiceAccount", "name": "submitter", "namespace": namespace}],
     }
-    controller = deepcopy(role)
-    controller["metadata"]["name"] = "runner-parameter-reader"
-    controller["rules"] = role["rules"][-1:]
-    controller_binding = deepcopy(binding)
-    controller_binding["metadata"]["name"] = "runner-parameter-reader"
-    controller_binding["roleRef"]["name"] = "runner-parameter-reader"
-    controller_binding["subjects"] = [
-        {"kind": "User", "apiGroup": "rbac.authorization.k8s.io", "name": "system:kube-controller-manager"},
-        {"kind": "ServiceAccount", "name": "job-controller", "namespace": "kube-system"},
-    ]
     return [
         {
             "apiVersion": "v1",
@@ -182,12 +172,12 @@ def role_objects(namespace):
         },
         role,
         binding,
-        controller,
-        controller_binding,
     ]
 
 
-def admission_objects(namespace, fixture):
+def admission_objects(namespace, fixture, selected):
+    if selected["namespace"] != namespace:
+        raise Rejected("admission_namespace_mismatch")
     common = [
         (
             "variables.p.serviceAccountName == 'terraform' && variables.p.automountServiceAccountToken == false && variables.p.restartPolicy == 'Never' && variables.p.terminationGracePeriodSeconds == 60",
@@ -198,7 +188,7 @@ def admission_objects(namespace, fixture):
             "Only one trusted container is allowed.",
         ),
         (
-            "variables.c.name == 'runner' && variables.c.image == params.data.image && variables.c.imagePullPolicy == 'IfNotPresent' && variables.c.command == ['/usr/local/bin/python', '/opt/runner/entry.py'] && (!has(variables.c.args) || variables.c.args.size() == 0) && (!has(variables.c.envFrom) || variables.c.envFrom.size() == 0)",
+            "variables.c.name == 'runner' && variables.c.image == variables.approval.image && variables.c.imagePullPolicy == 'IfNotPresent' && variables.c.command == ['/usr/local/bin/python', '/opt/runner/entry.py'] && (!has(variables.c.args) || variables.c.args.size() == 0) && (!has(variables.c.envFrom) || variables.c.envFrom.size() == 0)",
             "Use the reviewed image and fixed entrypoint.",
         ),
         (
@@ -229,7 +219,7 @@ def admission_objects(namespace, fixture):
             "Use the bounded CPU and memory profile.",
         ),
         (
-            "variables.p.volumes.exists(v, v.name == 'input' && has(v.configMap) && v.configMap.name == params.data.bundleName && (!has(v.configMap.items) || v.configMap.items.size() == 0)) && variables.p.volumes.exists(v, v.name == 'work' && has(v.emptyDir) && v.emptyDir.sizeLimit == '256Mi' && (!has(v.emptyDir.medium) || v.emptyDir.medium == '')) && variables.p.volumes.exists(v, v.name == 'tmp' && has(v.emptyDir) && v.emptyDir.sizeLimit == '64Mi' && (!has(v.emptyDir.medium) || v.emptyDir.medium == ''))",
+            "variables.p.volumes.exists(v, v.name == 'input' && has(v.configMap) && v.configMap.name == variables.approval.bundleName && (!has(v.configMap.items) || v.configMap.items.size() == 0)) && variables.p.volumes.exists(v, v.name == 'work' && has(v.emptyDir) && v.emptyDir.sizeLimit == '256Mi' && (!has(v.emptyDir.medium) || v.emptyDir.medium == '')) && variables.p.volumes.exists(v, v.name == 'tmp' && has(v.emptyDir) && v.emptyDir.sizeLimit == '64Mi' && (!has(v.emptyDir.medium) || v.emptyDir.medium == ''))",
             "Mount only the approved inputs and bounded temporary storage.",
         ),
         (
@@ -241,10 +231,10 @@ def admission_objects(namespace, fixture):
         "'true'",
         "'us-east-1'",
         "'/tmp'",
-        "params.data.serviceId",
-        "params.data.operationId",
-        "params.data.generation",
-        "params.data.approvalSha",
+        "variables.approval.serviceId",
+        "variables.approval.operationId",
+        "variables.approval.generation",
+        "variables.approval.approvalSha",
     ]
     common.append(
         (
@@ -262,7 +252,7 @@ def admission_objects(namespace, fixture):
         if kind == "job":
             validations += [
                 (
-                    "request.userInfo.username == params.data.submitter && object.metadata.name == params.data.jobName",
+                    "request.userInfo.username == variables.approval.submitter && object.metadata.name == variables.approval.jobName",
                     "Only the selected submitter and operation may create this Job.",
                 ),
                 (
@@ -277,7 +267,7 @@ def admission_objects(namespace, fixture):
         else:
             validations += [
                 (
-                    "request.userInfo.username in ['system:kube-controller-manager','system:serviceaccount:kube-system:job-controller'] && object.metadata.ownerReferences.size() == 1 && object.metadata.ownerReferences[0].kind == 'Job' && object.metadata.ownerReferences[0].name == params.data.jobName && object.metadata.ownerReferences[0].controller",
+                    "request.userInfo.username in ['system:kube-controller-manager','system:serviceaccount:kube-system:job-controller'] && object.metadata.ownerReferences.size() == 1 && object.metadata.ownerReferences[0].kind == 'Job' && object.metadata.ownerReferences[0].name == variables.approval.jobName && object.metadata.ownerReferences[0].controller",
                     "Only the approved Job controller may create a runner pod.",
                 ),
                 (
@@ -295,7 +285,6 @@ def admission_objects(namespace, fixture):
             "metadata": {"name": name, "labels": {"fixture": fixture}},
             "spec": {
                 "failurePolicy": "Fail",
-                "paramKind": {"apiVersion": "v1", "kind": "ConfigMap"},
                 "matchConstraints": {
                     "resourceRules": [
                         {
@@ -307,6 +296,7 @@ def admission_objects(namespace, fixture):
                     ]
                 },
                 "variables": [
+                    {"name": "approval", "expression": json.dumps(selected, sort_keys=True)},
                     {
                         "name": "p",
                         "expression": "object.spec.template.spec" if kind == "job" else "object.spec",
@@ -325,11 +315,6 @@ def admission_objects(namespace, fixture):
             "spec": {
                 "policyName": name,
                 "validationActions": ["Deny"],
-                "paramRef": {
-                    "name": "runner-contract",
-                    "namespace": namespace,
-                    "parameterNotFoundAction": "Deny",
-                },
                 "matchResources": {
                     "namespaceSelector": {
                         "matchLabels": {"kubernetes.io/metadata.name": namespace, "idp-runner": "controlled"}

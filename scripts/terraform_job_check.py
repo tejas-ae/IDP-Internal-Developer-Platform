@@ -193,7 +193,7 @@ def make_plan(journal, selected, image, *, mode, generation, delay=0):
     return record, raw, backend
 
 
-def select_operation(client, record, raw, image, *, corrupt=False):
+def select_operation(client, record, raw, image, fixture, *, corrupt=False):
     job, parameters = job_manifest(
         client.namespace, image["repository_uri"] + "@" + image["image_digest"], record, digest(record)
     )
@@ -228,11 +228,24 @@ def select_operation(client, record, raw, image, *, corrupt=False):
         client.call(["replace", "-f", str(path)], "select-next-operation")
     else:
         client.create([parameters], "selected-operation")
-    return job
+    objects = admission_objects(client.namespace, fixture, parameters["data"])
+    ready_policies(client, objects)
+    return job, objects
 
 
 def ready_policies(client, objects):
-    client.create(objects, "runner-admission-objects")
+    for item in objects:
+        name = item["metadata"]["name"]
+        current = client.get(item["kind"], name)
+        if current:
+            if current["metadata"].get("labels", {}).get("fixture") != item["metadata"]["labels"]["fixture"]:
+                raise RuntimeError("admission_policy_ownership_changed")
+            item["metadata"]["resourceVersion"] = current["metadata"]["resourceVersion"]
+            path = client.directory / (name + "-selected.json")
+            write_private(path, item)
+            client.call(["replace", "-f", str(path)], "rotate-selected-admission")
+        else:
+            client.create([item], "runner-admission-objects")
     for item in objects:
         if item["kind"] != "ValidatingAdmissionPolicy":
             continue
@@ -398,7 +411,7 @@ def check():
         raise RuntimeError("existing_fixture_target_no_adoption")
     write_private(JOURNAL, journal)
     client = KubeRunner(PREFIX, journal["namespace"], directory)
-    objects = admission_objects(journal["namespace"], fixture)
+    objects = []
     recovery = ROOT.parent / ".private-recovery/job-runner" / fixture
     recovery.mkdir(parents=True, mode=0o700)
     report = {
@@ -508,9 +521,8 @@ def check():
         )[0]
         client.create([network], "job-network")
         bad, raw, backend = make_plan(journal, selected, image, mode="create", generation=1)
-        bad_job = select_operation(client, bad, raw, image, corrupt=True)
+        bad_job, objects = select_operation(client, bad, raw, image, fixture, corrupt=True)
         identities.wait_for_identity_injection(bad_job)
-        ready_policies(client, objects)
         client.call(["label", "namespace", ns, "idp-runner=controlled"], "enable-runner-admission")
         client.create(role_objects(ns), "delegate-job-submission")
         report["checks"].update(exercise_admission(client, bad_job))
@@ -525,7 +537,7 @@ def check():
             backend, recovery, "after-rejected-plan"
         )["state_present"] and repository_absent(journal["repository"])
         approved, raw, backend = make_plan(journal, selected, image, mode="create", generation=2, delay=15)
-        job = select_operation(client, approved, raw, image)
+        job, objects = select_operation(client, approved, raw, image, fixture)
         ensure_admission_ready(client, job)
         journal["active_job"] = job
         write_private(JOURNAL, journal)
@@ -547,7 +559,7 @@ def check():
             and report["create_state"]["tracked_resource_count"] == 1
         )
         approved_delete, raw, backend = make_plan(journal, selected, image, mode="delete", generation=3)
-        deleting = select_operation(client, approved_delete, raw, image)
+        deleting, objects = select_operation(client, approved_delete, raw, image, fixture)
         ensure_admission_ready(client, deleting)
         journal["active_job"] = deleting
         write_private(JOURNAL, journal)
