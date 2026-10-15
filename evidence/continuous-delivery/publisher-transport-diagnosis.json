@@ -1,0 +1,18 @@
+{
+  "classification": "Local transport diagnosis after the failed hosted branch test",
+  "failed_source_commit": "94467111f1716f5c617ebfa267ecc448ef3bb470",
+  "failed_run_id": 38778880141,
+  "observed_at": "2026-10-15T17:41:30.361568+00:00",
+  "local_aws_cli_version": "2.34.45",
+  "cli_stdin_json_invalid_fixture_returncode": 252,
+  "cli_stdin_json_invalid_fixture_code": "ParamValidation",
+  "regional_https_invalid_fixture_code": "InvalidIdentityToken",
+  "real_jwt_used_in_diagnosis": false,
+  "raw_responses_published": false,
+  "hosted_unexpected_error_code_retained": false,
+  "limits": [
+    "The original hosted receipt proves signed branch identity but did not retain the unexpected AWS CLI error code; identical hosted cause is inferred from the local reproduction, not directly established.",
+    "The invalid fixture token verifies request transport only, not trusted role assumption or publication.",
+    "Separate fresh signed-token runs must prove foreign-ref rejection and successful main publication."
+  ]
+}

@@ -28,6 +28,6 @@ Implement the security, logging, reconciliation, and recovery needed for the dat
 
 Update the build log after meaningful changes with the reason, verification, problems, evidence, and remaining work. Distinguish planned, implemented, and verified behavior.
 
-Use [GitHub Actions for build and publication](CONTINUOUS_DELIVERY.md). The verification workflow and actual signed main-branch identity check now pass. AWS publishing permissions, real registry upload and trusted current-generation result acceptance still need implementation and verification.
+Use [GitHub Actions for build and publication](CONTINUOUS_DELIVERY.md). Hosted verification and scoped AWS image publication now pass, including actual trust/permission denials, tested-image digest matching, locked current-generation candidate validation and stale rejection. Persistent build-result admission and desired Git publication still need implementation before GitOps endpoint/release/deletion. [The publication evidence](../evidence/continuous-delivery/README.md) separates those boundaries.
 
 Keep the working project environment available after the demonstration for additional features. Before final project teardown, present the exact resources, data/backups, expected charge changes and retention choices, then ask for explicit owner approval. Completion, a budget alert, a deadline or silence is not approval. Disposable test-fixture cleanup remains part of its verification scope; it must not remove the retained working environment. Retained AWS resources continue charging.

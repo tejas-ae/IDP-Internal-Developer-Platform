@@ -53,3 +53,21 @@ flowchart LR
     Wait --> Verify
     Verify --> Catalog
 ```
+
+## Verified registry publication boundary
+
+A separate operator fixture now connects a real isolated catalog request to GitHub dispatch and a service-specific AWS publisher. The role is separate from the Terraform runner. Signed main-branch identity, exact successful source checks, restricted image execution, actual resource-permission denials and manifest/configuration digest comparisons pass. The candidate validator reads locked current intent and rejects a superseded generation. The fixture leaves operation state accepted and application health unknown.
+
+```mermaid
+flowchart LR
+    Request[Isolated catalog request] --> Dispatch[Operator dispatch]
+    Dispatch --> Checks[Exact source checks]
+    Checks --> Build[Build and test image]
+    Build --> Role[Scoped GitHub OIDC session]
+    Role --> ECR[Service ECR repository]
+    ECR --> Candidate[Digest and locked intent checks]
+    Candidate -. integration pending .-> Git[Desired deployment Git]
+    Git -. AWS delivery pending .-> Endpoint[Argo CD and verified endpoint]
+```
+
+Persistent build-result admission and atomic desired Git publication remain required before this can complete the AWS application workflow. [Publication ownership and recovery](IMAGE_PUBLICATION.md) and [dated reports](../evidence/continuous-delivery/README.md) record the current boundary.

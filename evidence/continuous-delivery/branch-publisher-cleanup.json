@@ -1,0 +1,44 @@
+{
+  "classification": "Cleanup of failed branch publisher fixture after completed original run",
+  "fixture_id": "2b3fff8865ed",
+  "original_source_commit": "94467111f1716f5c617ebfa267ecc448ef3bb470",
+  "cleanup_source_commit": "94467111f1716f5c617ebfa267ecc448ef3bb470",
+  "started_at": "2026-10-15T17:40:30.861841+00:00",
+  "finished_at": "2026-10-15T17:41:22.017612+00:00",
+  "result": {
+    "service_states": {
+      "629ac307-03f1-4929-a55d-4265e08a9470": {
+        "state_present": true,
+        "retained_version_count": 2,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 0,
+        "state_serial": 2,
+        "backup_sha256": "21261b03e06dc0550c2dc8f9e8ac779dc02db11f4544ba339623e85622198fbb"
+      },
+      "fcff968b-42a0-494a-9134-cb77c36a143a": {
+        "state_present": true,
+        "retained_version_count": 2,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 0,
+        "state_serial": 2,
+        "backup_sha256": "d249fd34a93cfaa2b92e28e050d3f25561c7fe0ba04628e923b40ffc600ae9e1"
+      }
+    },
+    "publisher_state": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "fedc59a2da17e48c70ea03c91b07974fef08db524e750824bc0608d4b8ee92b0"
+    },
+    "temporary_secrets_removed": true,
+    "temporary_branch_removed": true,
+    "isolated_catalog_removed": true,
+    "retained_shared_provider": true
+  },
+  "success": true
+}
