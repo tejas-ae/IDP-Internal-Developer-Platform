@@ -107,9 +107,9 @@ def repository_absent(name):
     return not any(row["repositoryName"] == name for row in response["repositories"])
 
 
-def make_plan(journal, selected, image, *, mode, generation, delay=0):
+def make_plan(journal, selected, image, *, mode, generation, delay=0, operation_id=None):
     directory = Path(journal["directory"])
-    operation = str(uuid.uuid4())
+    operation = operation_id or str(uuid.uuid4())
     variables = {"account_id": selected["account_id"], "service_id": journal["service_id"]}
     backend = {
         "bucket": journal["bucket"],

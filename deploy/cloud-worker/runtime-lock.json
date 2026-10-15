@@ -1,0 +1,4 @@
+{
+  "temporal_version": "1.9.1",
+  "temporal_image": "temporalio/temporal@sha256:ad4c82c97bd12b417d1ea942610dbcd511afb250c4d5ed26c694009533df447e"
+}
