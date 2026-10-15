@@ -1,0 +1,48 @@
+{
+  "captures": [
+    {
+      "image": "screenshots/system-addons-ready.png",
+      "image_sha256": "a26d78c0d2c55de6c74cabefdf5d23c712407dcdbccc08a0e62ff1a84a68a31e",
+      "file_modified_at": "2026-10-14T23:57:04.031495+00:00",
+      "pixel_dimensions": [
+        2304,
+        1252
+      ],
+      "source_commit": "b4def6c0065a977e46bfa82dce2d6d637dbbd603",
+      "event": "Live summary of the enabled-addon profile: Ready worker and successful aggregate addon, pod, version and policy checks",
+      "report": "system-addons-status.json",
+      "report_sha256": "3bbb3bcd8c7f34376759c328d02af4ed2687e3268cca5b2c8c18049a39c72eb0",
+      "observation_time": "2026-10-14T23:56:25.132396+00:00",
+      "capture_time_independently_verified": false,
+      "review": "Original owner pixels visually reviewed and matched to report source, event times and visible results",
+      "pixel_changes": false,
+      "account_arn_address_credentials_visible": false,
+      "visible_local_identity": "Owner shell username and computer name appear in the prompt",
+      "limits": [
+        "Summary image supplements the saved report; it is not a raw trace or independent reproduction."
+      ]
+    },
+    {
+      "image": "screenshots/runtime-checks.png",
+      "image_sha256": "c02b14a7214a8cff440a9c9fc864ad8e992841b178cad1180f0def292f85d63d",
+      "file_modified_at": "2026-10-14T23:57:45.509978+00:00",
+      "pixel_dimensions": [
+        2298,
+        1282
+      ],
+      "source_commit": "b4def6c0065a977e46bfa82dce2d6d637dbbd603",
+      "event": "Reopened recorded runtime experiment: all nine checks, measurements, fixture cleanup and stated limits",
+      "report": "runtime-check.json",
+      "report_sha256": "1a26c1bae2f8d225abd9a777aad912737645c6eda0df10fa7cc9e0424b921e5a",
+      "observation_time": "2026-10-14T23:54:11.396565+00:00",
+      "capture_time_independently_verified": false,
+      "review": "Original owner pixels visually reviewed and matched to report source, event times and visible results",
+      "pixel_changes": false,
+      "account_arn_address_credentials_visible": false,
+      "visible_local_identity": "Owner shell username and computer name appear in the prompt",
+      "limits": [
+        "Summary image supplements the saved report; it is not a raw trace or independent reproduction."
+      ]
+    }
+  ]
+}

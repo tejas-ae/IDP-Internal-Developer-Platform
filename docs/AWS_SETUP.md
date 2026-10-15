@@ -134,3 +134,5 @@ For new manual captures, open Terminal in this project directory, clear the scre
 | `make cloud-runtime-review` | Recorded source/time, nine passing checks, measurements and cleanup limits | `runtime-checks.png` |
 
 The runtime review reopens the recorded experiment; its fixtures are already removed. Inspect new image pixels and match them to the reports before publishing. Keep independent learner exercises, scoped runner denials, requested/actual platform capacity, the database-free AWS create/release/delete demonstration, narrated video, billed-cost observations and final inventory-based teardown on the remaining checklist.
+
+The owner supplied `system-addons-ready.png` and `runtime-checks.png`. Both have now been visually reviewed against source b4def6c and their exact report timestamps/results, with original pixels preserved and [capture metadata](../evidence/aws-foundations/runtime-captures.json) recorded. These two captures need no repeat. The separate network-installation image is optional; exact installation/readback is already recorded in JSON.

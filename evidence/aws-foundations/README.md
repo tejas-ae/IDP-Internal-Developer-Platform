@@ -87,4 +87,12 @@ Each replacement required a fresh exact saved plan, confirmed CREATE_FAILED stat
 | Volume provision and mount | 7.933 | Disposable encrypted claim becoming usable by its writer |
 | Pod replacement and data check | 6.836 | Replacement reads the same claim's marker; not backup restoration |
 
-[probe-registry.json](probe-registry.json) records the identical source/regional manifest digest and deletion of the temporary ECR repository after testing. The runtime namespace, storage class, disk and image repository are removed. Shared EKS/network/storage-backend resources remain running. One sample establishes neither a performance guarantee nor a speedup over an unmeasured manual baseline. Runner IAM isolation, application release/delete, backup restoration, zone recovery, actual billing and final teardown remain open. New manual runtime captures are pending; no automatic images were created.
+[probe-registry.json](probe-registry.json) records the identical source/regional manifest digest and deletion of the temporary ECR repository after testing. The runtime namespace, storage class, disk and image repository are removed. Shared EKS/network/storage-backend resources remain running. One sample establishes neither a performance guarantee nor a speedup over an unmeasured manual baseline. Runner IAM isolation, application release/delete, backup restoration, zone recovery, actual billing and final teardown remain open.
+
+## Reviewed addon and runtime captures
+
+[system-addons-ready.png](screenshots/system-addons-ready.png) shows the source b4def6c live summary observed at 23:56:25 UTC: ACTIVE cluster/node group, one Ready worker, allocatable capacity and successful aggregate addon/pod/version/policy checks. It does not display each addon version or pod individually; those details are in the corresponding JSON report.
+
+[runtime-checks.png](screenshots/runtime-checks.png) reopens the recorded source b4def6c experiment, matching fixture 8f67b8ad24d9, start/end times, nine passing checks, measurements and stated limits. This is a summary of the completed experiment with its fixtures removed, not a second run.
+
+[Capture metadata](runtime-captures.json) binds both original images to the report bytes, source, observation time, image hash, dimensions and file modification time. The original pixels were visually reviewed and left unchanged. File time is not an independently verified capture timestamp. Owner shell username/computer name are visible; account identifiers, ARN, recipient address, public IP, credentials and full workspace paths are absent. No automatic images or image edits were used.
