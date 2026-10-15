@@ -1,0 +1,10 @@
+{
+  "repository": "tejas-ae/IDP-Internal-Developer-Platform",
+  "repository_id": "1417915690",
+  "repository_owner_id": "201814263",
+  "subject_prefix": "repo:tejas-ae@201814263/IDP-Internal-Developer-Platform@1417915690",
+  "ref": "refs/heads/main",
+  "workflow": ".github/workflows/verify.yml",
+  "audience": "sts.amazonaws.com",
+  "issuer": "https://token.actions.githubusercontent.com"
+}

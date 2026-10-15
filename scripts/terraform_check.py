@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -43,7 +44,7 @@ def committed(snapshot: dict[str, str]) -> bool:
     return True
 
 
-def main() -> None:
+def main(destination: Path | None = None) -> None:
     snapshot = inputs()
     private = ROOT / ".local/terraform" / f"check-{uuid.uuid4().hex}"
     private.mkdir(parents=True, mode=0o700)
@@ -102,11 +103,13 @@ def main() -> None:
         report["success"] = True
     finally:
         report["finished_at"] = datetime.now(UTC).isoformat()
-        destination = ROOT / "evidence/aws-foundations/configuration-check.json"
+        destination = destination or ROOT / "evidence/aws-foundations/configuration-check.json"
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({"success": True, "results": report["results"], "aws_resources_created": 0}, indent=2))
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path)
+    main(parser.parse_args().output)
