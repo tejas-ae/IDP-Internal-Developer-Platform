@@ -1,0 +1,60 @@
+{
+  "classification": "Measured original hosted publication intervals with actual GitHub run/job metadata",
+  "source_commit": "3d5998bbdbc6e8ed34739bd01955bf19ba32221a",
+  "fixture_id": "482c33213a04",
+  "observed_at": "2026-10-15T19:31:39.321221+00:00",
+  "sample_count": 1,
+  "experiment_started_at": "2026-10-15T19:27:04.941628+00:00",
+  "experiment_finished_at": "2026-10-15T19:31:10.136554+00:00",
+  "experiment_seconds": 245.194926,
+  "runs": {
+    "foreign_ref": {
+      "run_id": 38794189541,
+      "run_number": 8,
+      "run_attempt": 1,
+      "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38794189541",
+      "ref": "idp-publish-denial-0eede84fe10a",
+      "source_commit": "3d5998bbdbc6e8ed34739bd01955bf19ba32221a",
+      "created_at": "2026-10-15T19:28:30Z",
+      "job_started_at": "2026-10-15T19:28:35Z",
+      "job_completed_at": "2026-10-15T19:28:52Z",
+      "run_created_to_job_completed_seconds": 22.0,
+      "job_seconds": 17.0,
+      "script_started_at": "2026-10-15T19:28:46.960566+00:00",
+      "script_finished_at": "2026-10-15T19:28:47.400299+00:00",
+      "script_seconds": 0.439733,
+      "passing_script_checks": 2,
+      "success": true
+    },
+    "main": {
+      "run_id": 38794266467,
+      "run_number": 9,
+      "run_attempt": 1,
+      "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38794266467",
+      "ref": "main",
+      "source_commit": "3d5998bbdbc6e8ed34739bd01955bf19ba32221a",
+      "created_at": "2026-10-15T19:29:04Z",
+      "job_started_at": "2026-10-15T19:29:08Z",
+      "job_completed_at": "2026-10-15T19:29:53Z",
+      "run_created_to_job_completed_seconds": 49.0,
+      "job_seconds": 45.0,
+      "script_started_at": "2026-10-15T19:29:19.798079+00:00",
+      "script_finished_at": "2026-10-15T19:29:49.441583+00:00",
+      "script_seconds": 29.643504,
+      "passing_script_checks": 14,
+      "success": true
+    }
+  },
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "application_deployment_seconds": null,
+  "actual_billed_cost_usd": null,
+  "git_replay_observation_seconds": 0.5185880829958478,
+  "total_git_fault_to_recovery_seconds": null,
+  "success": true,
+  "limits": [
+    "The experiment includes operator preparation, two hosted runs, durable admission, Git recovery and cleanup; it is not application deployment speed.",
+    "Script time excludes runner queue/setup; workflow/job timing includes different surrounding work.",
+    "The Git replay interval covers only the recovery publisher call; total fault-to-recovery, manual speedup, restoration and actual charges are not established."
+  ]
+}

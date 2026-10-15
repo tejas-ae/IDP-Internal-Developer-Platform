@@ -1,0 +1,31 @@
+{
+  "classification": "Real Linux application image build and isolated local-container verification",
+  "source_commit": "d2a64106e0f8f616b9237a2b657fdc66c9e780ff",
+  "input_checksums": {
+    "templates/python-http/Dockerfile": "1219930750d448b14e629d9c117eecffee5056d520c8d145c3cc339f78c91175",
+    "templates/python-http/app.py": "e99a1194958998408d680768f887745b68dae58acabe9103300bfdbe99944bd1",
+    "scripts/ci_image_check.py": "88488eb8f007933497c3faf24f337e1a2aea67a7a145f1bfa80ddc0ab0e0a289"
+  },
+  "fixture_id": "d3e142d2083a",
+  "started_at": "2026-10-15T19:15:49.732580+00:00",
+  "checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "success": true,
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "application_deployment_verified": false,
+  "build_seconds": 7.302964444999986,
+  "image_id": "sha256:93610e839160c8ea22725667e9be9d28d9ed291e0dc3e080cac079645727109b",
+  "finished_at": "2026-10-15T19:15:59.650706+00:00",
+  "limits": [
+    "This container runs on the verification machine; it is not an AWS deployment.",
+    "No image was uploaded, release result accepted or application endpoint deployed.",
+    "Build timing is one sample; human effort and a comparable manual baseline are unknown."
+  ]
+}

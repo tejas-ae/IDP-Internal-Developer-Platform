@@ -1,0 +1,47 @@
+{
+  "classification": "Independent observation of the original failed experiment before scoped cleanup",
+  "source_commit": "d2a64106e0f8f616b9237a2b657fdc66c9e780ff",
+  "fixture_id": "dce741fa2c8d",
+  "service_id": "ef23f6a0-7206-492b-b150-001d26cf6bb9",
+  "operation_id": "bf0a4e1f-becb-46ea-a88d-e1da2aeb20c3",
+  "observed_at": "2026-10-15T19:22:30.297917+00:00",
+  "candidate_commit": "3112db337dc5a87e36d82a12e09ec228b6ca9e42",
+  "catalog_publication": {
+    "state": "published",
+    "branch": "delivery-check-dce741fa2c8d",
+    "created_at": "2026-10-15T19:19:45.760386+00:00",
+    "generation": 1,
+    "service_id": "ef23f6a0-7206-492b-b150-001d26cf6bb9",
+    "resolved_at": "2026-10-15T19:19:49.430584+00:00",
+    "operation_id": "bf0a4e1f-becb-46ea-a88d-e1da2aeb20c3",
+    "bundle_sha256": "49960e5313122a94d8148a351009f149a655f50e3b89098b5253e294b5d44a38",
+    "observed_head": "3112db337dc5a87e36d82a12e09ec228b6ca9e42",
+    "expected_commit": "d2a64106e0f8f616b9237a2b657fdc66c9e780ff",
+    "candidate_commit": "3112db337dc5a87e36d82a12e09ec228b6ca9e42"
+  },
+  "counts": {
+    "git_publications": 1,
+    "published_handoffs": 1,
+    "accepted_operations": 1
+  },
+  "one_remote_commit": true,
+  "changed_paths": [
+    "services/ef23f6a0-7206-492b-b150-001d26cf6bb9/deployment.json",
+    "services/ef23f6a0-7206-492b-b150-001d26cf6bb9/kustomization.json",
+    "services/ef23f6a0-7206-492b-b150-001d26cf6bb9/release.json",
+    "services/ef23f6a0-7206-492b-b150-001d26cf6bb9/service-account.json",
+    "services/ef23f6a0-7206-492b-b150-001d26cf6bb9/service.json"
+  ],
+  "initial_gate_error_observations": {
+    "generation": "GIT_WRITER_UNRESOLVED",
+    "desired_deletion": "GIT_WRITER_UNRESOLVED",
+    "invalid_accepted_to_succeeded": "INVALID_TRANSITION"
+  },
+  "success": true,
+  "limits": [
+    "Original experiment remains failed at 12/18; this later read does not retroactively pass its missing grouped Git assertions.",
+    "The bounded local PostgreSQL log shows two gate rejections and one invalid-transition rejection; the corrected completion probe requires a fresh experiment.",
+    "The isolated replay duration was not retained by the failed helper and remains unknown.",
+    "Git publication and catalog resolution do not establish application delivery."
+  ]
+}

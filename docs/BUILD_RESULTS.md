@@ -1,6 +1,6 @@
 # Verified build results and deployment handoff
 
-A successful upload supplies a candidate image. The catalog now records an admitted candidate and one pending deployment handoff together. Git publication and the AWS application endpoint remain separate integration work.
+A successful upload supplies a candidate image. The catalog now records an admitted candidate and one pending deployment handoff together. [The Git consumer](GIT_PUBLICATION.md) now reserves a fixed candidate behind a durable writer gate. The AWS application endpoint remains separate integration work.
 
 ## Follow the result
 
@@ -11,7 +11,7 @@ A successful upload supplies a candidate image. The catalog now records an admit
 5. Decode only the bounded single `publication.json` member. Reject traversal, oversized content, duplicate JSON keys and nonfinite constants. Check all fourteen boolean publication outcomes, credential-cleanup claims, service/operation/generation/tag, selected principal and reported signed execution claims. The hosted job verifies the original JWT signature; the importer anchors that job's selected claims to its actual run and artifact. It does not possess or re-verify a stored raw JWT.
 6. After network reads finish, `catalog.admit_build_result` locks service, operation and selection in that order. It rechecks current generation, desired presence, active operation, cloud execution profile, deadline and exact proof fields. An intent change during network verification or while the admission waits cannot be skipped.
 7. One transaction inserts the immutable result and `deployment_outbox` row. A same-proof retry returns the original digest as a duplicate. A changed proof fails. The unique operation/run bindings and row locks serialize simultaneous deliveries. If the handoff insert fails, the result insert rolls back too.
-8. The operation and observed health stay unchanged. A future publisher must fence current intent again at the actual Git write, recover unknown publication outcomes and then establish the AWS deployment/endpoint. A pending historical outbox row is not authority to deploy after newer intent.
+8. The operation and observed health stay unchanged. The separate Git publisher rechecks current intent and commits a durable unresolved-writer gate before sending its fixed candidate. It recovers unknown publication outcomes separately from AWS deployment/endpoint verification. A pending historical outbox row is not authority to deploy after newer intent.
 
 [GitHub attempt APIs](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run-attempt) and [PostgreSQL row locks](https://www.postgresql.org/docs/16/explicit-locking.html) describe the boundaries used here. A successful application requires additional observations beyond these API and transaction results.
 
@@ -24,7 +24,7 @@ A successful upload supplies a candidate image. The catalog now records an admit
 | API, local worker, cloud worker | Cannot call build admission; their existing request/workflow responsibilities remain separate |
 | `build_requests` | Immutable selected inputs and one bound run/attempt per operation |
 | `build_results` | Append-only admitted digest/proof; a trigger rejects update/delete |
-| `deployment_outbox` | One pending digest handoff created in the admission transaction; Git consumer is not implemented yet |
+| `deployment_outbox` | One pending digest handoff created in admission; the Git consumer subsequently records writing/published/conflicted |
 
 The verifier's database credential is generated privately by local bootstrap. It is not mounted into the cloud worker or uploaded as an artifact. GitHub reads use existing authorization without changing token scopes. AWS publication remains in the separately bounded hosted role. Actual AWS denial evidence is in the publication guide.
 

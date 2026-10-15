@@ -1,0 +1,73 @@
+{
+  "classification": "Independent read-only absence and retained-resource observation after scoped publication",
+  "source_commit": "3d5998bbdbc6e8ed34739bd01955bf19ba32221a",
+  "fixture_id": "482c33213a04",
+  "service_id": "0eede84f-e10a-4354-bc31-646d8dc5d338",
+  "observed_at": "2026-10-15T19:31:48.028529+00:00",
+  "checks": {
+    "temporary_github_secrets_absent": true,
+    "temporary_denial_branch_absent": true,
+    "temporary_delivery_branch_absent": true,
+    "repository_absent_0eede84f-e10a-4354-bc31-646d8dc5d338": true,
+    "empty_backed_service_state_0eede84f-e10a-4354-bc31-646d8dc5d338": true,
+    "no_current_service_lock_0eede84f-e10a-4354-bc31-646d8dc5d338": true,
+    "repository_absent_c2841e3c-548e-4c3c-abde-654f9b8f1bd7": true,
+    "empty_backed_service_state_c2841e3c-548e-4c3c-abde-654f9b8f1bd7": true,
+    "no_current_service_lock_c2841e3c-548e-4c3c-abde-654f9b8f1bd7": true,
+    "publisher_role_absent": true,
+    "publisher_boundary_absent": true,
+    "empty_backed_publisher_state": true,
+    "no_current_publisher_lock": true,
+    "shared_provider_retained": true,
+    "shared_provider_state_retained": true,
+    "isolated_catalog_absent": true,
+    "working_cluster_and_ready_node_retained": true
+  },
+  "states": {
+    "0eede84f-e10a-4354-bc31-646d8dc5d338": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "c26991530cefbdd53cfa736669a047b8fed6fd0a98546fd55ca0ceb6d13a89a2"
+    },
+    "c2841e3c-548e-4c3c-abde-654f9b8f1bd7": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "daf4ed549fa9533ba06f6f847fb50c526fe1fffca2cd2ecaa5285495b7ddfa27"
+    },
+    "publisher": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "90de6619b8059865084375d69fb43c9f91a2189f6e63a85c85f90114dd8c055c"
+    },
+    "shared_provider": {
+      "state_present": true,
+      "retained_version_count": 1,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 1,
+      "state_serial": 1,
+      "backup_sha256": "33e32a5db1834e4d35a402381fb0e995d37780c70c6762048e1ce5b4ca3f9100"
+    }
+  },
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "final_project_teardown_approved": false,
+  "success": true,
+  "limits": [
+    "Current absence and selected exact state backups are observed; retained version histories and shared resources remain.",
+    "The working environment remains deployed; final shared-resource teardown needs explicit owner approval.",
+    "No restoration, application endpoint or actual billed-cost result is established."
+  ]
+}

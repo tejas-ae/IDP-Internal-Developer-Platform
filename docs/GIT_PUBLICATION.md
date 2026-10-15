@@ -32,3 +32,11 @@ An experiment cleans up only its owned branch after the writer has exited and th
 ## Manual capture
 
 After the experiment completes, open Terminal in the project directory, clear it with Command–K and run `make git-publication-review`. Use Shift–Command–4 to capture the original source, fixture/service/operation IDs, UTC times, image digest, both run IDs, Git commit, overall checks, Git recovery checks, measured recovery interval and limitations. Save the unchanged original as `evidence/continuous-delivery/screenshots/git-publication-checks.png`. This reads the completed report; it does not provision or publish again. Original pixels and exact report hash must be reviewed before publication. Do not capture GitHub authentication, AWS account details, private state or raw logs.
+
+## A fault probe must reach its intended boundary
+
+The first actual experiment used source d2a6410 and failed at 12/18 overall conditions. Independent readback found the original commit and a published catalog result; the generation/deletion probes received `GIT_WRITER_UNRESOLVED`. The success probe received `INVALID_TRANSITION`: it incorrectly tried accepted directly to succeeded. Existing operation-history rules reject that before the Git gate. This was a probe error; it did not establish the intended completion denial. The original failed report and later reconciliation/cleanup observations are preserved separately.
+
+Source 3d5998b first moves the operation to running inside the probe transaction, then attempts success. The gate's rejection must roll that transaction back to accepted. Local tests now cover success, failure and cancellation. The helper also preserves its detailed observation before raising an assertion, so subsequent failures retain their individual outcomes. Reconcile an original uncertain writer before correcting a probe or starting a replacement fixture.
+
+The corrected source passes 445 local/hosted Python cases, 43 hosted Terraform mocks and six container checks. The fresh actual experiment passes 18/18 overall and 8/8 nested Git checks; a separate cleanup audit passes 17/17. [Dated evidence](../evidence/continuous-delivery/README.md#desired-git-publication-and-uncertain-replies) preserves both attempts, exact run/commit/digest bindings, measurements and remaining limits. The manual original screenshot is pending.

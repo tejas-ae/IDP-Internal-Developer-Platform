@@ -1,0 +1,40 @@
+{
+  "source_commit": "d2a64106e0f8f616b9237a2b657fdc66c9e780ff",
+  "fixture_id": "dce741fa2c8d",
+  "cleanup": {
+    "service_states": {
+      "ef23f6a0-7206-492b-b150-001d26cf6bb9": {
+        "state_present": true,
+        "retained_version_count": 2,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 0,
+        "state_serial": 2,
+        "backup_sha256": "2711094c6119c16d2ab9d209a18e764a8166af8f699b370c546e4a25afa45b13"
+      },
+      "101a8c93-57bf-4716-87d1-3dc8b23f1cfc": {
+        "state_present": true,
+        "retained_version_count": 2,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 0,
+        "state_serial": 2,
+        "backup_sha256": "b89def4c529e00d32e7c770b04ee2ab925dbf5d137b6d077ee1fc82e40312265"
+      }
+    },
+    "publisher_state": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "dad8cfefc672bee821a78a8fc4597dfa8705fb79d113d131c11b567a3d23b1d9"
+    },
+    "temporary_secrets_removed": true,
+    "temporary_branch_removed": true,
+    "isolated_catalog_removed": true,
+    "retained_shared_provider": true
+  },
+  "success": true
+}

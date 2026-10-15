@@ -9,7 +9,7 @@ The API validates identity, team membership, and supported choices. PostgreSQL s
 | Service ownership and accepted operations | Catalog | Enforce team scope and database constraints |
 | Workflow execution progress | Temporal | External work belongs in retry-safe activities |
 | Cloud resource ownership | Terraform state and resource inventory | Use one state per stable service ID; verify actual resources after failures |
-| Desired application configuration | GitOps repository | Publish controlled changes without force pushes |
+| Desired application configuration | GitOps repository | Publish direct-child commits with an explicit expected-parent lease |
 | Current application health | Timestamped deployment and endpoint observations | Reconcile the catalog without rewriting completed operation history |
 
 ## Lifecycle contract
@@ -66,8 +66,12 @@ flowchart LR
     Build --> Role[Scoped GitHub OIDC session]
     Role --> ECR[Service ECR repository]
     ECR --> Candidate[Digest and locked intent checks]
-    Candidate -. integration pending .-> Git[Desired deployment Git]
+    Candidate --> Admission[Immutable build and durable handoff]
+    Admission --> Gate[Current-intent reservation and fixed Git candidate]
+    Gate --> Git[Desired deployment Git]
     Git -. AWS delivery pending .-> Endpoint[Argo CD and verified endpoint]
 ```
 
-Persistent build-result admission now creates its immutable digest record and one pending deployment handoff in the same transaction. A separate verifier authenticates the original GitHub attempt/job/artifact and the database rechecks current intent at commit. A deliberate post-commit verifier exit recovers the same result. Atomic desired Git publication remains required before this can complete the AWS application workflow. [Publication ownership and recovery](IMAGE_PUBLICATION.md) and [dated reports](../evidence/continuous-delivery/README.md) record the current boundary.
+Persistent build-result admission now creates its immutable digest record and one pending deployment handoff in the same transaction. A separate verifier authenticates the original GitHub attempt/job/artifact and the database rechecks current intent at commit. A deliberate post-commit verifier exit recovers the same result. The Git consumer now commits a durable current-intent gate before an exact leased branch update. It retains one immutable candidate across uncertain replies; service intent and operation completion stay blocked until resolution. This is separate from the database admission transaction. AWS Argo/private-registry binding and endpoint verification remain required. [Publication ownership and recovery](IMAGE_PUBLICATION.md) and [dated reports](../evidence/continuous-delivery/README.md) record the current boundary.
+
+[Git publication ownership and recovery](GIT_PUBLICATION.md) describes the separate publisher DB role, candidate cache, monotonic-branch assumption and remaining dedicated-credential/hosting work. A published Git commit alone cannot complete the cloud service operation.
