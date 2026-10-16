@@ -1,0 +1,25 @@
+{
+  "classification": "Independent readback after exact operator-address guard refusal; original accepted request and Temporal store retained",
+  "source_commit": "4c80895e29e9ca99827efcca73b278ca2bd54018",
+  "fixture_id": "1a66b92c1fc9",
+  "service_id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61",
+  "operation_id": "099ffe7e-af5e-4a75-aabb-17ebaba89b18",
+  "observed_at": "2026-10-16T17:48:04.534196+00:00",
+  "original_failed_report_sha256": "681ab5cf187e31db4daa975877571b73edb9cf3241edc9aaa3b361b6ea8e41fa",
+  "checks": {
+    "same_accepted_request_retained": true,
+    "no_workflow_run_bound": true,
+    "no_delivery_attempt": true,
+    "no_runner_build_or_endpoint_selection": true,
+    "original_temporal_store_running": true,
+    "no_publication_dispatch_or_secret_write": true,
+    "no_runner_request_preparation_directory": true,
+    "no_application_or_route_created": true
+  },
+  "success": true,
+  "limits": [
+    "No workflow is dispatched or bound; no selected Job, service repository, build, Application, public route or successful deployment is established by this attempt. A separate fresh runner-image repository was created earlier and remains tracked by its own receipt.",
+    "The non-root operator identity matches, but current public-address checks do not match the selected single-address cluster restriction. No guard or access policy is relaxed.",
+    "Original accepted request, zero-attempt outbox, local Temporal container/store and catalog remain for reconciliation. Shared final teardown is unapproved."
+  ]
+}

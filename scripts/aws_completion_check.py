@@ -230,6 +230,12 @@ class CompletionSession:
             raise RuntimeError("completion_temporal_not_ready")
 
         asyncio.run(ready())
+        return self.start_runner()
+
+    def start_runner(self):
+        image = json.loads((PRIVATE / "cloud-worker-image.json").read_text())
+        if image["input_checksums"] != cloud_worker_image.inputs():
+            raise RuntimeError("rebuild_compatible_cloud_worker_first")
         request = cloud_request.prepare(self.settings, self.op, self.namespace, self.queue)
         self.journal["completion_runtime"]["request_directory"] = request["directory"]
         self.save()

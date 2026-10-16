@@ -1,0 +1,22 @@
+{
+  "classification": "Actual read-only connection recheck after owner confirmed VPN disconnected; existing access restrictions unchanged",
+  "source_commit": "4c80895e29e9ca99827efcca73b278ca2bd54018",
+  "input_checksums": {
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "scripts/cloud_system_network.py": "0bcc408c0865fc763900542430a0a24591fe333dfd9247e65715cd40974800cd",
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0"
+  },
+  "observed_at": "2026-10-16T17:54:53.048356+00:00",
+  "checks": {
+    "selected_nonroot_identity_and_exact_address_pass": true,
+    "selected_cluster_context_matches": true,
+    "all_four_system_policies_exact": true,
+    "same_existing_access_restriction": true,
+    "no_guard_or_access_policy_change": true
+  },
+  "success": true,
+  "limits": [
+    "The existing identity, exact selected address, cluster context and system-policy checks now pass. No cluster access policy or source guard was relaxed.",
+    "This observation does not dispatch a workflow, prepare a Job, publish an application or establish service deployment. The original accepted request/store remain for recovery."
+  ]
+}

@@ -12,6 +12,7 @@ def fixture(monkeypatch, tmp_path):
     monkeypatch.setattr(module, "JOURNAL", tmp_path / "fixture.json")
     monkeypatch.setattr(module, "CREATE_REPORT", tmp_path / "create.json")
     monkeypatch.setattr(module, "RELEASE_REPORT", tmp_path / "release.json")
+    monkeypatch.setattr(module, "RECOVERY_REPORT", tmp_path / "recovery.json")
     monkeypatch.setattr(module.publisher, "JOURNAL", tmp_path / "publisher.json")
     return module
 
@@ -93,6 +94,33 @@ def test_worker_build_refuses_to_overwrite_existing_evidence(fixture, tmp_path):
     assert p.read_text() == "original"
 
 
+def test_connection_guard_stops_preflight_before_image_and_database_setup(fixture, monkeypatch):
+    monkeypatch.setattr(fixture, "inputs", lambda: {})
+    monkeypatch.setattr(fixture, "committed", lambda _: "a" * 40)
+    monkeypatch.setattr(fixture.creation, "preflight", lambda _: None)
+
+    def refuse():
+        raise RuntimeError("operator_connection_not_selected")
+
+    monkeypatch.setattr(fixture, "check_policies", refuse)
+    with pytest.raises(RuntimeError, match="operator_connection_not_selected"):
+        fixture.preflight()
+
+
+def test_connection_guard_stops_images_before_any_build(fixture, monkeypatch, tmp_path):
+    monkeypatch.setattr(fixture, "WORKER_REPORT", tmp_path / "absent.json")
+
+    def refuse():
+        raise RuntimeError("operator_connection_not_selected")
+
+    monkeypatch.setattr(fixture, "check_policies", refuse)
+    monkeypatch.setattr(
+        fixture.cloud_worker_image, "build", lambda **_: pytest.fail("Build before connection guard")
+    )
+    with pytest.raises(RuntimeError, match="operator_connection_not_selected"):
+        fixture.images()
+
+
 def test_retained_session_reuses_original_temporal_port_and_profile(fixture, tmp_path):
     journal = {
         "fixture": "0123456789ab",
@@ -103,3 +131,27 @@ def test_retained_session_reuses_original_temporal_port_and_profile(fixture, tmp
     }
     session = fixture.Session(None, journal)
     assert session.port == 43210 and session.profile == tmp_path / "observer.json"
+
+
+def test_existing_recovery_report_blocks_another_attempt(fixture):
+    fixture.RECOVERY_REPORT.write_text("{}")
+    with pytest.raises(RuntimeError, match="preserve_original"):
+        fixture.guard("resume-create")
+
+
+def test_resume_requires_original_failed_request_files(fixture):
+    with pytest.raises(RuntimeError, match="original_unbound_create"):
+        fixture.guard("resume-create")
+
+
+def test_resume_refuses_a_dispatched_publication_checkpoint(fixture):
+    fixture.JOURNAL.write_text('{"generation":1,"create_verified":false,"runs":[123]}')
+    fixture.CREATE_REPORT.write_text('{"success":false}')
+    with pytest.raises(RuntimeError, match="original_create_checkpoint"):
+        fixture.guard("resume-create")
+
+
+def test_failed_unbound_create_can_enter_recovery_preflight(fixture):
+    fixture.JOURNAL.write_text('{"generation":1,"create_verified":false,"runs":[],"secrets":{}}')
+    fixture.CREATE_REPORT.write_text('{"success":false}')
+    fixture.guard("resume-create")

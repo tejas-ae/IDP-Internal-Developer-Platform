@@ -43,6 +43,7 @@ from platform_core.cloud_delivery import APPS, CONTROL, apply, ensure_owned, get
 from platform_core.cloud_foundation import committed
 from platform_core.cloud_routing import DIRECTORY as ROUTING_DIRECTORY
 from platform_core.cloud_routing import application_network, binding, check_identity
+from platform_core.cloud_system_network import check_policies
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.endpoint_verification import (
     ApplicationObserver,
@@ -62,6 +63,7 @@ from platform_worker.release_workflow import AwsServiceReleaseWorkflowV1
 JOURNAL = PRIVATE / "aws-release-fixture.json"
 EVIDENCE = ROOT / "evidence/service-releases"
 CREATE_REPORT = EVIDENCE / "aws-create-check.json"
+RECOVERY_REPORT = EVIDENCE / "aws-create-recovery-check.json"
 RELEASE_REPORT = EVIDENCE / "aws-release-check.json"
 WORKER_REPORT = EVIDENCE / "aws-create-worker-image.json"
 V1 = ["src/platform_worker/workflows.py", "src/platform_worker/cloud_workflow.py"]
@@ -87,6 +89,23 @@ def save(journal):
 
 
 def guard(action):
+    if action == "resume-create":
+        if RECOVERY_REPORT.exists():
+            raise RuntimeError("preserve_original_create_recovery_report")
+        if not JOURNAL.exists() or not CREATE_REPORT.exists():
+            raise RuntimeError("original_unbound_create_required")
+        journal = json.loads(JOURNAL.read_text())
+        if (
+            journal.get("generation") != 1
+            or journal.get("create_verified")
+            or journal.get("runs")
+            or journal.get("secrets")
+            or journal.get("dispatch_pending")
+            or journal.get("release_attempted")
+            or json.loads(CREATE_REPORT.read_text()).get("success")
+        ):
+            raise RuntimeError("reconcile_original_create_checkpoint")
+        return
     report = CREATE_REPORT if action == "create" else RELEASE_REPORT
     if report.exists():
         raise RuntimeError("preserve_original_aws_lifecycle_report")
@@ -105,7 +124,8 @@ def guard(action):
             or journal.get("release_attempted")
         ):
             raise RuntimeError("continue_original_release_instead_of_creating_another")
-        if not CREATE_REPORT.exists() or not json.loads(CREATE_REPORT.read_text()).get("success"):
+        previous = RECOVERY_REPORT if RECOVERY_REPORT.exists() else CREATE_REPORT
+        if not previous.exists() or not json.loads(previous.read_text()).get("success"):
             raise RuntimeError("verified_actual_create_required")
 
 
@@ -113,6 +133,7 @@ def preflight():
     snapshot = inputs()
     source = committed(snapshot)
     creation.preflight(source)
+    check_policies()
     cloud = json.loads((PRIVATE / "cloud-worker-image.json").read_text())
     smoke = json.loads(WORKER_REPORT.read_text())
     if (
@@ -138,6 +159,7 @@ def preflight():
 def images():
     if WORKER_REPORT.exists():
         raise RuntimeError("preserve_original_create_worker_smoke")
+    check_policies()
     built = cloud_worker_image.build(report_path=EVIDENCE / "aws-create-worker-build.json")
     program = """import json,os,importlib.util
 from pathlib import Path
@@ -611,7 +633,9 @@ def publish_report(report, journal, path):
 def check(action):
     guard(action)
     source, snapshot = preflight()
-    if action == "create":
+    resume = action == "resume-create"
+    action = "create" if resume else action
+    if action == "create" and not resume:
         inventory = publisher.api("actions/secrets?per_page=100")
         if inventory["total_count"] != len(inventory["secrets"]) or any(
             item["name"] in publisher.SECRETS for item in inventory["secrets"]
@@ -642,11 +666,12 @@ def check(action):
         directory = Path(journal["directory"])
         base = Settings.load(ROOT)
         settings = replace(base, database=journal["database"])
-        if source == journal["create_source_commit"]:
+        if not resume and source == journal["create_source_commit"]:
             raise RuntimeError("release_requires_a_distinct_verified_source_revision")
-        journal.update(release_attempted=True, release_source_commit=source)
-        save(journal)
-    path = CREATE_REPORT if action == "create" else RELEASE_REPORT
+        if not resume:
+            journal.update(release_attempted=True, release_source_commit=source)
+            save(journal)
+    path = RECOVERY_REPORT if resume else (CREATE_REPORT if action == "create" else RELEASE_REPORT)
     report = {
         "classification": "Actual AWS "
         + action
@@ -674,7 +699,45 @@ def check(action):
             raise RuntimeError(k)
 
     try:
-        if action == "create":
+        if resume:
+            session = Session(settings, journal)
+            row = session.state()
+            counters = session.query(
+                "SELECT (SELECT count(*) FROM catalog.runner_selections) AS runners,(SELECT count(*) FROM catalog.build_requests) AS builds,(SELECT coalesce(sum(attempts),0) FROM catalog.outbox) AS attempts"
+            )
+            runtime = journal["completion_runtime"]
+            server = json.loads(session.docker(["inspect", session.temporal], "resume-server-readback"))[0]
+            if (
+                row["state"] != "accepted"
+                or row["workflow_run_id"] is not None
+                or counters != {"runners": 0, "builds": 0, "attempts": 0}
+                or runtime["containers"] != [session.temporal]
+                or runtime["application_objects"]
+                or not server["State"]["Running"]
+                or server["Config"]["Labels"].get("Fixture") != journal["fixture"]
+                or not any(
+                    m["Destination"] == "/state" and m["Source"] == str(session.directory / "temporal")
+                    for m in server["Mounts"]
+                )
+                or (PRIVATE / "requests" / session.op).exists()
+            ):
+                raise RuntimeError("original_unbound_checkpoint_changed")
+            journal.setdefault("original_request_source_commit", journal["create_source_commit"])
+            journal.update(source_commit=source, create_source_commit=source)
+            save(journal)
+            report["continuation"] = {
+                "original_failed_report": CREATE_REPORT.name,
+                "original_failed_report_sha256": hashlib.sha256(CREATE_REPORT.read_bytes()).hexdigest(),
+                "original_accepted_request_and_temporal_store_retained": True,
+                "workflow_previously_dispatched_or_reset": False,
+                "original_request_source_commit": journal["original_request_source_commit"],
+            }
+            report["runner_workflow"] = session.start_runner()
+            require(
+                "original_create_runner_job_provisions_service", bool(report["runner_workflow"]["job_uid"])
+            )
+            configure_publication(journal)
+        elif action == "create":
             with psycopg.connect(base.conninfo("admin"), autocommit=True) as c:
                 c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(settings.database)))
             journal["database_created"] = True
@@ -897,7 +960,7 @@ def check(action):
 
 def show():
     report = json.loads(RELEASE_REPORT.read_text())
-    previous = json.loads(CREATE_REPORT.read_text())
+    previous = json.loads((RECOVERY_REPORT if RECOVERY_REPORT.exists() else CREATE_REPORT).read_text())
     summary = {
         k: report[k]
         for k in [
@@ -932,7 +995,7 @@ def show():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["images", "create", "release", "show"])
+    parser.add_argument("action", choices=["images", "create", "resume-create", "release", "show"])
     action = parser.parse_args().action
     if action == "images":
         images()

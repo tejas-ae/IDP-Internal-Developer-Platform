@@ -260,3 +260,6 @@ aws-release-check:
 
 aws-release-review:
 	.venv/bin/python scripts/aws_release_check.py show
+
+aws-release-resume-create:
+	.venv/bin/python scripts/aws_release_check.py resume-create
