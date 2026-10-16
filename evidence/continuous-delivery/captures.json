@@ -283,7 +283,7 @@
       ]
     },
     {
-      "file": "ndpoint-completion-checks.png",
+      "file": "endpoint-completion-checks.png",
       "sha256": "689ff2b453a174a341c55db2e3a561703ddc42e7c9468b099c223ad3149021da",
       "dimensions": [
         2660,
@@ -330,15 +330,19 @@
       "renderer_sha256": "44387030be1decea5d6353d4af25a1955062f266ce821b7c863a26ac71da2a4f",
       "observed": "Classification, source, exact fixture/service/operation/run/observation IDs, original UTC bounds, local result and synthetic release identities, both recovery intervals and named boundary, 18/18, success and all four limitations match the saved report. Wrapped limitation text is complete.",
       "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, public IP, password, credential or token output.",
-      "method": "Original user-supplied pixels visually inspected; published without edits or renaming, preserving the supplied filename.",
+      "method": "Original supplied pixels visually inspected before publication. A subsequent filename correction was observed and both hashes match; no pixel edits were made.",
       "limits": [
         "Reopens completed actual local HTTP/PostgreSQL/Temporal history with synthetic build/Git/Application-health inputs; establishes no fresh experiment or timing sample.",
         "No new Kubernetes workload, ECR publication or actual AWS completion is established.",
         "Aggregate results are visible; individual failure, history, replay and cleanup observations remain in the bound reports.",
         "Recovery intervals use the displayed boundaries and do not establish AWS latency, an SLO or human-effort savings.",
         "File modification time is metadata, not an independently established capture time."
-      ]
+      ],
+      "original_file": "ndpoint-completion-checks.png",
+      "filename_change_verified_at": "2026-10-16T05:57:34.546655+00:00",
+      "before_rename_sha256": "689ff2b453a174a341c55db2e3a561703ddc42e7c9468b099c223ad3149021da",
+      "after_rename_sha256": "689ff2b453a174a341c55db2e3a561703ddc42e7c9468b099c223ad3149021da"
     }
   ],
-  "last_reviewed_at": "2026-10-16T05:47:59.611938+00:00"
+  "last_reviewed_at": "2026-10-16T05:57:34.546655+00:00"
 }

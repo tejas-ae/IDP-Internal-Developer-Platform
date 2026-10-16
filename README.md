@@ -73,3 +73,5 @@ Learning explanations, exercises, and detailed decision reasoning live in the se
 ## License
 
 MIT. See LICENSE.
+
+[Read-only AWS observation](docs/ENDPOINT_COMPLETION.md#observed-aws-observer-boundary) records named Application permission, token overlap/revocation, owned cleanup and compatible worker-image evidence. Actual proof-bound AWS workflow completion remains next.

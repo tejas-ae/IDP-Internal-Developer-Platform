@@ -1,0 +1,24 @@
+{
+  "classification": "Actual local full Python and PostgreSQL suite",
+  "source_commit": "b654b8a4b8a0ccffba90baf53ffefd9f5f52c55d",
+  "input_checksums": {
+    "src/platform_core/application_observer.py": "d97be2a4094006659fdfccda7a448d0b04f0f45f59a83eca639cda870ffa6546",
+    "src/platform_core/application_delivery.py": "c9bccfe26abdd54b15834a6f95e5e12b5b288c3e67808006db613bb3458df060",
+    "src/platform_core/cloud_delivery.py": "28a3849e552c2a9327bd4e72a7ce883b0cd966f24e6259aa1b9e8155872c302a",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "scripts/application_observer_check.py": "b6153166a1d0fc3e3d19374deb6c06e71a73ca656f0e07381ed7337403c54836",
+    "tests/test_application_observer.py": "de58f65e8b2a5b41e7a6e0e84f173c5210812e3df3ddc4412064a45b7fd00854",
+    "deploy/aws/gitops-lock.json": "75b736973ac8b2ecfd748f3879e9fff648bf48091334ef97fff653dc3d5231ec"
+  },
+  "tests": 661,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "seconds": 76.653,
+  "junit_sha256": "fc79a98ade2f453210944931167913494e89a10dff63945c0c84bf43f3038509",
+  "success": true,
+  "limits": [
+    "Actual EKS token/permission/revocation results are recorded separately.",
+    "This suite does not establish AWS application completion or independent learner proficiency."
+  ]
+}

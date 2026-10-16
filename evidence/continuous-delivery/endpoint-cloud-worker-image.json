@@ -1,0 +1,48 @@
+{
+  "source_commit": "b654b8a4b8a0ccffba90baf53ffefd9f5f52c55d",
+  "input_checksums": {
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4",
+    "deploy/cloud-worker/Dockerfile": "e8c61c97c94ee00ea01d5d259a2f9c04ff71c911954be75261b2aa82311675ca",
+    "scripts/cloud_worker_image.py": "9d7c39f46defddbdc9eb97857e7ed763d81f125b15c778a589998550954b0a67",
+    "src/platform_core/__init__.py": "04f1c0d280fd52e878ce69d69c6591d5ff619ca4dc7d02c143b0f824dbd346ad",
+    "src/platform_core/config.py": "099410216e9c3e10f4e4bb05489db2e39b9a03c9aa585d2e17aabad5cfe7df52",
+    "src/platform_core/telemetry.py": "b46452a427832f5f71ed8f02e1ae0d311af4d18aa9c881a97f02d602c980ee25",
+    "src/platform_core/workflow_catalog.py": "7a13ac66b8f1925c50700f5b1a386ff94af1c92fa5c16e98a45d60cd2bbe2761",
+    "src/platform_core/workflow_models.py": "cbac3f03801cb9091222738beaae219dc198aba6bccdb71d418298f3e1a60754",
+    "src/platform_core/runner_contract.py": "3460998ea696d0cb47346173dfd93de9f556568c8f0cda004459f4ecafe5677a",
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "src/platform_core/cloud_runner.py": "7eeccaf51b7083320e6887ff6b4ac6a4112b66180593e300c7da1e2fc2848576",
+    "src/platform_worker/__init__.py": "37d0e5fa65530c3b45a01c21731d841104ed57b279d87814d2ddcb3c7197949a",
+    "src/platform_worker/activities.py": "115cb2ec2a63b0ba057ff5e91bd1430b2733ad3aef485753ffa20aa1153c151d",
+    "src/platform_worker/cloud.py": "4c12170d7f1b74f53c3f2640a859865b1abc51625eebc82a008b1507064f20a7",
+    "src/platform_worker/cloud_workflow.py": "db8b4a5e7a17dc70479407b5cf62c8548a76b228d80c11f05920491cfe7ec931"
+  },
+  "image_id": "sha256:2db1c5042199f39d3c59afc8ed8799fb812a13f7574835c859931399831cc76a",
+  "local_tag": "idp-cloud-worker:b654b8a4b8a0",
+  "requirements_sha256": "c4a64fc48b50d5fbe52323afa06517734d467a922f76a6fbbecd29d999dbc135",
+  "source_allowlist_only": true,
+  "operator_modules_included": false,
+  "aws_credentials_included": false,
+  "classification": "Actual local cloud-worker rebuild and isolated import/configuration smoke check; no workflow or AWS deployment",
+  "started_at": "2026-10-16T05:54:38.997392+00:00",
+  "finished_at": "2026-10-16T05:54:41.770765+00:00",
+  "catalog_revision": "catalog_endpoint_proof",
+  "checks": {
+    "latest_catalog_revision_inside_image": true,
+    "actual_cloud_activity_import_succeeds": true,
+    "default_non_root_identity": true,
+    "source_manifest_matches_committed_allowlist": true,
+    "operator_module_absent": true,
+    "private_secrets_empty": true,
+    "aws_credentials_absent": true,
+    "previous_worker_report_preserved": true
+  },
+  "success": true,
+  "previous_worker_report_sha256": "7aa9cc9a1d0e59916942f8043da6118d39e4ab70696b975c84cc384505a9347b",
+  "limits": [
+    "The container uses no network or credentials; this proves image compatibility/import and selected isolation properties, not a live cloud workflow.",
+    "The previous worker image evidence remains byte-for-byte unchanged. The private current image selection points at this rebuilt image.",
+    "Shared local/AWS services remain deployed; final shared teardown requires explicit owner approval."
+  ]
+}

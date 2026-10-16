@@ -1,0 +1,31 @@
+{
+  "classification": "Independent actual EKS fixture absence and unexpired deleted-account token readback",
+  "source_commit": "b654b8a4b8a0ccffba90baf53ffefd9f5f52c55d",
+  "fixture_id": "83562cf9162c",
+  "observed_at": "2026-10-16T05:55:35.844649+00:00",
+  "checks": {
+    "owned_object_1_absent": true,
+    "owned_object_2_absent": true,
+    "owned_object_3_absent": true,
+    "owned_object_4_absent": true,
+    "owned_object_5_absent": true,
+    "journal_completed": true,
+    "both_deleted_account_tokens_still_unauthorized": true,
+    "token_expiry_not_yet_reached": true,
+    "original_worker_image_evidence_preserved": true
+  },
+  "success": true,
+  "token_status_codes": [
+    401,
+    401
+  ],
+  "timing_boundaries": {
+    "binding_removal_to_both_denied_seconds": "After UID-guarded deletion, absence readback and journal save return, through two authenticated GET responses with status 403. Excludes the deletion request and absence readback.",
+    "account_deletion_to_both_unauthorized_seconds": "After UID-guarded account deletion, absence readback and journal save return, through polling both token GET responses to status 401. Excludes the deletion request and absence readback."
+  },
+  "limits": [
+    "Only the five named disposable metadata/RBAC objects are checked here; this is not a fresh inventory of all AWS resources.",
+    "Invalidation is observed before the returned natural token expiry. This is one API/cache propagation sample, not a latency guarantee.",
+    "Working shared AWS/local services remain retained; final shared teardown requires explicit owner approval."
+  ]
+}

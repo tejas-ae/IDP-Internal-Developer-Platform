@@ -37,3 +37,7 @@ The next Application-update boundary now has a durable catalog gate, pinned Git 
 ## Completion protocol verified locally
 
 [Selected release evidence and durable notification](ENDPOINT_COMPLETION.md) now connect an opted-in endpoint observation to the original V1 workflow and its guarded result commit. The local experiment verifies proof, signal and result process-exit recovery without changing V1 workflow definitions. Its build/Git/Application-health inputs are synthetic. Next, exercise this protocol against an actual admitted AWS release with a rebuilt compatible worker and scoped read-only observer, then finish subsequent release/developer deletion before optional scope.
+
+## Current observer checkpoint
+
+The named read-only observer is provisioned and checked on actual EKS: 17/17 API/token/revocation conditions and 9/9 independent absence/unexpired-token observations pass. The compatible cloud-worker image is rebuilt and passes eight isolated checks; local tests pass 661. These are prerequisites for actual AWS workflow completion. The next run still needs the real admitted build, pinned Application/public endpoint and original workflow result, then developer release/deletion before optional scope. The observer capture, continuous hosting/rotation, field admission, restoration, billing, video and learner reproduction remain open. Retain the working environment until explicit final teardown approval.

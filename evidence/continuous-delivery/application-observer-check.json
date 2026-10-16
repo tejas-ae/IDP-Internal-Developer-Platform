@@ -1,0 +1,66 @@
+{
+  "classification": "Actual EKS named Application read-only token and revocation checks; paused metadata only",
+  "source_commit": "b654b8a4b8a0ccffba90baf53ffefd9f5f52c55d",
+  "input_checksums": {
+    "src/platform_core/application_observer.py": "d97be2a4094006659fdfccda7a448d0b04f0f45f59a83eca639cda870ffa6546",
+    "src/platform_core/application_delivery.py": "c9bccfe26abdd54b15834a6f95e5e12b5b288c3e67808006db613bb3458df060",
+    "src/platform_core/cloud_delivery.py": "28a3849e552c2a9327bd4e72a7ce883b0cd966f24e6259aa1b9e8155872c302a",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "scripts/application_observer_check.py": "b6153166a1d0fc3e3d19374deb6c06e71a73ca656f0e07381ed7337403c54836",
+    "tests/test_application_observer.py": "de58f65e8b2a5b41e7a6e0e84f173c5210812e3df3ddc4412064a45b7fd00854",
+    "deploy/aws/gitops-lock.json": "75b736973ac8b2ecfd748f3879e9fff648bf48091334ef97fff653dc3d5231ec"
+  },
+  "fixture_id": "83562cf9162c",
+  "service_id": "37fab52f-7bbc-40d3-b55b-296294477eb9",
+  "peer_service_id": "8510f692-c369-406d-a516-2aecb049251d",
+  "started_at": "2026-10-16T05:53:50.862684+00:00",
+  "checks": {
+    "both_applications_paused_without_sync_or_finalizer": true,
+    "two_distinct_short_lived_tokens_issued": true,
+    "first_token_reads_exact_application_uid": true,
+    "replacement_token_reads_same_application": true,
+    "rotation_does_not_claim_old_token_revocation": true,
+    "other_application_read_denied": true,
+    "application_list_denied": true,
+    "application_patch_denied": true,
+    "application_delete_dry_run_denied": true,
+    "secret_list_denied": true,
+    "role_list_denied": true,
+    "token_mint_dry_run_denied": true,
+    "cluster_nodes_denied": true,
+    "binding_removal_denies_both_unexpired_tokens": true,
+    "account_deletion_invalidates_both_tokens": true,
+    "application_uid_spec_and_pause_unchanged": true,
+    "all_five_owned_objects_absent": true
+  },
+  "expected_checks": 17,
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "success": true,
+  "limits": [
+    "Two disposable Applications remain paused and contain no automated sync or finalizer; no new workload, hosted build, public endpoint or workflow completion is established.",
+    "A second token overlaps the first until permissions are removed. Actual binding removal and account deletion are observed; natural expiry and a continuously hosted rotation controller are not tested.",
+    "The operator provisions this named read-only identity on the retained EKS cluster. Host/process isolation, Application writer field admission and the full AWS lifecycle remain separate work.",
+    "Only the five disposable metadata/RBAC objects are removed. Shared local/AWS services and private records remain retained; final shared teardown requires explicit owner approval."
+  ],
+  "application_uid": "d23b0c2a-3bc5-4245-8e61-ad0868a6c63f",
+  "tokens": {
+    "requested_lifetime_seconds": 600,
+    "first_expires_at": "2026-10-16T06:03:58+00:00",
+    "second_expires_at": "2026-10-16T06:03:59+00:00",
+    "token_values_published": false
+  },
+  "denial_status_codes": {
+    "other_application_read_denied": 403,
+    "application_list_denied": 403,
+    "application_patch_denied": 403,
+    "application_delete_dry_run_denied": 403,
+    "secret_list_denied": 403,
+    "role_list_denied": 403,
+    "token_mint_dry_run_denied": 403,
+    "cluster_nodes_denied": 403
+  },
+  "binding_removal_to_both_denied_seconds": 0.14755216699268203,
+  "account_deletion_to_both_unauthorized_seconds": 7.026770208001835,
+  "finished_at": "2026-10-16T05:54:15.276504+00:00"
+}
