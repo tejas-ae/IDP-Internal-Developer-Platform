@@ -1,0 +1,22 @@
+{
+  "classification": "Actual original catalog acceptance to scoped EKS repository postcondition recorded; named interval includes operator preparation/approval",
+  "source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+  "fixture_id": "6b6ec80d8eee",
+  "service_id": "548aab2a-57f6-4231-b4d5-314f7b4a4fe0",
+  "operation_id": "5af284ce-a13f-4713-a4e4-3aad594acc54",
+  "workflow_run_id": "01a14438-4368-79a4-9670-daed63594e20",
+  "job_uid": "2edf3f53-5b25-4b82-9820-4cabeb5c7db2",
+  "accepted_at": "2026-10-16T10:17:22.780818+00:00",
+  "repository_recorded_at": "2026-10-16T10:25:23.577374+00:00",
+  "accepted_to_repository_recorded_seconds": 480.796556,
+  "terraform_create_seconds": 3.6678531230136286,
+  "observed_at": "2026-10-16T10:26:19.553038+00:00",
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "success": true,
+  "limits": [
+    "The catalog interval includes operator identity/plan preparation, approval, dispatch, actual EKS Job execution and postcondition recording; it is not application deployment speed.",
+    "The Terraform duration is reported by the admitted runner result for this selected Job; image publication, GitOps and public endpoint work occur separately.",
+    "These are single guided samples, not an SLO, manual speedup, actual billed cost or independent learner proficiency."
+  ]
+}

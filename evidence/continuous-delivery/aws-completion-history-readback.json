@@ -1,0 +1,37 @@
+{
+  "classification": "Independent selected actual original AWS workflow history readback",
+  "source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+  "fixture_id": "6b6ec80d8eee",
+  "service_id": "548aab2a-57f6-4231-b4d5-314f7b4a4fe0",
+  "operation_id": "5af284ce-a13f-4713-a4e4-3aad594acc54",
+  "workflow_run_id": "01a14438-4368-79a4-9670-daed63594e20",
+  "observed_at": "2026-10-16T10:41:12.958680+00:00",
+  "history_sha256": "721d184bfcdeb1960a4f7c23c3c9959a41dc41996660e77a728b8fee5fd7a597",
+  "events": 44,
+  "scheduled_activity_names": [
+    "begin_operation_v1",
+    "prepare_request_v1",
+    "provision_aws_repository_v1",
+    "provision_aws_repository_v1",
+    "verify_aws_endpoint_v1"
+  ],
+  "signal_names": [
+    "deployment_ready"
+  ],
+  "checks": {
+    "original_execution_run_id_retained": true,
+    "one_completed_history_event": true,
+    "history_result_matches_catalog_confirmed_result": true,
+    "one_deployment_ready_signal": true,
+    "original_begin_and_prepare_commands_recorded": true,
+    "actual_aws_provisioning_command_recorded": true,
+    "aws_verification_is_final_activity": true,
+    "no_continue_as_new": true,
+    "v1_definitions_unchanged": true
+  },
+  "success": true,
+  "limits": [
+    "Reads the actual retained original SDK history and matches its terminal payload to the independently confirmed catalog result; it is not a new workflow or timing sample.",
+    "Full history/result with its actual endpoint remain private. Selected identity/status evidence and a history checksum are published."
+  ]
+}

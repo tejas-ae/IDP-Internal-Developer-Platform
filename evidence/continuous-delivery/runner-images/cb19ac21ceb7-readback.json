@@ -1,0 +1,21 @@
+{
+  "classification": "Independent actual owned runner registry/digest readback before workflow execution",
+  "source_commit": "7bb96b930ccce39decd49c8536d722fe15bdb538",
+  "fixture_id": "cb19ac21ceb7",
+  "image_digest": "sha256:14254646278b6eac3b91c048139644545148f78393d393304028f95ae8e7e4cc",
+  "observed_at": "2026-10-16T06:43:53.047097+00:00",
+  "checks": {
+    "exact_selected_repository": true,
+    "immutable_tags": true,
+    "exact_owned_fixture_tags": true,
+    "expiry_tag_in_future": true,
+    "actual_registry_digest_matches_selection": true,
+    "only_expected_tag": true
+  },
+  "success": true,
+  "limits": [
+    "Registry image availability and ownership are verified; no EKS execution or workflow completion is established by this readback.",
+    "ExpiresAt is an ownership/review tag, not automatic deletion. Maintained owned cleanup remains required.",
+    "Shared working AWS/local services remain retained; final shared teardown requires explicit owner approval."
+  ]
+}

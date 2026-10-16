@@ -1,0 +1,25 @@
+{
+  "classification": "Actual configuration recovery of the original bound AWS workflow; worker profile unchanged",
+  "original_source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+  "fixture_id": "6b6ec80d8eee",
+  "service_id": "548aab2a-57f6-4231-b4d5-314f7b4a4fe0",
+  "operation_id": "5af284ce-a13f-4713-a4e4-3aad594acc54",
+  "workflow_run_id": "01a14438-4368-79a4-9670-daed63594e20",
+  "repaired_at": "2026-10-16T10:25:09.271720+00:00",
+  "checks": {
+    "original_run_running_with_exact_memo_before_and_after": true,
+    "no_job_submitted_before_repair": true,
+    "same_temporal_container_and_persistent_store_retained": true,
+    "actual_allowed_docker_name_resolves": true,
+    "only_exited_owned_worker_replaced": true,
+    "same_worker_image_hardening_and_credential_mounts": true,
+    "only_temporal_address_environment_value_changed": true,
+    "existing_worker_address_profile_preserved": true
+  },
+  "success": true,
+  "limits": [
+    "The worker refused the previous container name before beginning any activity. The configuration now names the same isolated server through its allowed name; no allowlist is relaxed.",
+    "The same original workflow ID/run, namespace, catalog and selected Job are retained. No workflow dispatch, reset, new request, generation change or signal is performed by this repair.",
+    "This proves runtime identity/configuration recovery; repository provisioning, publication and application completion are separate subsequent observations. Shared teardown remains subject to explicit owner approval."
+  ]
+}

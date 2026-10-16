@@ -122,3 +122,7 @@ flowchart LR
 ```
 
 The verifier cannot complete operations and the worker cannot admit its own evidence. The endpoint client never receives Kubernetes credentials. A signal is a wake-up, not a deployment result. Opted-in workers consume a current catalog proof; terminal activity recovery returns the committed result without reprobing. The local HTTP/SQL/Temporal experiment verifies these recovery boundaries with synthetic build/Git/Application-health inputs. The V1 workflow definitions and existing non-opted-in behavior remain unchanged. Actual AWS completion, continuous hosting and stronger runtime/field isolation remain open. [Contract and commands](ENDPOINT_COMPLETION.md).
+
+## Observed AWS create path
+
+The recovered integration now observes the whole create path: accepted catalog operation → original Temporal execution → selected approved EKS Terraform Job → service repository → authenticated hosted image/build admission → pinned Git commit → durable named Application write → separate read-only Application/public endpoint observation → atomic notification → original workflow result. Catalog and actual history independently confirm the joined identities. [Recorded boundaries and limits](ENDPOINT_COMPLETION.md#recorded-aws-create-result) distinguish this operator-launched local-control-plane experiment from continuously hosted self-service and the still-pending release/delete interface.

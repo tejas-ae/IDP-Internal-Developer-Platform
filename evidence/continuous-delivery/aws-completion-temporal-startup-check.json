@@ -1,0 +1,24 @@
+{
+  "classification": "Actual local pinned Temporal headless startup, persistent restart and owned cleanup; no service workflow started",
+  "source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+  "input_checksums": {
+    "scripts/aws_completion_check.py": "85a36706aae26db93cbde407711dc23a9c8b4958dce6496b6aff49540d30ffec",
+    "deploy/cloud-worker/runtime-lock.json": "ecdd5474190ed19f253d4c4c0549f7c13593c98c60a8a101c3435de103076a90"
+  },
+  "fixture_id": "540d04854be0",
+  "started_at": "2026-10-16T10:11:51.997545+00:00",
+  "finished_at": "2026-10-16T10:11:54.361224+00:00",
+  "checks": {
+    "corrected_headless_server_accepts_actual_sdk_connection": true,
+    "persistent_sqlite_created": true,
+    "same_server_and_namespace_recover_from_persistent_store": true,
+    "owned_smoke_container_removed": true,
+    "private_sqlite_retained": true
+  },
+  "success": true,
+  "limits": [
+    "Only an empty isolated local Temporal namespace is observed; this is not the AWS application or workflow-completion experiment.",
+    "The server uses the corrected exact --headless flag. Persistent state survives an actual container restart; no workflow history is reset or replay claim made.",
+    "Only the owned smoke container is removed. Private SQLite/logs and the working local/AWS environment remain retained; final shared teardown requires explicit owner approval."
+  ]
+}

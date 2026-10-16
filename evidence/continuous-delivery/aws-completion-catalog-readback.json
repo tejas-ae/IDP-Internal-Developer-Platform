@@ -1,0 +1,35 @@
+{
+  "classification": "Independent actual completed catalog readback before owned fixture removal",
+  "source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+  "fixture_id": "6b6ec80d8eee",
+  "service_id": "548aab2a-57f6-4231-b4d5-314f7b4a4fe0",
+  "operation_id": "5af284ce-a13f-4713-a4e4-3aad594acc54",
+  "workflow_run_id": "01a14438-4368-79a4-9670-daed63594e20",
+  "observed_at": "2026-10-16T10:40:16.081692+00:00",
+  "private_snapshot_sha256": "1cc4ccde2b3b36cfc952166da85366095aa2155984930e7d13030c7078d018c9",
+  "result_summary": {
+    "status": "verified",
+    "environment": "aws",
+    "service_id": "548aab2a-57f6-4231-b4d5-314f7b4a4fe0",
+    "generation": 1,
+    "source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+    "image_digest": "sha256:0f8059a69182c8743469b747335d96ec209c4ce66f275ef5542508dee581d7d5",
+    "git_commit": "c0a8d78e4c938da6bc18be5bd574b32661259bbc",
+    "application_write_id": "de58f8da-771a-463a-9ee9-8ece1dd733ea",
+    "deployment_observation_id": "2975b4f5-93a1-4180-859e-ede83d789b72"
+  },
+  "checks": {
+    "original_operation_succeeded": true,
+    "same_original_workflow_run": true,
+    "catalog_result_equals_actual_workflow_result": true,
+    "exactly_one_observation": true,
+    "result_names_the_admitted_observation": true,
+    "exactly_one_acknowledged_notification": true,
+    "result_matches_observed_release_identity": true
+  },
+  "success": true,
+  "limits": [
+    "This is the actual original catalog result and observation/notification readback; it does not establish continuous future availability.",
+    "The private complete result includes its actual endpoint. The published summary selects identity/status fields and keeps connection details private."
+  ]
+}

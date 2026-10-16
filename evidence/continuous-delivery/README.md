@@ -191,3 +191,31 @@ The [owner-supplied original capture](screenshots/endpoint-completion-checks.png
 The [owner-supplied original capture](screenshots/application-observer-checks.png) is visually reviewed and published unchanged. It matches source `b654b8a`, exact fixture/service/peer/Application UID, original UTC bounds, returned token expiry timestamps, eight 403 results, both post-removal probe intervals, 17/17, success and all four limitations. Wrapped text is complete. [Capture metadata](captures.json) binds original hash, dimensions, file time, exact report and renderer. File time is not independently verified capture time. Reopened paused metadata history adds no fresh run, timing sample, workload, endpoint or AWS workflow completion. All nine image/report pairs verify; the earlier eight remain unchanged. No repeat is needed.
 
 Exact-source [GitHub run 38858177106](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38858177106) passes 661 Python cases, 49 Terraform mocks and six application-image conditions. Original run/job/source associations and the artifact archive digest are authenticated. The manual identity job is correctly skipped on push; this run makes no new publisher role-assumption or upload claim.
+
+## Original AWS create completion
+
+Source `362bf89170d95e6e070132ed845043df5e317753`, fixture `6b6ec80d8eee`, original run `01a14438-4368-79a4-9670-daed63594e20`. [Final selected report](aws-completion-check.json) passes 9/9 grouped, 12/12 nested AWS and 12/12 public-routing checks; groups overlap. One actual hosted publication `38887456438` admits the selected image. Git/Application/public identity proof and notification complete the same original workflow; later target withdrawal returns actual 503 without changing its immutable result.
+
+| Record | Observed result |
+| --- | --- |
+| [Initial startup failure](aws-completion-initial-failure.json) / [reconciliation](aws-completion-initial-reconciliation.json) | Failed unsupported flag retained; 16/16 reconciliation, no workflow dispatched |
+| [Supported startup smoke](aws-completion-temporal-startup-check.json) | 5/5 connectivity/persistence/restart/cleanup; no service workflow |
+| [Worker configuration failure](aws-completion-worker-configuration-failure.json) / [same-run repair](aws-completion-worker-repair.json) | Failed profile retained; 8/8 actual same-store/run repair |
+| [Publication checkpoint](aws-completion-publication-checkpoint.json) | Private continuation NameError after three successful boundaries; same admitted build resumed |
+| [Cleanup ordering failure](aws-completion-cleanup-order-failure.json) | Identity guard correctly refused while repository existed; selected endpoints explicitly redacted |
+| [Catalog readback](aws-completion-catalog-readback.json) | 7/7 original successful operation/result, proof and one acknowledged notification |
+| [Actual history readback](aws-completion-history-readback.json) | 9/9; 44 events, one terminal result/signal, original run, replay and unchanged V1 definitions |
+| [Cleanup/retention readback](aws-completion-cleanup-check.json) | 46/46 actual owned absence, empty backed state and shared retention |
+| [Repository interval](aws-completion-repository-interval.json) | 480.796556s accepted-to-postcondition; selected Terraform create 3.667853s |
+| [Fresh runner image](runner-images/cb19ac21ceb7.json), [readback](runner-images/cb19ac21ceb7-readback.json), [ownership review](runner-images/cb19ac21ceb7-review.json), [cleanup](runner-images/cb19ac21ceb7-cleanup.json) | Built/smoked/uploaded; 6/6 readback and 6/6 removal; original legacy receipt unchanged |
+| [Initial source CI](aws-completion-source-run.json) | Actual authenticated 688 Python / 49 Terraform / 6 image conditions |
+| [Experiment source CI](aws-completion-corrected-source-run.json) | Actual authenticated 690 / 49 / 6 at `362bf89` |
+| [Final corrective source CI](aws-completion-final-source-run.json) | Actual authenticated 693 / 49 / 6 at `c95f298`; no fresh AWS rerun claimed |
+
+Adjacent source-image and source-Terraform JSON files retain the authenticated verification details. The application build, runner image and cloud-worker image use different independently checked source allowlists. The recorded helper's unpopulated legacy completion flag remains false; authoritative callback/catalog/history prove the actual result. The final raw report is private and hashed; the selection removes only three duplicate endpoint values with explicit pointers/hashes. No checks, identities, times or failed checkpoints are rewritten.
+
+Accepted-to-result is 1098.636040s including operator preparation/recovery and injected faults. The 0.587355s verification-through-history-audit sample includes history export/replay and final catalog readback; it is not isolated result latency. [Measurement definitions](../../docs/MEASUREMENTS.md#original-aws-create-completion-sample) explain each interval. Human effort, manual baseline and actual bills are unknown.
+
+This uses API-role acceptance with local catalog/Temporal and operator recovery; it does not establish continuously isolated hosting, developer release/deletion, public TLS, writer field admission, restore, actual billing, video or independent learner proficiency. Shared local/AWS resources and private history/state backups remain; final shared teardown requires explicit owner approval. Retained infrastructure continues charging.
+
+Run `make aws-completion-review` for the privacy-selected historical summary. Save a manual untouched capture as `screenshots/aws-completion-checks.png` following [the capture guide](../../docs/ENDPOINT_COMPLETION.md#capture-the-recorded-aws-result). Review/publishing is pending. Bind renderer source `c95f298` separately from experiment source `362bf89`. The previous nine captures are unchanged.

@@ -8,7 +8,7 @@ The target is one AWS account and region, one shared EKS cluster, one developmen
 
 The local foundation, authenticated catalog, and durable request workflows are implemented. The CLI signs in, creates requests, and follows execution steps. A dispatcher starts stable Temporal executions; workers recover interrupted activities and verify registered endpoints. Workflow recovery checks use an HTTP fixture; the local delivery check additionally completes a request against a real Kubernetes workload.
 
-Local Kubernetes delivery now adds a maintained Python container, namespace-scoped Argo CD, and a disposable read-only Git source. Its operating guide covers real endpoint delivery, version updates, failure recovery, and manual capture. The AWS lifecycle remains subsequent work.
+Local Kubernetes delivery now adds a maintained Python container, namespace-scoped Argo CD, and a disposable read-only Git source. Its operating guide covers real endpoint delivery, version updates, failure recovery, and manual capture. The complete AWS lifecycle still needs subsequent developer release and deletion.
 
 AWS state storage and a one-worker EKS foundation are deployed. All five managed addons are active. Real experiments verify DNS, permitted/blocked HTTP, an ordinary pod's metadata timeout, restricted admission, encrypted storage surviving pod replacement, and useful service permissions under an attached boundary.
 
@@ -20,11 +20,11 @@ GitHub Actions now verifies source and publishes a tested image through a servic
 
 A separate verifier now admits an actual hosted build and one pending deployment handoff atomically, recovers a committed result after verifier exit, and rejects conflicting/stale results. An operator-launched publisher now reserves one desired Git commit behind a durable current-intent gate and uses an exact expected-parent lease.
 
-A restricted AWS Argo installation now reads the private repository, preserves the admitted ECR digest and serves the selected release through an authenticated operator tunnel. A disposable public ALB route now verifies the exact release response, target permission denial, Pod replacement, withdrawal and owned cleanup. Automatic workflow completion, developer release/deletion and broader interrupted-writer recovery remain pending; retained infrastructure continues charging.
+A restricted AWS Argo installation now reads the private repository, preserves the admitted ECR digest and serves the selected release through an authenticated operator tunnel. A disposable public ALB route now verifies the exact release response, target permission denial, Pod replacement, withdrawal and owned cleanup. The later integration below adds original-workflow completion with operator recovery; developer release/deletion and broader interrupted-writer recovery remain pending; retained infrastructure continues charging.
 
 Application updates now have a durable current-intent gate and conditional UID/version checks. A paused local Kubernetes experiment passes 21 recovery/permission conditions and 11 independent cleanup/retention checks; local and source-bound hosted regression suites pass 578 tests; hosted Terraform/image checks pass 49/6. The backed-up additive catalog migration preserves all 13 earlier table row sets. This verifies the update boundary, while automatic workload health/completion and the developer release/delete path remain open.
 
-Opt-in completion now connects selected release evidence to a durable workflow notification and a fresh completion check. A real local HTTP/PostgreSQL/Temporal experiment passes 18 recovery conditions and nine independent cleanup checks; 646 local/hosted tests pass. Build/Git/Application-health inputs are synthetic in that experiment. Actual AWS completion and the developer release/delete lifecycle remain next.
+Opt-in completion now connects selected release evidence to a durable workflow notification and a fresh completion check. A real local HTTP/PostgreSQL/Temporal experiment passes 18 recovery conditions and nine independent cleanup checks; 646 local/hosted tests pass. Build/Git/Application-health inputs are synthetic in that experiment. The later AWS integration below establishes actual create completion; developer release/delete remain next.
 
 ## Local setup
 
@@ -74,4 +74,10 @@ Learning explanations, exercises, and detailed decision reasoning live in the se
 
 MIT. See LICENSE.
 
-[Read-only AWS observation](docs/ENDPOINT_COMPLETION.md#observed-aws-observer-boundary) records named Application permission, token overlap/revocation, owned cleanup and compatible worker-image evidence. Actual proof-bound AWS workflow completion remains next.
+[Read-only AWS observation](docs/ENDPOINT_COMPLETION.md#observed-aws-observer-boundary) records named Application permission, token overlap/revocation, owned cleanup and compatible worker-image evidence. Actual proof-bound AWS create completion is now recorded below.
+
+## AWS create result
+
+The actual scoped EKS runner, hosted image publication, pinned Git/Application update and public endpoint now complete the original Temporal workflow. [Selected evidence](evidence/continuous-delivery/aws-completion-check.json) passes 9/9 grouped checks with 12/12 AWS and 12/12 public-routing checks. Groups overlap. Independent catalog/history readbacks pass 7/7 and 9/9; cleanup/retention passes 46/46. Failures and operator recoveries remain recorded. This uses an isolated local catalog/Temporal and retained AWS foundations; continuous unattended hosting is still open.
+
+Experiment source `362bf89` passes hosted 690 Python tests. Corrective source `c95f298` passes 693 Python tests, 49 Terraform mocks and six image checks; it has not been rerun as a fresh AWS experiment. [Operating and capture instructions](docs/ENDPOINT_COMPLETION.md#recorded-aws-create-result) explain the boundaries. Developer release/deletion precede optional database/portal work. Shared resources remain available until explicit final teardown approval.

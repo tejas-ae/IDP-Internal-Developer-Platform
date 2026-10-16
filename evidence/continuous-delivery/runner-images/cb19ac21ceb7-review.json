@@ -1,0 +1,18 @@
+{
+  "classification": "Actual owner/digest review and scoped temporary runner review-tag renewal",
+  "source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+  "fixture_id": "cb19ac21ceb7",
+  "image_digest": "sha256:14254646278b6eac3b91c048139644545148f78393d393304028f95ae8e7e4cc",
+  "reviewed_at": "2026-10-16T10:14:00.727711+00:00",
+  "previous_review_deadline": "2026-10-16T08:42:22.323101+00:00",
+  "review_deadline_had_passed": true,
+  "new_review_deadline": "2026-10-16T12:14:00.727711+00:00",
+  "ownership_and_digest_readback_verified": true,
+  "owned_review_tag_updated_and_read_back": true,
+  "success": true,
+  "limits": [
+    "ExpiresAt is a review/ownership tag, not automatic deletion or an authorization credential. The image digest and source remain unchanged.",
+    "Only the owned temporary runner repository tag is updated; shared infrastructure is unchanged. Maintained cleanup is still required after the experiment."
+  ],
+  "image_source_commit": "7bb96b930ccce39decd49c8536d722fe15bdb538"
+}

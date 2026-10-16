@@ -1,0 +1,22 @@
+{
+  "classification": "Actual scoped runner image cleanup after the original workflow fixture completed",
+  "source_commit": "7bb96b930ccce39decd49c8536d722fe15bdb538",
+  "experiment_source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+  "fixture_id": "cb19ac21ceb7",
+  "workflow_fixture_id": "6b6ec80d8eee",
+  "image_digest": "sha256:14254646278b6eac3b91c048139644545148f78393d393304028f95ae8e7e4cc",
+  "observed_at": "2026-10-16T11:55:16.683831+00:00",
+  "checks": {
+    "original_workflow_fixture_completed_before_image_removal": true,
+    "only_expected_owned_image_in_registry": true,
+    "maintained_owned_registry_cleanup_completed": true,
+    "actual_registry_absent": true,
+    "selected_receipt_records_removal": true,
+    "legacy_original_image_report_unchanged": true
+  },
+  "success": true,
+  "limits": [
+    "Only the owned temporary runner registry and its private registry tag are removed. Shared working AWS/local services and image build cache remain retained.",
+    "The original image evidence stays byte-for-byte unchanged; the new selected receipt records its own creation and later removal."
+  ]
+}
