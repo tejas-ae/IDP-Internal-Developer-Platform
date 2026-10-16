@@ -1,0 +1,28 @@
+{
+  "classification": "Actual local unit and disposable PostgreSQL integration regression suite",
+  "source_commit": "a66737aa270f67ab85a65ac828f3401f1c00e8dd",
+  "input_checksums": {
+    "src/platform_core/endpoint_verification.py": "f2a02ed6856164b4d7cba9eca8af9d43c2d6c0670813b566a94d6e08286728d4",
+    "src/platform_core/config.py": "099410216e9c3e10f4e4bb05489db2e39b9a03c9aa585d2e17aabad5cfe7df52",
+    "src/platform_core/admin.py": "5394f3a59f51fe989f00a86398e7cf8023aac1feaef631e2f9ca4d15bd4436bc",
+    "src/platform_worker/activities.py": "115cb2ec2a63b0ba057ff5e91bd1430b2733ad3aef485753ffa20aa1153c151d",
+    "src/platform_worker/cloud.py": "4c12170d7f1b74f53c3f2640a859865b1abc51625eebc82a008b1507064f20a7",
+    "migrations/versions/catalog_endpoint_proof.py": "b8514fed02e6b9e22b553228907cce2e38499353d977cbfa2fa131b44035e94d",
+    "tests/test_endpoint_catalog.py": "76b742b38dcc96a4de425c69af4ee3feb50053a05fb7d68caf4b3447a907cd69",
+    "tests/test_endpoint_protocol.py": "11e151621d939393ab5ee7397828e7835ea8badafc8d96706db39fb911f2c36a"
+  },
+  "recorded_at": "2026-10-16T05:22:08.066901+00:00",
+  "python_tests": {
+    "passed": 646,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 77.292,
+    "junit_sha256": "3402460856810cb06beb22b66942ef6b6c1e032aa8194ea32d97dd70fb7ed358"
+  },
+  "success": true,
+  "limits": [
+    "HTTP/Kubernetes/notification contract cases use simulated responses; the separate Temporal recovery experiment records actual local SQL, HTTP and workflow execution.",
+    "These tests establish no new AWS workload or end-to-end cloud completion."
+  ]
+}

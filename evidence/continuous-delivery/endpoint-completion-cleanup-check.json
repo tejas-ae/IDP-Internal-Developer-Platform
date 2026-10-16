@@ -1,0 +1,26 @@
+{
+  "classification": "Independent local fixture database/process absence and persisted-history readback",
+  "source_commit": "a66737aa270f67ab85a65ac828f3401f1c00e8dd",
+  "input_checksums": {
+    "scripts/endpoint_completion_check.py": "44387030be1decea5d6353d4af25a1955062f266ce821b7c863a26ac71da2a4f"
+  },
+  "fixture_id": "dd8597c434fc",
+  "observed_at": "2026-10-16T05:22:48.952521+00:00",
+  "checks": {
+    "isolated_database_absent": true,
+    "owned_process_1_absent": true,
+    "owned_process_2_absent": true,
+    "owned_process_3_absent": true,
+    "owned_process_4_absent": true,
+    "owned_process_5_absent": true,
+    "private_sqlite_history_retained": true,
+    "private_exported_history_retained": true,
+    "fixture_journal_complete": true
+  },
+  "observer_sha256": "c229b51f389af1b245637e8fe9faebc87ea6c543e243fb30446b726b2af88ffc",
+  "success": true,
+  "limits": [
+    "Checks only this named local fixture; no new shared AWS/Kubernetes inventory or application health is established.",
+    "Persisted histories are retained privately; this does not establish catalog backup restoration."
+  ]
+}

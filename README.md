@@ -24,6 +24,8 @@ A restricted AWS Argo installation now reads the private repository, preserves t
 
 Application updates now have a durable current-intent gate and conditional UID/version checks. A paused local Kubernetes experiment passes 21 recovery/permission conditions and 11 independent cleanup/retention checks; local and source-bound hosted regression suites pass 578 tests; hosted Terraform/image checks pass 49/6. The backed-up additive catalog migration preserves all 13 earlier table row sets. This verifies the update boundary, while automatic workload health/completion and the developer release/delete path remain open.
 
+Opt-in completion now connects selected release evidence to a durable workflow notification and a fresh completion check. A real local HTTP/PostgreSQL/Temporal experiment passes 18 recovery conditions and nine independent cleanup checks; 646 local/hosted tests pass. Build/Git/Application-health inputs are synthetic in that experiment. Actual AWS completion and the developer release/delete lifecycle remain next.
+
 ## Local setup
 
 Follow [the local setup guide](docs/LOCAL_SETUP.md), then run:
@@ -61,6 +63,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [AWS GitOps, private source access and recovery checks](docs/AWS_GITOPS.md)
 - [Public application routing and target ownership](docs/PUBLIC_ROUTING.md)
 - [Conditional Application updates and interrupted publishers](docs/APPLICATION_WRITER.md)
+- [Selected release evidence and workflow completion](docs/ENDPOINT_COMPLETION.md)
 - [Screenshots and demonstration evidence](docs/EVIDENCE.md)
 - [Workflow recovery results](evidence/workflows/README.md)
 - [Local foundation checks](evidence/local-foundation/README.md)

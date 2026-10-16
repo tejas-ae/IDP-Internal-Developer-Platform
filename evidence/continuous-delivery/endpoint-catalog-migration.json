@@ -1,0 +1,164 @@
+{
+  "classification": "Backed-up forward migration of the retained local catalog",
+  "source_commit": "a66737aa270f67ab85a65ac828f3401f1c00e8dd",
+  "input_checksums": {
+    "src/platform_core/admin.py": "5394f3a59f51fe989f00a86398e7cf8023aac1feaef631e2f9ca4d15bd4436bc",
+    "src/platform_core/config.py": "099410216e9c3e10f4e4bb05489db2e39b9a03c9aa585d2e17aabad5cfe7df52",
+    "migrations/versions/catalog_endpoint_proof.py": "b8514fed02e6b9e22b553228907cce2e38499353d977cbfa2fa131b44035e94d"
+  },
+  "started_at": "2026-10-16T05:22:07.800321+00:00",
+  "finished_at": "2026-10-16T05:22:07.872005+00:00",
+  "migration_seconds": 0.071684,
+  "old_revision": "catalog_app_delivery",
+  "new_revision": "catalog_endpoint_proof",
+  "original_tables_before": {
+    "application_selections": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "application_writes": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "build_requests": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "build_results": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "deployment_outbox": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "deployment_targets": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "git_publications": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "git_targets": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "memberships": {
+      "rows": 3,
+      "row_set_sha256": "e1785a3044f7b410f1f28e96a7185da079dd6a4d22ade82e407e282d7e871924"
+    },
+    "operations": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "outbox": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prepared_requests": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runner_selections": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "services": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "teams": {
+      "rows": 2,
+      "row_set_sha256": "4f6de55ff43df5a5a13553d2d75e19984ebdd0c714af93663f6cef8380edefb5"
+    }
+  },
+  "original_tables_after": {
+    "application_selections": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "application_writes": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "build_requests": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "build_results": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "deployment_outbox": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "deployment_targets": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "git_publications": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "git_targets": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "memberships": {
+      "rows": 3,
+      "row_set_sha256": "e1785a3044f7b410f1f28e96a7185da079dd6a4d22ade82e407e282d7e871924"
+    },
+    "operations": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "outbox": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "prepared_requests": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runner_selections": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "services": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "teams": {
+      "rows": 2,
+      "row_set_sha256": "4f6de55ff43df5a5a13553d2d75e19984ebdd0c714af93663f6cef8380edefb5"
+    }
+  },
+  "new_tables": {
+    "endpoint_selections": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "endpoint_observations": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "completion_notifications": {
+      "rows": 0,
+      "row_set_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "backup_sha256": "2ef449fd76578c448592ca2d4127ad06cc085a32f14b3759f8418615f8e363e4",
+  "backup_bytes": 111011,
+  "archive_list_verified": true,
+  "backup_restore_tested": false,
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "success": true,
+  "limits": [
+    "The exact exported-snapshot backup and archive listing were preserved privately; restoration is not established.",
+    "Original table row sets are unchanged; new endpoint evidence/notification tables are initially empty.",
+    "No AWS resource or running application was created or removed by this migration."
+  ]
+}

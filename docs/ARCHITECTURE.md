@@ -107,3 +107,18 @@ flowchart LR
 ```
 
 An unresolved record blocks newer generation, absent intent and terminal transitions. The named publisher can read/patch its existing anchor but cannot create or delete it. A changed version, replacement UID or confirmed absence fences a delayed conditional patch; an unchanged version or unavailable read retains uncertainty. The selected spec points at an immutable Git commit. This protocol is verified against a paused local Application with synthetic build/Git rows. `Applied` describes the stored update, not Argo health, an AWS deployment or workflow success. Admission field restrictions, isolated hosting and endpoint completion remain next. [Operating contract](APPLICATION_WRITER.md).
+
+## Selected endpoint proof and workflow result
+
+```mermaid
+flowchart LR
+    Application[Exact Application and Argo revision] --> Verifier[Separate endpoint verifier]
+    Endpoint[Ready and baked version responses] --> Verifier
+    Verifier --> Transaction[Lock current intent; commit proof and notification]
+    Transaction --> Notifier[Describe pinned execution; signal then acknowledge]
+    Notifier --> Workflow[Existing V1 workflow and bound worker]
+    Workflow --> Gate[Recheck fresh proof and current intent]
+    Gate --> Result[Immutable operation result]
+```
+
+The verifier cannot complete operations and the worker cannot admit its own evidence. The endpoint client never receives Kubernetes credentials. A signal is a wake-up, not a deployment result. Opted-in workers consume a current catalog proof; terminal activity recovery returns the committed result without reprobing. The local HTTP/SQL/Temporal experiment verifies these recovery boundaries with synthetic build/Git/Application-health inputs. The V1 workflow definitions and existing non-opted-in behavior remain unchanged. Actual AWS completion, continuous hosting and stronger runtime/field isolation remain open. [Contract and commands](ENDPOINT_COMPLETION.md).

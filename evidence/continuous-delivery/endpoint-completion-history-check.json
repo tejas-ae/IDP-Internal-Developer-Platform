@@ -1,0 +1,60 @@
+{
+  "classification": "Selected observations from the actual persisted Temporal history",
+  "source_commit": "a66737aa270f67ab85a65ac828f3401f1c00e8dd",
+  "input_checksums": {
+    "src/platform_worker/workflows.py": "8d13ad7317e8ed3e5ac4699bccbedb288b7c6ed6d831804a0ec21cbdab5a4aef",
+    "src/platform_worker/activities.py": "115cb2ec2a63b0ba057ff5e91bd1430b2733ad3aef485753ffa20aa1153c151d"
+  },
+  "fixture_id": "dd8597c434fc",
+  "workflow_run_id": "01a14326-ba7d-7678-9a0c-8e96215c3033",
+  "private_history_sha256": "0cfd3f75dbc5d762c622f125b416a7e2906bd9ee87a183c753a5e0336ffa8640",
+  "activity_commands": [
+    "begin_operation_v1",
+    "prepare_request_v1",
+    "wait_for_deployment_v1",
+    "verify_endpoint_v1"
+  ],
+  "activity_starts": [
+    {
+      "activity": "begin_operation_v1",
+      "attempt": 1,
+      "at": "2026-10-16T05:19:34.518304Z",
+      "previous_timeout_type": null
+    },
+    {
+      "activity": "prepare_request_v1",
+      "attempt": 1,
+      "at": "2026-10-16T05:19:34.532144Z",
+      "previous_timeout_type": null
+    },
+    {
+      "activity": "wait_for_deployment_v1",
+      "attempt": 1,
+      "at": "2026-10-16T05:19:34.543902Z",
+      "previous_timeout_type": null
+    },
+    {
+      "activity": "verify_endpoint_v1",
+      "attempt": 2,
+      "at": "2026-10-16T05:19:38.644367Z",
+      "previous_timeout_type": "TIMEOUT_TYPE_HEARTBEAT"
+    }
+  ],
+  "signals": [
+    "deployment_ready"
+  ],
+  "workflow_replay_verified_in_fixture": true,
+  "success": true,
+  "limits": [
+    "Selected actual history fields explain retries; raw history stays private.",
+    "The recorded activity retry reports heartbeat timeout; the recorded sticky workflow-task timeout is schedule-to-start. Worker restart-to-result includes both recovery mechanisms and process startup.",
+    "These observations do not establish a workload or AWS recovery latency guarantee."
+  ],
+  "workflow_task_timeouts": [
+    {
+      "at": "2026-10-16T05:19:48.674223Z",
+      "queue_kind": "TASK_QUEUE_KIND_STICKY",
+      "timeout_type": "TIMEOUT_TYPE_SCHEDULE_TO_START"
+    }
+  ]
+}
