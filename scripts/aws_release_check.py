@@ -339,6 +339,7 @@ class Session(creation.CompletionSession):
         route = json.loads((self.directory / "public-route.json").read_text())
         app = get("application", service_name(self.sid), CONTROL)
         svc = get("service", service_name(self.sid), APPS)
+        deployment = get("deployment", service_name(self.sid), APPS)
         target = get("targetgroupbinding", routing.binding_name(self.sid), APPS)
         repo = aws(
             ["ecr", "describe-repositories", "--repository-names", "idp/services/" + self.sid],
@@ -355,8 +356,10 @@ class Session(creation.CompletionSession):
         return {
             "application_uid": app["metadata"]["uid"],
             "service_uid": svc["metadata"]["uid"],
+            "deployment_uid": deployment["metadata"]["uid"],
             "binding_uid": target["metadata"]["uid"],
             "repository_arn": repo["repositoryArn"],
+            "repository_created_at": repo["createdAt"],
             "publisher_role_id": publisher_role["RoleId"],
             "load_balancer_arn": lb["LoadBalancerArn"],
             "target_group_arn": route["target_group_arn"],
