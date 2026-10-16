@@ -5,7 +5,10 @@ import asyncio
 import hashlib
 import json
 import os
+import re
+import subprocess
 import time
+import traceback
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -86,6 +89,12 @@ def wait_for(check, seconds=180):
     raise RuntimeError("aws_completion_boundary_not_observed")
 
 
+def require_cli_flags(help_text, flags):
+    supported = set(re.findall(r"(?<![\w-])--[a-z][a-z-]*(?![\w-])", help_text))
+    if set(flags) - supported:
+        raise RuntimeError("pinned_temporal_cli_does_not_support_selected_flags")
+
+
 def preflight(source):
     if publisher.api("git/ref/heads/main")["object"]["sha"] != source:
         raise RuntimeError("completion_source_must_be_published_main")
@@ -108,6 +117,26 @@ def preflight(source):
         or receipt["input_checksums"] != terraform_runner_image.inputs()
     ):
         raise RuntimeError("refresh_trusted_runner_before_completion")
+    lock = json.loads((ROOT / "deploy/cloud-worker/runtime-lock.json").read_text())
+    result = subprocess.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "--network",
+            "none",
+            lock["temporal_image"],
+            "server",
+            "start-dev",
+            "--help",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if result.returncode:
+        raise RuntimeError("pinned_temporal_cli_help_unavailable")
+    require_cli_flags(result.stdout, ["--headless", "--namespace", "--db-filename", "--ip"])
 
 
 class CompletionSession:
@@ -186,7 +215,7 @@ class CompletionSession:
                 self.namespace,
                 "--db-filename",
                 "/state/history.sqlite",
-                "--ui-disable",
+                "--headless",
             ],
             "temporal-start",
         )
@@ -562,8 +591,6 @@ def check():
                 (op, source, trust["repository_id"], hashlib.sha256(role["RoleId"].encode()).hexdigest()),
             )
         foundation = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
-        import subprocess
-
         for name, value in zip(
             publisher.SECRETS, [role["Arn"], foundation["state_bucket_name"], "idp/services/" + peer]
         ):
@@ -649,6 +676,7 @@ def check():
         )
         report["success"] = all(report["checks"].values()) and len(report["checks"]) == 9
     except Exception as error:
+        write_private(directory / "failure.log", traceback.format_exc())
         report["failure_type"] = type(error).__name__
         report["failure_step"] = (
             str(error) if isinstance(error, RuntimeError) else "aws_completion_step_failed"

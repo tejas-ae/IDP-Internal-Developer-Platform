@@ -1,0 +1,35 @@
+{
+  "classification": "Actual reconciliation of isolated Temporal startup failure before workflow dispatch or AWS service provisioning",
+  "original_source_commit": "7bb96b930ccce39decd49c8536d722fe15bdb538",
+  "fixture_id": "71ffdb15e664",
+  "service_id": "cfe55a2b-1616-400a-8a8c-2376ba807881",
+  "operation_id": "01262f4c-e5bd-4efd-b618-0f4fe384ad45",
+  "observed_at": "2026-10-16T10:09:48.341694+00:00",
+  "original_report_file": "aws-completion-initial-failure.json",
+  "original_report_sha256": "567fece2f75fc992ddf28853a6e25e1b89df23082f5f4ddf3726ba5e8b301381",
+  "private_catalog_snapshot_sha256": "6b5b283ed0680887c1c30efca41f33005976af39fe118a24dffc23794acaf04f",
+  "checks": {
+    "original_failed_attempt_identified": true,
+    "only_server_container_recorded": true,
+    "no_publication_or_secret_writes_recorded": true,
+    "accepted_request_has_no_bound_workflow": true,
+    "outbox_never_attempted_or_delivered": true,
+    "no_selected_runner": true,
+    "no_operator_request_directory": true,
+    "owned_server_exited_before_startup": true,
+    "service_repository_absent": true,
+    "runner_role_absent": true,
+    "publisher_role_absent": true,
+    "runner_namespace_absent": true,
+    "isolated_catalog_removed": true,
+    "owned_server_container_removed": true,
+    "original_catalog_observations_retained": true,
+    "failed_report_preserved_unchanged": true
+  },
+  "success": true,
+  "limits": [
+    "The unsupported CLI flag stopped the server. The catalog request remains an unstarted historical observation; no workflow execution or application result is claimed.",
+    "Only this failed attempt's stopped container and isolated catalog are removed after zero-dispatch and absence checks. The private snapshot and server logs remain retained.",
+    "The separately owned fresh Terraform runner registry remains available for the corrected experiment. Shared local/AWS services remain retained; final shared teardown requires explicit owner approval."
+  ]
+}

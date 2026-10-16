@@ -31,6 +31,18 @@ def test_unpublished_source_blocks_registry_and_runtime_setup(fixture, monkeypat
         fixture.preflight("b" * 40)
 
 
+def test_cli_flag_check_rejects_partial_name_match(fixture):
+    with pytest.raises(RuntimeError, match="selected_flags"):
+        fixture.require_cli_flags("--ui-disable-news-fetch\n--headless\n", ["--ui-disable"])
+
+
+def test_cli_flag_check_accepts_exact_documented_flags(fixture):
+    fixture.require_cli_flags(
+        "  --headless Disable UI\n-f, --db-filename string\n-n, --namespace stringArray\n--ip string",
+        ["--headless", "--db-filename", "--namespace", "--ip"],
+    )
+
+
 @pytest.mark.parametrize("conclusion", ["failure", "cancelled"])
 def test_failed_source_verification_blocks_setup(fixture, monkeypatch, conclusion):
     def api(path):
