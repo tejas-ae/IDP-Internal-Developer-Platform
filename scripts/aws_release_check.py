@@ -64,6 +64,7 @@ JOURNAL = PRIVATE / "aws-release-fixture.json"
 EVIDENCE = ROOT / "evidence/service-releases"
 CREATE_REPORT = EVIDENCE / "aws-create-check.json"
 RECOVERY_REPORT = EVIDENCE / "aws-create-recovery-check.json"
+IDENTITY_RECOVERY_REPORT = EVIDENCE / "aws-create-identity-recovery-check.json"
 RELEASE_REPORT = EVIDENCE / "aws-release-check.json"
 WORKER_REPORT = EVIDENCE / "aws-create-worker-image.json"
 V1 = ["src/platform_worker/workflows.py", "src/platform_worker/cloud_workflow.py"]
@@ -86,6 +87,12 @@ def inputs():
 
 def save(journal):
     write_private(JOURNAL, journal)
+
+
+def create_report_path():
+    return next(
+        (p for p in [IDENTITY_RECOVERY_REPORT, RECOVERY_REPORT, CREATE_REPORT] if p.exists()), CREATE_REPORT
+    )
 
 
 def guard(action):
@@ -124,7 +131,7 @@ def guard(action):
             or journal.get("release_attempted")
         ):
             raise RuntimeError("continue_original_release_instead_of_creating_another")
-        previous = RECOVERY_REPORT if RECOVERY_REPORT.exists() else CREATE_REPORT
+        previous = create_report_path()
         if not previous.exists() or not json.loads(previous.read_text()).get("success"):
             raise RuntimeError("verified_actual_create_required")
 
@@ -938,7 +945,7 @@ def check(action):
             report["checks"].values()
         )
     except Exception as error:
-        write_private(directory / ("failure-" + action + ".log"), traceback.format_exc())
+        write_private(directory / ("failure-" + path.stem + ".log"), traceback.format_exc())
         report.update(failure_type=type(error).__name__, reconciliation_required=True)
     finally:
         report["finished_at"] = datetime.now(UTC).isoformat()
@@ -960,7 +967,7 @@ def check(action):
 
 def show():
     report = json.loads(RELEASE_REPORT.read_text())
-    previous = json.loads((RECOVERY_REPORT if RECOVERY_REPORT.exists() else CREATE_REPORT).read_text())
+    previous = json.loads(create_report_path().read_text())
     summary = {
         k: report[k]
         for k in [

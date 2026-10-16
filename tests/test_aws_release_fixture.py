@@ -13,6 +13,7 @@ def fixture(monkeypatch, tmp_path):
     monkeypatch.setattr(module, "CREATE_REPORT", tmp_path / "create.json")
     monkeypatch.setattr(module, "RELEASE_REPORT", tmp_path / "release.json")
     monkeypatch.setattr(module, "RECOVERY_REPORT", tmp_path / "recovery.json")
+    monkeypatch.setattr(module, "IDENTITY_RECOVERY_REPORT", tmp_path / "identity-recovery.json")
     monkeypatch.setattr(module.publisher, "JOURNAL", tmp_path / "publisher.json")
     return module
 
@@ -59,9 +60,10 @@ def test_release_requires_successful_create_evidence(fixture):
         fixture.guard("release")
 
 
-def test_verified_retained_create_can_enter_release_preflight(fixture):
+@pytest.mark.parametrize("report_name", ["CREATE_REPORT", "RECOVERY_REPORT", "IDENTITY_RECOVERY_REPORT"])
+def test_verified_retained_create_can_enter_release_preflight(fixture, report_name):
     fixture.JOURNAL.write_text('{"create_verified":true,"generation":1,"release_attempted":false}')
-    fixture.CREATE_REPORT.write_text('{"success":true}')
+    getattr(fixture, report_name).write_text('{"success":true}')
     fixture.guard("release")
 
 

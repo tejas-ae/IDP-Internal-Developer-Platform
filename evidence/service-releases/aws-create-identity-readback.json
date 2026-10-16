@@ -1,0 +1,23 @@
+{
+  "classification": "Recorded independent read-only absence checks before continuation of the original identity preparation",
+  "source_commit": "3c06fe6131302d537458fca02669f71eb52f3c66",
+  "fixture_id": "1a66b92c1fc9",
+  "service_id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61",
+  "recorded_at": "2026-10-16T18:18:10.694664+00:00",
+  "observation_boundary": "The five checks completed after the IAM collision-read timeout and before the original request continuation; this report records that earlier observation, not current absence.",
+  "checks": {
+    "role_absent": true,
+    "policy_absent": true,
+    "state_absent": true,
+    "association_absent": true,
+    "no_operator_request_record": true
+  },
+  "private_check_record_sha256": "59251f9a19c0250f43f8c765abc7c56a25526566b0f9ab989b377b3f835c16d0",
+  "failed_report_sha256": "c9bfcdc5b3579cb0a99317dbf561bcf094610970a625e49a3129c2c44226f5ee",
+  "success": true,
+  "limits": [
+    "The collision check timed out before the apply child, state backup, Job preparation or workflow dispatch. Actual bounded IAM/S3/EKS readbacks confirmed role, policy, state and association absence; the operator request record was absent.",
+    "The original accepted request, server/store and selected plan were retained; the timed-out plan/metadata and current exception trace were archived privately. No workflow was reset or replaced.",
+    "These are earlier checkpoint observations. They do not claim continued absence after authorized preparation proceeds. The per-check sampling timestamp was not independently recorded."
+  ]
+}
