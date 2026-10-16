@@ -281,7 +281,64 @@
         "The recovery interval starts at accepted-patch readback before child exit and ends at applied catalog resolution in another process; it includes intervening denial probes and is not workload recovery.",
         "File modification time is metadata, not an independently established capture time."
       ]
+    },
+    {
+      "file": "ndpoint-completion-checks.png",
+      "sha256": "689ff2b453a174a341c55db2e3a561703ddc42e7c9468b099c223ad3149021da",
+      "dimensions": [
+        2660,
+        1626
+      ],
+      "file_modified_at": "2026-10-16T05:43:48.872982+00:00",
+      "reviewed_at": "2026-10-16T05:47:59.611938+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make endpoint-completion-review",
+      "classification": "Actual local HTTP, PostgreSQL and Temporal process recovery with synthetic build/Git/Application evidence",
+      "source_commit": "a66737aa270f67ab85a65ac828f3401f1c00e8dd",
+      "fixture_id": "dd8597c434fc",
+      "service_id": "9ee9a853-17bd-4d30-8662-9890d593276b",
+      "operation_id": "662b7e7d-1bcb-46c5-9f47-aba510552372",
+      "workflow_run_id": "01a14326-ba7d-7678-9a0c-8e96215c3033",
+      "observation_id": "de4ce827-8cb0-4eda-b352-978c4c9fdce3",
+      "started_at": "2026-10-16T05:19:33.320137+00:00",
+      "finished_at": "2026-10-16T05:19:50.732601+00:00",
+      "result_summary": {
+        "status": "verified",
+        "environment": "local",
+        "service_id": "9ee9a853-17bd-4d30-8662-9890d593276b",
+        "generation": 1,
+        "source_commit": "a66737aa270f67ab85a65ac828f3401f1c00e8dd",
+        "image_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "git_commit": "2222222222222222222222222222222222222222",
+        "application_write_id": "3da510b0-e004-4481-ab43-b63fcff0ab4f",
+        "deployment_observation_id": "de4ce827-8cb0-4eda-b352-978c4c9fdce3"
+      },
+      "worker_restart_to_workflow_result_seconds": 12.967269333006698,
+      "proof_to_final_ack_recovery": {
+        "started_at": "2026-10-16T05:19:35.102618+00:00",
+        "finished_at": "2026-10-16T05:19:48.982835+00:00",
+        "seconds": 13.88026066700695,
+        "boundary": "After endpoint proof/notification commit before verifier exit through acknowledgement recovery; includes signal, result-commit process exit and worker replacement."
+      },
+      "passing_checks": "18/18",
+      "success": true,
+      "synthetic_deployment_inputs": true,
+      "actual_aws_completion_established": false,
+      "report_file": "endpoint-completion-check.json",
+      "report_sha256": "08f7f94843b3d7096abd9d794dabf9f40f6a9f339b178439fc26b8fc2bf477ce",
+      "renderer_file": "scripts/endpoint_completion_check.py",
+      "renderer_sha256": "44387030be1decea5d6353d4af25a1955062f266ce821b7c863a26ac71da2a4f",
+      "observed": "Classification, source, exact fixture/service/operation/run/observation IDs, original UTC bounds, local result and synthetic release identities, both recovery intervals and named boundary, 18/18, success and all four limitations match the saved report. Wrapped limitation text is complete.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, public IP, password, credential or token output.",
+      "method": "Original user-supplied pixels visually inspected; published without edits or renaming, preserving the supplied filename.",
+      "limits": [
+        "Reopens completed actual local HTTP/PostgreSQL/Temporal history with synthetic build/Git/Application-health inputs; establishes no fresh experiment or timing sample.",
+        "No new Kubernetes workload, ECR publication or actual AWS completion is established.",
+        "Aggregate results are visible; individual failure, history, replay and cleanup observations remain in the bound reports.",
+        "Recovery intervals use the displayed boundaries and do not establish AWS latency, an SLO or human-effort savings.",
+        "File modification time is metadata, not an independently established capture time."
+      ]
     }
   ],
-  "last_reviewed_at": "2026-10-16T04:57:24.086184+00:00"
+  "last_reviewed_at": "2026-10-16T05:47:59.611938+00:00"
 }
