@@ -215,7 +215,8 @@ async def check():
     fixture = uuid4().hex[:12]
     directory = PRIVATE / fixture
     directory.mkdir(parents=True, mode=0o700)
-    settings = replace(Settings.load(ROOT), database="idp_release_check_" + fixture)
+    admin_settings = Settings.load(ROOT)
+    settings = replace(admin_settings, database="idp_release_check_" + fixture)
     namespace = "release-check-" + fixture
     temporal = "idp-temporal-" + fixture
     with socket.socket() as listener:
@@ -324,7 +325,7 @@ async def check():
             "selected_worker_image_and_offline_receipt_match",
             actual_image["Id"] == image["image_id"] and all(image["checks"].values()),
         )
-        with psycopg.connect(settings.conninfo("admin"), autocommit=True) as c:
+        with psycopg.connect(admin_settings.conninfo("admin"), autocommit=True) as c:
             c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(settings.database)))
         journal["database_created"] = True
         save()
@@ -661,7 +662,7 @@ async def check():
                     docker(["logs", name], "retained-logs-" + name, allowed=(0, 1))
                     docker(["rm", "-f", name], "remove-" + name)
                 if journal["database_created"]:
-                    with psycopg.connect(settings.conninfo("admin"), autocommit=True) as c:
+                    with psycopg.connect(admin_settings.conninfo("admin"), autocommit=True) as c:
                         c.execute(
                             sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(settings.database))
                         )
@@ -672,6 +673,8 @@ async def check():
                             is None
                         )
                     journal["completed"] = absent
+                else:
+                    journal["completed"] = True
                 checks["owned_containers_and_catalog_removed_after_history_reconciliation"] = journal[
                     "completed"
                 ]

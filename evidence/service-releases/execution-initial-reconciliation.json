@@ -1,0 +1,20 @@
+{
+  "classification": "Independent pre-execution failure reconciliation; no catalog or workflow was created",
+  "source_commit": "37933efc42d4ce2c104812e4212d9272d95f1d2f",
+  "observed_at": "2026-10-16T16:13:24.668647+00:00",
+  "fixture_id": "79f4d6a11dfa",
+  "checks": {
+    "fixture_database_absent": true,
+    "owned_containers_absent": true,
+    "no_create_database_commit": true,
+    "no_dispatch_attempt": true,
+    "no_workflow_binding": true,
+    "original_failed_report_preserved": true
+  },
+  "failure_report_sha256": "0a665eb496f858532892687f3f42d64d008442a9e2c36fb9e9d6588e1832804b",
+  "success": true,
+  "limits": [
+    "The failed attempt reached the image readback only; admin connection mistakenly targeted the not-yet-created fixture database. No request, workflow, application deployment or AWS mutation occurred.",
+    "No existing run is reset or replaced; the reconciled pre-execution attempt has no run. Shared local/AWS resources remain retained."
+  ]
+}
