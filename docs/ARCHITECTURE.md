@@ -126,3 +126,9 @@ The verifier cannot complete operations and the worker cannot admit its own evid
 ## Observed AWS create path
 
 The recovered integration now observes the whole create path: accepted catalog operation → original Temporal execution → selected approved EKS Terraform Job → service repository → authenticated hosted image/build admission → pinned Git commit → durable named Application write → separate read-only Application/public endpoint observation → atomic notification → original workflow result. Catalog and actual history independently confirm the joined identities. [Recorded boundaries and limits](ENDPOINT_COMPLETION.md#recorded-aws-create-result) distinguish this operator-launched local-control-plane experiment from continuously hosted self-service and the still-pending release/delete interface.
+
+## Planned developer portal boundary
+
+The [interactive portal plan](DEVELOPER_PORTAL.md) stays at its existing roadmap position. A future React/TypeScript client reads and submits through the authenticated platform API. It has no direct Temporal, PostgreSQL, Kubernetes or AWS authority. Live state, dated history, explanatory architecture and labeled fixtures remain distinct; animations project evidence rather than create operational state.
+
+Current routes expose team services and individual operations, not a complete event/history or global-operation feed. Rich timelines/replay need a bounded, team-authorized safe read model where existing records support one. Browser authentication must explicitly account for the API's configured client binding; it cannot reuse CLI session files or broaden token acceptance. Implementation and dependency selection remain deferred to the portal item; this note changes no current behavior.

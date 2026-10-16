@@ -48,6 +48,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 
 - [Architecture and ownership](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Planned interactive developer portal](docs/DEVELOPER_PORTAL.md)
 - [Measurement definitions](docs/MEASUREMENTS.md)
 - [Build log](docs/BUILD_LOG.md)
 - [Catalog API and developer commands](docs/CATALOG_API.md)

@@ -15,7 +15,7 @@ The first complete AWS service lifecycle is the main milestone. Optional feature
 | Application database | Optional PostgreSQL | Application identity, rotation, migrations, failure handling, and retention |
 | Operational visibility | Useful diagnostics and current status | Explain slow and failed requests using metrics, logs, traces, and reconciliation |
 | Recovery and cleanup | Broader reliability verification | Fault experiments, restoration, cancellation, stale release rejection, and resource inventories |
-| Developer portal | Web interface using the existing API | Lifecycle behavior and authorization work through the interface |
+| Developer portal | Interactive, animated portal using the existing API | [Portal plan](DEVELOPER_PORTAL.md): truthful lifecycle Journey, inspector/timeline, recorded replay, live/demo separation, authorized actions and accessible responsive interaction |
 | Demonstration and retention | Recorded result; environment available for further features | Narrated video, transcript, reviewed evidence, actual costs and retained-resource inventory; final teardown waits for explicit owner approval |
 
 ## Rules throughout the build
@@ -93,3 +93,9 @@ The real service, public route, two service repositories (one denial fixture), s
 Source `5cf7f14` passes actual AWS release 12/12 and independent live/history audit 22/22; exact-source hosted verification passes 810/49/6. Same-service generation two serves the admitted source/digest through the unchanged route, preserves original create/runner records and recovers the same release run after actual worker exit 47. Its 33-event history independently replays without provisioning activities. [Original identities, intervals and limits](../evidence/service-releases/README.md#actual-subsequent-aws-release-verified) distinguish this operator integration from unattended hosting.
 
 Developer deletion is next and its requests remain held; optional database/portal work stays deferred. The actual service/route, identities, images, scoped publication configuration and local runtime/history remain retained. Shared final teardown is unapproved. The [original release capture](../evidence/service-releases/screenshots/aws-release-checks.png) is reviewed and published unchanged, with exact source/report/renderer binding and all limitations visible. Thirteen pairs verify; the previous twelve are unchanged. TLS, field admission, rotation/hosting, restoration, bills, video and independent exercises remain open.
+
+## Developer portal scope expanded; sequence retained
+
+The [interactive portal plan](DEVELOPER_PORTAL.md) expands the existing Developer portal item with an animated Request Journey, contextual inspector, live timeline, recorded Time Machine replay, architecture/resource/trust views, dashboard, service control center, supported request forms and isolated demo mode. It defines backend/authentication gaps, state/evidence boundaries, visual/accessibility expectations, tests and manual/video evidence.
+
+Every existing roadmap capability keeps its position and dependencies. Developer deletion remains next; earlier optional work keeps its existing status/order. This is a requirements addition only: no frontend implementation, backend/infrastructure mutation, new cloud deployment or additional spending. Current verified AWS release behavior supersedes the older held-only release description in the supplied requirements; future UI capability mapping must follow the implementation and observations available when portal work starts.
