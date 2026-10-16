@@ -59,3 +59,17 @@ Source `b5600d0`, fixture `5e65b88521dc`, uses actual local login, CLI/HTTP and 
 API recovery is 0.684310s from immediately before terminating the owned API through readiness of its replacement and decoding the original request's replayed CLI response. It includes process shutdown/startup, polling and the CLI retry. This is not a lost-response or isolated database-recovery interval. The whole fixture also includes login, competing requests, injected handoff failure and cleanup. There is one sample per named interval; human effort, a comparable manual baseline and actual bills remain unknown.
 
 Retained migration/readback is 0.068560s, starting before initialization/migration and ending after all eighteen original-column row sets, required revision and existing-row defaults are checked. The exact exported-snapshot archive/listing are prepared earlier and excluded. The new outbox column is compared separately; existing retained outbox rows number zero and its SQL default is independently checked. Restoration and any performance objective remain unestablished. [Recorded reports](../evidence/service-changes/README.md) retain source, boundaries and limits.
+
+## Local release recovery sample
+
+Source `15a9d9a`, fixture `1c98750f3869`, observed October 16, 2026. One actual local Docker/SQL/Temporal run uses synthetic prior create and external deployment evidence.
+
+| Interval | Seconds | Boundary |
+| --- | ---: | --- |
+| Release request method | 0.010610 | Monotonic timer before API-role pool construction through committed `Catalog.change` response; not CLI/HTTP latency |
+| Acceptance through catalog result | 8.035302 | Persisted accepted/finished timestamps; includes activation, local server/worker startup, bare-signal retries and synthetic evidence preparation |
+| Replacement through original result | 15.759894 | Before replacement Docker launch through SDK result from the original run; includes timeout/retry and workflow scheduling |
+| Entire fixture | 25.748811 | Report UTC start through finish; includes setup, checks, recovery and owned cleanup |
+| Retained migration/readback | 0.090810 | Forward initialization through row-set/readback; excludes earlier snapshot export and archive inspection |
+
+Groups overlap. Wall-clock timestamps and monotonic timers serve different boundaries; do not sum them or infer a speedup. The worker really exits 47 after SQL success; notifier acknowledgement is interrupted by a callback, not a process termination. No actual AWS release latency, continuous availability, human effort, manual baseline or charge is measured. Backup listing is not restoration. See [reports and limits](../evidence/service-releases/README.md).

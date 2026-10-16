@@ -85,3 +85,5 @@ Experiment source `362bf89` passes hosted 690 Python tests. Corrective source `c
 [Developer change requests](docs/SERVICE_CHANGES.md) now add generation-checked release/delete acceptance, shared retry keys, immutable prior results and explicitly held delivery. Execution and actual subsequent AWS release/deletion remain pending; accepted intent does not mean deployment or removal.
 
 [Release execution](docs/RELEASE_EXECUTION.md) adds an operator-activated release profile, pinned previous ownership and a separate worker without provisioning credentials. Local recovery verification is prepared with explicitly synthetic external deployment evidence; actual subsequent AWS release and developer deletion remain pending.
+
+The [local release recovery experiment](evidence/service-releases/README.md) now passes 18/18 with independent audit 34/34. An actual release worker recovers the same original run after result-commit exit; deployment inputs remain synthetic. Actual subsequent AWS release/deletion remain pending. Eleven earlier captures are unchanged; the new manual summary capture is pending.
