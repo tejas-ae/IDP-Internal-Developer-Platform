@@ -1,0 +1,119 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "annotations": {
+      "idp.local/generation": "1",
+      "idp.local/image-digest": "sha256:b8b0cf32a4cb6e2cfe6a8991b32e1e3e0b24d999e06beb1d80bce4df2ad1af7a",
+      "idp.local/operation-id": "099ffe7e-af5e-4a75-aabb-17ebaba89b18",
+      "idp.local/source-commit": "3c06fe6131302d537458fca02669f71eb52f3c66"
+    },
+    "labels": {
+      "app.kubernetes.io/name": "svc-cbc248c47b7e4a1e85c5f74c1cc91c61",
+      "idp.local/service-id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61"
+    },
+    "name": "svc-cbc248c47b7e4a1e85c5f74c1cc91c61",
+    "namespace": "idp-apps"
+  },
+  "spec": {
+    "progressDeadlineSeconds": 120,
+    "replicas": 1,
+    "revisionHistoryLimit": 2,
+    "selector": {
+      "matchLabels": {
+        "app.kubernetes.io/name": "svc-cbc248c47b7e4a1e85c5f74c1cc91c61",
+        "idp.local/service-id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61"
+      }
+    },
+    "strategy": {
+      "rollingUpdate": {
+        "maxSurge": 1,
+        "maxUnavailable": 0
+      },
+      "type": "RollingUpdate"
+    },
+    "template": {
+      "metadata": {
+        "annotations": {
+          "idp.local/generation": "1",
+          "idp.local/image-digest": "sha256:b8b0cf32a4cb6e2cfe6a8991b32e1e3e0b24d999e06beb1d80bce4df2ad1af7a",
+          "idp.local/operation-id": "099ffe7e-af5e-4a75-aabb-17ebaba89b18",
+          "idp.local/source-commit": "3c06fe6131302d537458fca02669f71eb52f3c66"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "svc-cbc248c47b7e4a1e85c5f74c1cc91c61",
+          "idp.local/service-id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "env": [
+              {
+                "name": "SERVICE_ID",
+                "value": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61"
+              },
+              {
+                "name": "SERVICE_GENERATION",
+                "value": "1"
+              }
+            ],
+            "image": "service-image@sha256:b8b0cf32a4cb6e2cfe6a8991b32e1e3e0b24d999e06beb1d80bce4df2ad1af7a",
+            "imagePullPolicy": "IfNotPresent",
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/health/live",
+                "port": "http"
+              },
+              "initialDelaySeconds": 3,
+              "periodSeconds": 5
+            },
+            "name": "app",
+            "ports": [
+              {
+                "containerPort": 8080,
+                "name": "http"
+              }
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/health/ready",
+                "port": "http"
+              },
+              "periodSeconds": 2
+            },
+            "resources": {
+              "limits": {
+                "cpu": "250m",
+                "memory": "96Mi"
+              },
+              "requests": {
+                "cpu": "25m",
+                "memory": "32Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              },
+              "readOnlyRootFilesystem": true
+            }
+          }
+        ],
+        "securityContext": {
+          "runAsGroup": 10001,
+          "runAsNonRoot": true,
+          "runAsUser": 10001,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "serviceAccountName": "svc-cbc248c47b7e4a1e85c5f74c1cc91c61"
+      }
+    }
+  }
+}
