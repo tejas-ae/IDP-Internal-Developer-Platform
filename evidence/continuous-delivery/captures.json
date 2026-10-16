@@ -236,7 +236,52 @@
         "The Git replay interval covers the publisher call only; total Git fault-to-recovery remains unmeasured.",
         "File modification time is metadata, not an independently established capture time."
       ]
+    },
+    {
+      "file": "application-writer-checks.png",
+      "sha256": "d1f38d3adf9c4a4cb6afda8bd218a09296d8f64a7754b9a294337f45b1b37913",
+      "dimensions": [
+        2660,
+        1036
+      ],
+      "file_modified_at": "2026-10-16T04:50:04.341949+00:00",
+      "reviewed_at": "2026-10-16T04:57:24.086184+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make application-writer-review",
+      "source_commit": "bb58f2447b5bb7f8f28612c4629de714db6e0568",
+      "fixture_id": "519efe2879de",
+      "service_id": "227ae3d2-c655-4e1b-ba5a-cff495e684c0",
+      "operation_id": "a9600024-f0be-42a5-879c-9140d73f393a",
+      "started_at": "2026-10-16T04:40:26.839071+00:00",
+      "finished_at": "2026-10-16T04:40:28.580673+00:00",
+      "write_id": "69db3193-a014-4b45-b242-2927405f3d32",
+      "selected_revision": "2222222222222222222222222222222222222222",
+      "recovery": {
+        "started_at": "2026-10-16T04:40:28.019642+00:00",
+        "finished_at": "2026-10-16T04:40:28.059148+00:00",
+        "seconds": 0.03950800000166055,
+        "boundary": "Accepted patch readback before child exit through applied catalog resolution observed in the recovery process; includes intervening denial probes."
+      },
+      "passing_checks": "21/21",
+      "success": true,
+      "selected_revision_is_synthetic": true,
+      "argo_reconciliation_paused": true,
+      "application_health_or_workflow_completion_established": false,
+      "report_file": "application-writer-check.json",
+      "report_sha256": "715faf94f79e1ab29f44b84da391c1f37f6137a3c4fc1c36cd9d806378a6421a",
+      "renderer_file": "scripts/application_writer_check.py",
+      "renderer_sha256": "4d73b2ff922fe456d58b1e4bd99264ff1c8458650c3f12193e8a99f05183d6e7",
+      "observed": "Source, fixture/service/operation/write IDs, original UTC bounds, synthetic selected revision, exact recovery interval/start/end/boundary, 21/21, success and all four limitations match the recorded paused local experiment. Wrapped limitation text is complete.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, IP, password, credential or token output.",
+      "method": "Original user-supplied pixels visually inspected; file published without edits or renaming.",
+      "limits": [
+        "Reopens the completed paused local experiment; it establishes no new run, timing sample or live resource inventory.",
+        "The build/Git fixture inputs and selected revision are synthetic; no new hosted build authentication, workload deployment, AWS endpoint or workflow completion is established.",
+        "Aggregate results are visible; individual SQL, Kubernetes, permission, process-recovery and cleanup observations remain in the bound reports.",
+        "The recovery interval starts at accepted-patch readback before child exit and ends at applied catalog resolution in another process; it includes intervening denial probes and is not workload recovery.",
+        "File modification time is metadata, not an independently established capture time."
+      ]
     }
   ],
-  "last_reviewed_at": "2026-10-16T04:18:03.969216+00:00"
+  "last_reviewed_at": "2026-10-16T04:57:24.086184+00:00"
 }
