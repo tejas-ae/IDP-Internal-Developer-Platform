@@ -1,0 +1,119 @@
+{
+  "reviewed_at": "2026-10-16T21:22:54.442331+00:00",
+  "method": "Original manually supplied capture matched to the recorded summary and committed source renderer; pixels unchanged.",
+  "captures": [
+    {
+      "classification": "Actual original local deletion-run continuation and worker recovery; all external removal/absence remains synthetic",
+      "source_commit": "16686506c93a0767fd7eaaad3082c0bc480131b2",
+      "fixture_id": "abdae8b0bc89",
+      "service_id": "1b62a10e-3b41-4468-bbcf-6645b912963c",
+      "operation_id": "44fc71c7-8b97-4968-bb1d-54a7a67b7b76",
+      "prior_operation_id": "94cb9252-264a-4e04-84b0-772573c5c6dd",
+      "workflow_run_id": "01a14652-75ce-793b-9ace-0789e2754b59",
+      "generation": 2,
+      "started_at": "2026-10-16T21:08:37.140116+00:00",
+      "expected_checks": 15,
+      "success": true,
+      "original_failed_report_sha256": "82fa686f131c2f400b3968fe546c064ecf61952c88bdf2dd127214c6fb53eb51",
+      "original_failed_report_source": "17ccaa3bff1c7511936474da5949b2d685948607",
+      "original_failure_trace_sha256": "b57056a13ae8023919dbd0131d9684ec74985bba2de451fc21b973030036805b",
+      "clock_readbacks_before_continuation": [
+        {
+          "host_at": "2026-10-16T21:08:37.129341+00:00",
+          "database_at": "2026-10-16T21:08:37.126436+00:00",
+          "host_minus_database_seconds": 0.002905
+        },
+        {
+          "host_at": "2026-10-16T21:08:37.134923+00:00",
+          "database_at": "2026-10-16T21:08:37.132789+00:00",
+          "host_minus_database_seconds": 0.002134
+        },
+        {
+          "host_at": "2026-10-16T21:08:37.140105+00:00",
+          "database_at": "2026-10-16T21:08:37.138039+00:00",
+          "host_minus_database_seconds": 0.002066
+        }
+      ],
+      "manual_effort_seconds": null,
+      "manual_baseline_seconds": null,
+      "historical_freshness_refusal_cause": "The initial admission returned STALE_DELETE_PROOF. Its database clock at admission was not independently recorded; later synchronized readbacks do not establish the historic cause.",
+      "fresh_proof_sequence_started_at": "2026-10-16T21:08:37.152128+00:00",
+      "replacement_launch_through_original_result_seconds": 15.821800792007707,
+      "fresh_proof_sequence_through_original_result_seconds": 16.214473332976922,
+      "result_summary": {
+        "deletion_observation_id": "bf3db455-a075-4a97-a816-0553a6c6fe90",
+        "evidence_mode": "synthetic",
+        "generation": 2,
+        "plan_sha256": "9e1763be32f0ee1115c234b70c60a7d4e6784e408e72d2efe73e459fc686081b",
+        "previous_operation_id": "94cb9252-264a-4e04-84b0-772573c5c6dd",
+        "provisioning_operation_id": "94cb9252-264a-4e04-84b0-772573c5c6dd",
+        "retention": "preserve-catalog-history-and-state",
+        "service_id": "1b62a10e-3b41-4468-bbcf-6645b912963c",
+        "status": "deleted",
+        "verified_steps": 7
+      },
+      "plan_sha256": "9e1763be32f0ee1115c234b70c60a7d4e6784e408e72d2efe73e459fc686081b",
+      "verified_steps": [
+        "writers_fenced",
+        "git_retired",
+        "application_removed",
+        "route_removed",
+        "registry_removed",
+        "identities_removed",
+        "absence_verified"
+      ],
+      "final_inventory_observations": 2,
+      "history_events": 43,
+      "scheduled_activities": [
+        "begin_aws_deletion_v1",
+        "wait_for_aws_deletion_v1",
+        "complete_aws_deletion_v1",
+        "wait_for_aws_deletion_v1",
+        "complete_aws_deletion_v1"
+      ],
+      "history_replays": true,
+      "same_worker_image": true,
+      "accepted_through_catalog_result_seconds": 3746.315155,
+      "finished_at": "2026-10-16T21:08:54.171330+00:00",
+      "passing_checks": "15/15",
+      "file": "execution-checks.png",
+      "sha256": "06890a9ac567e13ee2f941b3002113268b040118c3e468f9a3be4585bebc997c",
+      "dimensions": [
+        3600,
+        2206
+      ],
+      "bytes": 1777962,
+      "file_modified_at": "2026-10-16T21:19:00.340132+00:00",
+      "reviewed_at": "2026-10-16T21:22:54.442331+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make delete-execution-review",
+      "report_file": "execution-recovery-check.json",
+      "report_sha256": "57351aa27a83c8c7e2502aabbb40ac7031f8d90c48467f031500ef45f6648a28",
+      "renderer_source_commit": "16686506c93a0767fd7eaaad3082c0bc480131b2",
+      "renderer_file": "scripts/delete_execution_recovery.py",
+      "renderer_sha256": "7e3071b740f1e694d45d9421f99d82b9718cd07f95274b686526df5e72d38e46",
+      "entrypoint_file": "scripts/delete_execution_check.py",
+      "entrypoint_sha256": "381265ecd3a80c5e894c737a5799258b35ceaf76349167f083298ea608e48e1a",
+      "makefile_sha256": "6972db49592dd76bfd442ebc0673760b976799b4ebce37012959b29b929a3cd2",
+      "displayed_limits": [
+        "Prior create, physical ownership, external removal and absence checks are synthetic. No AWS service, route, image, Git branch or Kubernetes workload is removed by this experiment.",
+        "Actual isolated SQL and Temporal use ordered durable action/proof records. A real worker exits 47 after the tombstone result commits; the same-image replacement recovers the original run. Notification acknowledgement interruption is a callback fault.",
+        "Recorded acceptance/result/replacement intervals overlap and include setup, deliberate faults and scheduling. They are not AWS deletion speed, a normal-operation objective, manual effort, a speedup or independent learner proficiency.",
+        "Only owned local fixture containers/catalog are removed after history reconciliation. Real project service, route, shared local/AWS environment, private histories and backups remain retained; final shared teardown requires explicit owner approval and retained resources continue charging."
+      ],
+      "new_experiment_or_live_inventory_established": false,
+      "observed": "Original command, synthetic external-removal classification, source/fixture/service/prior-operation/delete-operation/original-run IDs, original UTC bounds, failed-report and trace hashes, current clock readbacks and historical-cause boundary, generation-two synthetic tombstone result and retention, plan hash, seven ordered steps, two final inventories, three named intervals, 43-event replay, same-image flag, success, 15/15 and all four limitations match the saved summary. All limitation text is visible. Worker exit 47 is described in the second limitation, not displayed as a separate scalar.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, external hostname, IP address, password, credential or token value visible.",
+      "method": "Original owner-supplied pixels visually inspected; published without edits or renaming.",
+      "limits": [
+        "Reopens recorded local SQL/Temporal recovery with synthetic ownership, removal and absence evidence; no fresh experiment, timing sample, live inventory or actual AWS deletion is established.",
+        "The original worker exits after SQL success; notification acknowledgement interruption is a callback fault, not a notifier process kill.",
+        "The long acceptance-through-tombstone interval includes the initial refusal and operator/source-verification pause. All three intervals overlap; no normal deletion speed, active manual effort, comparable baseline, speedup or objective is measured.",
+        "Current clock readbacks cannot establish the historical first freshness-refusal cause. Final-inventory refresh did not wait for natural expiry.",
+        "Independent audit, migrations, hosted checks and retained shared infrastructure are separate reports, not newly displayed checks.",
+        "Actual AWS removal adapter, TLS, field admission, continuous hosting/rotation, backup restoration, actual bills, video and independent learner reproduction remain open. Final shared teardown requires explicit owner approval.",
+        "File modification time is metadata, not independently verified capture time."
+      ]
+    }
+  ]
+}
