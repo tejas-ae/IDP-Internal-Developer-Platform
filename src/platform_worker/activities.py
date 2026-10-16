@@ -23,6 +23,7 @@ PERMANENT_CODES = {
     "INVALID_ERROR_CODE",
     "IMMUTABLE_RESULT",
     "PREPARATION_CONFLICT",
+    "STALE_ENDPOINT_OPERATION",
 }
 
 
@@ -119,6 +120,8 @@ class Activities:
         if target["state"] != "running":
             self.log(ref, "recorded_result_recovered", state=target["state"])
             return target
+        if target.get("deployment_observation_id"):
+            return self.complete_observed(ref, target, "local")
         if target["endpoint"] is None:
             raise ApplicationError("Deployment target is not recorded yet", type="TargetNotReady")
         endpoint = validate_target(target["endpoint"])
@@ -187,6 +190,20 @@ class Activities:
                     pass
                 time.sleep(0.25)
         raise ApplicationError("Deployment is not ready", type="EndpointNotReady")
+
+    def complete_observed(self, ref: ActivityRef, target: dict, environment: str) -> dict:
+        return self.action(
+            ref,
+            "complete",
+            {
+                "status": "verified",
+                "environment": environment,
+                "service_id": target["service_id"],
+                "generation": ref.operation.generation,
+                "endpoint": target["endpoint"],
+                "deployment_observation_id": target["deployment_observation_id"],
+            },
+        )
 
     @activity.defn(name="fail_operation_v1")
     def fail(self, failure: FailureRef) -> dict:

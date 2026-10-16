@@ -87,6 +87,12 @@ application-writer-check:
 application-writer-review:
 	.venv/bin/python scripts/application_writer_check.py show
 
+endpoint-completion-check:
+	.venv/bin/python scripts/endpoint_completion_check.py check
+
+endpoint-completion-review:
+	.venv/bin/python scripts/endpoint_completion_check.py show
+
 cloud-preflight:
 	.venv/bin/python scripts/cloud_preflight.py
 

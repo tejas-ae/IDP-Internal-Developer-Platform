@@ -158,6 +158,8 @@ class CloudActivities(Activities):
         target = self.action(ref, "target")
         if target["state"] != "running":
             return target
+        if target.get("deployment_observation_id"):
+            return self.complete_observed(ref, target, "aws")
         if target["endpoint"] is None:
             raise ApplicationError("Cloud deployment is not registered", type="TargetNotReady")
         endpoint = validate_cloud_target(target["endpoint"])

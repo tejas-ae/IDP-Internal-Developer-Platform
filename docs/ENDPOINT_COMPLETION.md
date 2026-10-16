@@ -1,0 +1,58 @@
+# Release evidence and durable workflow completion
+
+An Application write is one deployment boundary. Completion also needs the selected application revision and fresh endpoint responses. The verifier records that evidence and a notification in one database transaction. The notifier wakes the original workflow; only its bound worker can record the final result.
+
+## Opt-in protocol
+
+The operator selects an already applied Application write and one endpoint. The selection is immutable. It registers the same service/generation target consumed by the existing workflow. A separate `endpoint_verifier` database role can observe selected inputs, admit constrained evidence and deliver notifications; it cannot change desired intent, select destinations or complete operations.
+
+The verifier reads the named Application before and after probing the endpoint. Both observations must match its UID, selected spec, write marker and release annotations. Argo must report Synced at the selected full Git commit and Healthy, with no conditions or paused reconciliation. `/health/ready` must name the selected service/generation; `/version` must return its baked source version. A healthy response from another release fails. The database validates consistency with selected inputs; the authorized verifier remains trusted to perform the actual reads. This is not independent network attestation.
+
+The current AWS profile permits non-confidential HTTP on the selected us-east-1 ALB hostname and port 80. It resolves IPv4 answers, rejects any nonglobal address and connects to one validated literal while preserving the original Host header. It does not resolve that hostname again at connection time. The Application API uses its own TLS-authenticated client; its token never belongs on endpoint requests. Environment proxies and redirects are disabled. Responses have byte/time bounds and reject duplicate JSON keys. Public HTTPS, authenticated application requests, IPv6 and other endpoint profiles need separately reviewed implementations.
+
+An explicitly selected `local_fixture` profile permits a literal loopback address and an explicit port. It is allowed only for the local V1 workflow. Synthetic deployment inputs used by the local experiment are not authenticated builds or actual Argo health evidence.
+
+## Commit and recovery boundaries
+
+1. Read Application identity/health, probe both endpoint paths, and reread Application identity/health.
+2. PostgreSQL locks the service and operation, rechecks current generation, present intent, running/bound execution and resolved Git/Application writers, then validates the exact proof against immutable selected inputs.
+3. Commit the observation and one pending notification together. A failed notification insert rolls back the observation. Each admitted sample has its own ID; repeated fresh verification may add another sample and notification.
+4. The notifier describes the exact stored workflow ID/run/namespace and validates its type and memo. It sends `deployment_ready` to that run, then acknowledges the notification. A signal reply means accepted by Temporal, not workflow success. A lost acknowledgement leaves retryable work; duplicate wake-ups carry no endpoint or success assertion.
+5. The existing worker asks the catalog for its target. Opted-in targets return a fresh proof ID. The worker consumes that proof, and the completion transaction checks current intent and proof freshness again before enriching the immutable result with source, digest, Git revision, write and observation IDs.
+
+The observation timestamp starts before network verification. The verifier rejects an interval over twelve seconds; admission rejects timestamps over fifteen seconds old or more than two seconds ahead. A proof expires thirty seconds after its start timestamp. Expired notifications cannot wake a running workflow; refresh the observation instead. Already recorded terminal results remain recoverable after expiry because they represent history, not current health.
+
+A worker that loses its activity reply after result commit returns the same recorded result on retry. It performs no fresh endpoint request for that terminal recovery. A notifier that loses its acknowledgement can recognize the exact closed original run and acknowledge its pending notification without signalling a closed execution. Unknown RPC outcomes remain pending.
+
+The V1 workflow definitions and activity command sequences remain unchanged. Activity implementations and the catalog add this behavior only for opted-in selections. Existing non-opted-in behavior is retained for compatibility; this step does not automatically migrate all accepted requests into the new protocol. Do not change workflow IDs, reset histories or use a new run to bypass uncertainty.
+
+## Prepare and operate
+
+Create the additional private credential with `make configure`. Back up the retained catalog, verify the archive, apply the forward migration and compare retained table row sets before restarting compatible processes. The cloud-worker image must be rebuilt before use with the required catalog revision.
+
+Prepare a private endpoint-selection JSON containing `application_write_id`, `profile` and `endpoint`. The owner selects it:
+
+```sh
+.venv/bin/python scripts/endpoint_verifier.py select --operation OPERATION_ID --selection PRIVATE_SELECTION
+```
+
+Create a dedicated ServiceAccount and a namespaced Role with only `get` on the exact Application resource name. Bind only that account. Grant no create, patch, delete, list, Secret, RBAC or AWS permissions. Put its short-lived token and CA in the private connection profile described in [Application delivery](APPLICATION_WRITER.md). The local launcher still shares an operator host; isolated continuous hosting and credential rotation remain open.
+
+Verify the current release, then deliver its durable notification:
+
+```sh
+.venv/bin/python scripts/endpoint_verifier.py verify --operation OPERATION_ID --profile PRIVATE_READ_ONLY_PROFILE
+.venv/bin/python scripts/endpoint_verifier.py notify
+```
+
+The notifier uses the configured local Temporal address/namespace and checks the stored run binding. A failed read or stale request must not create a proof. A pending notification must not be marked delivered after an unknown RPC outcome. Refresh expired observations; never rewrite recorded evidence or desired intent to make completion pass. The operator still supplies verified build/Git/Application/routing preparation; this is not yet a continuously hosted end-to-end control plane.
+
+## Local recovery experiment and capture
+
+`make endpoint-completion-check` uses an isolated catalog, a local HTTP fixture and a private Temporal development server. Build/Git/Application-health inputs are explicitly synthetic. It stops a verifier after proof commit, a notifier after signal acceptance and a worker after result commit, then recovers the same original execution. It retains private histories, checks replay and removes only its owned fixture. Failed reports and incomplete fixture journals block a fresh experiment until reconciled.
+
+`make endpoint-completion-review` reopens the saved report without a new run. After the completed experiment, clear the project Terminal with Command–K, maximize the window, run the review command and use Shift–Command–4. Save the untouched original to `evidence/continuous-delivery/screenshots/endpoint-completion-checks.png` for pixel/privacy review. Include classification, source and original IDs/times, result/recovery boundaries, counts and all limitations. Earlier captures need no repeat.
+
+Actual AWS completion, a subsequent developer release/deletion, continuously hosted publishers, stronger field admission, restoration, actual billing, the narrated video and independent learner exercises remain open. Retain the working environment. Final shared teardown requires explicit owner approval after an inventory and retention/cost review.
+
+References: [Temporal messages](https://github.com/temporalio/documentation/blob/main/docs/develop/python/workflows/message-passing.mdx), [exact workflow handles](https://python.temporal.io/temporalio.client.Client.html), [Kubernetes consistent reads](https://kubernetes.io/docs/reference/using-api/api-concepts/). Checked October 16, 2026.
