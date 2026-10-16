@@ -210,3 +210,39 @@ def test_expired_session_requires_login(monkeypatch, tmp_path):
     assert result.exit_code == 1
     assert "expired" in result.output.lower()
     assert "expired-test-token" not in result.output
+
+
+@pytest.mark.parametrize("command", ["release", "delete"])
+def test_lifecycle_command_preserves_key_after_lost_response(monkeypatch, tmp_path, command):
+    monkeypatch.setenv("IDP_TOKEN_FILE", str(tmp_path / "session.json"))
+    main.save_session(
+        {"access_token": "test-access-token", "api_url": main.api_url(), "expires_at": time.time() + 60}
+    )
+    original = httpx.Client
+    seen = []
+
+    def offline(request):
+        seen.append(request)
+        raise httpx.ReadTimeout("controlled lost response")
+
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kwargs: original(transport=httpx.MockTransport(offline), **kwargs)
+    )
+    args = [
+        command,
+        "937fc735-a8d1-4f66-9b24-f1f353349d55",
+        "--expected-generation",
+        "3",
+        "--request-key",
+        "keep-this-change-key",
+    ]
+    if command == "release":
+        args += ["--source-commit", "a" * 40]
+    result = CliRunner().invoke(main.app, args)
+    assert result.exit_code == 1 and "keep-this-change-key" in result.output
+    assert "test-access-token" not in result.output
+    assert seen[0].headers["Idempotency-Key"] == "keep-this-change-key"
+    if command == "delete":
+        assert seen[0].method == "DELETE" and seen[0].url.params["expected_generation"] == "3"
+    else:
+        assert seen[0].method == "POST" and b'"expected_generation":3' in seen[0].content

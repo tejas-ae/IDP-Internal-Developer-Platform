@@ -233,3 +233,9 @@ aws-completion-check:
 
 aws-completion-review:
 	.venv/bin/python scripts/aws_completion_review.py
+
+service-change-check:
+	.venv/bin/python scripts/service_change_check.py check
+
+service-change-review:
+	.venv/bin/python scripts/service_change_check.py show

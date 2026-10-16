@@ -31,6 +31,12 @@ class CreateService(BaseModel):
         return value.strip().lower() if isinstance(value, str) else value
 
 
+class ReleaseService(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_generation: int = Field(ge=1, le=9223372036854775806, strict=True)
+    source_commit: str = Field(pattern=r"^[a-f0-9]{40}$")
+
+
 def create_app(settings: Settings | None = None, verifier: TokenVerifier | None = None) -> FastAPI:
     settings = settings or Settings.load()
     configure_logging()
@@ -138,6 +144,54 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
         offset: Annotated[int, Query(ge=0)] = 0,
     ):
         return catalog.services(user.issuer, user.subject, limit, offset)
+
+    @app.post("/v1/services/{service_id}/releases", status_code=202)
+    def release(
+        service_id: UUID,
+        request: ReleaseService,
+        user: Annotated[Principal, Depends(writer)],
+        key: Annotated[
+            str, Header(alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+        ],
+    ):
+        result = catalog.change(
+            user.issuer,
+            user.subject,
+            service_id,
+            key,
+            "release",
+            request.expected_generation,
+            request.source_commit,
+        )
+        event(
+            "api",
+            "release_requested",
+            **{k: str(result[k]) for k in ("operation_id", "service_id")},
+            generation=result["generation"],
+            replayed=result["replayed"],
+            dispatch_state=result["dispatch_state"],
+        )
+        return result
+
+    @app.delete("/v1/services/{service_id}", status_code=202)
+    def delete(
+        service_id: UUID,
+        user: Annotated[Principal, Depends(writer)],
+        key: Annotated[
+            str, Header(alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+        ],
+        expected_generation: Annotated[int, Query(ge=1, le=9223372036854775806)],
+    ):
+        result = catalog.change(user.issuer, user.subject, service_id, key, "delete", expected_generation)
+        event(
+            "api",
+            "delete_requested",
+            **{k: str(result[k]) for k in ("operation_id", "service_id")},
+            generation=result["generation"],
+            replayed=result["replayed"],
+            dispatch_state=result["dispatch_state"],
+        )
+        return result
 
     @app.get("/v1/services/{service_id}")
     def service(service_id: UUID, user: Annotated[Principal, Depends(reader)]):

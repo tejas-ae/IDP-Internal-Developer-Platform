@@ -206,6 +206,43 @@ def list_services(limit: int = 50, offset: int = 0):
 
 
 @app.command()
+def release(
+    service_id: UUID,
+    source_commit: str = typer.Option(...),
+    expected_generation: int = typer.Option(..., min=1, max=9223372036854775806),
+    request_key: str = typer.Option(None),
+):
+    """Request a pinned release. Execution remains held until its executor is available."""
+    key = request_key or str(uuid4())
+    typer.echo(f"Request key: {key}", err=True)
+    result = request(
+        "POST",
+        f"/v1/services/{service_id}/releases",
+        json={"expected_generation": expected_generation, "source_commit": source_commit},
+        headers={"Idempotency-Key": key},
+    )
+    typer.echo(json.dumps({**result, "request_key": key}, indent=2))
+
+
+@app.command()
+def delete(
+    service_id: UUID,
+    expected_generation: int = typer.Option(..., min=1, max=9223372036854775806),
+    request_key: str = typer.Option(None),
+):
+    """Request owned service removal. Acceptance does not mean resources are removed."""
+    key = request_key or str(uuid4())
+    typer.echo(f"Request key: {key}", err=True)
+    result = request(
+        "DELETE",
+        f"/v1/services/{service_id}",
+        params={"expected_generation": expected_generation},
+        headers={"Idempotency-Key": key},
+    )
+    typer.echo(json.dumps({**result, "request_key": key}, indent=2))
+
+
+@app.command()
 def inspect(service_id: UUID):
     typer.echo(json.dumps(request("GET", f"/v1/services/{service_id}"), indent=2))
 

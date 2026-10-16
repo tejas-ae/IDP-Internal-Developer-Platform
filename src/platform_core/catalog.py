@@ -4,7 +4,7 @@ import json
 from hashlib import sha256
 from uuid import UUID, uuid4
 
-from psycopg.errors import UniqueViolation
+from psycopg.errors import RaiseException, UniqueViolation
 from psycopg_pool import ConnectionPool
 
 
@@ -36,8 +36,6 @@ class Catalog:
     def create(self, issuer: str, subject: str, key: str, request: dict) -> dict:
         canonical = json.dumps(request, sort_keys=True, separators=(",", ":"))
         fingerprint = sha256(canonical.encode()).hexdigest()
-        lock_input = json.dumps([issuer, subject, request["team"], key])
-        lock_id = int.from_bytes(sha256(lock_input.encode()).digest()[:8], "big", signed=True)
         with self.pool.connection() as connection, connection.transaction():
             membership = connection.execute(
                 """SELECT t.id, m.role FROM catalog.teams t
@@ -49,7 +47,11 @@ class Catalog:
                 raise Forbidden()
 
             # Serialize retries even before a service row exists. Hash collisions only add waiting.
-            connection.execute("SELECT pg_advisory_xact_lock(%s)", (lock_id,))
+            connection.execute(
+                """SELECT pg_advisory_xact_lock(hashtextextended(
+                   jsonb_build_array(%s::uuid,%s::text,%s::text,%s::text)::text,0))""",
+                (membership["id"], issuer, subject, key),
+            )
             previous = connection.execute(
                 """SELECT id AS operation_id, service_id, state, accepted_at, request_hash
                    FROM catalog.operations
@@ -100,6 +102,41 @@ class Catalog:
             connection.execute("INSERT INTO catalog.outbox (operation_id) VALUES (%s)", (operation_id,))
             return {**operation, "replayed": False}
 
+    def change(
+        self,
+        issuer: str,
+        subject: str,
+        service_id: UUID,
+        key: str,
+        kind: str,
+        expected_generation: int,
+        source_commit: str | None = None,
+    ) -> dict:
+        try:
+            with self.pool.connection() as connection:
+                return connection.execute(
+                    "SELECT catalog.accept_service_change(%s,%s,%s,%s,%s,%s,%s) AS accepted",
+                    (issuer, subject, service_id, key, kind, expected_generation, source_commit),
+                ).fetchone()["accepted"]
+        except RaiseException as error:
+            code = error.diag.message_primary
+            if code == "SERVICE_NOT_FOUND":
+                raise NotFound() from error
+            if code == "TEAM_WRITE_REQUIRED":
+                raise Forbidden() from error
+            conflicts = {
+                "REQUEST_KEY_CONFLICT": "This request key was already used with different inputs",
+                "SERVICE_GENERATION_CONFLICT": "Service generation changed; inspect it before a new request",
+                "SERVICE_ALREADY_ABSENT": "Service removal was already requested",
+                "SERVICE_CHANGE_NOT_READY": "The current service operation must succeed before another change",
+                "SERVICE_CHANGE_PROFILE_UNSUPPORTED": "This service does not use the AWS lifecycle",
+                "GIT_WRITER_UNRESOLVED": "Reconcile the pending Git write before changing the service",
+                "APPLICATION_WRITER_UNRESOLVED": "Reconcile the pending Application write before changing the service",
+            }
+            if code in conflicts:
+                raise Conflict(conflicts[code]) from error
+            raise
+
     def services(self, issuer: str, subject: str, limit: int, offset: int) -> list[dict]:
         with self.pool.connection() as connection:
             return connection.execute(
@@ -117,7 +154,8 @@ class Catalog:
             row = connection.execute(
                 """SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
-                          o.id AS operation_id, o.state AS operation_state, o.execution_step AS operation_step
+                          o.id AS operation_id, o.kind AS operation_kind,
+                          o.state AS operation_state, o.execution_step AS operation_step
                    FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id
                    JOIN catalog.memberships m ON m.team_id = s.team_id
                    JOIN catalog.operations o ON o.service_id = s.id AND o.generation = s.generation
@@ -134,7 +172,9 @@ class Catalog:
                 """SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                           o.finished_at, o.result, o.workflow_id, o.workflow_run_id,
                           o.execution_step, b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
+                          b.dispatch_state, o.request->>'source_commit' AS requested_source_commit,
                           CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
+                               WHEN b.dispatch_state = 'held' THEN 'held'
                                WHEN b.delivered_at IS NOT NULL THEN 'delivered' ELSE 'pending' END AS delivery_status
                    FROM catalog.operations o JOIN catalog.outbox b ON b.operation_id = o.id
                    JOIN catalog.memberships m ON m.team_id = o.team_id
