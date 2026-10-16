@@ -20,7 +20,7 @@ GitHub Actions now verifies source and publishes a tested image through a servic
 
 A separate verifier now admits an actual hosted build and one pending deployment handoff atomically, recovers a committed result after verifier exit, and rejects conflicting/stale results. An operator-launched publisher now reserves one desired Git commit behind a durable current-intent gate and uses an exact expected-parent lease.
 
-A restricted AWS Argo installation now reads the private repository, preserves the admitted ECR digest and serves the selected release through an authenticated operator tunnel. Public routing, automatic workflow completion, developer release/deletion and broader interrupted-writer recovery remain pending; retained infrastructure continues charging.
+A restricted AWS Argo installation now reads the private repository, preserves the admitted ECR digest and serves the selected release through an authenticated operator tunnel. A disposable public ALB route now verifies the exact release response, target permission denial, Pod replacement, withdrawal and owned cleanup. Automatic workflow completion, developer release/deletion and broader interrupted-writer recovery remain pending; retained infrastructure continues charging.
 
 ## Local setup
 
@@ -57,6 +57,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [Verified build results and atomic deployment handoff](docs/BUILD_RESULTS.md)
 - [Desired Git publication and uncertain-writer recovery](docs/GIT_PUBLICATION.md)
 - [AWS GitOps, private source access and recovery checks](docs/AWS_GITOPS.md)
+- [Public application routing and target ownership](docs/PUBLIC_ROUTING.md)
 - [Screenshots and demonstration evidence](docs/EVIDENCE.md)
 - [Workflow recovery results](evidence/workflows/README.md)
 - [Local foundation checks](evidence/local-foundation/README.md)

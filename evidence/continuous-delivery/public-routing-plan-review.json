@@ -1,0 +1,58 @@
+{
+  "profile": "routing-controller",
+  "service_id": null,
+  "mode": "create",
+  "planned_at": "2026-10-15T23:51:07.253594+00:00",
+  "review_before": "2026-10-16T00:21:07.253594+00:00",
+  "source_commit": "6472691f757d2ea1f1a7ba3c18e512236a71d4ea",
+  "input_checksums": {
+    "deploy/aws/routing-lock.json": "637877b9508b59632ce6f56e5d5fe15bca55da33f5ec3594d8957226799f7651",
+    "infra/routing-controller/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/routing-controller/main.tf": "d5c32195f7606285a32ecc5e9ed46a101112beef75d616d1df0fd3783b602c7a",
+    "scripts/operator_terraform.py": "4f28f4ad40a60129cef806eb782bee8f8b2d0d2d5a692e5625db22581aaba547",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a",
+    "src/platform_core/cloud_routing.py": "4dd1602f40858d8f6eb43cb9ad48c36e37cb31c1fee1fa2ac6a5ffc4fb1a8ebb",
+    "src/platform_core/operator_terraform.py": "e516415ab63bf2519b2929bad4e586b8a4b8dc95b534d570074a608a2f519076",
+    "src/platform_core/routing_contract.py": "7b306715efe9537720ab00899c2b43ea12e95b1ad9716abedd1dd9cd50af1358"
+  },
+  "plan_sha256": "5285aa7198de0f1c0e9b1b8bb34403b7bff6446f1420959ee55d14ed56f064a4",
+  "changes": [
+    {
+      "address": "aws_eks_pod_identity_association.controller",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_policy.boundary",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role.controller",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy.access",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.webhook",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.webhook",
+      "actions": [
+        "create"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "classification": "Measured original hosted publication intervals with actual GitHub run/job metadata",
+  "source_commit": "546259ff17dcdc808bf283ef9dcfe6cd20c0f7bc",
+  "fixture_id": "d4b8cc0a20a0",
+  "observed_at": "2026-10-16T00:40:02.045094+00:00",
+  "sample_count": 1,
+  "experiment_started_at": "2026-10-16T00:26:51.716338+00:00",
+  "experiment_finished_at": "2026-10-16T00:39:20.746993+00:00",
+  "experiment_seconds": 749.030655,
+  "runs": {
+    "foreign_ref": {
+      "run_id": 38829670342,
+      "run_number": 16,
+      "run_attempt": 1,
+      "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38829670342",
+      "ref": "idp-publish-denial-8926fe8b9b2d",
+      "source_commit": "546259ff17dcdc808bf283ef9dcfe6cd20c0f7bc",
+      "created_at": "2026-10-16T00:28:27Z",
+      "job_started_at": "2026-10-16T00:28:32Z",
+      "job_completed_at": "2026-10-16T00:28:48Z",
+      "run_created_to_job_completed_seconds": 21.0,
+      "job_seconds": 16.0,
+      "script_started_at": "2026-10-16T00:28:44.916361+00:00",
+      "script_finished_at": "2026-10-16T00:28:45.187089+00:00",
+      "script_seconds": 0.270728,
+      "passing_script_checks": 2,
+      "success": true
+    },
+    "main": {
+      "run_id": 38829722899,
+      "run_number": 17,
+      "run_attempt": 1,
+      "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38829722899",
+      "ref": "main",
+      "source_commit": "546259ff17dcdc808bf283ef9dcfe6cd20c0f7bc",
+      "created_at": "2026-10-16T00:29:02Z",
+      "job_started_at": "2026-10-16T00:29:06Z",
+      "job_completed_at": "2026-10-16T00:29:56Z",
+      "run_created_to_job_completed_seconds": 54.0,
+      "job_seconds": 50.0,
+      "script_started_at": "2026-10-16T00:29:18.909603+00:00",
+      "script_finished_at": "2026-10-16T00:29:51.929895+00:00",
+      "script_seconds": 33.020292,
+      "passing_script_checks": 14,
+      "success": true
+    }
+  },
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "application_submission_to_endpoint_seconds": 9.188319915992906,
+  "application_submission_started_at": "2026-10-16T00:30:39.692581+00:00",
+  "first_verified_endpoint_at": "2026-10-16T00:30:48.880894+00:00",
+  "replica_drift_recovery": {
+    "injected_at": "2026-10-16T00:31:13.192119+00:00",
+    "restored_at": "2026-10-16T00:31:19.587014+00:00",
+    "seconds": 6.394917959012673
+  },
+  "pod_replacement_recovery": {
+    "injected_at": "2026-10-16T00:31:20.288691+00:00",
+    "verified_at": "2026-10-16T00:31:53.481052+00:00",
+    "seconds": 33.19241483299993,
+    "old_uid": "ea6955ef-cdb3-4d16-b48f-b4566e1f8471",
+    "replacement_uid": "ff700035-c985-416a-b72e-214539723960"
+  },
+  "public_endpoint_verified": true,
+  "route_submission_started_at": "2026-10-16T00:31:59.489358+00:00",
+  "first_verified_public_response_at": "2026-10-16T00:35:13.693031+00:00",
+  "route_to_public_response_seconds": 194.20404170799884,
+  "public_pod_recovery": {
+    "injected_at": "2026-10-16T00:35:22.374339+00:00",
+    "verified_at": "2026-10-16T00:35:41.753733+00:00",
+    "seconds": 19.379451708009583,
+    "pod_ip_changed": true,
+    "original_uid": "ff700035-c985-416a-b72e-214539723960",
+    "replacement_uid": "34ab6f43-68b8-459b-9cfd-ff4cbd78c200"
+  },
+  "actual_billed_cost_usd": null,
+  "git_replay_observation_seconds": 0.7288155840069521,
+  "total_git_fault_to_recovery_seconds": null,
+  "success": true,
+  "limits": [
+    "The experiment includes operator preparation, two hosted runs, durable admission, Git recovery, AWS deployment/public routing/fault checks and cleanup; use the separate submission-to-tunnel-endpoint interval for that narrower measurement.",
+    "Script time excludes runner queue/setup; workflow/job timing includes different surrounding work.",
+    "The Git replay interval covers only the recovery publisher call; total fault-to-recovery, manual speedup, restoration and actual charges are not established."
+  ]
+}

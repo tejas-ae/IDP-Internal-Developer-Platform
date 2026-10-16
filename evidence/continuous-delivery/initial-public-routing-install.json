@@ -1,0 +1,9 @@
+{
+  "classification": "Initial retained target registrar installation attempt",
+  "source_commit": "6472691f757d2ea1f1a7ba3c18e512236a71d4ea",
+  "observed_at": "2026-10-15T23:52:33.794960+00:00",
+  "success": false,
+  "failure_type": "RuntimeError",
+  "failure_step": "aws_gitops_step_failed_routing-parse-upstream",
+  "shared_resources_retained": true
+}

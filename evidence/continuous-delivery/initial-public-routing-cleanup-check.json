@@ -1,0 +1,114 @@
+{
+  "classification": "Independent read-only absence and retained-resource observation after scoped public AWS application routing",
+  "source_commit": "0bfebf3345c9bcf5f2be7b7be6e65420574b5228",
+  "fixture_id": "3bc12b343fda",
+  "service_id": "66bbe0aa-f68d-40a2-90c3-1abf54c8675f",
+  "observed_at": "2026-10-16T00:25:33.618486+00:00",
+  "checks": {
+    "temporary_github_secrets_absent": true,
+    "temporary_denial_branch_absent": true,
+    "temporary_delivery_branch_absent": true,
+    "repository_absent_66bbe0aa-f68d-40a2-90c3-1abf54c8675f": true,
+    "empty_backed_service_state_66bbe0aa-f68d-40a2-90c3-1abf54c8675f": true,
+    "no_current_service_lock_66bbe0aa-f68d-40a2-90c3-1abf54c8675f": true,
+    "repository_absent_f325264d-0dd6-4ee9-a4d5-2551872829a6": true,
+    "empty_backed_service_state_f325264d-0dd6-4ee9-a4d5-2551872829a6": true,
+    "no_current_service_lock_f325264d-0dd6-4ee9-a4d5-2551872829a6": true,
+    "publisher_role_absent": true,
+    "publisher_boundary_absent": true,
+    "empty_backed_publisher_state": true,
+    "no_current_publisher_lock": true,
+    "shared_provider_retained": true,
+    "shared_provider_state_retained": true,
+    "isolated_catalog_absent": true,
+    "working_cluster_and_ready_node_retained": true,
+    "owned_application_absent": true,
+    "owned_application_dependents_absent": true,
+    "owned_probe_pods_absent": true,
+    "only_retained_gitops_network_rules_remain": true,
+    "three_retained_controller_pods_ready": true,
+    "original_read_only_repository_key_retained": true,
+    "owned_load_balancer_absent": true,
+    "owned_both_target_groups_absent": true,
+    "owned_node_backend_rule_absent": true,
+    "retained_node_webhook_rule_exact": true,
+    "owned_frontend_security_group_absent": true,
+    "both_target_bindings_absent": true,
+    "route_empty_backed_state_retained": true,
+    "no_current_route_lock": true,
+    "shared_registrar_six_resources_and_exact_identity_retained": true,
+    "one_retained_registrar_ready": true,
+    "aws_managed_elb_service_role_retained": true
+  },
+  "states": {
+    "66bbe0aa-f68d-40a2-90c3-1abf54c8675f": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "fe8552e0a73712446567188d161c0956ca215815b841b7ee5ffd8a79bb151f29"
+    },
+    "f325264d-0dd6-4ee9-a4d5-2551872829a6": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "858358254c1810b5000370b277b0a629aa54c73d7556fd12fe91b20eaaaac414"
+    },
+    "publisher": {
+      "state_present": true,
+      "retained_version_count": 2,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 2,
+      "backup_sha256": "775153f06026e6379e6e9770c450e4175ca6159d769b1a0571b7e1742b189709"
+    },
+    "shared_provider": {
+      "state_present": true,
+      "retained_version_count": 1,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 1,
+      "state_serial": 1,
+      "backup_sha256": "33e32a5db1834e4d35a402381fb0e995d37780c70c6762048e1ce5b4ca3f9100"
+    },
+    "public_route": {
+      "state_present": true,
+      "retained_version_count": 5,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 0,
+      "state_serial": 5,
+      "backup_sha256": "6488c87f85bd6589cd745a1820bc269639df4dfcf7b95552514494ec144535da"
+    },
+    "shared_registrar": {
+      "state_present": true,
+      "retained_version_count": 1,
+      "delete_marker_count": 0,
+      "backup_verified": true,
+      "tracked_resource_count": 6,
+      "state_serial": 1,
+      "backup_sha256": "1a72ade7a9f9ddab1dc0a7e7e83d8bd2b8cb324bee49609969bbd4715ebcd4bf"
+    }
+  },
+  "registrar_identity": {
+    "role_id_sha256": "58a9f7615fee444057a0077182b8a17ea734bb6282e4f8781485bb4cb3e459f6",
+    "role_arn_sha256": "ce2845a29b7cb62b5602a2623b3eff8451fdde841378b1b5a84a64c7c68ca0fa",
+    "exact_boundary_access_trust_and_association": true
+  },
+  "elb_service_linked_role_created_by_aws_and_retained": true,
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "final_project_teardown_approved": false,
+  "success": true,
+  "limits": [
+    "Current absence and selected exact state backups are observed; retained version histories and shared resources remain.",
+    "The working environment remains deployed; final shared-resource teardown needs explicit owner approval.",
+    "No restoration, complete developer lifecycle or actual billed-cost result is established."
+  ]
+}

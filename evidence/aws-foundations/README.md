@@ -206,3 +206,7 @@ See [the operating guide](../../docs/CLOUD_WORKFLOWS.md) for reproduction and re
 ## Controller image-layer route repair
 
 [The saved plan](registry-egress-plan-review.json) and [actual apply](registry-egress-apply.json), source 6617d9f, preserve an exact policy-only S3 endpoint update: no resource creation/deletion, unchanged routes and existing state/ECR statements, and two read-only public registry layer prefixes. Exact state versions are privately backed up. [Initial direct-JSON readback](initial-registry-egress-readback.json) stays failed at 4/5 because AWS returned single actions as strings. [The normalized independent observation](registry-egress-observation.json) passes 5/5, using only existing Action/Resource scalar/list equivalence. Controller image startup is separate actual evidence in [AWS GitOps](../continuous-delivery/README.md). Shared infrastructure is retained and continues charging; actual billed cost is not measured here.
+
+## Retained public routing dependencies
+
+The separate operator registrar root now retains six identity/webhook resources alongside the existing foundation. The disposable public route is removed after its actual endpoint, denial, replacement and withdrawal experiment. AWS created its load-balancing service-linked role; the independent inventory records that shared role as retained. [Public routing evidence](../continuous-delivery/README.md) separates per-service absence from retained shared resources. This does not authorize final project teardown or establish actual billed cost.

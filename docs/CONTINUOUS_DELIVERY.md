@@ -42,3 +42,7 @@ Local checks use `make check`, `.venv/bin/python -m pytest`, and, after committi
 For the manual capture, wait for the main-branch manual run to finish. Open its GitHub summary with both jobs and the branch/short source/run number visible. Use Shift–Command–4 and save the original as `evidence/continuous-delivery/screenshots/actions-checks.png`, excluding account menus, emails and token output. Inspect original pixels and bind the run/source before publication. No screenshot is implied by a passed automated report.
 
 The owner supplied the run #2 job-detail image; it is now reviewed and published unchanged with its [capture metadata](../evidence/continuous-delivery/captures.json). That view omits branch/source, whose binding comes from the API report. No repeat is needed.
+
+## Public AWS response observed
+
+Source `546259f` passes actual exact-source CI and the disposable experiment with 20/20 overall, 8/8 Git, 12/12 AWS and 12/12 public-routing conditions. The external HTTP sample route checks the baked release, wrong-tag registration denial, current healthy target, replacement and withdrawal. Fixture resources are removed and 34/34 independent absence/retention checks pass. [Public routing](PUBLIC_ROUTING.md) records timing boundaries, failed installation, original reports and pending manual capture. This is still an operator experiment; unattended durable Application coordination, workflow completion, subsequent release/developer deletion and publisher isolation remain before optional scope. The working environment remains deployed.

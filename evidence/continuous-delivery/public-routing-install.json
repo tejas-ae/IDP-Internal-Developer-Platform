@@ -1,0 +1,36 @@
+{
+  "classification": "Restricted AWS target registrar installed on the retained cluster",
+  "source_commit": "9bdf700039c8b2ed27728e0e4a3ea4eac24d4cba",
+  "input_checksums": {
+    "deploy/aws/routing-lock.json": "637877b9508b59632ce6f56e5d5fe15bca55da33f5ec3594d8957226799f7651",
+    "infra/routing-controller/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/routing-controller/main.tf": "d5c32195f7606285a32ecc5e9ed46a101112beef75d616d1df0fd3783b602c7a",
+    "infra/routing/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/routing/main.tf": "3ded88b740201c6f03938fb3dafb60b2fc41b60690e6449e206646e6eee1d416",
+    "scripts/cloud_routing.py": "4f8d2d70e05959c8487e01237d9c6c4cd5e2d0dbe240ef502ae8876dd4e72e87",
+    "src/platform_core/cloud_routing.py": "f5a5c8ff90c6eb0e8f454717cb3b9d5ae052fcc1c89b0d4ba0dee2f10850439d",
+    "src/platform_core/routing_contract.py": "7b306715efe9537720ab00899c2b43ea12e95b1ad9716abedd1dd9cd50af1358"
+  },
+  "started_at": "2026-10-15T23:54:25.892343+00:00",
+  "finished_at": "2026-10-15T23:54:47.662062+00:00",
+  "version": "v3.6.0",
+  "controller_replicas": 1,
+  "crds": 2,
+  "namespace": "idp-routing",
+  "webhook_certificate_sha256": "0bb57414bf7f1bc04300c75f3de77e0e69e3bb3ed5b94fb7d19601f91b308bc9",
+  "webhook_certificate_expires_at": "2027-01-13T23:54:30+00:00",
+  "system_policy_count": 4,
+  "exact_policy_content_verified": true,
+  "dedicated_cluster_context_verified": true,
+  "system_policy_sha256": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0",
+  "role_id_sha256": "58a9f7615fee444057a0077182b8a17ea734bb6282e4f8781485bb4cb3e459f6",
+  "role_arn_sha256": "ce2845a29b7cb62b5602a2623b3eff8451fdde841378b1b5a84a64c7c68ca0fa",
+  "exact_boundary_access_trust_and_association": true,
+  "success": true,
+  "limits": [
+    "No load balancer or public endpoint is established by controller installation.",
+    "The role can register owned tagged target groups and read routing metadata; it cannot create load balancers or edit security groups.",
+    "The webhook certificate is operator-managed and needs reviewed rotation before expiry.",
+    "The single controller, identity and shared webhook rules remain retained; final shared teardown requires explicit owner approval."
+  ]
+}

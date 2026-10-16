@@ -1,0 +1,28 @@
+{
+  "classification": "Selected unchanged retained identity, state and earlier image/report bindings",
+  "source_commit": "546259ff17dcdc808bf283ef9dcfe6cd20c0f7bc",
+  "fixture_id": "d4b8cc0a20a0",
+  "observed_at": "2026-10-16T00:40:39.198594+00:00",
+  "checks": {
+    "original_github_provider_state_bytes_preserved": true,
+    "original_registrar_role_id_preserved": true,
+    "original_registrar_state_bytes_preserved": true,
+    "five_original_image_and_report_hash_pairs_preserved": true
+  },
+  "basis_sha256": {
+    "aws-delivery-cleanup-check.json": "9df75b135203a45793ff532c30a1463846c317e78cc7cdcf694f2375b3b7c7db",
+    "public-routing-install.json": "a745bb882c04779ad1a263de9d24c365a4a790a56b8ffa1ab51ffc1129b574c5",
+    "public-routing-identity-apply.json": "cfe667fae48e8a7dbf21fccba3a2a807c029597feea478cd986e1b6092269c2c",
+    "public-routing-cleanup-check.json": "1d485aa4ccd3e885270efca16c0081cc0adc337c3d251e2b26602c94c97de888",
+    "captures.json": "758a88b9809761c824f7fe70f11e00e7867f4e1016e4de81816bbd8abd3e0900",
+    "initial-public-routing-check.json": "05ed390d9f8676aecf3fcb6d79992bb73ff6dce6b793bb91a513857b0b22af32",
+    "initial-public-routing-target-observation.json": "63caa69f554338f99c307319d2de224b2e2614fede0f979a96383265e917958e",
+    "initial-public-routing-withdrawal.json": "8bbc0a99270f7681c0668799614fe5c48277c85d32c3f55362a9c1b030cca9aa",
+    "initial-public-routing-cleanup-check.json": "db8ab75864d9b936fcf9ae1b4d9bb1938310fd3600370c6bfd1123ff27be7921"
+  },
+  "success": true,
+  "limits": [
+    "Exact selected state/identity and image/report hashes are compared; this is not backup restoration.",
+    "Shared resources remain running; no final shared teardown is authorized."
+  ]
+}

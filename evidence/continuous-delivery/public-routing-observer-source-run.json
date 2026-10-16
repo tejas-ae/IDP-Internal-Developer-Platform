@@ -1,0 +1,77 @@
+{
+  "classification": "Actual GitHub-hosted CI run and digest-verified artifact observation",
+  "source_commit": "0bfebf3345c9bcf5f2be7b7be6e65420574b5228",
+  "input_checksums": {
+    ".github/workflows/verify.yml": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+    "deploy/ci/trust.json": "411e23c250ae293452ffc7e686df8a2dedb76e2e1df6034342fca8ebe8d24de4",
+    "src/platform_core/ci_contract.py": "1befd2327a1fa07daca449f40fc76d1ca3a0599094561fdf2ea74b0e1efd8617",
+    "scripts/github_identity_check.py": "ee0247c2a0aecb579112b130c672481e5cd4590b6e5278b6197fd38f9ef2d219",
+    "scripts/ci_image_check.py": "88488eb8f007933497c3faf24f337e1a2aea67a7a145f1bfa80ddc0ab0e0a289",
+    "scripts/terraform_check.py": "8e5914e69040ad762aee68c03d460a8c1c514a78f9f48b38676919883bd5cdde",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "observed_at": "2026-10-16T00:04:55.364600+00:00",
+  "run_id": 38827000884,
+  "run_number": 16,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38827000884",
+  "event": "push",
+  "head_branch": "main",
+  "created_at": "2026-10-16T00:00:59Z",
+  "started_at": "2026-10-16T00:00:59Z",
+  "finished_at": "2026-10-16T00:04:45Z",
+  "jobs": [
+    {
+      "name": "Tests and container",
+      "conclusion": "success",
+      "started_at": "2026-10-16T00:01:02Z",
+      "completed_at": "2026-10-16T00:04:44Z"
+    },
+    {
+      "name": "Verify publishing identity",
+      "conclusion": "skipped",
+      "started_at": "2026-10-16T00:04:45Z",
+      "completed_at": "2026-10-16T00:04:44Z"
+    }
+  ],
+  "python_tests": {
+    "passed": 517,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 23.953,
+    "junit_sha256": "8952e36a1c847154f3849e6279e74067e23e63c907e75887c9ad64ae620cbf8e"
+  },
+  "terraform_mock_cases": 49,
+  "image_checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "artifacts": [
+    {
+      "name": "verification-38827000884-1",
+      "artifact_id": 12015218877,
+      "archive_sha256": "sha256:b18e0c1b3d0da14c654feec8f7361d30db1814f408ecd3e35d0c290b37af44d2",
+      "digest_verified": true,
+      "size_bytes": 13265,
+      "expires_at": "2026-10-17T00:04:40Z"
+    }
+  ],
+  "aws_role_assumed": false,
+  "registry_upload_performed": false,
+  "application_deployment_verified": false,
+  "billing_allowance_read": false,
+  "success": true,
+  "limits": [
+    "Hosted CI is verification, not AWS publication or application deployment.",
+    "Signed identity is checked only for a manual main-branch run; the push job is correctly skipped.",
+    "One-day remote artifacts were copied privately; durable selected summaries are published separately.",
+    "The account billing API required an unavailable permission; no token scopes or billing settings were changed.",
+    "The retained project environment was not removed; final teardown still needs explicit owner approval."
+  ]
+}

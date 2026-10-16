@@ -1,0 +1,231 @@
+{
+  "classification": "Original repeated public observation before explicit withdrawal cleanup",
+  "source_commit": "c8df4b972fd4ea917e8685db82c7b778f2e24073",
+  "original_source_commit": "0bfebf3345c9bcf5f2be7b7be6e65420574b5228",
+  "input_checksums": {
+    "src/platform_dispatcher/__init__.py": "b40207cb3428f338f04845bff93b04a4bf863c55a91ab2020cd527ecfb75667e",
+    "src/platform_dispatcher/main.py": "c6068242fb274c40d457ca2dcf083bc6887e164bcaac01d2645fc2c1159cae6f",
+    "src/platform_api/auth.py": "4ac8ec4d85fd9fa7fecb26da2600dcb629589ad8ca65f3b58c9265455bbfb017",
+    "src/platform_api/__init__.py": "f019fc8a5911b0e47e19af8116f47d7264a55d1c385ce06cdcab165405d8af78",
+    "src/platform_api/app.py": "02bc44aadee2e0e340fc83991e67f31b088016a141144d6306658aa872252fae",
+    "src/platform_worker/activities.py": "09ed48ea3f5ad0bc34f1575e718065e65eab20f3d7a043a2ff189de2f566e687",
+    "src/platform_worker/cloud.py": "2bdd80b22c03f2be395932ca2d41c0855c9147a6419ca1f9989630dbd75f18fb",
+    "src/platform_worker/__init__.py": "37d0e5fa65530c3b45a01c21731d841104ed57b279d87814d2ddcb3c7197949a",
+    "src/platform_worker/workflows.py": "8d13ad7317e8ed3e5ac4699bccbedb288b7c6ed6d831804a0ec21cbdab5a4aef",
+    "src/platform_worker/main.py": "433abd707214e205477e2f1d1c6ecd67083488b259a37b84503c3378001f67b2",
+    "src/platform_worker/cloud_workflow.py": "db8b4a5e7a17dc70479407b5cf62c8548a76b228d80c11f05920491cfe7ec931",
+    "src/platform_cli/__init__.py": "21012b60d4434cca91b4500378a1df6ffdc7aed2a9eea7086824ffbb0db15ced",
+    "src/platform_cli/main.py": "038cf757c7a70b3bbcf037c77b41aa9277bcbc44cb5db5980038fcb6f28314f7",
+    "src/platform_core/catalog.py": "0f5d6de5f3e2ea23ee9d61f50ad664554f480f358187121406dc938a42cc90c0",
+    "src/platform_core/cloud_routing.py": "f5a5c8ff90c6eb0e8f454717cb3b9d5ae052fcc1c89b0d4ba0dee2f10850439d",
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "src/platform_core/ci_contract.py": "1befd2327a1fa07daca449f40fc76d1ca3a0599094561fdf2ea74b0e1efd8617",
+    "src/platform_core/runner_contract.py": "3460998ea696d0cb47346173dfd93de9f556568c8f0cda004459f4ecafe5677a",
+    "src/platform_core/config.py": "278aab05f5e62293842c4372e0641216e7a504cee016ad5232fa12c759b90039",
+    "src/platform_core/cloud_delivery.py": "28a3849e552c2a9327bd4e72a7ce883b0cd966f24e6259aa1b9e8155872c302a",
+    "src/platform_core/local_delivery.py": "d30124936ecc4d4f3e67405f9dfae251486558ade4c7c3e692230dac5146e541",
+    "src/platform_core/__init__.py": "04f1c0d280fd52e878ce69d69c6591d5ff619ca4dc7d02c143b0f824dbd346ad",
+    "src/platform_core/telemetry.py": "b46452a427832f5f71ed8f02e1ae0d311af4d18aa9c881a97f02d602c980ee25",
+    "src/platform_core/cloud_runner.py": "7eeccaf51b7083320e6887ff6b4ac6a4112b66180593e300c7da1e2fc2848576",
+    "src/platform_core/operator_terraform.py": "e516415ab63bf2519b2929bad4e586b8a4b8dc95b534d570074a608a2f519076",
+    "src/platform_core/routing_contract.py": "7b306715efe9537720ab00899c2b43ea12e95b1ad9716abedd1dd9cd50af1358",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/workflow_config.py": "d92461fa8289d59bec14b0aa9449359535d7f81f3614a0453aa53af7e5765839",
+    "src/platform_core/workflow_catalog.py": "7a13ac66b8f1925c50700f5b1a386ff94af1c92fa5c16e98a45d60cd2bbe2761",
+    "src/platform_core/admin.py": "139bc0aa74b58d5722c9d458992f2841bd30b94aed2580ed839c8a128285f41a",
+    "src/platform_core/web_identity.py": "23772f458e04f041ad09cb643f1020673b21b0fbc1abaa7b6fdaaaa3281cfed3",
+    "src/platform_core/workflow_models.py": "cbac3f03801cb9091222738beaae219dc198aba6bccdb71d418298f3e1a60754",
+    "src/platform_core/publication.py": "795566f09334f724d15692c8fad048698c9d90771542d79850b3108237a0a480",
+    "src/platform_core/git_delivery.py": "541662caf063d35619e44e864646755875ddf282c73fced3e5f1d7dc124f5389",
+    "src/platform_core/cloud_foundation_status.py": "8425e199f81b2ad6c2a7694844bf357b540d9ca34743c10d62b0d88d9141bfcd",
+    "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a",
+    "src/platform_core/build_admission.py": "ee62894f3f549cc0c8d457bbfb77f0eaf15c58f51150d450685ae39e18080b26",
+    "src/platform_core/local_manifests.py": "417b07befa089b655e98194b2fc685428ca4cd600d4382b53d1decd0be9a4469",
+    "src/platform_core/runner_kube.py": "9438c0195f5cd7cbc166d7fdd39d30fe826e2ba14b3b0e0fa012941683e24b8d",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "migrations/env.py": "a81d3efcbeda6e8f8e36789615e792b5a4439cb67ecbc615396c52b901dd99a7",
+    "migrations/versions/catalog_cloud_runner.py": "760962f5166e268afacef77df7171ba3270352402a02512fb5e86bea4b512f37",
+    "migrations/versions/catalog_api_permissions.py": "f89c79e0cd715a5118e422eb1b3ffc9858ca6cacea90571e9903798279b733b6",
+    "migrations/versions/catalog_build_results.py": "2a202ceb03c91a5eb1c3417d86321cf0c09bd4310c33e71d84f336d94898b8b1",
+    "migrations/versions/catalog_workflows.py": "c56aecc083ea378d7b940f2cc4fcf518c495b111a3a7d6a9b374759414983a74",
+    "migrations/versions/catalog_git_delivery.py": "647bafaad6d5e6ec8ea5795c6da432b074bd4c1d7120c21e319d81b9fbaea21f",
+    "migrations/versions/catalog_initial.py": "13b37afdaaabd3646ace2c48471e9ed88d237092300fb9e55d9a61280ac69b98",
+    "infra/github-oidc/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/github-oidc/main.tf": "2266a6aaebef43f3ceac01cf52ca8816dcbc7fbc982cf3c96becb4f874011056",
+    "scripts/operator_terraform.py": "4f28f4ad40a60129cef806eb782bee8f8b2d0d2d5a692e5625db22581aaba547",
+    "deploy/ci/trust.json": "411e23c250ae293452ffc7e686df8a2dedb76e2e1df6034342fca8ebe8d24de4",
+    "infra/publisher-identity/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/publisher-identity/main.tf": "60a4338d5f002ded0a7dcc75b832aea2cee766b0c9410b254091f15c4373414b",
+    "infra/service/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/service/main.tf": "5c40e33204c35f45d0d684486427829954300ee493ec967733e858cc935e0111",
+    "deploy/aws/routing-lock.json": "637877b9508b59632ce6f56e5d5fe15bca55da33f5ec3594d8957226799f7651",
+    "infra/routing/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/routing/main.tf": "3ded88b740201c6f03938fb3dafb60b2fc41b60690e6449e206646e6eee1d416",
+    "infra/routing-controller/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/routing-controller/main.tf": "d5c32195f7606285a32ecc5e9ed46a101112beef75d616d1df0fd3783b602c7a",
+    "scripts/publisher_check.py": "6aed3e8baaa75a289564493058577e05c3e48ca171e6a0c2f38f1df9a6176f04",
+    "scripts/admit_publication.py": "669f3eda594b82d38bc9ad85c0a5c2ffaf1bd664fa4f0d7f4b111ac2e22d56e6",
+    "scripts/publish_desired.py": "213a973de71d2ce83b456352620968796c0d0062ded9d51920ec35c4bcf7c803",
+    "scripts/git_publication_fixture.py": "51b42e1b2e3595515edd738f02e721f591190a05247fd86b0d1e3bf0ad78c297",
+    "scripts/aws_delivery_fixture.py": "71a839eab1d17f5925ec050f200a14a8ce095301d2f197a325b1a680bb69b028",
+    "scripts/public_routing_fixture.py": "e1ae8adc0e20c3a07060cbb36422e2df70b339d7bd7b7147333016b2071a210b",
+    "scripts/cloud_routing.py": "4f8d2d70e05959c8487e01237d9c6c4cd5e2d0dbe240ef502ae8876dd4e72e87",
+    "scripts/cloud_delivery.py": "49ed8de53fcb0b72772b77a8192836a2d7c8c3040e18649d0f620ed8237f573b",
+    "deploy/aws/gitops-lock.json": "75b736973ac8b2ecfd748f3879e9fff648bf48091334ef97fff653dc3d5231ec",
+    "deploy/local/delivery-lock.json": "6a87abe2f590932395a8f87b1c0b19d22e96dda4baf140b4f4e4256f9fff1b73",
+    "scripts/publish_service_image.py": "dc915e65a8f18601e27dedc0c8eef2d269ea821180582f41bfe595114679b96d",
+    "scripts/github_identity_check.py": "ee0247c2a0aecb579112b130c672481e5cd4590b6e5278b6197fd38f9ef2d219",
+    ".github/workflows/publish.yml": "3b4a83122febf39835f08499a847f6fc563af38b50ce5057b237bebfb9a3bffd",
+    ".github/workflows/verify.yml": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+    "templates/python-http/Dockerfile": "1219930750d448b14e629d9c117eecffee5056d520c8d145c3cc339f78c91175",
+    "templates/python-http/app.py": "e99a1194958998408d680768f887745b68dae58acabe9103300bfdbe99944bd1"
+  },
+  "fixture_id": "3bc12b343fda",
+  "service_id": "66bbe0aa-f68d-40a2-90c3-1abf54c8675f",
+  "observation": {
+    "started_at": "2026-10-16T00:17:50.292711+00:00",
+    "checks": {
+      "internet_facing_alb_in_two_selected_subnets": true,
+      "positive_and_wrong_tag_groups_are_exactly_owned": true,
+      "external_http_health_and_baked_version_match_current_ready_ip_target": true,
+      "binding_omits_controller_managed_security_group_rules": true,
+      "registrar_cannot_read_secrets_rbac_or_create_services": true,
+      "actual_registrar_register_targets_denied_on_matching_name_wrong_tag": true,
+      "pod_loss_replaced_uid_and_verified_current_public_target_response": true,
+      "binding_finalizer_withdraws_all_application_targets": false
+    },
+    "success": false,
+    "protocol": "HTTP",
+    "public_endpoint_verified": true,
+    "manual_effort_seconds": null,
+    "manual_baseline_seconds": null,
+    "registrar_identity": {
+      "role_id_sha256": "58a9f7615fee444057a0077182b8a17ea734bb6282e4f8781485bb4cb3e459f6",
+      "role_arn_sha256": "ce2845a29b7cb62b5602a2623b3eff8451fdde841378b1b5a84a64c7c68ca0fa",
+      "exact_boundary_access_trust_and_association": true
+    },
+    "route_submission_started_at": "2026-10-16T00:17:54.428050+00:00",
+    "create": {
+      "profile": "routing",
+      "service_id": "66bbe0aa-f68d-40a2-90c3-1abf54c8675f",
+      "mode": "create",
+      "planned_at": "2026-10-16T00:17:59.019552+00:00",
+      "review_before": "2026-10-16T00:47:59.019552+00:00",
+      "source_commit": "c8df4b972fd4ea917e8685db82c7b778f2e24073",
+      "input_checksums": {
+        "deploy/aws/routing-lock.json": "637877b9508b59632ce6f56e5d5fe15bca55da33f5ec3594d8957226799f7651",
+        "infra/routing/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+        "infra/routing/main.tf": "3ded88b740201c6f03938fb3dafb60b2fc41b60690e6449e206646e6eee1d416",
+        "scripts/operator_terraform.py": "4f28f4ad40a60129cef806eb782bee8f8b2d0d2d5a692e5625db22581aaba547",
+        "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+        "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a",
+        "src/platform_core/cloud_routing.py": "f5a5c8ff90c6eb0e8f454717cb3b9d5ae052fcc1c89b0d4ba0dee2f10850439d",
+        "src/platform_core/operator_terraform.py": "e516415ab63bf2519b2929bad4e586b8a4b8dc95b534d570074a608a2f519076",
+        "src/platform_core/routing_contract.py": "7b306715efe9537720ab00899c2b43ea12e95b1ad9716abedd1dd9cd50af1358"
+      },
+      "plan_sha256": "92445787c5202938b49367965f3109f141a99e998fd9cade5f9808464f0a8347",
+      "changes": [
+        {
+          "address": "aws_lb.public",
+          "actions": [
+            "no-op"
+          ]
+        },
+        {
+          "address": "aws_lb_listener.http",
+          "actions": [
+            "no-op"
+          ]
+        },
+        {
+          "address": "aws_lb_target_group.application",
+          "actions": [
+            "no-op"
+          ]
+        },
+        {
+          "address": "aws_lb_target_group.denial",
+          "actions": [
+            "no-op"
+          ]
+        },
+        {
+          "address": "aws_security_group.frontend",
+          "actions": [
+            "no-op"
+          ]
+        },
+        {
+          "address": "aws_vpc_security_group_egress_rule.application",
+          "actions": [
+            "no-op"
+          ]
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.application",
+          "actions": [
+            "no-op"
+          ]
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.http",
+          "actions": [
+            "no-op"
+          ]
+        }
+      ],
+      "started_at": "2026-10-16T00:18:10.331884+00:00",
+      "before_state": {
+        "state_present": true,
+        "retained_version_count": 2,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 8,
+        "state_serial": 2,
+        "backup_sha256": "2c324f701aa28d971e0e66d9b7a862e836c22a624ff42658d89390e14f370270"
+      },
+      "success": true,
+      "writer_stopped": true,
+      "state_history_deleted": false,
+      "returncode": 0,
+      "apply_seconds": 2.43450083299831,
+      "after_state": {
+        "state_present": true,
+        "retained_version_count": 3,
+        "delete_marker_count": 0,
+        "backup_verified": true,
+        "tracked_resource_count": 8,
+        "state_serial": 3,
+        "backup_sha256": "2f5806dfa466d9502dc386d0c3d8535d1c84c2420ecb0fb9c69d5dfdc95d75ec"
+      },
+      "finished_at": "2026-10-16T00:18:13.866926+00:00"
+    },
+    "hostname_sha256": "e5680b18ba6e0e35580031b326a47c4b5f524db821f089ad332a3849dbe676a1",
+    "first_verified_public_response_at": "2026-10-16T00:18:19.268795+00:00",
+    "route_submission_to_verified_response_seconds": 24.840792166010942,
+    "endpoint_response": {
+      "generation": 1,
+      "service_id": "66bbe0aa-f68d-40a2-90c3-1abf54c8675f",
+      "version": "build-0bfebf3345c9"
+    },
+    "registrar_kubernetes_denials": {
+      "secrets": true,
+      "roles": true,
+      "service_create": true
+    },
+    "wrong_tag_denial_log_sha256": "757def2389a9616ac61aed6f8c1a274c399b7c397573768ae6790574a8a46d3f",
+    "public_pod_recovery": {
+      "injected_at": "2026-10-16T00:18:25.415844+00:00",
+      "verified_at": "2026-10-16T00:18:43.683593+00:00",
+      "seconds": 18.267786249998608,
+      "pod_ip_changed": true,
+      "original_uid": "89248ef0-45ee-460b-a1b4-ac9d1498e33f",
+      "replacement_uid": "d6bea5cb-d1c1-4b08-b56a-4ad975c35c8a"
+    }
+  },
+  "success": false,
+  "limits": [
+    "This original observation remains failed; later cleanup is recorded separately.",
+    "The nonempty target response body was overwritten by a later read; its exact earlier state is unknown."
+  ]
+}
