@@ -13,6 +13,7 @@ from platform_core.cloud_bootstrap import PRIVATE, ROOT, run, write_private
 from platform_core.cloud_system_network import PREFIX, check_policies
 from platform_core.operator_terraform import apply, environment, paths, plan
 from platform_core.runner_contract import digest
+from platform_core.runner_image import selected_receipt
 from platform_core.runner_jobs import role_objects
 from platform_core.runner_kube import KubeRunner, ensure_admission_ready
 
@@ -44,7 +45,7 @@ def prepare(settings, operation_id, namespace, queue):
         raise RuntimeError("reconcile_existing_request_preparation")
     selected = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
     image = json.loads((PRIVATE / "terraform-runner-image.json").read_text())
-    image_report = json.loads((ROOT / "evidence/aws-foundations/terraform-runner-image.json").read_text())
+    image_report = selected_receipt(ROOT, image)
     if (
         not image_report.get("image_pushed")
         or image_report.get("repository_removed")

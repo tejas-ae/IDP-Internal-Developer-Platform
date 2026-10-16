@@ -15,6 +15,7 @@ from pathlib import Path
 
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, run, write_private
 from platform_core.cloud_foundation import committed
+from platform_core.runner_image import receipt_path, selected_receipt
 
 REPORT = ROOT / "evidence/aws-foundations/terraform-runner-image.json"
 SELECTION = PRIVATE / "terraform-runner-image.json"
@@ -32,6 +33,7 @@ ARCHIVES = [
 def inputs():
     names = [
         "scripts/terraform_runner_image.py",
+        "src/platform_core/runner_image.py",
         "deploy/runner/Dockerfile",
         "deploy/runner/entry.py",
         "deploy/runner/terraform.rc",
@@ -43,6 +45,10 @@ def inputs():
 
 
 def build():
+    if SELECTION.exists():
+        previous = json.loads(SELECTION.read_text())
+        if not selected_receipt(ROOT, previous, require_image=False).get("repository_removed"):
+            raise RuntimeError("reconcile_selected_runner_image_before_building_another")
     snapshot = inputs()
     revision = committed(snapshot)
     selected = config()
@@ -137,6 +143,12 @@ def build():
         name="terraform-runner-smoke",
     )
     fixture = uuid.uuid4().hex[:12]
+    report_path = receipt_path(
+        ROOT, {"receipt_file": "evidence/continuous-delivery/runner-images/" + fixture + ".json"}
+    )
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    if report_path.exists():
+        raise RuntimeError("preserve_existing_runner_receipt")
     repository = "idp-check/" + fixture
     response = aws(
         [
@@ -162,6 +174,7 @@ def build():
         "repository_uri": response["repositoryUri"],
         "local_tag": local_tag,
         "source_commit": revision,
+        "receipt_file": str(report_path.relative_to(ROOT)),
     }
     write_private(SELECTION, selection)
     report = {
@@ -179,7 +192,7 @@ def build():
         "repository_removed": False,
         "image_pushed": False,
     }
-    REPORT.write_text(json.dumps(report, indent=2) + "\n")
+    report_path.write_text(json.dumps(report, indent=2) + "\n")
     directory = Path(tempfile.mkdtemp(prefix="idp-runner-auth-", dir="/private/tmp"))
     try:
         host = json.loads(
@@ -225,7 +238,7 @@ def build():
         selection["image_digest"] = details["imageDigest"]
         write_private(SELECTION, selection)
         report.update(image_pushed=True, image_digest=details["imageDigest"])
-        REPORT.write_text(json.dumps(report, indent=2) + "\n")
+        report_path.write_text(json.dumps(report, indent=2) + "\n")
         return report
     finally:
         shutil.rmtree(directory)
@@ -235,6 +248,8 @@ def cleanup():
     selected = config()
     identity(selected["account_id"])
     selection = json.loads(SELECTION.read_text())
+    report = selected_receipt(ROOT, selection, require_image=False)
+    report_path = receipt_path(ROOT, selection)
     if selection["repository_name"] != "idp-check/" + selection["fixture_id"]:
         raise RuntimeError("Unexpected repository target.")
     repository = aws(
@@ -260,9 +275,8 @@ def cleanup():
         ["docker", "image", "rm", selection["repository_uri"] + ":runner"],
         name="terraform-runner-private-tag-remove",
     )
-    report = json.loads(REPORT.read_text())
     report.update(repository_removed=True, removed_at=datetime.now(UTC).isoformat())
-    REPORT.write_text(json.dumps(report, indent=2) + "\n")
+    report_path.write_text(json.dumps(report, indent=2) + "\n")
     return {"owned_runner_registry_removed": True}
 
 

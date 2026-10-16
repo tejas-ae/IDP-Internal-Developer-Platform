@@ -200,7 +200,7 @@ def fixture_network(sid):
     return [ingress, outgoing]
 
 
-def run_check(settings, journal, journal_path, public=False):
+def run_check(settings, journal, journal_path, public=False, submit_application=None, on_public_ready=None):
     sid, op = journal["service_id"], journal["operation_id"]
     path = Path(journal["directory"]) / "aws-delivery-observation.json"
     result = {
@@ -233,12 +233,17 @@ def run_check(settings, journal, journal_path, public=False):
         ).fetchone()
         require(
             "current_admitted_request_before_operator_application",
-            row == (snapshot["generation"], "present", "accepted"),
+            row == (snapshot["generation"], "present", "running" if submit_application else "accepted"),
         )
         ensure_owned(app)
         result["application_submission_started_at"] = datetime.now(UTC).isoformat()
         submission_timer = time.monotonic()
-        apply(app)
+        if submit_application is None:
+            apply(app)
+    # The durable writer obtains its own service/operation locks; do not hold an
+    # operator transaction while calling it through another database connection.
+    if submit_application is not None:
+        submit_application(snapshot, account)
     revision = snapshot["publication"]["candidate_commit"]
     observed, deployment = wait_ready(sid, revision)
     result["git_commit"] = revision
@@ -415,7 +420,9 @@ def run_check(settings, journal, journal_path, public=False):
     if public:
         from public_routing_fixture import run_check as check_public
 
-        result["public_routing"] = check_public(journal, journal_path, expected, snapshot["image_digest"])
+        result["public_routing"] = check_public(
+            journal, journal_path, expected, snapshot["image_digest"], on_verified=on_public_ready
+        )
         write_private(path, result)
     for value in probes + policies:
         kube(

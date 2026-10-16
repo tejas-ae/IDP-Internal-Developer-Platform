@@ -16,6 +16,7 @@ from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run, wri
 from platform_core.cloud_foundation import committed, serialized, state_snapshot
 from platform_core.cloud_system_network import PREFIX, check_policies
 from platform_core.runner_contract import digest, template_digest, validate_approval, validate_plan
+from platform_core.runner_image import selected_receipt
 from platform_core.runner_jobs import admission_objects, job_manifest, role_objects
 from platform_core.runner_kube import KubeRunner, ensure_admission_ready, exercise_admission
 
@@ -28,6 +29,7 @@ def inputs():
         "scripts/terraform_job_check.py",
         "scripts/cloud_runner_identity_check.py",
         "src/platform_core/runner_contract.py",
+        "src/platform_core/runner_image.py",
         "src/platform_core/runner_jobs.py",
         "src/platform_core/runner_kube.py",
         "src/platform_core/cloud_bootstrap.py",
@@ -370,7 +372,7 @@ def check():
         raise RuntimeError("reconcile_existing_job_fixture_before_starting_another")
     selected = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
     image = json.loads((PRIVATE / "terraform-runner-image.json").read_text())
-    image_report = json.loads((ROOT / "evidence/aws-foundations/terraform-runner-image.json").read_text())
+    image_report = selected_receipt(ROOT, image)
     if (
         not image_report.get("image_pushed")
         or image_report.get("repository_removed")

@@ -227,3 +227,9 @@ application-observer-check:
 
 application-observer-review:
 	.venv/bin/python scripts/application_observer_check.py show
+
+aws-completion-check:
+	.venv/bin/python scripts/aws_completion_check.py check
+
+aws-completion-review:
+	.venv/bin/python scripts/aws_completion_check.py show

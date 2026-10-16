@@ -157,7 +157,7 @@ def delete_owned(value):
     raise RuntimeError("public_target_binding_finalizer_requires_reconciliation")
 
 
-def run_check(journal, journal_path, expected, image_digest):
+def run_check(journal, journal_path, expected, image_digest, on_verified=None):
     sid = journal["service_id"]
     path = Path(journal["directory"]) / "public-routing-observation.json"
     result = {
@@ -344,6 +344,10 @@ def run_check(journal, journal_path, expected, image_digest):
         "replacement_uid": replacement["metadata"]["uid"],
     }
     write_private(path, result)
+    # Completion must observe a live route; withdrawal only follows a successful callback.
+    if on_verified is not None:
+        result["workflow_completion"] = on_verified(route, url)
+        write_private(path, result)
     withdrawal_timer = time.monotonic()
     result["target_withdrawal"] = {"binding_delete_started_at": datetime.now(UTC).isoformat()}
     delete_owned(target)
