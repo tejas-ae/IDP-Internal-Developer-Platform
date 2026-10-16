@@ -93,3 +93,17 @@ flowchart LR
 ```
 
 Terraform owns the ALB, groups and network rules; the registrar changes only allowed target membership. Applications and administrative APIs keep separate exposure and identities. The real fixture establishes external release identity and withdrawal, while the complete unattended developer lifecycle remains open. [Routing guide and actual evidence](PUBLIC_ROUTING.md).
+
+## Conditional Application update boundary
+
+```mermaid
+flowchart LR
+    Selected[Published digest and full Git commit] --> Reserve[Lock current intent and commit write record]
+    Anchor[Operator-created Application UID and version] --> Reserve
+    Reserve --> Patch[Named JSON Patch with UID and version tests]
+    Patch --> Read[Read actual Application]
+    Read --> Resolve[Adopt exact write or resolve fenced conflict]
+    Resolve --> Catalog[Durable catalog result]
+```
+
+An unresolved record blocks newer generation, absent intent and terminal transitions. The named publisher can read/patch its existing anchor but cannot create or delete it. A changed version, replacement UID or confirmed absence fences a delayed conditional patch; an unchanged version or unavailable read retains uncertainty. The selected spec points at an immutable Git commit. This protocol is verified against a paused local Application with synthetic build/Git rows. `Applied` describes the stored update, not Argo health, an AWS deployment or workflow success. Admission field restrictions, isolated hosting and endpoint completion remain next. [Operating contract](APPLICATION_WRITER.md).

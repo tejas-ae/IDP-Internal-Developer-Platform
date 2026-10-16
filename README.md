@@ -22,6 +22,8 @@ A separate verifier now admits an actual hosted build and one pending deployment
 
 A restricted AWS Argo installation now reads the private repository, preserves the admitted ECR digest and serves the selected release through an authenticated operator tunnel. A disposable public ALB route now verifies the exact release response, target permission denial, Pod replacement, withdrawal and owned cleanup. Automatic workflow completion, developer release/deletion and broader interrupted-writer recovery remain pending; retained infrastructure continues charging.
 
+Application updates now have a durable current-intent gate and conditional UID/version checks. A paused local Kubernetes experiment passes 21 recovery/permission conditions and 11 independent cleanup/retention checks; local and source-bound hosted regression suites pass 578 tests; hosted Terraform/image checks pass 49/6. The backed-up additive catalog migration preserves all 13 earlier table row sets. This verifies the update boundary, while automatic workload health/completion and the developer release/delete path remain open.
+
 ## Local setup
 
 Follow [the local setup guide](docs/LOCAL_SETUP.md), then run:
@@ -58,6 +60,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [Desired Git publication and uncertain-writer recovery](docs/GIT_PUBLICATION.md)
 - [AWS GitOps, private source access and recovery checks](docs/AWS_GITOPS.md)
 - [Public application routing and target ownership](docs/PUBLIC_ROUTING.md)
+- [Conditional Application updates and interrupted publishers](docs/APPLICATION_WRITER.md)
 - [Screenshots and demonstration evidence](docs/EVIDENCE.md)
 - [Workflow recovery results](evidence/workflows/README.md)
 - [Local foundation checks](evidence/local-foundation/README.md)

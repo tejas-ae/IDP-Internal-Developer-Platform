@@ -49,3 +49,11 @@ The original result is preserved, including failure. An incomplete private fixtu
 Automatic Temporal orchestration, endpoint identity/readiness completion, subsequent developer release/deletion, unattended credential rotation, broader restoration, actual bills and the final video remain separate work. Shared local/AWS resources remain deployed. Final shared teardown requires explicit owner approval after a concrete inventory and retention/cost review.
 
 References: [Kubernetes conditional updates and JSON Patch](https://kubernetes.io/docs/reference/using-api/api-concepts/), [named RBAC permissions](https://kubernetes.io/docs/reference/access-authn-authz/rbac/). Checked October 16, 2026.
+
+## Observed result
+
+Source `bb58f2447b5bb7f8f28612c4629de714db6e0568`, fixture `519efe2879de`, service `227ae3d2-c655-4e1b-ba5a-cff495e684c0`, operation `a9600024-f0be-42a5-879c-9140d73f393a`: 21/21 actual local conditions pass. Independent cleanup/retention readback passes 11/11. Four real API authorization denials, conditional-version conflict, accepted-update process exit/adoption without repatching, delayed-write rejection after absence/name replacement and retained unknown catalog health are distinct checks. Argo stays paused throughout; the selected Git value is synthetic, not a hosted source receipt.
+
+The accepted-update/readback-to-resolution interval is 0.039508s and the entire fixture 1.741602s, each one local sample. The local suite passes 578 tests, including 41 new PostgreSQL/recovery and 14 HTTP/profile contracts. The retained migration preserves all 13 earlier table row sets, adds two initially empty tables and retains a verified 89,987-byte private archive. An archive listing is not restoration. [Evidence](../evidence/continuous-delivery/README.md) binds the source, named intervals and exact backup hash. Original summary capture/review remains pending; no earlier capture needs repeating.
+
+Exact-source [GitHub run 38851809525](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38851809525) also passes 578 Python tests, 49 Terraform mock cases and six image checks. Original run/job/source and artifact archive digests match. The manual identity job is correctly skipped on this push; no AWS role was assumed or image published by verification.

@@ -1,0 +1,28 @@
+{
+  "classification": "Independent local fixture absence and retained controller readback",
+  "source_commit": "bb58f2447b5bb7f8f28612c4629de714db6e0568",
+  "input_checksums": {
+    "scripts/application_writer_check.py": "4d73b2ff922fe456d58b1e4bd99264ff1c8458650c3f12193e8a99f05183d6e7"
+  },
+  "observed_at": "2026-10-16T04:41:38.869698+00:00",
+  "fixture_id": "519efe2879de",
+  "checks": {
+    "application_absent": true,
+    "serviceaccount_absent": true,
+    "role_absent": true,
+    "rolebinding_absent": true,
+    "isolated_database_absent": true,
+    "argocd-application-controller_ready": true,
+    "argocd-repo-server_ready": true,
+    "argocd-redis_ready": true,
+    "token_removed": true,
+    "profile_json_removed": true,
+    "fixture_journal_complete": true
+  },
+  "observer_sha256": "2362546b198e602d60097c92d671d66ddb50f6db602449458bee4bbe1df7a0b7",
+  "success": true,
+  "limits": [
+    "Readback checks only the named disposable local fixture and three retained Ready controllers.",
+    "No new AWS inventory, backup restoration, workload deployment, endpoint health or workflow completion is established."
+  ]
+}

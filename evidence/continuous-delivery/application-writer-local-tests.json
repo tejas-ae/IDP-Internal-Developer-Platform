@@ -1,0 +1,26 @@
+{
+  "classification": "Actual local unit and disposable PostgreSQL integration suite",
+  "source_commit": "bb58f2447b5bb7f8f28612c4629de714db6e0568",
+  "input_checksums": {
+    "src/platform_core/application_delivery.py": "c9bccfe26abdd54b15834a6f95e5e12b5b288c3e67808006db613bb3458df060",
+    "src/platform_core/config.py": "bb28247cd43f1874e84e9bb7702e068f3c06300e473ff2168531b45dd287a68e",
+    "src/platform_core/admin.py": "35b2353a3e2d6d927327277e95d44d30bd305071bf00b93b131e7590f66c24f3",
+    "migrations/versions/catalog_app_delivery.py": "1d3cb1dd2808507cb26f8ebb998fabc17d1d2761f3040b1ee2a917865f26d4fd",
+    "tests/test_application_delivery.py": "2480d33c960c4ceb6191c2eac1f6ef13306545c3e920ef2faedb5ee554f5864d",
+    "tests/test_application_contract.py": "d5bd1261f37a4d0df6979a387884ad0400ec75414f6f5ae14164ccc5e909e7fa"
+  },
+  "recorded_at": "2026-10-16T04:43:30.666989+00:00",
+  "python_tests": {
+    "passed": 578,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 52.293,
+    "junit_sha256": "e2ff376872ca6a69cebfbf8906f54564f2a4a98e455186203a75ce65f7010a6f"
+  },
+  "success": true,
+  "limits": [
+    "Local tests include simulated Kubernetes responses; the separate paused local API experiment records actual Kubernetes behavior.",
+    "This suite does not establish new hosted image publication, AWS application health, endpoint completion or developer release/deletion."
+  ]
+}

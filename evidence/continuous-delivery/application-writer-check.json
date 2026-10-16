@@ -1,0 +1,63 @@
+{
+  "classification": "Actual PostgreSQL and local Kubernetes metadata recovery; synthetic build/Git fixture; Application reconciliation paused",
+  "source_commit": "bb58f2447b5bb7f8f28612c4629de714db6e0568",
+  "input_checksums": {
+    "src/platform_core/application_delivery.py": "c9bccfe26abdd54b15834a6f95e5e12b5b288c3e67808006db613bb3458df060",
+    "src/platform_core/cloud_delivery.py": "28a3849e552c2a9327bd4e72a7ce883b0cd966f24e6259aa1b9e8155872c302a",
+    "src/platform_core/config.py": "bb28247cd43f1874e84e9bb7702e068f3c06300e473ff2168531b45dd287a68e",
+    "src/platform_core/admin.py": "35b2353a3e2d6d927327277e95d44d30bd305071bf00b93b131e7590f66c24f3",
+    "migrations/versions/catalog_app_delivery.py": "1d3cb1dd2808507cb26f8ebb998fabc17d1d2761f3040b1ee2a917865f26d4fd",
+    "scripts/bootstrap_local.py": "10208a5bc2216d3e9ae8d92ee614f54f37807b7b70382d6aeebe5f315148b4d8",
+    "scripts/publish_application.py": "1111bbc8552cdce7b9dcb442cc9339e33fa8c511060bcb594c5fd4b84677a30d",
+    "scripts/select_application.py": "1a413109a8b9788a72841d0ed357a903d2867ed27a53a59ce2e0bcb4a466029d",
+    "scripts/application_writer_check.py": "4d73b2ff922fe456d58b1e4bd99264ff1c8458650c3f12193e8a99f05183d6e7",
+    "tests/test_application_delivery.py": "2480d33c960c4ceb6191c2eac1f6ef13306545c3e920ef2faedb5ee554f5864d",
+    "tests/test_application_contract.py": "d5bd1261f37a4d0df6979a387884ad0400ec75414f6f5ae14164ccc5e909e7fa"
+  },
+  "fixture_id": "519efe2879de",
+  "expected_checks": 21,
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "started_at": "2026-10-16T04:40:26.839071+00:00",
+  "checks": {
+    "create_denied": true,
+    "delete_denied": true,
+    "other_application_denied": true,
+    "secret_read_denied": true,
+    "competing_version_resolved_conflicted": true,
+    "delayed_old_version_patch_rejected": true,
+    "child_exited_after_accepted_patch": true,
+    "uncertain_writer_blocks_new_generation_and_delete_intent": true,
+    "new_process_connection_adopts_original_write": true,
+    "duplicate_recovery_is_unchanged": true,
+    "exact_pinned_spec_and_release_annotations": true,
+    "reconciliation_remains_paused": true,
+    "old_patch_stays_fenced_after_recovery": true,
+    "missing_anchor_rejects_old_patch": true,
+    "new_uid_rejects_old_patch": true,
+    "metadata_write_does_not_claim_application_health": true,
+    "intent_unblocked_after_resolution": true,
+    "owned_application_and_identity_absent": true,
+    "isolated_database_removed": true,
+    "shared_local_controllers_retained": true,
+    "temporary_token_and_profile_removed": true
+  },
+  "limits": [
+    "Synthetic admitted build and Git publication rows isolate the Application writer; no hosted build authentication, image deployment or AWS endpoint is established by this experiment.",
+    "Argo reconciliation is explicitly paused; applied means the selected Application metadata/spec write was observed, not application health or workflow completion.",
+    "This is a local operator-launched process with a short-lived named read/patch token; unattended hosting, admission field restrictions and endpoint completion remain open.",
+    "Shared local and AWS resources remain deployed; only this disposable fixture is removed. Final shared teardown requires explicit owner approval."
+  ],
+  "service_id": "227ae3d2-c655-4e1b-ba5a-cff495e684c0",
+  "operation_id": "a9600024-f0be-42a5-879c-9140d73f393a",
+  "recovery": {
+    "started_at": "2026-10-16T04:40:28.019642+00:00",
+    "finished_at": "2026-10-16T04:40:28.059148+00:00",
+    "seconds": 0.03950800000166055,
+    "boundary": "Accepted patch readback before child exit through applied catalog resolution observed in the recovery process; includes intervening denial probes."
+  },
+  "write_id": "69db3193-a014-4b45-b242-2927405f3d32",
+  "selected_revision": "2222222222222222222222222222222222222222",
+  "success": true,
+  "finished_at": "2026-10-16T04:40:28.580673+00:00"
+}
