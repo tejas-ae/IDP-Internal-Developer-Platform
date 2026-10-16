@@ -1,0 +1,56 @@
+{
+  "classification": "Independent read-only original local deletion checkpoint reconciliation; external removal remains synthetic",
+  "source_commit": "16686506c93a0767fd7eaaad3082c0bc480131b2",
+  "input_checksums": {
+    "scripts/delete_execution_recovery.py": "7e3071b740f1e694d45d9421f99d82b9718cd07f95274b686526df5e72d38e46",
+    "scripts/delete_execution_check.py": "381265ecd3a80c5e894c737a5799258b35ceaf76349167f083298ea608e48e1a",
+    "src/platform_core/delete_execution.py": "d6abebafb84ede3b454795c7eba859a05001a69110e4e109795b07f47927cd1b",
+    "src/platform_worker/delete_workflow.py": "61e93bb394e24a327faf0975abe64c497a30ac302d72c58bb75b656606755654",
+    "tests/test_delete_recovery.py": "27ff7082022168615bf0b0efa888e56b3b84bb50282bf36f82d1dd155ddf1ee2"
+  },
+  "fixture_id": "abdae8b0bc89",
+  "service_id": "1b62a10e-3b41-4468-bbcf-6645b912963c",
+  "operation_id": "44fc71c7-8b97-4968-bb1d-54a7a67b7b76",
+  "workflow_run_id": "01a14652-75ce-793b-9ace-0789e2754b59",
+  "observed_at": "2026-10-16T21:02:21.156739+00:00",
+  "original_failed_report_sha256": "82fa686f131c2f400b3968fe546c064ecf61952c88bdf2dd127214c6fb53eb51",
+  "private_readback_sha256": "071cf5256d718dbe5af608031b31c09d82c5753ad983296254c0c75e43da8ac7",
+  "clock_readbacks": [
+    {
+      "host_at": "2026-10-16T21:02:21.073880+00:00",
+      "database_at": "2026-10-16T21:02:21.070701+00:00",
+      "host_minus_database_seconds": 0.003179
+    },
+    {
+      "host_at": "2026-10-16T21:02:21.079724+00:00",
+      "database_at": "2026-10-16T21:02:21.077317+00:00",
+      "host_minus_database_seconds": 0.002407
+    },
+    {
+      "host_at": "2026-10-16T21:02:21.085752+00:00",
+      "database_at": "2026-10-16T21:02:21.083302+00:00",
+      "host_minus_database_seconds": 0.00245
+    }
+  ],
+  "proof_rows": 0,
+  "notification_rows": 0,
+  "reserved_actions": 1,
+  "checks": {
+    "original_failed_report_and_identity_checkpoint": true,
+    "same_compatible_selected_worker": true,
+    "same_original_running_unproven_action_and_retained_prior": true,
+    "same_owned_server_store_fault_worker_and_failure_trace": true,
+    "same_original_sdk_run_and_memo_still_running": true,
+    "three_current_clock_readbacks_within_two_seconds": true,
+    "no_request_run_reset_or_recovery_mutation_during_readback": true,
+    "actual_aws_service_journal_retained_at_verified_generation_two": true
+  },
+  "expected_checks": 8,
+  "success": true,
+  "limits": [
+    "This is a dated readback of the same original running local request, not a new request, execution or recovery.",
+    "The first admission returned STALE_DELETE_PROOF. Its database clock at that admission was not independently recorded; current clock agreement does not establish the historical cause.",
+    "No actual AWS removal is performed. Original local containers/catalog/history remain retained until successful original-run reconciliation.",
+    "Strict proof freshness is unchanged. Shared project teardown remains unapproved and retained AWS resources continue charging."
+  ]
+}

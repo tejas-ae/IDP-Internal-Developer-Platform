@@ -6,7 +6,7 @@ The target is one AWS account and region, one shared EKS cluster, one developmen
 
 ## Current status
 
-The actual subsequent AWS release is now verified at `5cf7f14`: [12/12 release checks](evidence/service-releases/aws-release-check.json) and [22/22 independent checks](evidence/service-releases/aws-release-independent-audit.json). The same service retains its repository, publisher, Application, Service and public route; a real worker exit after SQL success recovers the original run. Exact-source hosted verification passes 810 Python / 49 Terraform / 6 image checks. Developer deletion is next; its executor remains unimplemented. Optional database/portal work stays deferred. Infrastructure is retained and final shared teardown requires explicit approval.
+The actual subsequent AWS release is now verified at `5cf7f14`: [12/12 release checks](evidence/service-releases/aws-release-check.json) and [22/22 independent checks](evidence/service-releases/aws-release-independent-audit.json). The same service retains its repository, publisher, Application, Service and public route; a real worker exit after SQL success recovers the original run. Exact-source hosted verification passes 810 Python / 49 Terraform / 6 image checks. Deletion completion is verified locally using synthetic external absence; the actual AWS removal adapter remains next. Optional database/portal work stays deferred. Infrastructure is retained and final shared teardown requires explicit approval.
 
 The local foundation, authenticated catalog, and durable request workflows are implemented. The CLI signs in, creates requests, and follows execution steps. A dispatcher starts stable Temporal executions; workers recover interrupted activities and verify registered endpoints. Workflow recovery checks use an HTTP fixture; the local delivery check additionally completes a request against a real Kubernetes workload.
 
@@ -103,3 +103,7 @@ See the [actual release record](evidence/service-releases/README.md#actual-subse
 ## Deletion completion protocol
 
 [Dedicated deletion completion](docs/DELETION_EXECUTION.md) now pins owner-reviewed service scope, requires ordered durable action/absence receipts from a separate verifier, and commits a retained tombstone through its own workflow/SQL role. Local observation and hosted source checks are recorded separately when complete. This supplies the guarded completion boundary; the actual AWS removal adapter and live deletion remain pending. The shared environment remains retained and final project teardown requires explicit owner approval.
+
+## Local deletion proof recovery observed
+
+The [local deletion completion result](evidence/service-deletions/README.md#original-local-deletion-run-recovered) passes 15/15 with independent audit 36/36; exact-source hosted verification passes 933/49/6. A same-image worker replacement recovers the original run/tombstone after an actual result-commit exit, and its 43-event history independently replays. External resource removal remains synthetic; the real service/shared project stay retained. Actual AWS removal adapter work remains next. The new manual capture is pending; thirteen earlier captures are unchanged.
