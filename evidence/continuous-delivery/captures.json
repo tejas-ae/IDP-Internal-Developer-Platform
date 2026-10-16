@@ -342,7 +342,62 @@
       "filename_change_verified_at": "2026-10-16T05:57:34.546655+00:00",
       "before_rename_sha256": "689ff2b453a174a341c55db2e3a561703ddc42e7c9468b099c223ad3149021da",
       "after_rename_sha256": "689ff2b453a174a341c55db2e3a561703ddc42e7c9468b099c223ad3149021da"
+    },
+    {
+      "file": "application-observer-checks.png",
+      "sha256": "b8e037bda0efee40d5b4f6041112cdc83189e72944d7e94101d975610e93eea8",
+      "dimensions": [
+        2668,
+        1482
+      ],
+      "file_modified_at": "2026-10-16T06:23:28.525646+00:00",
+      "reviewed_at": "2026-10-16T06:26:19.867335+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make application-observer-review",
+      "classification": "Actual EKS named Application read-only token and revocation checks; paused metadata only",
+      "source_commit": "b654b8a4b8a0ccffba90baf53ffefd9f5f52c55d",
+      "fixture_id": "83562cf9162c",
+      "service_id": "37fab52f-7bbc-40d3-b55b-296294477eb9",
+      "peer_service_id": "8510f692-c369-406d-a516-2aecb049251d",
+      "application_uid": "d23b0c2a-3bc5-4245-8e61-ad0868a6c63f",
+      "started_at": "2026-10-16T05:53:50.862684+00:00",
+      "finished_at": "2026-10-16T05:54:15.276504+00:00",
+      "tokens": {
+        "requested_lifetime_seconds": 600,
+        "first_expires_at": "2026-10-16T06:03:58+00:00",
+        "second_expires_at": "2026-10-16T06:03:59+00:00",
+        "token_values_published": false
+      },
+      "denial_status_codes": {
+        "other_application_read_denied": 403,
+        "application_list_denied": 403,
+        "application_patch_denied": 403,
+        "application_delete_dry_run_denied": 403,
+        "secret_list_denied": 403,
+        "role_list_denied": 403,
+        "token_mint_dry_run_denied": 403,
+        "cluster_nodes_denied": 403
+      },
+      "binding_removal_to_both_denied_seconds": 0.14755216699268203,
+      "account_deletion_to_both_unauthorized_seconds": 7.026770208001835,
+      "passing_checks": "17/17",
+      "success": true,
+      "report_file": "application-observer-check.json",
+      "report_sha256": "7ec49df415c2e3efb84bde883acf0202169b0d154cb61a5a8c76603bf0369fe0",
+      "renderer_file": "scripts/application_observer_check.py",
+      "renderer_sha256": "b6153166a1d0fc3e3d19374deb6c06e71a73ca656f0e07381ed7337403c54836",
+      "new_workload_or_aws_completion_established": false,
+      "observed": "Classification, source, exact fixture/service/peer/Application UID, original UTC bounds, both returned token expiry timestamps, eight actual 403 denial results, both post-removal probe intervals, 17/17, success and all four limitations match the saved report. Wrapped text is complete.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, network endpoint, password, credential or token value output.",
+      "method": "Original user-supplied pixels visually inspected; published without edits or renaming.",
+      "limits": [
+        "Reopens completed paused metadata/identity history; establishes no fresh experiment, timing sample, workload, public endpoint or AWS workflow completion.",
+        "Aggregate results are visible; detailed API, revocation and independent cleanup observations remain in the bound reports.",
+        "Both probe intervals begin after the deletion, absence readback and journal save return; deletion/readback time is excluded. No revocation latency guarantee or natural-expiry test is established.",
+        "Returned token expiry timestamps are visible; credential values remain private.",
+        "File modification time is metadata, not an independently established capture time."
+      ]
     }
   ],
-  "last_reviewed_at": "2026-10-16T05:57:34.546655+00:00"
+  "last_reviewed_at": "2026-10-16T06:26:19.867335+00:00"
 }
