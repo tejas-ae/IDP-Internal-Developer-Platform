@@ -126,6 +126,28 @@ def conditional_delete_options(current, selected):
     }
 
 
+def network_policy_pin(current, expected):
+    """The service selector lives in spec; ownership uses the existing delivery owner label."""
+
+    def spec(value):
+        result = dict(value.get("spec", {}))
+        # Kubernetes omits empty optional rule lists. policyTypes still fixes deny semantics.
+        for field in ("ingress", "egress"):
+            if not result.get(field):
+                result.pop(field, None)
+        return result
+
+    metadata = expected["metadata"]
+    require(
+        isinstance(current, dict)
+        and current.get("metadata", {}).get("labels", {}).get("idp.local/owner")
+        == metadata["labels"]["idp.local/owner"]
+        and spec(current) == spec(expected),
+        "delete_preparation_network_owner_or_spec",
+    )
+    return object_pin(current, "NetworkPolicy", metadata["name"], metadata["namespace"])
+
+
 def image_inventory(response, expected):
     require(
         not response.get("nextToken") and not response.get("NextToken"), "delete_inventory_images_incomplete"

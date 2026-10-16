@@ -7,12 +7,14 @@ from uuid import uuid4
 
 import pytest
 
+from platform_core.cloud_routing import application_network
 from platform_core.deletion_inventory import (
     STATE_ADDRESSES,
     catalog_boundary,
     conditional_delete_options,
     fresh_selection,
     image_inventory,
+    network_policy_pin,
     object_pin,
     publication_runs,
     repository_pin,
@@ -381,3 +383,85 @@ def test_unreconciled_operator_writer_blocks_before_any_state_or_aws_read(
     )
     with pytest.raises(Rejected, match="writer_requires_reconciliation"):
         preparation.states(journal, tmp_path)
+
+
+@pytest.fixture
+def network_policy(journal):
+    expected = application_network(journal["service_id"], {"public_subnet_cidrs": ["192.0.2.0/24"]})
+    current = deepcopy(expected)
+    current["metadata"].update(uid="original-network", resourceVersion="11")
+    current["spec"].pop("egress")
+    return current, expected
+
+
+def test_network_pin_accepts_the_real_manifest_owner_selector_and_omitted_empty_rules(network_policy):
+    current, expected = network_policy
+    assert "idp.local/service-id" not in current["metadata"]["labels"]
+    assert network_policy_pin(current, expected)["uid"] == "original-network"
+
+
+@pytest.mark.parametrize("change", ["owner", "selector", "ingress", "policy_types", "extra_spec"])
+def test_network_pin_refuses_changed_authority_or_traffic(network_policy, change):
+    current, expected = network_policy
+    if change == "owner":
+        current["metadata"]["labels"]["idp.local/owner"] = "other"
+    elif change == "selector":
+        current["spec"]["podSelector"]["matchLabels"]["idp.local/service-id"] = "other"
+    elif change == "ingress":
+        current["spec"]["ingress"] = [{}]
+    elif change == "policy_types":
+        current["spec"]["policyTypes"] = ["Ingress"]
+    else:
+        current["spec"]["unknown"] = "extra"
+    with pytest.raises(Rejected, match="network_owner_or_spec"):
+        network_policy_pin(current, expected)
+
+
+@pytest.mark.parametrize("change", ["effects", "advanced", "scope", "new_report", "trace"])
+def test_fresh_reobservation_refuses_unrelated_or_advanced_failed_attempts(
+    preparation, monkeypatch, tmp_path, journal, change
+):
+    journal["fixture"] = "fixture"
+    paths = {
+        name: tmp_path / (name + ".json")
+        for name in ["REPORT", "JOURNAL", "RECOVERY_REPORT", "RECOVERY_JOURNAL"]
+    }
+    for name, path in paths.items():
+        monkeypatch.setattr(preparation, name, path)
+    release_journal = tmp_path / "release.json"
+    release_journal.write_text(json.dumps(journal))
+    release_report = tmp_path / "release-report.json"
+    release_report.write_text('{"success":true}')
+    monkeypatch.setattr(preparation.release, "JOURNAL", release_journal)
+    monkeypatch.setattr(preparation.release, "RELEASE_REPORT", release_report)
+    failed = {
+        "success": False,
+        "failure_type": "Rejected",
+        "checks": dict.fromkeys(preparation.INITIAL_CHECKS, True),
+        "deletion_request_created": False,
+        "external_removal_performed": False,
+        "publisher_fenced": False,
+        "source_commit": "a" * 40,
+        "service_id": journal["service_id"],
+        "previous_operation_id": journal["operation_id"],
+    }
+    paths["REPORT"].write_text(json.dumps(failed))
+    paths["JOURNAL"].write_text(
+        json.dumps({"fixture_id": "fixture", "source_commit": "a" * 40, "directory": str(tmp_path)})
+    )
+    trace = tmp_path / "failure.log"
+    trace.write_text("Rejected: delete_preparation_network_owner\n")
+    assert preparation.guard(True) == journal
+    if change == "effects":
+        failed["publisher_fenced"] = True
+    elif change == "advanced":
+        failed["checks"]["later"] = True
+    elif change == "scope":
+        failed["service_id"] = str(uuid4())
+    elif change == "new_report":
+        paths["RECOVERY_REPORT"].write_text("{}")
+    else:
+        trace.write_text("Rejected: some_other_refusal\n")
+    paths["REPORT"].write_text(json.dumps(failed))
+    with pytest.raises(Rejected):
+        preparation.guard(True)

@@ -114,3 +114,6 @@ Exact-source hosted verification passes 933/49/6; local earlier core full regres
 ## AWS deletion ownership boundary
 
 [Read-only preparation](DELETION_EXECUTION.md#read-only-preparation-for-the-retained-aws-service) now fixes the original release/catalog and physical resource scope before effects. Local guards pass 57; hosted/live results remain separate observations. No delete request, activation, publisher fence or resource removal is performed by this observer. Actual external fencing/removal/recovery and independent absence checks remain next within the existing service lifecycle milestone. Optional database/portal work keeps its existing position. The actual service/route and shared project remain retained; final shared teardown requires explicit approval.
+
+
+The first read-only AWS preparation is preserved as failed after six prefix conditions because its network-policy metadata expectation differed from the existing manifest. Initial source CI passes 990/49/6. The corrected selector/owner/empty-rule contract passes 68 focused cases and permits a separately recorded fresh observation only for that known no-effect checkpoint. Corrective CI/live results remain pending. The AWS fencing/removal executor remains the next external boundary; project resources are retained.

@@ -18,12 +18,15 @@ from psycopg import sql
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, write_private
 from platform_core.cloud_delivery import APPS, CONTROL, get, kube
 from platform_core.cloud_foundation import committed, state_snapshot
+from platform_core.cloud_routing import DIRECTORY as ROUTING_DIRECTORY
+from platform_core.cloud_routing import application_network
 from platform_core.cloud_system_network import check_policies
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.deletion_inventory import (
     catalog_boundary,
     checksum,
     image_inventory,
+    network_policy_pin,
     object_pin,
     publication_runs,
     repository_pin,
@@ -39,6 +42,16 @@ from platform_core.routing_contract import binding_name
 
 REPORT = ROOT / "evidence/service-deletions/aws-preparation-check.json"
 JOURNAL = PRIVATE / "aws-delete-preparation.json"
+RECOVERY_REPORT = ROOT / "evidence/service-deletions/aws-preparation-recovery-check.json"
+RECOVERY_JOURNAL = PRIVATE / "aws-delete-preparation-recovery.json"
+INITIAL_CHECKS = (
+    "selected_operator_address_cluster_and_system_policies",
+    "retained_generation_two_previous_result_and_original_runner",
+    "consistent_catalog_backup_and_listing",
+    "five_owned_state_backups_and_no_locks_or_operator_writers",
+    "application_and_workload_still_match_previous_release",
+    "four_original_kubernetes_incarnations_present",
+)
 FILES = [
     "scripts/aws_delete_prepare.py",
     "src/platform_core/deletion_inventory.py",
@@ -48,18 +61,52 @@ FILES = [
 ]
 
 
-def inputs():
-    return release.inputs() | {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in FILES}
+def inputs(recovery=False):
+    result = release.inputs() | {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in FILES}
+    if recovery:
+        result[str(REPORT.relative_to(ROOT))] = hashlib.sha256(REPORT.read_bytes()).hexdigest()
+    return result
 
 
-def guard():
-    require(not REPORT.exists() and not JOURNAL.exists(), "preserve_original_aws_delete_preparation")
+def guard(recovery=False):
+    if not recovery:
+        require(not REPORT.exists() and not JOURNAL.exists(), "preserve_original_aws_delete_preparation")
+    else:
+        require(
+            not RECOVERY_REPORT.exists() and not RECOVERY_JOURNAL.exists(),
+            "preserve_original_preparation_reobservation",
+        )
+        require(REPORT.exists() and JOURNAL.exists(), "original_failed_preparation_required")
     journal = json.loads(release.JOURNAL.read_text())
     retained_scope(journal)
     require(
         json.loads(release.RELEASE_REPORT.read_text()).get("success") is True,
         "verified_release_report_required",
     )
+    if recovery:
+        failed = json.loads(REPORT.read_text())
+        original = json.loads(JOURNAL.read_text())
+        require(
+            failed.get("success") is False
+            and failed.get("failure_type") == "Rejected"
+            and tuple(failed.get("checks", {})) == INITIAL_CHECKS
+            and all(failed["checks"].values())
+            and all(
+                failed.get(k) is False
+                for k in ("deletion_request_created", "external_removal_performed", "publisher_fenced")
+            )
+            and failed.get("source_commit") == original.get("source_commit")
+            and failed.get("service_id") == journal["service_id"]
+            and failed.get("previous_operation_id") == journal["operation_id"]
+            and original.get("fixture_id") == journal["fixture"],
+            "reconcile_original_preparation_checkpoint",
+        )
+        trace = Path(original["directory"]) / "failure.log"
+        require(
+            trace.exists()
+            and trace.read_text().rstrip().endswith("Rejected: delete_preparation_network_owner"),
+            "original_network_policy_refusal_required",
+        )
     return journal
 
 
@@ -266,16 +313,18 @@ def role_inventory(profile, state, directory):
     return {"role_id": role["RoleId"], "boundary_id": policy["PolicyId"]}
 
 
-def prepare():
-    journal = guard()
-    checksums = inputs()
+def prepare(recovery=False):
+    journal = guard(recovery)
+    checksums = inputs(recovery)
+    report_path = RECOVERY_REPORT if recovery else REPORT
+    journal_path = RECOVERY_JOURNAL if recovery else JOURNAL
     source = committed(checksums)
     # Identity, current address and cluster checks precede backup/runtime work.
     network = check_policies()
-    directory = PRIVATE / ("delete-preparation-" + journal["fixture"])
+    directory = PRIVATE / ("delete-preparation-" + ("recovery-" if recovery else "") + journal["fixture"])
     directory.mkdir(mode=0o700)
     write_private(
-        JOURNAL,
+        journal_path,
         {
             "fixture_id": journal["fixture"],
             "source_commit": source,
@@ -313,6 +362,18 @@ def prepare():
     def check(key, value):
         report["checks"][key] = bool(value)
         require(value, "delete_preparation_" + key)
+
+    if recovery:
+        old = json.loads(REPORT.read_text())
+        old_journal = json.loads(JOURNAL.read_text())
+        report.update(
+            original_failed_report_sha256=hashlib.sha256(REPORT.read_bytes()).hexdigest(),
+            original_failed_report_source=old["source_commit"],
+            original_failure_trace_sha256=hashlib.sha256(
+                (Path(old_journal["directory"]) / "failure.log").read_bytes()
+            ).hexdigest(),
+            observation_boundary="Separate fresh read-only observation after correcting the network-policy selector check; original failed report and backups retained unchanged",
+        )
 
     try:
         check(
@@ -360,11 +421,8 @@ def prepare():
         check("four_original_kubernetes_incarnations_present", len(pins) == 4)
         netname = binding_name(journal["service_id"])
         net = get("NetworkPolicy", netname, APPS)
-        require(
-            net["metadata"].get("labels", {}).get("idp.local/service-id") == journal["service_id"],
-            "delete_preparation_network_owner",
-        )
-        pins.append(object_pin(net, "NetworkPolicy", netname, APPS))
+        network_selection = json.loads((ROUTING_DIRECTORY / "network.json").read_text())
+        pins.append(network_policy_pin(net, application_network(journal["service_id"], network_selection)))
         deployment = get("Deployment", name, APPS)
         require(
             len(deployment["spec"]["template"]["spec"]["containers"]) == 1
@@ -606,7 +664,7 @@ def prepare():
             "every_catalog_table_and_original_journal_unchanged",
             all(hashlib.sha256(Path(p).read_bytes()).hexdigest() == h for p, h in original.items()),
         )
-        require(inputs() == checksums, "delete_preparation_source_changed")
+        require(inputs(recovery) == checksums, "delete_preparation_source_changed")
         selection = {
             "source_commit": source,
             "service_id": journal["service_id"],
@@ -644,7 +702,7 @@ def prepare():
     finally:
         report["finished_at"] = datetime.now(UTC).isoformat()
         write_private(directory / "report.json", report)
-        REPORT.write_text(json.dumps(report, indent=2) + "\n")
+        report_path.write_text(json.dumps(report, indent=2) + "\n")
     print(
         json.dumps(
             {
@@ -659,17 +717,17 @@ def prepare():
 
 
 def show():
-    report = json.loads(REPORT.read_text())
+    report = json.loads((RECOVERY_REPORT if RECOVERY_REPORT.exists() else REPORT).read_text())
     summary = {k: v for k, v in report.items() if k not in {"input_checksums", "checks", "state_backups"}}
-    summary["passing_checks"] = str(sum(report["checks"].values())) + "/" + str(len(report["checks"]))
+    summary["passing_checks"] = str(sum(report["checks"].values())) + "/" + str(report["expected_checks"])
     print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["check", "show"])
+    parser.add_argument("action", choices=["check", "show", "resume"])
     args = parser.parse_args()
     if args.action == "show":
         show()
     else:
-        raise SystemExit(0 if prepare() else 1)
+        raise SystemExit(0 if prepare(args.action == "resume") else 1)

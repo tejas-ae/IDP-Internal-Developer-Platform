@@ -404,3 +404,8 @@ Exact-source hosted verification passes 933/49/6; local earlier core full regres
 ## Retained AWS ownership preparation
 
 Added a committed-source, read-only observer before external deletion actions. It checks the retained generation-two catalog, fixed resource/state scope, original UIDs/RoleIds/route IDs, all selected image receipts and paginated publication runs; it preserves consistent catalog, versioned state and Git history backups. A saved private selection cannot authorize removal. Fifty-seven focused guard cases pass locally. Full hosted verification and the live AWS preparation result are recorded separately after observation. The actual publisher fence/removal executor and independent AWS absence proof remain pending; shared teardown remains unapproved.
+
+
+## Correct the network-policy observation contract
+
+Exact-source CI at `56e9ca9` passes authenticated 990 Python / 49 Terraform mock / 6 image checks. The actual read-only observer passes six initial conditions, then refuses a network policy because it checked for the service ID in the wrong metadata label. The existing manifest uses a pod selector and a delivery-owner label; Kubernetes omits empty egress lists. Preserve that failed report and its private archive/state backups. The corrected check compares the real manifest contract and traffic semantics. Eleven new negative/reobservation cases bring the local focused total to 68. A guarded separate observation writes new report/journal/backup paths and binds the original failure; it performs no request/fence/removal. Corrective-source hosted verification and fresh observation remain pending.
