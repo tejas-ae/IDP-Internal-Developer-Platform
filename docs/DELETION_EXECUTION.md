@@ -1,0 +1,55 @@
+# Deletion plans, proof and tombstones
+
+A delete request changes intent to absent; it does not prove removal. The dedicated completion protocol now pins a reviewed service ownership plan, records ordered external-action intents, admits separate postcondition evidence and completes one original Temporal run. The actual AWS removal adapter and live deletion observation are still pending. Shared project teardown is a separate, unapproved action.
+
+## Request and activation
+
+The existing authenticated API/CLI accepts deletion after a successful current AWS create/release. Expected generation and the caller/team/request key protect retries and competing changes. Acceptance advances intent once and holds delivery. A browser closing or an observer timing out does not cancel accepted work.
+
+Only the catalog owner can call `catalog.activate_deletion(operation_id, plan)`. It locks service, operation and outbox in that order, requires the current accepted held request with zero delivery attempts, checks the previous verified result and original provisioned runner, and refuses unresolved Git/Application writers. Activation preserves the original namespace and selects a service-specific deletion queue. A repeated identical activation returns the same plan; changing it conflicts.
+
+The plan fixes service/generation, previous successful operation, original provisioning operation, repository ARN plus creation time, publisher RoleId, Application/Deployment/Service/binding UIDs, route identities, branch, endpoint and retention. Its exact JSON value and server-computed SHA-256 are immutable. Actual-AWS mode additionally binds the service repository ARN and publisher incarnation hash to prior selection. These catalog checks do not replace fresh physical inventory before external effects.
+
+`synthetic` evidence mode is explicit and remains visible in the result. It cannot be changed to `aws` after activation. Local tests using synthetic ownership/proof must never be described as observed AWS deletion.
+
+## Ordered external-action protocol
+
+The owner reserves each step through `catalog.reserve_delete_step` before any external effect. Reservation requires the activated plan hash, current absent intent and bound running original workflow. The same reservation is recovered after a lost response. A later step cannot reserve until every predecessor has admitted proof. An uncertain external write must be read back against its original resource identity before another write; a SQL reservation is not an exactly-once cloud API guarantee.
+
+| Step | Required postconditions |
+| --- | --- |
+| Writers fenced | Selected publication runs closed, publisher access fenced and no unresolved catalog writers |
+| Git retired | Exact expected reference retired; original Git history preserved |
+| Application removed | Pinned Application, workload, Service and binding absent |
+| Route removed | Selected ALB and target group absent; owned route state empty |
+| Registry removed | Service repository absent; owned service state empty; original images reconciled |
+| Identities removed | Publisher/runner/association/Jobs/admission absent; corresponding owned states empty |
+| Absence verified | Fresh complete inventory matches, history/backups retained and shared project environment retained |
+
+The separate deletion verifier admits each receipt through `catalog.admit_delete_step`. Receipts bind the reserved action and original run to the immutable plan hash, exact required check names, explicit evidence mode, recent observation time and private snapshot hash. Every required check must be true; missing/extra/false checks, stale/future times, wrong plan/run/mode and conflicting replay fail. Identical committed proof is recoverable even after terminal completion. Proof rows and action intents cannot be rewritten or deleted. While the operation is still running, a newer final whole-scope inventory can append another observation for the original final action without repeating earlier removals. Completion selects the newest fresh observation. Notification acknowledgement is conditional on that exact observation ID, so an older notifier cannot acknowledge a refreshed inventory accidentally.
+
+The verifier is a trusted evidence authority, not an untrusted JSON upload endpoint. SQL verifies bindings, sequencing and freshness; it cannot independently establish AWS absence from boolean claims. The later actual adapter/verifier must perform and preserve the physical reads, ownership comparisons, writer fencing and retained-state checks. No cloud-removal command is currently attached to these steps.
+
+## Workflow and authority
+
+`AwsServiceDeleteWorkflowV1` uses only begin, wait and complete activities. The dispatcher routes absent intent only to this explicit profile. Existing create and release workflow definition files are unchanged. Endpoint-deployment notifications refuse deletion; deletion has a separate bound notification and `deletion_verified` wake-up signal.
+
+The completion worker receives only `catalog-delete-worker-password`; it has no activation, reservation, proof-admission, Terraform, Kubernetes or AWS authority. The verifier has a different SQL credential and cannot complete an operation or edit intent. Neither can activate a plan. Runtime roles have no direct table-write grants for deletion history.
+
+A signal alone proves nothing. Completion requires all seven ordered receipts from the same run and a fresh final absence observation. The database commits one immutable successful result and updates observed health to absent while preserving the service tombstone and earlier operations. It does not delete the catalog, history, Terraform state or backups. Terminal retry returns the original recorded result even if its final proof has since expired; a replacement run cannot rebind it.
+
+## Recovery and remaining AWS boundary
+
+Test loss of notification acknowledgement separately from worker termination after result commit. A same-image replacement must recover the same original run/result; export and replay its history before any owned local fixture cleanup. Failed or uncertain runs keep their original journal, database, server/store and reports for reconciliation. Never reset a request or create another to hide uncertainty.
+
+The local experiment uses a synthetic successful create and synthetic external ownership/removal/absence. Actual Docker/PostgreSQL/Temporal behavior is a separate observation. Actual AWS deletion still needs the complete removal adapter, runtime fencing of in-flight publishers, exact owned inventory and expected-parent/UID checks, partial-removal readback recovery, state/lock retention, separate absence audit and evidence. Reuse the retained real generation-two service for that work only after the complete adapter is reviewed and verified.
+
+Do not attach deletion to CI completion, a budget notification or a deadline. A developer-owned disposable service removal must not remove the shared EKS/network/Argo/state/identity-provider/project catalog environment. Final project teardown still requires explicit owner approval after exact inventory, backup/data-retention choices and expected charge changes are presented.
+
+## Verification and operating commands
+
+Run integration suites sequentially because fixture initialization changes shared PostgreSQL roles. Keep raw SQL diagnostics private. Before moving a retained catalog to `catalog_delete_execution`, export a consistent snapshot, verify the archive listing, compare every original-column row set afterward and verify new deletion tables are empty. Listing an archive is not restoring it. Rebuild compatible workers before using the new required revision; preserve earlier image receipts.
+
+After committing execution inputs, `make delete-worker-image` builds the allowlisted completion worker and records eight offline import/profile/credential checks. `make delete-execution-check` performs the isolated local experiment. Existing reports or an incomplete journal refuse replacement runs. The experiment measures request-method/pool time, acceptance through SQL result and replacement launch through original SDK result; they overlap and do not measure AWS deletion speed or active human effort.
+
+Use [the evidence record](../evidence/service-deletions/README.md) for actual observed counts and current limitations. After successful observation and independent audit, maximize Terminal in the main repository, clear it with Command-K and run `make delete-execution-review`. Capture the complete synthetic classification, source/IDs, original UTC bounds, result/retention/mode, ordered steps, intervals, worker recovery, history counts, success and all limitations. Save the untouched original as `evidence/service-deletions/screenshots/execution-checks.png`; review original pixels against report/source before publication. No new screenshot is requested before the experiment and audit succeed.

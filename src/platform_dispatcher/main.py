@@ -58,7 +58,8 @@ class Dispatcher:
                 if (
                     message["state"] != "accepted"
                     or message["generation"] != message["service_generation"]
-                    or message["desired_state"] != "present"
+                    or message["desired_state"]
+                    != ("absent" if message["workflow_type"] == "AwsServiceDeleteWorkflowV1" else "present")
                 ):
                     raise DeliveryConflict("STALE_REQUEST")
                 ref = OperationRef(message["operation_id"], message["generation"], message["workflow_id"])

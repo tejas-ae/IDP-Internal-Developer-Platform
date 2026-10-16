@@ -20,6 +20,8 @@ def initialize(settings: Settings) -> None:
             "worker",
             "cloud_worker",
             "release_worker",
+            "delete_worker",
+            "delete_verifier",
             "build_verifier",
             "git_publisher",
             "app_publisher",

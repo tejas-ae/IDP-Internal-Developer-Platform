@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from dotenv import dotenv_values
 from psycopg.conninfo import make_conninfo
 
-CATALOG_REVISION = "catalog_release_execution"
+CATALOG_REVISION = "catalog_delete_execution"
 
 
 def secure_url(value: str) -> str:
@@ -59,6 +59,8 @@ class Settings:
             "worker": "idp_catalog_worker",
             "cloud_worker": "idp_catalog_cloud_worker",
             "release_worker": "idp_catalog_release_worker",
+            "delete_worker": "idp_catalog_delete_worker",
+            "delete_verifier": "idp_catalog_delete_verifier",
             "build_verifier": "idp_catalog_build_verifier",
             "git_publisher": "idp_catalog_git_publisher",
             "app_publisher": "idp_catalog_app_publisher",
@@ -72,6 +74,8 @@ class Settings:
             "worker": "catalog-worker-password",
             "cloud_worker": "catalog-cloud-worker-password",
             "release_worker": "catalog-release-worker-password",
+            "delete_worker": "catalog-delete-worker-password",
+            "delete_verifier": "catalog-delete-verifier-password",
             "build_verifier": "catalog-build-verifier-password",
             "git_publisher": "catalog-git-publisher-password",
             "app_publisher": "catalog-app-publisher-password",

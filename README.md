@@ -49,6 +49,7 @@ The database check inserts an isolated probe, restarts PostgreSQL, replaces its 
 - [Architecture and ownership](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Planned interactive developer portal](docs/DEVELOPER_PORTAL.md)
+- [Deletion ownership, proof and tombstones](docs/DELETION_EXECUTION.md)
 - [Measurement definitions](docs/MEASUREMENTS.md)
 - [Build log](docs/BUILD_LOG.md)
 - [Catalog API and developer commands](docs/CATALOG_API.md)
@@ -98,3 +99,7 @@ The retained real create baseline now passes 5/5 with independent audit 17/17 at
 ## Actual subsequent AWS release verified
 
 See the [actual release record](evidence/service-releases/README.md#actual-subsequent-aws-release-verified) for original identities, 33-event replay, timing boundaries and remaining work. The [original manual capture](evidence/service-releases/screenshots/aws-release-checks.png) is reviewed and published unchanged, with exact source/report/renderer binding and all limitations visible. Thirteen pairs verify; the previous twelve are unchanged.
+
+## Deletion completion protocol
+
+[Dedicated deletion completion](docs/DELETION_EXECUTION.md) now pins owner-reviewed service scope, requires ordered durable action/absence receipts from a separate verifier, and commits a retained tombstone through its own workflow/SQL role. Local observation and hosted source checks are recorded separately when complete. This supplies the guarded completion boundary; the actual AWS removal adapter and live deletion remain pending. The shared environment remains retained and final project teardown requires explicit owner approval.

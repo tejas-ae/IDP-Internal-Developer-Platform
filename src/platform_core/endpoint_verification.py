@@ -234,6 +234,12 @@ async def notify_completions(catalog, client, database, namespace, after_signal=
             raise EndpointRejected("notification_namespace_mismatch")
         handle = client.get_workflow_handle(row["workflow_id"], run_id=row["run_id"])
         description = await handle.describe(rpc_timeout=timedelta(seconds=3))
+        if row["workflow_type"] not in {
+            "ServiceRequestWorkflowV1",
+            "AwsServiceRequestWorkflowV1",
+            "AwsServiceReleaseWorkflowV1",
+        }:
+            raise EndpointRejected("unsupported_notification_execution_profile")
         try:
             protocol = execution_protocol(row["workflow_type"])
         except ValueError:

@@ -10,6 +10,7 @@ def execution_protocol(workflow_type: str) -> str:
         "ServiceRequestWorkflowV1": "service-request-v1",
         "AwsServiceRequestWorkflowV1": "service-request-aws-v1",
         "AwsServiceReleaseWorkflowV1": "service-release-aws-v1",
+        "AwsServiceDeleteWorkflowV1": "service-delete-aws-v1",
     }
     if workflow_type not in protocols:
         raise ValueError("Unsupported workflow execution profile")
