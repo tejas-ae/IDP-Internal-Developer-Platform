@@ -52,3 +52,37 @@ The original request was accepted at `4c80895`; its operator-address refusal rem
 Acceptance through result is 2168.181861s, including the VPN pause, source verification, failed read and operator recovery. Publication-sequence start through result is 285.674321s, including hosted build, Git, Application, new ALB provisioning and endpoint proof. These are overlapping single samples, not an availability objective, speedup or later-release timing. Manual effort, a comparable baseline and actual bills remain unknown.
 
 The real service, public route, two service repositories (one denial fixture), scoped publisher/runner identities, images, local runtime/catalog and private state/history remain retained for release and developer-deletion checks. Shared final teardown is unapproved and retained resources continue charging. The actual subsequent release is still pending; all twelve previous captures remain unchanged. No new capture is requested before the release is audited.
+
+## Actual subsequent AWS release verified
+
+Source `5cf7f14c8f7874201cafc9fb6bfb317bbda3d1c8`, fixture `1a66b92c1fc9`, now passes [12/12 actual release checks](aws-release-check.json) and [22/22 independent readback/history checks](aws-release-independent-audit.json). These groups overlap. This supersedes earlier pending-release checkpoints without changing their original reports. The operator-launched integration still uses a local catalog/Temporal with retained AWS foundations.
+
+| Boundary | Observed identity |
+| --- | --- |
+| Existing service | `cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61` |
+| Original successful create | `099ffe7e-af5e-4a75-aabb-17ebaba89b18`, source `3c06fe6` |
+| Generation-two operation | `92cadb78-20c0-483f-8351-234b90bdf5e3` |
+| Original release run | `01a14606-1265-74c7-9076-1d05a7b07c22` |
+| Actual hosted publication | [38949432129](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38949432129) |
+| Admitted image | `sha256:441c8969669e1cedf86f1fe388d9f60bcb2e983a2e826e510744ce99e01427fc` |
+| Desired and observed Git revision | `99cc7021bc1f54c36c315f6ad4d64a005e8735eb` |
+
+The independent live AWS/HTTP/Git/SQL audit confirms the exact generation/source response, Argo Synced/Healthy at that Git revision, both verified image digests retained in ECR, and unchanged physical ownership. Repository ARN plus creation time, publisher RoleId, Application/Deployment/Service/binding UIDs and ALB/target-group/endpoint/branch match the create snapshot. Original create/runner rows are unchanged and only one runner selection exists. No Terraform Job or provisioning activity is added for release.
+
+The actual release worker exits 47 after SQL success and before its activity reply. A same-image replacement recovers the same original run/result. The 33-event exported history independently replays; scheduled activities are begin, prepare, wait and verify-release. The existing create V1 definitions remain unchanged. This verifies retry after a lost reply, not application availability during an outage.
+
+| Single observation | Seconds | Boundary |
+| --- | ---: | --- |
+| Acceptance through SQL result | 68.684065 | Persisted database timestamps; includes activation, worker setup, hosted publication, Git/Application and endpoint proof; excludes later worker-result recovery |
+| Publication sequence through result retrieval | 87.783183 | Before hosted build selection/dispatch through recovered original SDK result; includes the deliberate worker fault and retry |
+| Replacement through original result | 15.892704 | Before replacement Docker launch through original SDK result; includes timeout/retry and workflow scheduling |
+
+UTC experiment bounds are `2026-10-16T18:42:41.152318+00:00` through `2026-10-16T18:44:13.983274+00:00`. Intervals overlap and have different endpoints; do not add or subtract them to infer component latency. There is one sample, no normal-operation baseline, no measured active human effort, no speedup/availability objective and no actual billing observation.
+
+[Exact-source hosted verification](aws-release-source-run.json), [image checks](aws-release-source-image-check.json) and [Terraform checks](aws-release-source-terraform-check.json) pass 810 Python / 49 Terraform mock / 6 image conditions. Run/job/source bindings and the retained artifact archive digest are authenticated. This push verification skips its manual identity job and does not itself publish/deploy; the distinct publication above does. Later documentation heads are not covered by that source-specific run.
+
+The actual service/route, scoped identities, registry images, original catalog/runtime/histories and three scoped publication configuration secrets remain retained for the developer-deletion work. No deletion executor has run. Shared final teardown remains unapproved and retained resources continue charging. TLS, field admission, continuous hosting/credential rotation, backup restoration, actual bills, video and independent learner reproduction remain open. The previous twelve reviewed captures and their report/source bindings are unchanged.
+
+## Actual release manual capture pending
+
+In Terminal at the main repository, maximize the window, clear it with Command-K, then run `make aws-release-review`. Keep the actual-AWS classification, source/fixture/service/operation/run IDs, original UTC bounds, generation-two result, previous-create IDs/source, named intervals, recovery/history details, success, 12/12 and all four limitations fully visible. Reduce the font if needed. Use Shift-Command-4 to capture the complete summary and save the original, unedited image as `evidence/service-releases/screenshots/aws-release-checks.png`. Review its original pixels against the saved report and exact renderer before publishing; do not edit/crop or repeat earlier captures. Reopening the summary establishes no fresh experiment or live inventory.

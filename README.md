@@ -6,6 +6,8 @@ The target is one AWS account and region, one shared EKS cluster, one developmen
 
 ## Current status
 
+The actual subsequent AWS release is now verified at `5cf7f14`: [12/12 release checks](evidence/service-releases/aws-release-check.json) and [22/22 independent checks](evidence/service-releases/aws-release-independent-audit.json). The same service retains its repository, publisher, Application, Service and public route; a real worker exit after SQL success recovers the original run. Exact-source hosted verification passes 810 Python / 49 Terraform / 6 image checks. Developer deletion is next; its executor remains unimplemented. Optional database/portal work stays deferred. Infrastructure is retained and final shared teardown requires explicit approval.
+
 The local foundation, authenticated catalog, and durable request workflows are implemented. The CLI signs in, creates requests, and follows execution steps. A dispatcher starts stable Temporal executions; workers recover interrupted activities and verify registered endpoints. Workflow recovery checks use an HTTP fixture; the local delivery check additionally completes a request against a real Kubernetes workload.
 
 Local Kubernetes delivery now adds a maintained Python container, namespace-scoped Argo CD, and a disposable read-only Git source. Its operating guide covers real endpoint delivery, version updates, failure recovery, and manual capture. The complete AWS lifecycle still needs subsequent developer release and deletion.
@@ -91,3 +93,7 @@ The [local release recovery experiment](evidence/service-releases/README.md) now
 The fresh actual-release integration preserved a stopped request after an exact operator-address refusal. The connection now passes after the VPN was disconnected. [Recorded evidence](evidence/service-releases/README.md#actual-aws-integration-preparation-and-connection-refusal) preserves the accepted unbound request, eight no-effect readbacks, verified source/images and tracked retained fixtures. Actual subsequent AWS release/deletion remain pending; access restrictions are unchanged.
 
 The retained real create baseline now passes 5/5 with independent audit 17/17 at `3c06fe6`. The same original request/run completes after pre-dispatch connection and identity-read recovery; both failed reports remain unchanged. [Evidence](evidence/service-releases/README.md#actual-create-retained-for-subsequent-release) distinguishes this verified generation-one baseline from the pending actual generation-two release.
+
+## Actual subsequent AWS release verified
+
+See the [actual release record](evidence/service-releases/README.md#actual-subsequent-aws-release-verified) for original identities, 33-event replay, timing boundaries and remaining work. The [manual capture](evidence/service-releases/README.md#actual-release-manual-capture-pending) is pending review; the previous twelve captures remain unchanged.

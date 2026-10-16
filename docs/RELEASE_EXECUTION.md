@@ -11,7 +11,7 @@ A later release changes the application on an existing service. It must retain t
 5. Operator-selected build, Git and Application handoffs must satisfy the pinned source, publisher identity, branch and UID. `catalog.select_release_endpoint(operation_id, application_write_id)` fixes the existing AWS endpoint after an applied write. Runtime callers cannot substitute a route or turn this into a local HTTP profile.
 6. The separate release worker waits for admitted current-generation proof. A signal wakes it; the database still checks fresh evidence, current intent and the bound run before success. The worker has only its constrained catalog identity, with no Terraform Job, AWS or Kubernetes credentials.
 
-Activation validates recorded ownership. It does not independently inspect physical AWS resources or make the entire publication pipeline unattended. Existing build, Git, Application and endpoint verifiers still perform those external boundaries. A later actual AWS experiment must verify all of them together.
+Activation validates recorded ownership. It does not independently inspect physical AWS resources or make the entire publication pipeline unattended. Existing build, Git, Application and endpoint verifiers still perform those external boundaries. The actual AWS integration recorded below verifies these boundaries together for one operator-launched release.
 
 ## Recovery
 
@@ -33,7 +33,7 @@ For a manual capture after a successful audited run, maximize Terminal, clear it
 
 ## Remaining work
 
-Actual subsequent AWS release and developer deletion remain pending. Delete requests stay held. Continuously isolated hosting/rotation, writer field admission, TLS, restore, billing evidence, video and independent learner reproduction remain open. Shared local/AWS resources are retained; final shared teardown requires explicit approval.
+The actual subsequent AWS release is verified below. Developer deletion remains pending and its requests stay held. Continuously isolated hosting/rotation, writer field admission, TLS, restore, billing evidence, video and independent learner reproduction remain open. Shared local/AWS resources are retained; final shared teardown requires explicit approval.
 
 ## Local release recovery observed
 
@@ -72,3 +72,11 @@ The original request was accepted at `4c80895`; its operator-address refusal rem
 Acceptance through result is 2168.181861s, including the VPN pause, source verification, failed read and operator recovery. Publication-sequence start through result is 285.674321s, including hosted build, Git, Application, new ALB provisioning and endpoint proof. These are overlapping single samples, not an availability objective, speedup or later-release timing. Manual effort, a comparable baseline and actual bills remain unknown.
 
 The real service, public route, two service repositories (one denial fixture), scoped publisher/runner identities, images, local runtime/catalog and private state/history remain retained for release and developer-deletion checks. Shared final teardown is unapproved and retained resources continue charging. The actual subsequent release is still pending; all twelve previous captures remain unchanged. No new capture is requested before the release is audited.
+
+## Actual subsequent AWS release verified
+
+Source `5cf7f14` now passes actual release 12/12 and independent live/history audit 22/22. Generation two reuses the physical create ownership, original provisioning operation and route; only source/image/Git/Pod and generation-specific proof/result advance. A real worker exit 47 after SQL success recovers the original release run through the same-image replacement; all 33 history events replay independently, with no provisioning activities.
+
+[The detailed evidence record](../evidence/service-releases/README.md#actual-subsequent-aws-release-verified) includes the two source revisions, authenticated hosted verification/publication, exact identities and three overlapping timing boundaries. No unattended-hosting, speedup or proficiency claim follows. The next implementation is owner-fenced developer deletion; do not clear a delete handoff or reuse the create/release workflow as a shortcut. Keep the original catalog, histories, service/route, scoped identities/images and publication configuration available. Final shared teardown still needs explicit approval.
+
+For the new manual capture, follow [the exact capture instructions](../evidence/service-releases/README.md#actual-release-manual-capture-pending). Do not rerun the immutable actual experiment or replace earlier reports.
