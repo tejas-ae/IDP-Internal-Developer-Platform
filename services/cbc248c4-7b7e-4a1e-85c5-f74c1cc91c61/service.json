@@ -3,10 +3,10 @@
   "kind": "Service",
   "metadata": {
     "annotations": {
-      "idp.local/generation": "1",
-      "idp.local/image-digest": "sha256:b8b0cf32a4cb6e2cfe6a8991b32e1e3e0b24d999e06beb1d80bce4df2ad1af7a",
-      "idp.local/operation-id": "099ffe7e-af5e-4a75-aabb-17ebaba89b18",
-      "idp.local/source-commit": "3c06fe6131302d537458fca02669f71eb52f3c66"
+      "idp.local/generation": "2",
+      "idp.local/image-digest": "sha256:441c8969669e1cedf86f1fe388d9f60bcb2e983a2e826e510744ce99e01427fc",
+      "idp.local/operation-id": "92cadb78-20c0-483f-8351-234b90bdf5e3",
+      "idp.local/source-commit": "5cf7f14c8f7874201cafc9fb6bfb317bbda3d1c8"
     },
     "labels": {
       "app.kubernetes.io/name": "svc-cbc248c47b7e4a1e85c5f74c1cc91c61",

@@ -1,8 +1,8 @@
 {
-  "generation": 1,
-  "image_digest": "sha256:b8b0cf32a4cb6e2cfe6a8991b32e1e3e0b24d999e06beb1d80bce4df2ad1af7a",
-  "operation_id": "099ffe7e-af5e-4a75-aabb-17ebaba89b18",
+  "generation": 2,
+  "image_digest": "sha256:441c8969669e1cedf86f1fe388d9f60bcb2e983a2e826e510744ce99e01427fc",
+  "operation_id": "92cadb78-20c0-483f-8351-234b90bdf5e3",
   "registry_binding": "operator-selected Argo application configuration required",
   "service_id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61",
-  "source_commit": "3c06fe6131302d537458fca02669f71eb52f3c66"
+  "source_commit": "5cf7f14c8f7874201cafc9fb6bfb317bbda3d1c8"
 }
