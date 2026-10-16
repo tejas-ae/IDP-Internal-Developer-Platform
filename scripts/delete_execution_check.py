@@ -47,6 +47,7 @@ V1 = [
     "src/platform_worker/release_workflow.py",
 ]
 INPUTS = delete_worker_image.FILES + [
+    "Makefile",
     "scripts/delete_execution_check.py",
     "scripts/release_execution_check.py",
     "src/platform_core/admin.py",
@@ -697,6 +698,12 @@ async def check():
 
 
 def show():
+    recovered = REPORT.with_name("execution-recovery-check.json")
+    if recovered.exists():
+        from delete_execution_recovery import show as recovered_show
+
+        recovered_show()
+        return
     report = json.loads(REPORT.read_text())
     result = {k: v for k, v in report.items() if k not in {"input_checksums", "checks"}}
     result["passing_checks"] = str(sum(report["checks"].values())) + "/" + str(report["expected_checks"])

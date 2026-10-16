@@ -264,7 +264,7 @@ aws-release-review:
 aws-release-resume-create:
 	.venv/bin/python scripts/aws_release_check.py resume-create
 
-.PHONY: delete-worker-image delete-execution-check delete-execution-review
+.PHONY: delete-worker-image delete-execution-check delete-execution-review delete-execution-resume
 
 delete-worker-image:
 	.venv/bin/python scripts/delete_worker_image.py
@@ -274,3 +274,6 @@ delete-execution-check:
 
 delete-execution-review:
 	.venv/bin/python scripts/delete_execution_check.py show
+
+delete-execution-resume:
+	.venv/bin/python scripts/delete_execution_recovery.py check

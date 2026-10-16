@@ -1,0 +1,39 @@
+{
+  "classification": "Actual local delete-worker build and offline image checks; no workflow or AWS deployment",
+  "source_commit": "17ccaa3bff1c7511936474da5949b2d685948607",
+  "input_checksums": {
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4",
+    "deploy/delete-worker/Dockerfile": "92f91f4327304b6811963dc0d0e81a3ec14006ad80dc790f9be5d8e2ece2a6f6",
+    "scripts/delete_worker_image.py": "6ab53cebe69559d9ff530e147cc55ee3bb00922aae00c0a1234ff4a8b8e48468",
+    "src/platform_core/__init__.py": "04f1c0d280fd52e878ce69d69c6591d5ff619ca4dc7d02c143b0f824dbd346ad",
+    "src/platform_core/config.py": "710099ddd36767aaf29df410dce90a32bf3abcffcff7a1715c6ac2f2f4013d48",
+    "src/platform_core/telemetry.py": "b46452a427832f5f71ed8f02e1ae0d311af4d18aa9c881a97f02d602c980ee25",
+    "src/platform_core/workflow_catalog.py": "7a13ac66b8f1925c50700f5b1a386ff94af1c92fa5c16e98a45d60cd2bbe2761",
+    "src/platform_core/workflow_models.py": "3094e316126075d81cac7cc004d4366a7a9b48779cb53e854cb59ea2fd77a492",
+    "src/platform_core/delete_execution.py": "d6abebafb84ede3b454795c7eba859a05001a69110e4e109795b07f47927cd1b",
+    "src/platform_worker/__init__.py": "37d0e5fa65530c3b45a01c21731d841104ed57b279d87814d2ddcb3c7197949a",
+    "src/platform_worker/delete.py": "c20f289c814037a43e51e0ab91b13e8fa3b53e17c59c55e06804bd7de7494304",
+    "src/platform_worker/delete_workflow.py": "61e93bb394e24a327faf0975abe64c497a30ac302d72c58bb75b656606755654"
+  },
+  "fixture_id": "66636c81a807",
+  "image_id": "sha256:0fdcb9a5b490d6c179e5e50d5032796d613952f8a9e17d4c1dfd178ecbb32186",
+  "local_tag": "idp-delete-worker:17ccaa3bff1c-66636c81a807",
+  "architecture": "arm64",
+  "requirements_sha256": "c4a64fc48b50d5fbe52323afa06517734d467a922f76a6fbbecd29d999dbc135",
+  "checks": {
+    "nonroot_readonly_runtime": true,
+    "delete_workflow_and_catalog_import": true,
+    "no_terraform_or_kubernetes_runner_modules": true,
+    "no_operator_or_publication_modules": true,
+    "no_embedded_credentials": true,
+    "explicit_null_cloud_credential_files": true,
+    "unconfigured_profile_refused": true,
+    "selected_profile_without_network": true
+  },
+  "success": true,
+  "limits": [
+    "Offline import/profile/allowlist checks do not establish a running delete or continuous isolation.",
+    "The local image cache is retained; no registry upload or AWS resource is created."
+  ]
+}

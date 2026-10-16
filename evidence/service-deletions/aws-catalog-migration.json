@@ -1,0 +1,372 @@
+{
+  "classification": "Backed-up forward migration of the retained service catalog; no service removal",
+  "source_commit": "17ccaa3bff1c7511936474da5949b2d685948607",
+  "input_checksums": {
+    "src/platform_core/admin.py": "416dab7dfffc88e52feaf8d8b8b49a734863c17adcca734f136aef5676d50341",
+    "src/platform_core/config.py": "710099ddd36767aaf29df410dce90a32bf3abcffcff7a1715c6ac2f2f4013d48",
+    "migrations/versions/catalog_delete_execution.py": "2351393a3a60ead25613e716f485d988b067ca04677ac94c424a57b3460951ef",
+    "migrations/env.py": "a81d3efcbeda6e8f8e36789615e792b5a4439cb67ecbc615396c52b901dd99a7"
+  },
+  "success": true,
+  "backup_restore_tested": false,
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "limits": [
+    "Original-column row sets are compared on every retained table; four new deletion tables must be empty.",
+    "The exact consistent exported-snapshot archive and listing remain private. Archive inspection is not restoration.",
+    "No deletion request, workflow, external resource removal or AWS mutation is performed by this migration.",
+    "Earlier running worker images are retained but require compatible rebuilds before new work. Shared project teardown remains unapproved."
+  ],
+  "old_revision": "catalog_release_execution",
+  "original_columns": {
+    "application_selections": [
+      "operation_id",
+      "service_id",
+      "generation",
+      "anchor_uid",
+      "manifest",
+      "selected_at"
+    ],
+    "application_writes": [
+      "id",
+      "operation_id",
+      "service_id",
+      "expected_version",
+      "state",
+      "observation",
+      "created_at",
+      "resolved_at"
+    ],
+    "build_requests": [
+      "operation_id",
+      "service_id",
+      "generation",
+      "source_commit",
+      "repository_id",
+      "publisher_principal_sha256",
+      "expires_at",
+      "run_id",
+      "run_attempt",
+      "created_at"
+    ],
+    "build_results": [
+      "operation_id",
+      "image_digest",
+      "proof",
+      "admitted_at"
+    ],
+    "completion_notifications": [
+      "observation_id",
+      "delivered_at"
+    ],
+    "deployment_outbox": [
+      "operation_id",
+      "image_digest",
+      "state",
+      "created_at"
+    ],
+    "deployment_targets": [
+      "service_id",
+      "generation",
+      "endpoint"
+    ],
+    "endpoint_observations": [
+      "id",
+      "operation_id",
+      "proof",
+      "observed_at",
+      "admitted_at",
+      "valid_until"
+    ],
+    "endpoint_selections": [
+      "operation_id",
+      "application_write_id",
+      "profile",
+      "endpoint",
+      "selected_at"
+    ],
+    "git_publications": [
+      "operation_id",
+      "service_id",
+      "generation",
+      "branch",
+      "expected_commit",
+      "candidate_commit",
+      "bundle_sha256",
+      "state",
+      "observed_head",
+      "created_at",
+      "resolved_at"
+    ],
+    "git_targets": [
+      "operation_id",
+      "branch",
+      "created_at"
+    ],
+    "memberships": [
+      "team_id",
+      "issuer",
+      "subject",
+      "role"
+    ],
+    "operations": [
+      "id",
+      "service_id",
+      "team_id",
+      "issuer",
+      "subject",
+      "idempotency_key",
+      "request_hash",
+      "request",
+      "kind",
+      "generation",
+      "state",
+      "accepted_at",
+      "finished_at",
+      "result",
+      "workflow_id",
+      "execution_step",
+      "workflow_run_id",
+      "workflow_namespace"
+    ],
+    "outbox": [
+      "operation_id",
+      "created_at",
+      "delivered_at",
+      "attempts",
+      "lease_token",
+      "lease_expires_at",
+      "retry_after",
+      "last_error_code",
+      "quarantined_at",
+      "workflow_namespace",
+      "task_queue",
+      "workflow_type",
+      "dispatch_state"
+    ],
+    "prepared_requests": [
+      "operation_id",
+      "service_id",
+      "generation",
+      "request_hash",
+      "request",
+      "prepared_at"
+    ],
+    "release_executions": [
+      "operation_id",
+      "service_id",
+      "generation",
+      "previous_operation_id",
+      "provisioning_operation_id",
+      "source_commit",
+      "repository_id",
+      "publisher_principal_sha256",
+      "anchor_uid",
+      "branch",
+      "endpoint",
+      "workflow_namespace",
+      "task_queue",
+      "activated_at"
+    ],
+    "runner_selections": [
+      "operation_id",
+      "service_id",
+      "generation",
+      "job",
+      "job_sha256",
+      "approval_sha256",
+      "expires_at",
+      "state",
+      "job_uid",
+      "submitted_at",
+      "observed_at"
+    ],
+    "services": [
+      "id",
+      "team_id",
+      "name",
+      "template",
+      "environment",
+      "desired_state",
+      "generation",
+      "observed_health",
+      "observed_at",
+      "created_at"
+    ],
+    "teams": [
+      "id",
+      "slug"
+    ]
+  },
+  "original_tables_before": {
+    "application_selections": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "90a0056e466e79682191d9dfb01b4413f5cdfb6353b622139feae0651ce3de71"
+    },
+    "application_writes": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "a48868eed806de5a78d57335b5d890dc70ad495284d28fa04279215f7633555c"
+    },
+    "build_requests": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "fd880c2ea4be86b88a207e562be4c7112790d191c042d87fced8477391b1b206"
+    },
+    "build_results": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "7c021cda7e4aca61b69e8c674a523cbc2fced0f96ffbb7e02ecfc11ee2a8b725"
+    },
+    "completion_notifications": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "70f3fc570005f1de8ca6d8d2331896b6363eca69d3f1f5053c5ba79ad45182fa"
+    },
+    "deployment_outbox": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "43c86a99271baf6997fa7b27bafe03b2be848e0d014fdfcd63e9c1f4dcbb91bc"
+    },
+    "deployment_targets": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "33a9adbcb54a9c261157410e153de99fd9fe1e52cd3f928a9f58be87874007ed"
+    },
+    "endpoint_observations": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "9cd941b6bbf36c24d68164124fb9d1279e84c1d27d588afccc762e9edbd2f2f1"
+    },
+    "endpoint_selections": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "94a82668bd3801112aa0f5eacaeeb42ac9bd3dc9da8b1c5ace13383fbf2cf6ed"
+    },
+    "git_publications": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "4df280cbe036cc4da49fb5b62ababf78487a4f9a59d24ba5c8461cc1fe3c7aba"
+    },
+    "git_targets": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "b0f33a1babb9ca58579cc497d64fefae014131d349ed81777d907724e53cb36b"
+    },
+    "memberships": {
+      "rows": 3,
+      "original_columns_row_set_sha256": "ae1b6228268e8246f9757692d084c9094e34aac0c0ba91dbaa118cf2e683a9c9"
+    },
+    "operations": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "643fe64c2eb0b97291b53994905da9e58b63d0531a2a64a2be34ef1022838706"
+    },
+    "outbox": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "2479795835fd072a6ba966f8b60f06aaed27d1efb8d0cb3d74c5d8750f0f08bc"
+    },
+    "prepared_requests": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "12d95531520ba7b63af80164fead75853b4f7821bae6ad358bdad60eb1a110a8"
+    },
+    "release_executions": {
+      "rows": 1,
+      "original_columns_row_set_sha256": "26a8a40ca20fadd621ef0453c5af4dd552cc73545520edfbb9f30e7bac5c5ae4"
+    },
+    "runner_selections": {
+      "rows": 1,
+      "original_columns_row_set_sha256": "fa5124d2715c5838377d2c834f9f29a3a8b651f53cc8fcc24cd47e7cab980ccb"
+    },
+    "services": {
+      "rows": 1,
+      "original_columns_row_set_sha256": "baf5e04e3d98c7cac3a4048c7bc387491b0ba64702a96930e59e196cc51f5415"
+    },
+    "teams": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "b20bd1adcc49883743e65a4dc671e282ddf6cd452e3b3d882039add2e7053815"
+    }
+  },
+  "backup_sha256": "36f3d969545d5873b44790569dd3f30c854894a258f24a13ad798e15cc7d3c7a",
+  "backup_bytes": 173658,
+  "archive_list_verified": true,
+  "started_at": "2026-10-16T20:05:51.210091+00:00",
+  "new_revision": "catalog_delete_execution",
+  "original_tables_after": {
+    "application_selections": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "90a0056e466e79682191d9dfb01b4413f5cdfb6353b622139feae0651ce3de71"
+    },
+    "application_writes": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "a48868eed806de5a78d57335b5d890dc70ad495284d28fa04279215f7633555c"
+    },
+    "build_requests": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "fd880c2ea4be86b88a207e562be4c7112790d191c042d87fced8477391b1b206"
+    },
+    "build_results": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "7c021cda7e4aca61b69e8c674a523cbc2fced0f96ffbb7e02ecfc11ee2a8b725"
+    },
+    "completion_notifications": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "70f3fc570005f1de8ca6d8d2331896b6363eca69d3f1f5053c5ba79ad45182fa"
+    },
+    "deployment_outbox": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "43c86a99271baf6997fa7b27bafe03b2be848e0d014fdfcd63e9c1f4dcbb91bc"
+    },
+    "deployment_targets": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "33a9adbcb54a9c261157410e153de99fd9fe1e52cd3f928a9f58be87874007ed"
+    },
+    "endpoint_observations": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "9cd941b6bbf36c24d68164124fb9d1279e84c1d27d588afccc762e9edbd2f2f1"
+    },
+    "endpoint_selections": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "94a82668bd3801112aa0f5eacaeeb42ac9bd3dc9da8b1c5ace13383fbf2cf6ed"
+    },
+    "git_publications": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "4df280cbe036cc4da49fb5b62ababf78487a4f9a59d24ba5c8461cc1fe3c7aba"
+    },
+    "git_targets": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "b0f33a1babb9ca58579cc497d64fefae014131d349ed81777d907724e53cb36b"
+    },
+    "memberships": {
+      "rows": 3,
+      "original_columns_row_set_sha256": "ae1b6228268e8246f9757692d084c9094e34aac0c0ba91dbaa118cf2e683a9c9"
+    },
+    "operations": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "643fe64c2eb0b97291b53994905da9e58b63d0531a2a64a2be34ef1022838706"
+    },
+    "outbox": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "2479795835fd072a6ba966f8b60f06aaed27d1efb8d0cb3d74c5d8750f0f08bc"
+    },
+    "prepared_requests": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "12d95531520ba7b63af80164fead75853b4f7821bae6ad358bdad60eb1a110a8"
+    },
+    "release_executions": {
+      "rows": 1,
+      "original_columns_row_set_sha256": "26a8a40ca20fadd621ef0453c5af4dd552cc73545520edfbb9f30e7bac5c5ae4"
+    },
+    "runner_selections": {
+      "rows": 1,
+      "original_columns_row_set_sha256": "fa5124d2715c5838377d2c834f9f29a3a8b651f53cc8fcc24cd47e7cab980ccb"
+    },
+    "services": {
+      "rows": 1,
+      "original_columns_row_set_sha256": "baf5e04e3d98c7cac3a4048c7bc387491b0ba64702a96930e59e196cc51f5415"
+    },
+    "teams": {
+      "rows": 2,
+      "original_columns_row_set_sha256": "b20bd1adcc49883743e65a4dc671e282ddf6cd452e3b3d882039add2e7053815"
+    }
+  },
+  "new_deletion_table_rows": {
+    "delete_executions": 0,
+    "delete_actions": 0,
+    "delete_observations": 0,
+    "delete_notifications": 0
+  },
+  "retained_table_count": 19,
+  "all_original_columns_unchanged": true,
+  "finished_at": "2026-10-16T20:05:51.301995+00:00",
+  "migration_and_readback_seconds": 0.091904
+}
