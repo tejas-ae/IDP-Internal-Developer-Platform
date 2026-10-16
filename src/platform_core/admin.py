@@ -19,6 +19,7 @@ def initialize(settings: Settings) -> None:
             "dispatcher",
             "worker",
             "cloud_worker",
+            "release_worker",
             "build_verifier",
             "git_publisher",
             "app_publisher",

@@ -13,6 +13,7 @@ from temporalio.client import WorkflowExecutionStatus
 
 from platform_core.application_delivery import WRITE_ID, identity
 from platform_core.local_manifests import service_name
+from platform_core.workflow_models import execution_protocol
 
 
 class EndpointRejected(RuntimeError):
@@ -233,13 +234,15 @@ async def notify_completions(catalog, client, database, namespace, after_signal=
             raise EndpointRejected("notification_namespace_mismatch")
         handle = client.get_workflow_handle(row["workflow_id"], run_id=row["run_id"])
         description = await handle.describe(rpc_timeout=timedelta(seconds=3))
+        try:
+            protocol = execution_protocol(row["workflow_type"])
+        except ValueError:
+            raise EndpointRejected("unsupported_notification_execution_profile") from None
         memo = {
             "operation_id": row["operation_id"],
             "generation": row["generation"],
             "catalog": database,
-            "protocol": "service-request-aws-v1"
-            if row["workflow_type"] == "AwsServiceRequestWorkflowV1"
-            else "service-request-v1",
+            "protocol": protocol,
         }
         if (
             description.workflow_type != row["workflow_type"]

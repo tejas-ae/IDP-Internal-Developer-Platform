@@ -239,3 +239,12 @@ service-change-check:
 
 service-change-review:
 	.venv/bin/python scripts/service_change_check.py show
+
+release-worker-image:
+	.venv/bin/python scripts/release_worker_image.py
+
+release-execution-check:
+	.venv/bin/python scripts/release_execution_check.py check
+
+release-execution-review:
+	.venv/bin/python scripts/release_execution_check.py show

@@ -5,6 +5,17 @@ from dataclasses import dataclass
 WORKFLOW_TYPE = "ServiceRequestWorkflowV1"
 
 
+def execution_protocol(workflow_type: str) -> str:
+    protocols = {
+        "ServiceRequestWorkflowV1": "service-request-v1",
+        "AwsServiceRequestWorkflowV1": "service-request-aws-v1",
+        "AwsServiceReleaseWorkflowV1": "service-release-aws-v1",
+    }
+    if workflow_type not in protocols:
+        raise ValueError("Unsupported workflow execution profile")
+    return protocols[workflow_type]
+
+
 @dataclass(frozen=True)
 class OperationRef:
     operation_id: str

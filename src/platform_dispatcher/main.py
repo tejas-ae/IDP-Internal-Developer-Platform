@@ -16,7 +16,7 @@ from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.telemetry import configure_logging, event
 from platform_core.workflow_catalog import WorkflowCatalog
 from platform_core.workflow_config import WorkflowSettings
-from platform_core.workflow_models import OperationRef
+from platform_core.workflow_models import OperationRef, execution_protocol
 
 
 class DeliveryConflict(Exception):
@@ -40,13 +40,15 @@ class Dispatcher:
         fields = {key: message[key] for key in ["operation_id", "service_id", "workflow_id", "attempts"]}
         event("dispatcher", "delivery_claimed", **fields)
         try:
+            try:
+                protocol = execution_protocol(message["workflow_type"])
+            except ValueError:
+                raise DeliveryConflict("UNSUPPORTED_EXECUTION_PROFILE") from None
             expected_memo = {
                 "operation_id": message["operation_id"],
                 "generation": message["generation"],
                 "catalog": self.database,
-                "protocol": "service-request-aws-v1"
-                if message["workflow_type"] == "AwsServiceRequestWorkflowV1"
-                else "service-request-v1",
+                "protocol": protocol,
             }
             if message["workflow_run_id"]:
                 handle = self.client.get_workflow_handle(
