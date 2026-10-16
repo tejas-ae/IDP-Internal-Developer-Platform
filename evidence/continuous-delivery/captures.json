@@ -397,7 +397,70 @@
         "Returned token expiry timestamps are visible; credential values remain private.",
         "File modification time is metadata, not an independently established capture time."
       ]
+    },
+    {
+      "file": "aws-completion-checks.png",
+      "sha256": "be9fe09386f4d30aa13e3f47443aaa5b47940b233234c4ac88475a7a63fcf807",
+      "dimensions": [
+        2856,
+        1506
+      ],
+      "file_modified_at": "2026-10-16T12:15:20.353677+00:00",
+      "reviewed_at": "2026-10-16T12:16:38.653083+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make aws-completion-review",
+      "report_file": "aws-completion-check.json",
+      "report_sha256": "17a41bda96506ee8d51c030f2b59832391d59c87c24ca81cb2ffadd1ae2fc7e0",
+      "renderer_source_commit": "c95f2983ba18b245e88077822578cb8f3ac4c569",
+      "renderer_file": "scripts/aws_completion_review.py",
+      "renderer_sha256": "0050e7e57d8328578dae9ecb0ba166009f398a2b2cb3b5999fcfa35ccba67822",
+      "private_raw_report_sha256": "cebaea543297e3002b0d7b5db9c24ff92587fe3138e7ee3c2572d4447806cc83",
+      "report_endpoint_fields_removed": 3,
+      "new_experiment_or_live_inventory_established": false,
+      "observed": "The command, classification, source, exact fixture/service/operation/original run, original UTC bounds, all nine result fields, four intervals and explicit history-audit boundary, original-run/replay/recovery flags, 9/9, both 12/12 groups, success and all four limitations match the source-bound saved summary. Wrapped limitation text is complete.",
+      "sensitive_content_review": "Local username and computer hostname are visible. No email, AWS account, ARN, external hostname, IP address, password, credential or token value output is visible.",
+      "method": "Original user-supplied pixels visually inspected; published without edits or renaming.",
+      "limits": [
+        "Reopens the completed operator-recovered experiment; creates no fresh run, timing sample, resources or live inventory.",
+        "The experiment uses source 362bf89170d95e6e070132ed845043df5e317753; the later summary renderer uses c95f2983ba18b245e88077822578cb8f3ac4c569. Both are independently bound.",
+        "Counts overlap. Independent catalog/history/cleanup readbacks are separate linked reports and are not displayed as new checks in this image.",
+        "The verification-through-history-audit interval includes notification, original result, history export/replay and final catalog readback; it is not isolated result latency.",
+        "The selected report explicitly removes three duplicate endpoint fields; exact full raw result/history remain private. The image itself has no pixel redactions.",
+        "The visible limitations retain operator hosting, remaining release/deletion/security/restoration/billing/learning work and explicit final shared teardown approval.",
+        "File modification time is metadata, not independently established capture time."
+      ],
+      "classification": "Actual selected EKS runner, hosted build, pinned AWS GitOps/public endpoint and original Temporal workflow completion",
+      "source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+      "fixture_id": "6b6ec80d8eee",
+      "service_id": "548aab2a-57f6-4231-b4d5-314f7b4a4fe0",
+      "operation_id": "5af284ce-a13f-4713-a4e4-3aad594acc54",
+      "workflow_run_id": "01a14438-4368-79a4-9670-daed63594e20",
+      "started_at": "2026-10-16T10:17:22.542376+00:00",
+      "finished_at": "2026-10-16T11:49:08.462987+00:00",
+      "result_summary": {
+        "status": "verified",
+        "environment": "aws",
+        "service_id": "548aab2a-57f6-4231-b4d5-314f7b4a4fe0",
+        "generation": 1,
+        "source_commit": "362bf89170d95e6e070132ed845043df5e317753",
+        "image_digest": "sha256:0f8059a69182c8743469b747335d96ec209c4ce66f275ef5542508dee581d7d5",
+        "git_commit": "c0a8d78e4c938da6bc18be5bd574b32661259bbc",
+        "application_write_id": "de58f8da-771a-463a-9ee9-8ece1dd733ea",
+        "deployment_observation_id": "2975b4f5-93a1-4180-859e-ede83d789b72"
+      },
+      "repository_terraform_seconds": 3.6678531230136286,
+      "accepted_to_repository_recorded_seconds": 480.796556,
+      "accepted_to_result_seconds": 1098.63604,
+      "verification_through_history_audit_seconds": 0.5873548329982441,
+      "verification_history_audit_boundary": "Fresh verification start through notification, original result, history export/replay and final catalog readback.",
+      "original_run_retained_after_configuration_recovery": true,
+      "original_v1_history_replays": true,
+      "recovery_checkpoints_retained": true,
+      "grouped_checks": "9/9",
+      "aws_checks": "12/12",
+      "public_route_checks": "12/12",
+      "success": true
     }
   ],
-  "last_reviewed_at": "2026-10-16T06:26:19.867335+00:00"
+  "last_reviewed_at": "2026-10-16T12:16:38.653083+00:00"
 }
