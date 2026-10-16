@@ -51,3 +51,9 @@ Next implement and verify a subsequent developer release and developer deletion,
 ## Developer request boundary
 
 Release/delete requests now use writer authorization, expected generation and retry keys through API/CLI. A constrained transaction advances intent once, preserves completed results and holds delivery for dedicated executors. New current health is unknown. Existing create workflows and writer gates remain in force. [The operating guide](SERVICE_CHANGES.md) distinguishes this implemented request boundary from the still-pending actual release/delete executors and AWS lifecycle observation. Verify/migrate this boundary before connecting execution; optional scope remains deferred.
+
+## Request observation checkpoint
+
+Actual local identity/CLI/HTTP/SQL request checks pass 18/18, with independent readback 14/14. Eighteen retained tables preserve all original columns through the backed-up forward migration. Release/delete intents are durably held; no actual subsequent AWS release/deletion is claimed. [Evidence](../evidence/service-changes/README.md) separates request timings, synthetic prior deployment/source, original results and owned cleanup. The new summary awaits manual capture/review; previous ten captures are unchanged. Connect dedicated executors and observe the real lifecycle before optional scope. Shared teardown still requires explicit approval.
+
+Exact-source [GitHub run 38901014846](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/38901014846) passes 731 Python cases, 49 Terraform mocks and six image checks at `b5600d0`. Run/job/source associations and the retained artifact archive digest are authenticated. The manual identity job is correctly skipped on push; verification performs no publisher role assumption, image upload or application deployment. Later documentation commits have different heads and are not covered by this source-specific run.
