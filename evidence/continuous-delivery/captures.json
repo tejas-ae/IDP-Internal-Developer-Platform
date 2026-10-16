@@ -174,7 +174,69 @@
         "The Git replay interval covers the publisher call only; total Git fault-to-recovery remains unmeasured.",
         "File modification time is metadata, not an independently established capture time."
       ]
+    },
+    {
+      "file": "public-routing-checks.png",
+      "sha256": "f00b30a8de1785e5292cd44dc746c603ce233665ff8d6ba3e1ab9a7c6b6cc7f0",
+      "dimensions": [
+        2654,
+        1548
+      ],
+      "file_modified_at": "2026-10-16T01:13:04.315456+00:00",
+      "reviewed_at": "2026-10-16T04:18:03.969216+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make public-routing-review",
+      "source_commit": "546259ff17dcdc808bf283ef9dcfe6cd20c0f7bc",
+      "fixture_id": "d4b8cc0a20a0",
+      "service_id": "8926fe8b-9b2d-4ae6-9f53-688041e74ade",
+      "operation_id": "841bcbc7-c60d-45e2-9383-141f7e6b2457",
+      "started_at": "2026-10-16T00:26:51.716338+00:00",
+      "finished_at": "2026-10-16T00:39:20.746993+00:00",
+      "image_digest": "sha256:189141bff1d068e172a8daceac3910619a72f795408166ee495846c1995c74c4",
+      "git_commit": "04e680a2770bd20789d41d096c4b31bf9993a38f",
+      "passing_checks": "20/20",
+      "git_checks": "8/8",
+      "aws_checks": "12/12",
+      "routing_checks": "12/12",
+      "endpoint_response": {
+        "generation": 1,
+        "service_id": "8926fe8b-9b2d-4ae6-9f53-688041e74ade",
+        "version": "build-546259ff17dc"
+      },
+      "submission_to_endpoint_seconds": 9.188319915992906,
+      "drift_recovery_seconds": 6.394917959012673,
+      "pod_replacement_seconds": 33.19241483299993,
+      "public_endpoint_verified": true,
+      "public_endpoint_response": {
+        "service_id": "8926fe8b-9b2d-4ae6-9f53-688041e74ade",
+        "generation": 1,
+        "version": "build-546259ff17dc"
+      },
+      "route_to_response_seconds": 194.20404170799884,
+      "public_recovery_seconds": 19.379451708009583,
+      "protocol": "HTTP",
+      "route_resources_removed": true,
+      "recovery_observation_seconds": 0.7288155840069521,
+      "run_ids": [
+        38829670342,
+        38829722899
+      ],
+      "report_file": "public-routing-check.json",
+      "report_sha256": "22618c2e79236b43337e96304c4e0ab24214753109fd91536b498bb8deecd50a",
+      "renderer_file": "scripts/publisher_check.py",
+      "renderer_sha256": "6aed3e8baaa75a289564493058577e05c3e48ca171e6a0c2f38f1df9a6176f04",
+      "observed": "Source, fixture/service/operation IDs, original UTC bounds, 20/20 overall, 8/8 Git, 12/12 AWS, 12/12 public routing, success, image digest, both run IDs, desired Git commit, exact private/public generation/service/baked-source responses, all visible intervals, HTTP protocol, removed-route result and all four limitations match the recorded experiment.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, IP, password, credential or token output.",
+      "method": "Original user-supplied pixels visually inspected; file published without edits or renaming.",
+      "limits": [
+        "Reopens the completed recorded experiment; it does not establish a fresh deployment, new timing sample or live resource inventory.",
+        "Aggregate outcomes are visible; individual permission, target-state, recovery and cleanup observations remain in the bound reports. Check groups overlap and are not summed.",
+        "The public endpoint uses HTTP without credentials; automatic developer completion, release/deletion and public TLS remain open.",
+        "The route interval begins before operator plan/init/apply and excludes earlier build, admission, Git publication and application startup.",
+        "The Git replay interval covers the publisher call only; total Git fault-to-recovery remains unmeasured.",
+        "File modification time is metadata, not an independently established capture time."
+      ]
     }
   ],
-  "last_reviewed_at": "2026-10-15T23:28:27.618430+00:00"
+  "last_reviewed_at": "2026-10-16T04:18:03.969216+00:00"
 }

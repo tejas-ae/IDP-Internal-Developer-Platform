@@ -81,7 +81,7 @@ The shared registrar and six-resource identity/webhook state remain retained wit
 
 The first install stopped on optional cert-manager discovery. Its original failed report is preserved beside the corrected CRD-selector installation. GitHub's actual source verification passes 523 Python tests, 49 Terraform mock cases and six container conditions; original archive digests and source are authenticated. The original routing source also has its separately preserved 516-test CI receipt. These checks do not complete the developer lifecycle. Durable unattended Application coordination, workflow completion, subsequent release and developer deletion remain next, before optional database or portal work.
 
-Manual screenshot: `make public-routing-review` reopens this completed report. Save the untouched original to `evidence/continuous-delivery/screenshots/public-routing-checks.png`; capture and pixel review remain pending.
+The [original summary capture](../evidence/continuous-delivery/screenshots/public-routing-checks.png) is reviewed against this exact source/report, IDs, results, responses, intervals and all four limitations, then published unchanged. [Capture metadata](../evidence/continuous-delivery/captures.json) records its original hash/dimensions/file time, report hash, renderer checksum and privacy review. File time is not independently verified capture time. `make public-routing-review` reopens the completed report; this capture establishes no fresh deployment, new timing sample or live inventory. The five earlier image/report pairs remain unchanged.
 
 ## Preserved observer failures
 
