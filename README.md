@@ -96,4 +96,4 @@ The retained real create baseline now passes 5/5 with independent audit 17/17 at
 
 ## Actual subsequent AWS release verified
 
-See the [actual release record](evidence/service-releases/README.md#actual-subsequent-aws-release-verified) for original identities, 33-event replay, timing boundaries and remaining work. The [manual capture](evidence/service-releases/README.md#actual-release-manual-capture-pending) is pending review; the previous twelve captures remain unchanged.
+See the [actual release record](evidence/service-releases/README.md#actual-subsequent-aws-release-verified) for original identities, 33-event replay, timing boundaries and remaining work. The [original manual capture](evidence/service-releases/screenshots/aws-release-checks.png) is reviewed and published unchanged, with exact source/report/renderer binding and all limitations visible. Thirteen pairs verify; the previous twelve are unchanged.

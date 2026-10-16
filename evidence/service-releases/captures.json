@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-10-16T17:16:50.684304+00:00",
+  "reviewed_at": "2026-10-16T19:14:52.493639+00:00",
   "method": "Original manually supplied capture matched to the recorded summary and committed source renderer; pixels unchanged.",
   "captures": [
     {
@@ -64,6 +64,89 @@
         "Named local request/result/recovery intervals do not establish AWS deployment speed, a latency objective, manual effort or speedup.",
         "Independent audit, backup migration, hosted checks and retained shared infrastructure are separate reports; they are not newly displayed checks.",
         "Backup restoration, continuous hosting/rotation, field admission, actual bills, video and independent learner proficiency remain unverified.",
+        "File modification time is metadata, not independently verified capture time."
+      ]
+    },
+    {
+      "classification": "Actual AWS release with selected EKS provisioning, authenticated hosted publication, pinned Git/Application and public endpoint evidence",
+      "source_commit": "5cf7f14c8f7874201cafc9fb6bfb317bbda3d1c8",
+      "fixture_id": "1a66b92c1fc9",
+      "service_id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61",
+      "operation_id": "92cadb78-20c0-483f-8351-234b90bdf5e3",
+      "workflow_run_id": "01a14606-1265-74c7-9076-1d05a7b07c22",
+      "started_at": "2026-10-16T18:42:41.152318+00:00",
+      "finished_at": "2026-10-16T18:44:13.983274+00:00",
+      "generation": 2,
+      "result_summary": {
+        "application_write_id": "2f4459c2-5be6-4300-a509-439ad62430d9",
+        "deployment_observation_id": "a2a9ae0f-f1ad-4556-9b63-d292231727b8",
+        "environment": "aws",
+        "generation": 2,
+        "git_commit": "99cc7021bc1f54c36c315f6ad4d64a005e8735eb",
+        "image_digest": "sha256:441c8969669e1cedf86f1fe388d9f60bcb2e983a2e826e510744ce99e01427fc",
+        "service_id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61",
+        "source_commit": "5cf7f14c8f7874201cafc9fb6bfb317bbda3d1c8",
+        "status": "verified"
+      },
+      "accepted_through_result_seconds": 68.684065,
+      "publication_through_result_seconds": 87.78318270802265,
+      "retained_for_developer_deletion": true,
+      "success": true,
+      "previous_create": {
+        "source_commit": "3c06fe6131302d537458fca02669f71eb52f3c66",
+        "operation_id": "099ffe7e-af5e-4a75-aabb-17ebaba89b18",
+        "workflow_run_id": "01a145ec-da2e-7cf5-96d3-98ec32fc0bbc",
+        "success": true
+      },
+      "recovery": {
+        "workflow_run_id": "01a14606-1265-74c7-9076-1d05a7b07c22",
+        "history_events": 33,
+        "history_replays": true,
+        "worker_exit_code": 47,
+        "same_worker_image": true,
+        "replacement_launch_through_original_result_seconds": 15.892703541991068,
+        "scheduled_activities": [
+          "begin_operation_v1",
+          "prepare_request_v1",
+          "wait_for_deployment_v1",
+          "verify_aws_release_v1"
+        ]
+      },
+      "passing_checks": "12/12",
+      "file": "aws-release-checks.png",
+      "sha256": "a204d02b0cfddab93453bdb3fc378d14166ca71a3ab90dc8cdf522be3236ca75",
+      "dimensions": [
+        3414,
+        1960
+      ],
+      "bytes": 1327469,
+      "file_modified_at": "2026-10-16T19:13:16.668852+00:00",
+      "reviewed_at": "2026-10-16T19:14:52.493639+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make aws-release-review",
+      "report_file": "aws-release-check.json",
+      "report_sha256": "1bfb94868bff89a7284d767f87c82fa8294e05952b8cb9bd5a49997ae102b369",
+      "renderer_source_commit": "5cf7f14c8f7874201cafc9fb6bfb317bbda3d1c8",
+      "renderer_file": "scripts/aws_release_check.py",
+      "renderer_sha256": "532b680e75fb548c6639054854ab520e8a6ea70c15d4512b4173c6c925b6b123",
+      "makefile_sha256": "aaf0c04107c1b296c6d577aa5722729deae23e5cf24f18f4bfb01bd12b09c38b",
+      "displayed_limits": [
+        "Operator-launched integration uses an isolated local catalog/Temporal and retained AWS foundations; continuously isolated hosting is not established.",
+        "Only the create provisions infrastructure. Release must reuse ownership and preserve the create result. Developer deletion is a separate pending action.",
+        "The public sample uses HTTP without credentials. TLS, field admission, continuous credential rotation, restoration, actual billing, video and independent learner reproduction remain open.",
+        "The actual service, route, identities, catalog and original workflow histories are retained for developer deletion. Shared final teardown still requires explicit approval; retained resources continue charging."
+      ],
+      "new_experiment_or_live_inventory_established": false,
+      "observed": "Original command, actual-AWS classification, exact source/fixture/service/operation/original-run IDs, original UTC bounds, generation-two result, two result/publication intervals, previous-create identities, 33-event replay, actual exit 47, same-image flag, replacement interval, four scheduled activity names, success, 12/12 and all four limitations match the saved summary. Wrapped final limitation is complete.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, external hostname, IP address, password, credential or token value visible.",
+      "method": "Original owner-supplied pixels visually inspected; published without edits or renaming.",
+      "limits": [
+        "Reopens the recorded actual AWS integration result; no fresh deployment, timing sample, live inventory or resource removal is established.",
+        "Independent audit and hosted source verification are separate saved reports; their conditions are not newly displayed checks.",
+        "The recorded worker fault follows SQL success. Replay checks original workflow history, not re-execution of cloud API calls or continuous availability.",
+        "Intervals overlap and end at different boundaries; no active human effort, comparable baseline, speedup or objective is measured.",
+        "The retained environment and developer-deletion work remain separate from final shared teardown, which requires explicit approval.",
+        "TLS, field admission, continuous hosting/rotation, restoration, actual billing, video and independent learner proficiency remain open.",
         "File modification time is metadata, not independently verified capture time."
       ]
     }
