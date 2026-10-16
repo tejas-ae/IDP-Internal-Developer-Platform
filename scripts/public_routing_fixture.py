@@ -105,6 +105,10 @@ def execute(sid, mode):
     return result
 
 
+def forbidden(result):
+    return result.returncode != 0 and "forbidden" in result.stderr.casefold()
+
+
 def delete_owned(value):
     current = get(value["kind"], value["metadata"]["name"], value["metadata"]["namespace"])
     if current is None:
@@ -243,7 +247,7 @@ def run_check(journal, journal_path, expected, image_digest):
             name="registrar-denied-" + kind,
             check=False,
         )
-        denials[kind] = denied.returncode != 0 and "Forbidden" in denied.stderr
+        denials[kind] = forbidden(denied)
     denied = kube(
         [
             "create",
@@ -259,7 +263,7 @@ def run_check(journal, journal_path, expected, image_digest):
         name="registrar-denied-service-create",
         check=False,
     )
-    denials["service_create"] = denied.returncode != 0 and "Forbidden" in denied.stderr
+    denials["service_create"] = forbidden(denied)
     result["registrar_kubernetes_denials"] = denials
     require("registrar_cannot_read_secrets_rbac_or_create_services", all(denials.values()))
     negative = json.loads(json.dumps(target))

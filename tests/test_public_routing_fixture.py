@@ -92,3 +92,18 @@ def test_withdrawal_waits_for_data_plane_and_does_not_accept_network_error(monke
     monkeypatch.setattr(routing.time, "sleep", lambda seconds: waits.append(seconds))
     assert routing.wait_unavailable("http://" + HOST)
     assert waits == [1, 1]
+
+
+@pytest.mark.parametrize(
+    "code,message,expected",
+    [
+        (1, "Error from server (Forbidden)", True),
+        (1, "failed to create service: services is forbidden", True),
+        (1, "connection refused", False),
+        (0, "forbidden", False),
+    ],
+)
+def test_permission_denial_accepts_actual_cli_casing_only_with_failure(code, message, expected):
+    from subprocess import CompletedProcess
+
+    assert routing.forbidden(CompletedProcess([], code, stdout="", stderr=message)) is expected
