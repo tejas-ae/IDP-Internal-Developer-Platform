@@ -423,6 +423,9 @@ def run_check(settings, journal, journal_path, public=False, submit_application=
         result["public_routing"] = check_public(
             journal, journal_path, expected, snapshot["image_digest"], on_verified=on_public_ready
         )
+        result["application_complete"] = (
+            result["public_routing"].get("workflow_completion", {}).get("success") is True
+        )
         write_private(path, result)
     for value in probes + policies:
         kube(

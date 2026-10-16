@@ -232,4 +232,4 @@ aws-completion-check:
 	.venv/bin/python scripts/aws_completion_check.py check
 
 aws-completion-review:
-	.venv/bin/python scripts/aws_completion_check.py show
+	.venv/bin/python scripts/aws_completion_review.py

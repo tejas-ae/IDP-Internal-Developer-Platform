@@ -146,7 +146,7 @@ class CompletionSession:
         self.sid, self.op = journal["service_id"], journal["operation_id"]
         self.namespace = "complete-" + journal["fixture"]
         self.queue = self.namespace
-        self.temporal = "idp-temporal-" + self.namespace
+        self.temporal = "idp-temporal-" + journal["fixture"]
         self.worker = "idp-worker-" + self.namespace
         self.port = free_port()
         self.profile = None
@@ -662,11 +662,10 @@ def check():
             "terminal_result_remains_historical_after_route_withdrawal",
             session.state()["result"] == report["workflow_completion"]["result"],
         )
-        session.cleanup()
+        report["cleanup"] = publisher.cleanup(journal, before_catalog_remove=session.cleanup)
         require(
             "owned_runner_runtime_and_scoped_identities_removed", journal["completion_runtime"]["stopped"]
         )
-        report["cleanup"] = publisher.cleanup(journal)
         request_path = Path(journal["completion_runtime"]["request_directory"]) / "operator.json"
         request = json.loads(request_path.read_text())
         request["completed"] = True

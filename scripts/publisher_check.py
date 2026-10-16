@@ -189,7 +189,7 @@ def dispatch(journal, branch, mode, on_ack=None):
     return wait_run(run_id, journal["source_commit"], branch)
 
 
-def cleanup(journal):
+def cleanup(journal, before_catalog_remove=None):
     if journal.get("public_routing_active"):
         raise RuntimeError("reconcile_original_public_route_before_fixture_cleanup")
     if journal.get("aws_delivery_active"):
@@ -265,6 +265,8 @@ def cleanup(journal):
             is not None
         ):
             raise RuntimeError("publication_repository_still_exists")
+    if before_catalog_remove is not None:
+        before_catalog_remove()
     removed = execute("publisher", sid, "delete")
     role = "idp-publish-" + sid.replace("-", "")
     context = json.loads((PRIVATE / "context.json").read_text())
