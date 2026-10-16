@@ -1,0 +1,75 @@
+{
+  "reviewed_at": "2026-10-16T15:22:59.620596+00:00",
+  "method": "Original manually supplied capture matched to the recorded summary and source renderer; pixels unchanged.",
+  "captures": [
+    {
+      "classification": "Actual local identity-provider login, CLI/HTTP/SQL lifecycle acceptance with synthetic prior deployment success",
+      "source_commit": "b5600d0d860cbfa6bdec2359b136b8e2d31aa7d3",
+      "fixture_id": "5e65b88521dc",
+      "started_at": "2026-10-16T12:31:07.944921+00:00",
+      "finished_at": "2026-10-16T12:31:28.790864+00:00",
+      "release": {
+        "service_id": "6e360c97-0adb-4480-8fec-141b61935168",
+        "operation_id": "b6fac7ff-0c9a-4aa8-90be-60e3a4d1f435",
+        "generation": 2,
+        "kind": "release",
+        "dispatch_state": "held"
+      },
+      "delete": {
+        "service_id": "20756115-4870-4cf2-a3d2-3edd176296eb",
+        "operation_id": "b7f27fff-0ba2-4fb7-a96e-61d844b19098",
+        "generation": 2,
+        "kind": "delete",
+        "dispatch_state": "held"
+      },
+      "competing_requests": [
+        {
+          "kind": "release",
+          "http_status": 409
+        },
+        {
+          "kind": "delete",
+          "http_status": 202
+        }
+      ],
+      "release_cli_response_seconds": 0.18425829097395763,
+      "delete_cli_response_seconds": 0.191904582985444,
+      "api_restart_through_cli_replay_seconds": 0.6843104589788709,
+      "success": true,
+      "passing_checks": "18/18",
+      "file": "request-checks.png",
+      "sha256": "2a3c3e97554f389fa0d5b143a506505df21e28a756f9d23e728444ee35244db2",
+      "dimensions": [
+        2868,
+        1590
+      ],
+      "file_modified_at": "2026-10-16T15:21:13.588650+00:00",
+      "reviewed_at": "2026-10-16T15:22:59.620596+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make service-change-review",
+      "report_file": "request-check.json",
+      "report_sha256": "520906b2a0611a01ae5f6d6c3c5355f103044b69642a7a2abd1be2b8b4c8d1c0",
+      "renderer_source_commit": "b5600d0d860cbfa6bdec2359b136b8e2d31aa7d3",
+      "renderer_file": "scripts/service_change_check.py",
+      "renderer_sha256": "471cf09b23974aca5acf5ac57b6c6767c105b056473ab43c140f09e029cfcd76",
+      "displayed_limits": [
+        "Prior AWS success and the requested commit are synthetic isolated setup. No image is built, release applied, workflow started or AWS resource removed.",
+        "Release/delete requests are durably held with zero dispatch attempts. Their dedicated executors and real subsequent release/deletion remain pending.",
+        "Real local provider device login and HTTP/CLI behavior are observed; browser rendering, provider-session revocation and independent learner execution are not assessed.",
+        "Intervals cover request response and API restart/replay, not deployment or resource deletion. Only the isolated catalog, owned API process and local session files are removed; shared services remain."
+      ],
+      "new_experiment_or_live_inventory_established": false,
+      "observed": "Command, synthetic-prior-deployment classification, source/fixture, original UTC bounds, exact release/delete service and operation IDs, both generation-two held states, competing release 409/delete 202, all three request/restart intervals, success, 18/18 and all four limitations match the saved summary. Wrapped limitation text is complete.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, external hostname, IP address, password, credential or token value output visible.",
+      "method": "Original user-supplied pixels visually inspected; published without edits or renaming.",
+      "limits": [
+        "Reopens recorded local acceptance history, with synthetic prior deployment and requested source; no fresh run, timing sample or live inventory is established.",
+        "The screenshot shows held intent, not executed release/deletion. It establishes no new build, image deployment, Temporal lifecycle run or AWS removal.",
+        "Request-response and API-restart-through-replay samples are not deployment or resource-deletion timing.",
+        "Independent catalog/absence readback and retained migration remain separate reports; they are not newly displayed checks.",
+        "Provider-session revocation, browser rendering, independent learner execution and final shared teardown are not established.",
+        "File modification time is metadata, not independently verified capture time."
+      ]
+    }
+  ]
+}
