@@ -36,7 +36,7 @@ Prepare a private endpoint-selection JSON containing `application_write_id`, `pr
 .venv/bin/python scripts/endpoint_verifier.py select --operation OPERATION_ID --selection PRIVATE_SELECTION
 ```
 
-Create a dedicated ServiceAccount and a namespaced Role with only `get` on the exact Application resource name. Bind only that account. Grant no create, patch, delete, list, Secret, RBAC or AWS permissions. Put its short-lived token and CA in the private connection profile described in [Application delivery](APPLICATION_WRITER.md). The local launcher still shares an operator host; isolated continuous hosting and credential rotation remain open.
+Use `platform_core.application_observer.observer_objects(service_id, account_name)` to prepare a separate ServiceAccount and a namespaced Role with only `get` on the exact Application resource name. The account name must start with `idp-observe-`; automatic token mounting is disabled. Bind only that account. Grant no create, patch, delete, list, Secret, RBAC or AWS permissions. Put its short-lived token and CA in the private connection profile described in [Application delivery](APPLICATION_WRITER.md). The local launcher still shares an operator host; isolated continuous hosting and credential rotation remain open.
 
 Verify the current release, then deliver its durable notification:
 
@@ -44,6 +44,8 @@ Verify the current release, then deliver its durable notification:
 .venv/bin/python scripts/endpoint_verifier.py verify --operation OPERATION_ID --profile PRIVATE_READ_ONLY_PROFILE
 .venv/bin/python scripts/endpoint_verifier.py notify
 ```
+
+`make application-observer-check` checks this boundary on retained EKS using two paused disposable Applications and a separate account/Role/binding. It requests two ten-minute tokens, checks actual permitted/denied requests, observes their overlap, removes the binding and deletes the account, then verifies absence with UID-guarded cleanup. The original report and incomplete journal block a fresh experiment. `make application-observer-review` only reopens that report. This metadata-only check establishes no new workload or AWS completion. Token values, API connection and CA/profile files stay private. Issuing a second token does not invalidate the first; natural expiry and continuous rotation remain separate checks.
 
 The notifier uses the configured local Temporal address/namespace and checks the stored run binding. A failed read or stale request must not create a proof. A pending notification must not be marked delivered after an unknown RPC outcome. Refresh expired observations; never rewrite recorded evidence or desired intent to make completion pass. The operator still supplies verified build/Git/Application/routing preparation; this is not yet a continuously hosted end-to-end control plane.
 

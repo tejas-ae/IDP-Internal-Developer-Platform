@@ -221,3 +221,9 @@ public-routing-check:
 
 public-routing-review:
 	.venv/bin/python scripts/publisher_check.py show --public
+
+application-observer-check:
+	.venv/bin/python scripts/application_observer_check.py check
+
+application-observer-review:
+	.venv/bin/python scripts/application_observer_check.py show
