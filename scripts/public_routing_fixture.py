@@ -56,6 +56,19 @@ def verified_response(url, expected):
         return False
 
 
+def wait_unavailable(url, timeout=30):
+    deadline = time.monotonic() + timeout
+    with httpx.Client(timeout=4, trust_env=False, follow_redirects=False) as client:
+        while time.monotonic() < deadline:
+            try:
+                if client.get(url + "/version").status_code == 503:
+                    return True
+            except httpx.RequestError:
+                pass
+            time.sleep(1)
+    return False
+
+
 def wait_public(sid, arn, url, expected, previous_ip=None, previous_uid=None, timeout=240):
     from aws_delivery_fixture import wait_active_pod
 
@@ -314,9 +327,7 @@ def run_check(journal, journal_path, expected, image_digest):
     require(
         "binding_finalizer_withdraws_all_application_targets", target_health(route["target_group_arn"]) == []
     )
-    with httpx.Client(timeout=5, trust_env=False, follow_redirects=False) as client:
-        response = client.get(url + "/version")
-    require("public_listener_returns_unavailable_after_target_withdrawal", response.status_code == 503)
+    require("public_listener_returns_unavailable_after_target_withdrawal", wait_unavailable(url))
     ensure_owned(net)
     kube(
         ["delete", "networkpolicy", net["metadata"]["name"], "-n", APPS, "--wait=true", "--timeout=30s"],

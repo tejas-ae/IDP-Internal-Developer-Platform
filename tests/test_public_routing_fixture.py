@@ -73,3 +73,22 @@ def test_cleanup_fence_precedes_any_external_action(monkeypatch):
 
     with pytest.raises(RuntimeError, match="original_public_route"):
         publisher_check.cleanup({"public_routing_active": True})
+
+
+def test_withdrawal_waits_for_data_plane_and_does_not_accept_network_error(monkeypatch):
+    real = httpx.Client
+    observed = iter([httpx.ConnectError("not yet observable"), 200, 503])
+    waits = []
+
+    def handler(request):
+        status = next(observed)
+        if isinstance(status, Exception):
+            raise status
+        return httpx.Response(status)
+
+    monkeypatch.setattr(
+        routing.httpx, "Client", lambda **kwargs: real(transport=httpx.MockTransport(handler), **kwargs)
+    )
+    monkeypatch.setattr(routing.time, "sleep", lambda seconds: waits.append(seconds))
+    assert routing.wait_unavailable("http://" + HOST)
+    assert waits == [1, 1]
