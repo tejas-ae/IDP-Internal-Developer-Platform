@@ -1,0 +1,71 @@
+{
+  "reviewed_at": "2026-10-16T17:16:50.684304+00:00",
+  "method": "Original manually supplied capture matched to the recorded summary and committed source renderer; pixels unchanged.",
+  "captures": [
+    {
+      "classification": "Actual isolated release-worker container, PostgreSQL and Temporal recovery with synthetic deployment evidence",
+      "source_commit": "15a9d9ac73da0797bc800f451b818fee9116bff3",
+      "fixture_id": "1c98750f3869",
+      "service_id": "525405fe-3492-484e-851b-d50e08890a7d",
+      "prior_operation_id": "ddc24dd8-9c90-4414-aa5c-f1bdfc13344e",
+      "operation_id": "ee4512ba-b6c3-46c3-9e1c-53fe452d81cc",
+      "workflow_run_id": "01a1457e-1463-71fe-b692-3b46a40493fc",
+      "started_at": "2026-10-16T16:14:11.698100+00:00",
+      "finished_at": "2026-10-16T16:14:37.446911+00:00",
+      "requested_generation": 2,
+      "result_summary": {
+        "application_write_id": "4b17ca65-1b00-4d34-a4d0-2a81ca2365db",
+        "deployment_observation_id": "a7597488-3352-4da9-b07a-fac84df34f20",
+        "environment": "aws",
+        "generation": 2,
+        "git_commit": "3333333333333333333333333333333333333333",
+        "image_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "service_id": "525405fe-3492-484e-851b-d50e08890a7d",
+        "source_commit": "15a9d9ac73da0797bc800f451b818fee9116bff3",
+        "status": "verified"
+      },
+      "request_acceptance_seconds": 0.010609749995637685,
+      "accepted_to_catalog_result_seconds": 8.035302,
+      "replacement_start_through_original_result_seconds": 15.75989420901169,
+      "history_events": 49,
+      "worker_replacement_same_image": true,
+      "success": true,
+      "passing_checks": "18/18",
+      "file": "execution-checks.png",
+      "sha256": "c9c628578022bf2fed46a9fc2dbd3745858c3e7df0763b19c91216facb1e4cc7",
+      "dimensions": [
+        2866,
+        1480
+      ],
+      "bytes": 1004573,
+      "file_modified_at": "2026-10-16T17:15:21.163809+00:00",
+      "reviewed_at": "2026-10-16T17:16:50.684304+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make release-execution-review",
+      "report_file": "execution-check.json",
+      "report_sha256": "28e011a35d0755a43a8306f52cb7ac89a7948caee0138ee5d969f8fdf2289cd9",
+      "renderer_source_commit": "15a9d9ac73da0797bc800f451b818fee9116bff3",
+      "renderer_file": "scripts/release_execution_check.py",
+      "renderer_sha256": "923d6ffafb38ad26d0db59e3f7c8393ada39d510810df264217f54c98f1845c4",
+      "displayed_limits": [
+        "Prior create, repository postcondition and build/Git/Application/endpoint observations are synthetic. No application image is published, Kubernetes workload changed or AWS endpoint/release observed.",
+        "The actual isolated worker consumes constrained proof and recovers the same release workflow after exit 47 following result commit. Notification acknowledgement is deliberately interrupted after signal acceptance.",
+        "Signal-only refusal and recovery intervals are local protocol observations, not deployment speed, continuous hosting, field admission, rotation, TLS or independent learner proficiency.",
+        "Only owned local containers/catalog are removed after result/history reconciliation. Private histories/backups and shared local/AWS services remain; final shared teardown requires explicit approval."
+      ],
+      "new_experiment_or_live_inventory_established": false,
+      "observed": "Command, synthetic-deployment classification, exact source/fixture/service/prior-operation/release-operation/original-run IDs, original UTC bounds, generation-two result and synthetic Git/image identities, all three intervals, 49 history events, same-image flag, success, 18/18 and all four limitations match the saved summary. Wrapped text is complete.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, external hostname, IP address, password, credential or token value output visible.",
+      "method": "Original user-supplied pixels visually inspected; published without edits or renaming.",
+      "limits": [
+        "Reopens recorded local Docker/PostgreSQL/Temporal recovery history with synthetic prior create and external deployment evidence; no fresh experiment, timing sample or live inventory is established.",
+        "The aws environment label and verified result describe the synthetic fixture profile, not an observed AWS application release, uploaded image or Kubernetes workload change.",
+        "The screenshot describes worker exit after SQL success and interrupted notification acknowledgement; the notifier interruption is a callback fault, not a process kill.",
+        "Named local request/result/recovery intervals do not establish AWS deployment speed, a latency objective, manual effort or speedup.",
+        "Independent audit, backup migration, hosted checks and retained shared infrastructure are separate reports; they are not newly displayed checks.",
+        "Backup restoration, continuous hosting/rotation, field admission, actual bills, video and independent learner proficiency remain unverified.",
+        "File modification time is metadata, not independently verified capture time."
+      ]
+    }
+  ]
+}
