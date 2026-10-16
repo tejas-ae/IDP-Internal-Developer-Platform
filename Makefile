@@ -277,3 +277,11 @@ delete-execution-review:
 
 delete-execution-resume:
 	.venv/bin/python scripts/delete_execution_recovery.py check
+
+.PHONY: aws-delete-prepare aws-delete-preparation-review
+
+aws-delete-prepare:
+	.venv/bin/python scripts/aws_delete_prepare.py check
+
+aws-delete-preparation-review:
+	.venv/bin/python scripts/aws_delete_prepare.py show
