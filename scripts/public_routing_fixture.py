@@ -41,6 +41,23 @@ def target_health(arn):
     ]
 
 
+def wait_empty(arn, observation, timeout=45):
+    deadline = time.monotonic() + timeout
+    observation["samples"] = []
+    while time.monotonic() < deadline:
+        rows = target_health(arn)
+        observation["samples"].append(
+            {
+                "observed_at": datetime.now(UTC).isoformat(),
+                "states": [r["TargetHealth"]["State"] for r in rows],
+            }
+        )
+        if rows == []:
+            return True
+        time.sleep(1)
+    return False
+
+
 def verified_response(url, expected):
     try:
         with httpx.Client(timeout=4, trust_env=False, follow_redirects=False) as client:
@@ -327,9 +344,15 @@ def run_check(journal, journal_path, expected, image_digest):
         "replacement_uid": replacement["metadata"]["uid"],
     }
     write_private(path, result)
+    withdrawal_timer = time.monotonic()
+    result["target_withdrawal"] = {"binding_delete_started_at": datetime.now(UTC).isoformat()}
     delete_owned(target)
     require(
-        "binding_finalizer_withdraws_all_application_targets", target_health(route["target_group_arn"]) == []
+        "binding_finalizer_withdraws_all_application_targets",
+        wait_empty(route["target_group_arn"], result["target_withdrawal"]),
+    )
+    result["target_withdrawal"].update(
+        empty_verified_at=datetime.now(UTC).isoformat(), seconds=time.monotonic() - withdrawal_timer
     )
     require("public_listener_returns_unavailable_after_target_withdrawal", wait_unavailable(url))
     ensure_owned(net)

@@ -107,3 +107,24 @@ def test_permission_denial_accepts_actual_cli_casing_only_with_failure(code, mes
     from subprocess import CompletedProcess
 
     assert routing.forbidden(CompletedProcess([], code, stdout="", stderr=message)) is expected
+
+
+def test_target_withdrawal_retains_states_until_empty(monkeypatch):
+    responses = iter([[{"TargetHealth": {"State": "draining"}}], []])
+    waits = []
+    monkeypatch.setattr(routing, "target_health", lambda arn: next(responses))
+    monkeypatch.setattr(routing.time, "sleep", lambda seconds: waits.append(seconds))
+    observation = {}
+    assert routing.wait_empty("owned-group", observation)
+    assert [r["states"] for r in observation["samples"]] == [["draining"], []]
+    assert waits == [1]
+
+
+def test_unhealthy_target_is_not_target_absence(monkeypatch):
+    clock = iter([0, 0, 1])
+    monkeypatch.setattr(routing.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(routing.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(routing, "target_health", lambda arn: [{"TargetHealth": {"State": "unhealthy"}}])
+    observation = {}
+    assert not routing.wait_empty("owned-group", observation, timeout=1)
+    assert observation["samples"][0]["states"] == ["unhealthy"]
