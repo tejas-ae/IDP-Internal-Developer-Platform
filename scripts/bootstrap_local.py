@@ -28,6 +28,7 @@ def main() -> None:
         "catalog-cloud-worker-password",
         "catalog-build-verifier-password",
         "catalog-git-publisher-password",
+        "catalog-app-publisher-password",
         "developer-password",
         "outsider-password",
         "reader-password",

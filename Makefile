@@ -81,6 +81,12 @@ check:
 	$(UV) run --locked ruff check src tests scripts migrations templates
 	$(UV) run --locked ruff format --check src tests scripts migrations templates
 
+application-writer-check:
+	.venv/bin/python scripts/application_writer_check.py check
+
+application-writer-review:
+	.venv/bin/python scripts/application_writer_check.py show
+
 cloud-preflight:
 	.venv/bin/python scripts/cloud_preflight.py
 

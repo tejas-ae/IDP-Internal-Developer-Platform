@@ -21,6 +21,7 @@ def initialize(settings: Settings) -> None:
             "cloud_worker",
             "build_verifier",
             "git_publisher",
+            "app_publisher",
         ):
             options = settings.database_options(role)
             name = options["user"]
