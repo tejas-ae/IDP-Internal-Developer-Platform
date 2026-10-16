@@ -248,3 +248,15 @@ release-execution-check:
 
 release-execution-review:
 	.venv/bin/python scripts/release_execution_check.py show
+
+aws-release-images:
+	.venv/bin/python scripts/aws_release_check.py images
+
+aws-release-create:
+	.venv/bin/python scripts/aws_release_check.py create
+
+aws-release-check:
+	.venv/bin/python scripts/aws_release_check.py release
+
+aws-release-review:
+	.venv/bin/python scripts/aws_release_check.py show

@@ -167,15 +167,16 @@ def artifact(run, directory):
     }
 
 
-def dispatch(journal, branch, mode, on_ack=None):
+def dispatch(journal, branch, mode, on_ack=None, *, journal_path=None):
+    journal_path = JOURNAL if journal_path is None else journal_path
     inputs = {
         "service_id": journal["service_id"],
         "operation_id": journal["operation_id"],
-        "generation": "1",
+        "generation": str(journal.get("generation", 1)),
         "mode": mode,
     }
     journal["dispatch_pending"] = {"ref": branch, "mode": mode, "requested_at": datetime.now(UTC).isoformat()}
-    write_private(JOURNAL, journal)
+    write_private(journal_path, journal)
     out = gh(["workflow", "run", "publish.yml", "--ref", branch, "--json"], inputs)
     match = re.search(r"/actions/runs/([0-9]+)", out)
     if not match:
@@ -183,7 +184,7 @@ def dispatch(journal, branch, mode, on_ack=None):
     run_id = int(match[1])
     journal["runs"].append(run_id)
     journal.pop("dispatch_pending")
-    write_private(JOURNAL, journal)
+    write_private(journal_path, journal)
     if on_ack is not None:
         on_ack(run_id)
     return wait_run(run_id, journal["source_commit"], branch)

@@ -31,7 +31,11 @@ def inputs():
     return {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in FILES}
 
 
-def build():
+def build(*, report_path=None):
+    if report_path is None:
+        report_path = ROOT / "evidence/aws-foundations/cloud-worker-image.json"
+    if report_path.exists():
+        raise RuntimeError("preserve_existing_cloud_worker_image_report")
     snapshot = inputs()
     revision = committed(snapshot)
     context = PRIVATE / ("cloud-worker-build-" + uuid.uuid4().hex[:12])
@@ -78,9 +82,8 @@ def build():
         "aws_credentials_included": False,
     }
     write_private(PRIVATE / "cloud-worker-image.json", result)
-    (ROOT / "evidence/aws-foundations/cloud-worker-image.json").write_text(
-        json.dumps(result, indent=2) + "\n"
-    )
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(result, indent=2) + "\n")
     return result
 
 

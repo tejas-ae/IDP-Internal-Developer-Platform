@@ -148,7 +148,7 @@ class CompletionSession:
         self.queue = self.namespace
         self.temporal = "idp-temporal-" + journal["fixture"]
         self.worker = "idp-worker-" + self.namespace
-        self.port = free_port()
+        self.port = journal.get("completion_runtime", {}).get("port") or free_port()
         self.profile = None
 
     def save(self):
@@ -291,9 +291,12 @@ class CompletionSession:
         asyncio.run(dispatch())
         wait_for(
             lambda: (
-                self.query("SELECT state FROM catalog.runner_selections WHERE operation_id=%s", (self.op,))[
-                    "state"
-                ]
+                (
+                    self.query(
+                        "SELECT state FROM catalog.runner_selections WHERE operation_id=%s", (self.op,)
+                    )
+                    or {}
+                ).get("state")
                 == "provisioned"
             )
         )
