@@ -2,13 +2,14 @@
 # Real PostgreSQL constraints and roles; all external ownership and absence evidence are synthetic.
 import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import psycopg
 import pytest
-from psycopg.errors import InsufficientPrivilege, RaiseException
+from psycopg.errors import InsufficientPrivilege, LockNotAvailable, RaiseException
 from psycopg_pool import ConnectionPool
 from test_application_delivery import api, apps, configured  # noqa: F401
 from test_build_catalog import builds, database, operation, selected  # noqa: F401
@@ -17,6 +18,9 @@ from test_git_delivery import BRANCH, delivery, store  # noqa: F401
 from test_release_execution import created, request_change  # noqa: F401
 
 from platform_core.delete_execution import CHECKS, STEPS, DeleteCatalog, DeleteVerifier, deletion_plan
+from platform_core.delete_guard import DeleteGuardCatalog, action_binding, deployment_writer_preconditions
+from platform_core.deletion_inventory import object_pin
+from platform_core.runner_contract import Rejected
 from platform_core.workflow_models import ActivityRef, OperationRef
 
 pytestmark = pytest.mark.integration
@@ -128,6 +132,138 @@ def admit_all(database, deleting, observer):
         observation = observer.admit(deleting["op"], action["id"], deleting["record"]["plan_sha256"], p)
         records.append((action, p, observation))
     return records
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+def test_delete_guard_snapshot_is_read_only_for_reserved_original_action(database, deleting, autocommit):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    with psycopg.connect(database.conninfo("owner")) as c:
+        before = c.execute(
+            "SELECT (SELECT count(*) FROM catalog.delete_actions),(SELECT count(*) FROM catalog.delete_observations),(SELECT count(*) FROM catalog.git_publications),(SELECT count(*) FROM catalog.application_writes)"
+        ).fetchone()
+    with ConnectionPool(database.conninfo("owner"), kwargs={"autocommit": autocommit}) as pool:
+        snapshot = DeleteGuardCatalog(pool).snapshot(binding)
+    assert snapshot["binding"] == binding and snapshot["complete"] is True
+    assert snapshot["operation"]["state"] == "running"
+    assert snapshot["service"]["desired_state"] == "absent"
+    assert snapshot["execution"]["plan"]["evidence_mode"] == "synthetic"
+    assert snapshot["predecessors"] == []
+    assert snapshot["git_writes"][0]["state"] == "published"
+    assert snapshot["application_writes"][0]["state"] == "applied"
+    with psycopg.connect(database.conninfo("owner")) as c:
+        after = c.execute(
+            "SELECT (SELECT count(*) FROM catalog.delete_actions),(SELECT count(*) FROM catalog.delete_observations),(SELECT count(*) FROM catalog.git_publications),(SELECT count(*) FROM catalog.application_writes)"
+        ).fetchone()
+    assert after == before
+
+
+@pytest.mark.parametrize(
+    "role", ["api", "delete_worker", "delete_verifier", "git_publisher", "app_publisher"]
+)
+def test_delete_guard_refuses_runtime_credentials(database, deleting, role):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    with ConnectionPool(database.conninfo(role)) as pool:
+        with pytest.raises(InsufficientPrivilege):
+            DeleteGuardCatalog(pool).snapshot(binding)
+
+
+@pytest.mark.parametrize("field", ["action_id", "run_id", "plan_sha256", "generation"])
+def test_delete_guard_refuses_wrong_reserved_context(database, deleting, field):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    if field == "plan_sha256":
+        binding[field] = "0" * 64
+    elif field == "generation":
+        binding[field] += 1
+    else:
+        binding[field] = str(uuid4())
+    with ConnectionPool(database.conninfo("owner")) as pool:
+        with pytest.raises(Rejected):
+            DeleteGuardCatalog(pool).snapshot(binding)
+
+
+def test_delete_guard_reads_predecessor_for_original_run(database, deleting, observer):
+    first = reserve(database, deleting, "writers_fenced")
+    observer.admit(deleting["op"], first["id"], deleting["record"]["plan_sha256"], proof("writers_fenced"))
+    action = reserve(database, deleting, "git_retired")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    with ConnectionPool(database.conninfo("owner")) as pool:
+        snapshot = DeleteGuardCatalog(pool).snapshot(binding)
+    assert snapshot["predecessors"] == [{"ordinal": 1, "run_id": deleting["ref"].run_id, "observations": 1}]
+
+
+def test_delete_guard_holds_both_locks_during_collection_and_releases_on_return(database, deleting):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    locked = []
+    targets = [("services", binding["service_id"]), ("operations", binding["operation_id"])]
+
+    class Connection:
+        def __init__(self, c):
+            self.c = c
+
+        def transaction(self):
+            return self.c.transaction()
+
+        def execute(self, query, args=None):
+            if query == "SELECT to_jsonb(clock_timestamp())":
+                with psycopg.connect(database.conninfo("owner"), autocommit=True) as other:
+                    for table, key in targets:
+                        with pytest.raises(LockNotAvailable):
+                            other.execute(
+                                f"SELECT id FROM catalog.{table} WHERE id=%s FOR UPDATE NOWAIT", (key,)
+                            )
+                        locked.append(table)
+            return self.c.execute(query, args)
+
+    class Pool:
+        @contextmanager
+        def connection(self):
+            with psycopg.connect(database.conninfo("owner"), autocommit=True) as c:
+                yield Connection(c)
+
+    DeleteGuardCatalog(Pool()).snapshot(binding)
+    assert locked == ["services", "operations"]
+    with psycopg.connect(database.conninfo("owner"), autocommit=True) as c:
+        for table, key in targets:
+            assert c.execute(
+                f"SELECT id FROM catalog.{table} WHERE id=%s FOR UPDATE NOWAIT", (key,)
+            ).fetchone()
+
+
+def test_delete_guard_combined_observation_cannot_substitute_for_complete_fencing_proof(
+    database, deleting, observer, api, store
+):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    with ConnectionPool(database.conninfo("owner")) as pool:
+        snapshot = DeleteGuardCatalog(pool).snapshot(binding)
+    current = api.read()
+    head = store.head()
+    selected = {
+        "branch": store.branch,
+        "head": head,
+        "application": object_pin(current, "Application", current["metadata"]["name"], "argocd"),
+    }
+    physical = {
+        "observed_at": datetime.now(UTC).isoformat(),
+        "branch": store.branch,
+        "head": head,
+        "application": current,
+    }
+    ready = deployment_writer_preconditions(binding, snapshot, selected, physical)
+    assert all(ready["checks"].values())
+    with pytest.raises(RaiseException, match="DELETE_POSTCONDITION_NOT_PROVEN"):
+        observer.admit(
+            deleting["op"],
+            action["id"],
+            deleting["record"]["plan_sha256"],
+            proof("writers_fenced", checks=ready["checks"]),
+        )
+    with psycopg.connect(database.conninfo("owner")) as c:
+        assert c.execute("SELECT count(*) FROM catalog.delete_observations").fetchone()[0] == 0
 
 
 def test_activation_reuses_original_namespace_provisioning_and_preserves_initial_hold(

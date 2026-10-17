@@ -319,3 +319,8 @@ publication-fence-format-check:
 
 publication-fence-format-review:
 	.venv/bin/python scripts/publication_fence_format_check.py show
+
+.PHONY: deletion-guard-review
+
+deletion-guard-review:
+	.venv/bin/python scripts/delete_guard_review.py
