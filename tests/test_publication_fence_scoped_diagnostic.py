@@ -67,3 +67,33 @@ def test_existing_journal_refuses_before_any_cloud_call(tmp_path, monkeypatch):
     with pytest.raises(Rejected):
         diagnostic.run()
     assert journal.read_text() == '{"state":"dispatched"}'
+
+
+def test_empty_layer_reports_unavailable_without_api_failure():
+    layers = {
+        "layers": [{"layerDigest": "sha256:" + "0" * 64, "layerAvailability": "UNAVAILABLE"}],
+        "failures": [],
+    }
+    assert diagnostic.empty_repository_reads({"imageDetails": []}, layers)
+
+
+@pytest.mark.parametrize("change", ["image", "page", "available", "digest", "missing", "failure"])
+def test_empty_read_refuses_incomplete_or_unexpected_response(change):
+    images = {"imageDetails": []}
+    layers = {
+        "layers": [{"layerDigest": "sha256:" + "0" * 64, "layerAvailability": "UNAVAILABLE"}],
+        "failures": [],
+    }
+    if change == "image":
+        images["imageDetails"] = [{"imageDigest": "sha256:" + "a" * 64}]
+    elif change == "page":
+        images["nextToken"] = "next-page"
+    elif change == "available":
+        layers["layers"][0]["layerAvailability"] = "AVAILABLE"
+    elif change == "digest":
+        layers["layers"][0]["layerDigest"] = "sha256:" + "a" * 64
+    elif change == "missing":
+        del layers["layers"]
+    else:
+        layers["failures"] = [{"failureCode": "unknown"}]
+    assert not diagnostic.empty_repository_reads(images, layers)

@@ -35,6 +35,19 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def empty_repository_reads(images, layers):
+    """An absent layer is a successful read reporting UNAVAILABLE, not an API failure."""
+    return (
+        images.get("imageDetails") == []
+        and not images.get("nextToken")
+        and layers
+        == {
+            "layers": [{"layerDigest": "sha256:" + "0" * 64, "layerAvailability": "UNAVAILABLE"}],
+            "failures": [],
+        }
+    )
+
+
 def validate(proposal, selected, request, previous):
     expected = policies("attachment")["repository"]
     del expected["Statement"][0]["Resource"]
@@ -261,10 +274,7 @@ def run():
         )
         record(
             "operator_empty_image_and_layer_reads_available",
-            images.get("imageDetails") == []
-            and not images.get("nextToken")
-            and layers.get("layers") == []
-            and len(layers.get("failures", [])) == 1,
+            empty_repository_reads(images, layers),
         )
         record("retained_catalog_unchanged_after_checks", first.rows(settings) == before)
         record("all_earlier_artifacts_unchanged", preserved())
