@@ -527,3 +527,8 @@ Local 199 cases pass, including 47 new cases and three real owned process faults
 ## Original operator review capture saved
 
 Reviewed the owner-supplied original against the saved summary, including the three process-fault results, no-effect flags and all six limitations. Original pixels are unchanged and image/report/source bindings are recorded. Eighteen pairs verify; all seventeen earlier captures and records remain unchanged. No new runtime test or cloud operation ran. [Capture and boundaries](../evidence/service-deletions/README.md#original-operator-writer-capture-reviewed).
+
+
+## Bind runner denial to current action and state
+
+Added a single-service runner IAM controller with exact RoleId/authority and retained-state-version checks. Durable dispatch precedes the one policy call; uncertain outcomes reconcile through reads without resending. The common IAM reader now refuses duplicate tags/attachments. Seventy new mocked cases and one real catalog refusal pass; final focused local checks are 132 and hosted exact-source verification is 1372/49/6. Initial fixture mistakes were corrected without weakening catalog physical-binding constraints. No AWS operation or cleanup ran. [Evidence and capture instructions](../evidence/service-deletions/README.md#runner-iam-action-and-state-binding).

@@ -1,0 +1,78 @@
+{
+  "classification": "Offline IAM/state/controller faults and a real disposable local PostgreSQL refusal; no AWS",
+  "source_commit": "8b04a69401f96c55665bf79ed271dfd31c11c83b",
+  "input_checksums": {
+    "src/platform_core/runner_fence.py": "4f285cb4ffdf97757e2121646661577d2f5111884959890b4ab349b220d41a44",
+    "src/platform_core/publication_fence.py": "17de319603f7acbeb44e0a68aca88a02618d481d4bb64503b16020571d3c791e",
+    "src/platform_core/delete_guard.py": "4e29dcb7c0765d8a036a7082873b488c97221ca40ad6fa77439ce934fed9add3",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/publication.py": "795566f09334f724d15692c8fad048698c9d90771542d79850b3108237a0a480",
+    "tests/test_runner_fence.py": "c8f013f594e68eb9afbe1acf65fd475128d4ac79b3a46e9629ae6cec6ae43a69",
+    "tests/test_publication_fence.py": "3b1513ff1c4a2ee9fe1d41823e4258bc88376029c5ef53ae90f54610ad35a1e9",
+    "tests/test_delete_execution.py": "1954494c372fe750c0d78f5e47a610c98261f57bb342a11ed8750810ba5f86ac",
+    "tests/test_delete_guard.py": "d54388786d9dcbee1e483663b0456673126f24e5ff499ae761cca23beeec26ec",
+    "infra/runner-identity/main.tf": "841b9eb52462cfe0c415dd9c35968ebed07c54d4c5e638af37e2c51bd5aaf22e",
+    "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a"
+  },
+  "observed_at": "2026-10-17T12:05:19.482246+00:00",
+  "local_source_binding": "Local tests preceded this commit; tested bytes match the committed inputs. Hosted verification tests the exact source directly.",
+  "local_tests": {
+    "passed": 132,
+    "new_mocked_iam_state_cases": 70,
+    "new_postgresql_refusal_cases": 1,
+    "existing_publication_cases": 61,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 1.327,
+    "junit_sha256": "cb2db85cc5dc694d025019daf95bacc43268e2e383d43831c2b8152fa2cd2f3b"
+  },
+  "checks": {
+    "lost_reply_reconciles_by_read_without_second_write": true,
+    "absent_uncertain_readback_never_resends": true,
+    "unowned_even_matching_policy_is_refused": true,
+    "journal_action_policy_and_target_fingerprints_are_bound": true,
+    "role_incarnation_and_complete_authority_are_pinned": true,
+    "latest_state_version_and_backend_are_rechecked_on_restart": true,
+    "stale_incomplete_duplicate_or_mismatched_reads_are_refused": true,
+    "durable_dispatch_precedes_single_exact_policy_call": true,
+    "changed_catalog_action_after_save_stops_dispatch": true,
+    "real_local_synthetic_action_refused_before_iam_or_save": true,
+    "original_local_synthetic_action_stays_running_and_unproven": true,
+    "adapter_has_no_cleanup_or_credential_issuance": true,
+    "publisher_policy_target_controller_and_persistence_syntax_unchanged": true
+  },
+  "preservation": {
+    "original_private_artifacts_unchanged": 38,
+    "prior_non_markdown_evidence_files_unchanged": 378,
+    "prior_reviewed_image_report_pairs_unchanged": 18,
+    "private_baseline_sha256": "9f27091a0657405dc9d5ff349926e4e7548286437a47f20f28ed56ab4dcf7ee3"
+  },
+  "measurements": {
+    "provisioning_seconds": null,
+    "active_manual_effort_seconds": null,
+    "deployment_seconds": null,
+    "actual_aws_recovery_seconds": null,
+    "manual_baseline_seconds": null
+  },
+  "aws_calls": 0,
+  "aws_policy_written": false,
+  "actual_permission_denial_verified": false,
+  "full_writer_drain_verified": false,
+  "terraform_apply_started": false,
+  "delete_proof_admitted": false,
+  "live_deletion_executor_connected": false,
+  "cleanup_performed": false,
+  "shared_teardown_approved": false,
+  "limits": [
+    "Positive IAM/state/controller cases use mocks; only the catalog refusal uses real disposable PostgreSQL.",
+    "Trusted collectors must read and verify the latest retained S3 state version; a digest is not independent evidence of collector honesty.",
+    "Control-plane policy readback does not establish IAM propagation, accepted-request completion, physical writer drain or Terraform state exclusion.",
+    "The Pod Identity association is checked in state only; this component collects no live EKS association or role-reuse inventory.",
+    "PutRolePolicy selects RoleName and has no RoleId precondition; caller-side administration serialization remains required.",
+    "This internal component has no live operator entrypoint, catalog proof admission or removal wiring. The existing one-request diagnostic approval remains consumed.",
+    "Local and hosted test groups overlap. Test execution time is not service recovery speed or manual effort.",
+    "Earlier failed reports and original journals remain unchanged. Retained resources remain chargeable; final shared teardown needs explicit owner approval."
+  ],
+  "success": true
+}
