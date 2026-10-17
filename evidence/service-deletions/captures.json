@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-10-17T12:13:49.812510+00:00",
+  "reviewed_at": "2026-10-17T12:38:22.971802+00:00",
   "method": "Original manually supplied captures matched to saved reports and available committed source/workflow bindings; pixels unchanged.",
   "captures": [
     {
@@ -487,6 +487,62 @@
         "Positive IAM/state/controller cases are mocked. This capture establishes no current AWS inventory, permission enforcement, Terraform exclusion, full writer drain or resource removal.",
         "All eighteen earlier image/report pairs and original action records remain unchanged. No new mutation, cleanup or teardown authority is granted; final shared teardown requires explicit owner approval.",
         "File modification time and the relative one-hour UI label do not independently establish capture time."
+      ]
+    },
+    {
+      "classification": "Original GitHub Actions successful-job screenshot; source verification with simulated publication history, not live closure or AWS enforcement",
+      "source_commit": "ba96d762fae03640855aaf105ad2f60fa8648e74",
+      "hosted_run_id": 39032315717,
+      "hosted_run_number": 48,
+      "hosted_run_attempt": 1,
+      "hosted_run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39032315717",
+      "hosted_job_id": 117395102843,
+      "hosted_job_name": "Tests and container",
+      "displayed_run_title": "Check publication attempts before retiring a service",
+      "displayed_repository": "tejas-ae/IDP-Internal-Developer-Platform",
+      "displayed_collected_python_cases": 1444,
+      "displayed_python_pass_count": null,
+      "final_python_pass_line_visible": false,
+      "displayed_job_result": "succeeded",
+      "displayed_job_duration_seconds": 412,
+      "displayed_python_step_duration_seconds": 224,
+      "displayed_publishing_identity_job": "skipped",
+      "independently_verified_python_passed": 1444,
+      "independently_verified_junit_sha256": "90c7f04f041f97061babaa04cdb24fee9f7df1295913e14f0ad5fdc3b8dbf8d8",
+      "file": "publication-closure-checks.png",
+      "sha256": "17fd191d76a41fdf06ece09adb98ed08e922c592dbf3aa128112e2e862e2098a",
+      "dimensions": [
+        3600,
+        2008
+      ],
+      "bytes": 605203,
+      "file_modified_at": "2026-10-17T12:36:35.524674+00:00",
+      "reviewed_at": "2026-10-17T12:38:22.971802+00:00",
+      "capture_time_independently_verified": false,
+      "page": "GitHub Actions \u2192 Verify platform \u2192 run #48 \u2192 Tests and container \u2192 Run unit and PostgreSQL integration tests",
+      "report_file": "publication-closure-source-run.json",
+      "report_sha256": "a588f76b72bfba817cf68c83eeeb5405ab910b190a06440f1696661113443050",
+      "related_offline_report_file": "publication-closure-check.json",
+      "related_offline_report_sha256": "9bb39653283d6d16cbacf0e28c377f0ea35d04a038a6a39c1ed5ac8b732b9b7b",
+      "workflow_file": ".github/workflows/verify.yml",
+      "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+      "observed": "Repository owner/name and private-lock icon, successful run title and #48, Tests and container succeeded in 6m 52s, skipped publishing-identity job, expanded successful Python test step in 3m 44s, Python 3.14.6, pytest 9.1.1 and collected 1444 items are visible. Only the beginning of the test list is captured. The final passed line is outside the image. Repository/title/run number and job/step durations match the authenticated saved GitHub metadata.",
+      "not_visible": [
+        "Final Python passed line",
+        "Exact source commit and full run URL",
+        "Terraform mock and image-check details",
+        "Offline publication-observer faults and limitations"
+      ],
+      "sensitive_content_review": "GitHub repository owner/name, account avatar, public action commit hashes and hosted runner workspace path are visible. No local username, email, AWS account, credential, token, private state or unrelated account page is visible.",
+      "method": "Original owner-supplied pixels visually inspected; published without edits or renaming.",
+      "new_experiment_or_live_inventory_established": false,
+      "limits": [
+        "The screenshot shows 1444 collected tests, not their final pass summary. The separate authenticated artifact/JUnit report establishes 1444 passed with no failures, errors or skips.",
+        "Source commit, full run URL and attempt are bound through verified saved GitHub metadata, not visibly read from this image.",
+        "The job and step wall-clock durations are not JUnit execution time, service recovery speed, manual effort or a performance baseline.",
+        "GitHub publication history is simulated in the source tests. This capture establishes no live publication closure, current AWS inventory, credential enforcement, Terraform exclusion, full writer drain or resource removal.",
+        "All nineteen earlier image/report pairs and original action records remain unchanged. No new mutation or cleanup authority is granted; final shared teardown requires explicit owner approval.",
+        "File modification time and the relative six-minute UI label do not independently establish capture time."
       ]
     }
   ]

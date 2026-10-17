@@ -147,4 +147,4 @@ The [original GitHub job capture](../evidence/service-deletions/README.md#origin
 
 ## Publication attempt observer capture
 
-Follow the [exact run, final test-log line, original filename and review instructions](../evidence/service-deletions/README.md#publication-history-and-original-attempt-observation). The image is pending. It will document hosted source tests with simulated GitHub history, not live closure or AWS enforcement. All nineteen earlier original pairs remain unchanged.
+The [original publication observer capture](../evidence/service-deletions/README.md#original-publication-observer-capture-reviewed) is reviewed and published unchanged. It shows the successful run/job and 1,444 collected tests; the final passed line is outside the capture and is established by the separate authenticated JUnit. Exact image/report/workflow hashes and visible-field limits are recorded. Twenty original pairs verify; all earlier originals remain intact. This is hosted source verification with simulated history, not live closure or AWS enforcement. No repeat capture is needed.
