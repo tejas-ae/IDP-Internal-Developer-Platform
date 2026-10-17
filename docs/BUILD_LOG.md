@@ -558,3 +558,11 @@ Added an owner-only append-only catalog store and revision-based persistence for
 
 
 Hosted run #51 verifies source `6b90a8f` with 1,605 Python, 49 Terraform mock and six image checks. Authenticated artifact/source/run bindings and private raw reports are recorded. The publishing-identity job is correctly skipped. New capture review remains pending; all 23 earlier originals stay unchanged. [Receipts](../evidence/service-deletions/README.md#shared-reservation-journal-verification).
+
+
+## Check the original catalog before a rollout
+
+Added read-only original-column and logical row-multiset comparison. An actual disposable exported-snapshot archive restores into a fresh destination and preserves 23 tables, 166 columns and eight fixture rows through upgrade and repeat. Fifteen new PostgreSQL cases plus two existing migration regressions pass. Damaged archives, changed original values/definitions, partial row security and unsafe snapshot contexts refuse; concurrent commits and session formats are checked. No retained catalog/image or cloud operation changes. [Evidence and limits](../evidence/service-deletions/README.md#catalog-restore-and-rollout-preparation).
+
+
+Authenticated hosted run #53 verifies exact source `648c8e8` with **1,620 Python / 49 Terraform mock / 6 image checks**. Repository/source/run/job/archive digest/JUnit associations and private raw reports are recorded. Publishing identity is correctly skipped. This performs no AWS publication/deployment or retained catalog/image rollout. [Selected reports and pending manual capture](../evidence/service-deletions/README.md#catalog-restore-and-rollout-preparation).

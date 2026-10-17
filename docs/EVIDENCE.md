@@ -165,3 +165,8 @@ The [original state reservation capture](../evidence/service-deletions/README.md
 ## Shared reservation journal source verification capture
 
 The [two original shared journal captures](../evidence/service-deletions/README.md#original-shared-journal-captures-reviewed) are reviewed and published unchanged. The first shows repository/title/run #51 and 1,605 collected tests; the second shows 1,605 passed. Both show the successful job; neither includes an address bar or exact source. Selected saved authenticated metadata supplies those exact bindings, with per-image limits and original image/report/workflow hashes recorded. Twenty-five pairs verify; all twenty-three earlier originals and records remain unchanged. Both views show one hosted run with disposable SQL and mocked AWS, not a new experiment, retained migration, runtime rollout, two deployed hosts, live exclusion or native lock handoff. No repeat capture is needed.
+
+
+## Catalog restore rehearsal source verification capture
+
+Follow the [exact run and manual capture instructions](../evidence/service-deletions/README.md#catalog-restore-and-rollout-preparation). The new image remains pending. It will document hosted 1,620 Python checks at the committed source, not retained restoration or runtime rollout. The separate report establishes actual disposable local restore limits. All 25 earlier original captures and records remain unchanged.

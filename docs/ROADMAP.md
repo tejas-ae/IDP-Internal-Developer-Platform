@@ -231,3 +231,8 @@ The service-state reservation now has original-action binding, conditional nativ
 ## Shared reservation journal implemented locally
 
 Native reservation controllers now use an owner-only shared append-only catalog journal with revision checks, retaining dispatch uncertainty after client loss. New local SQL/concurrency/upgrade tests pass; the normal Terraform launcher and native lock handoff remain unconnected. The retained catalog and runtime images are unchanged; new source needs a verified migration and compatible runtime rollout before use. Physical enforcement, other roots and ordered removal/recovery/absence remain open before optional scope. [Evidence](../evidence/service-deletions/README.md#shared-reservation-journal-verification).
+
+
+## Restore rehearsal before retained schema/runtime rollout
+
+Actual disposable archive restoration and original-column/row comparison now pass. A [reviewed rollout path](CATALOG_ROLLOUT.md) keeps fresh retained backup/restore validation, compatible images and writer coordination ahead of retained migration. This is not retained restoration or rollout. Remaining launcher/physical barrier/handoff/removal work keeps its existing order; optional scope remains later.

@@ -1,0 +1,27 @@
+# Catalog rollout preparation
+
+New source requires `catalog_state_reservations`. Existing retained workers use their pinned compatible source and schema. A catalog upgrade alone would make an old exact-revision check refuse startup. Keep the retained environment running until its catalog and runtime rollout are prepared together.
+
+## Establish a recoverable checkpoint
+
+1. Inventory the exact retained databases, catalog revisions, original service/action rows, running worker images and their source/allowlist hashes. Identify every writer and how it will be paused without abandoning an unresolved operation. Keep credentials, raw rows, state and archives private.
+2. Use one owner connection in a read-only repeatable-read transaction. Capture original column definitions and logical row hashes; export that same snapshot for `pg_dump -Fc --snapshot`. Keep the exporting transaction open until the dump finishes. Save archive hash/size and verify its listing. [PostgreSQL dump behavior](https://www.postgresql.org/docs/16/app-pgdump.html).
+3. Restore the verified archive into a freshly created isolated destination with `pg_restore --single-transaction --exit-on-error`. Compare every original column and row, verify the expected old revision, and inspect permissions/functions and runtime access separately. A listing alone does not establish a usable restore. [PostgreSQL restore behavior](https://www.postgresql.org/docs/16/app-pgrestore.html).
+
+The new `consistent_catalog` / `snapshot_catalog` utility requires an idle connection, normalizes session formats and refuses a filtered row-security inventory. It streams sorted logical JSONB rows into length-delimited hashes, preserving duplicate rows. Comparison projects the original columns and refuses changed/missing definitions or rows; additional tables require an explicit allowlist. It returns the observed revision, which the caller must compare to the expected revision. [Transaction isolation](https://www.postgresql.org/docs/16/sql-set-transaction.html).
+
+This comparator does not verify every function, grant, constraint, index, trigger, sequence or global role. New columns are not claimed equivalent merely because original-column rows match. A snapshot also does not stop later writers. Use it as one reviewed gate, with explicit new-schema checks and separately verified runtime permissions.
+
+## Prepare compatible runtimes before changing retained schema
+
+Build the maintained allowlisted worker images from committed source with the target catalog revision. Verify each image's source/build manifest, restricted runtime and intended imports; preserve the pinned existing image IDs for the rollout record. Do not add operator, publisher, Terraform or Kubernetes privileges to a delete worker to make imports pass. Keep the original V1 workflow definitions and activated action histories intact.
+
+Rehearse the new migration on the restored copy. Compare original columns/rows, require exactly the expected new empty journal, verify runtime access and exact-revision checks, and repeat the migration. Then prepare a reviewed maintenance window that pauses writers, takes a fresh retained checkpoint, applies only the additive migration and starts the verified compatible images. Record each original/new revision and image, plus worker readiness and current operation identity. The retained rollout has not been performed by the disposable tests.
+
+If migration fails transactionally, verify the original revision and rows before resuming the original runtimes. If migration commits, old exact-revision runtimes cannot simply be restarted against the new schema. Reconcile the checkpoint and compatible-runtime path; do not downgrade or delete a journal to erase uncertain dispatches. Restoring retained data requires its own exact destination, operation-history and data-retention review.
+
+## Evidence and next boundary
+
+[The rehearsal report](../evidence/service-deletions/catalog-rollout-check.json) records actual disposable restoration, a damaged archive refusal and original-column/row comparisons. Existing migration fault tests are included as overlapping regressions. This is local restoration on one server with existing roles, not retained-data restoration or disaster recovery. Worker-image compatibility and retained rollout remain open, followed by normal launcher admission, physical fencing, reviewed native lock handoff and ordered removal/recovery/absence in the existing sequence.
+
+No screenshot is requested for raw database/archive contents. Capture instructions accompany the exact hosted verification checkpoint after it completes; supplied original pixels must be reviewed before publication. All earlier originals remain unchanged. The isolated ECR diagnostic approval remains consumed, retained resources remain chargeable, and final shared teardown requires explicit owner approval.

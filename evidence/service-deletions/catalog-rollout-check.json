@@ -1,0 +1,154 @@
+{
+  "classification": "Actual disposable local PostgreSQL backup restoration and original-column/row comparison, not retained rollout",
+  "source_commit": "648c8e87a21be9c748363d156afacda8723e4b33",
+  "input_checksums": {
+    "src/platform_core/catalog_snapshot.py": "f3ee9e9dc3358bfeb4885f3e41d893c10b2813cc5c3c718648b6e32415012040",
+    "tests/test_catalog_snapshot.py": "39961159727691dc01142bd6fd74cbee379821ba08d85eb97e221f15bebb6a3c",
+    "tests/test_shared_reservation_migration.py": "71b063a685bbb4198b25303edf699b30c03ffee5e9fd81ec9852e60a53b7fb2c",
+    "tests/conftest.py": "55aca7a4f3f11c92a06c4312e1f2ab7a5383595bb53e4ede8d6b6347a8d4f989",
+    "src/platform_core/config.py": "466212a0577316d2c06e9ba458a94ac746d40ab054f2ed739b3738939b42fce1",
+    "src/platform_core/admin.py": "416dab7dfffc88e52feaf8d8b8b49a734863c17adcca734f136aef5676d50341",
+    "src/platform_core/catalog.py": "08ca81b353059852ff6d6730d6dd65d1dbda5f1718e871673999e92672053f16",
+    "migrations/env.py": "a81d3efcbeda6e8f8e36789615e792b5a4439cb67ecbc615396c52b901dd99a7",
+    "migrations/versions/catalog_delete_execution.py": "2351393a3a60ead25613e716f485d988b067ca04677ac94c424a57b3460951ef",
+    "migrations/versions/catalog_state_reservations.py": "3083c7413a460310275b131c1c4d398cc66b75ca218420360ffe2519d3675768",
+    "deploy/local/compose.yaml": "ae74edfaad7d556a6ee97eb954d48a26d35e7e52572cfab76e1025a75b4a11de",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "observed_at": "2026-10-17T15:58:34.839917+00:00",
+  "local_verification": {
+    "final_focused_passed": 17,
+    "new_postgresql_cases": 15,
+    "existing_migration_regressions": 2,
+    "raw_reports": [
+      {
+        "file": "final-tests.xml",
+        "sha256": "4fa6a15c290c1f3dab10dd9a5bf0e069562b84a9ef310a496aa2cabae439d341",
+        "tests": 17,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "execution_seconds": 6.317
+      },
+      {
+        "file": "initial-tests.xml",
+        "sha256": "be829a11d7e35c63b6f40c3c301faf972e9521a6feaf9b845e089681d53417c7",
+        "tests": 12,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "execution_seconds": 5.89
+      },
+      {
+        "file": "verified-tests.xml",
+        "sha256": "d99744d6dd98d5b8adf9fba72030d2da1558042fe8f73d2abfa3c87c539501cd",
+        "tests": 17,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "execution_seconds": 8.373
+      }
+    ],
+    "groups_and_repeats_overlap_each_other_and_hosted": true
+  },
+  "actual_disposable_restoration": {
+    "classification": "Actual disposable local catalog archive restoration and additive upgrade; not retained restoration or rollout",
+    "archive_sha256": "3f3b61b43d0aa3d9bb98b763b4bad8ebb0022da3c2bfec4cfe0651c023e2b814",
+    "archive_bytes": 204285,
+    "source_revision": "catalog_delete_execution",
+    "restored_revision": "catalog_delete_execution",
+    "upgraded_revision": "catalog_state_reservations",
+    "original_table_count": 23,
+    "original_column_count": 166,
+    "original_row_count": 8,
+    "checks": {
+      "exported_snapshot_dump": true,
+      "archive_listing": true,
+      "truncated_archive_refused": true,
+      "failed_restore_target_has_no_catalog": true,
+      "original_columns_and_rows_restored": true,
+      "original_operation_preserved": true,
+      "upgrade_preserves_every_original_column_and_row": true,
+      "new_journal_empty": true,
+      "repeat_upgrade_unchanged": true,
+      "source_fixture_unchanged": true,
+      "archive_bytes_unchanged": true
+    },
+    "limits": [
+      "The source and destination are generated disposable databases on one local PostgreSQL server, sharing existing roles.",
+      "No retained catalog archive was read or restored; no retained schema/runtime or cloud rollout occurs.",
+      "The comparator covers original column definitions and row multisets, not complete function/constraint/grant equivalence or global roles.",
+      "Truncation fails before catalog creation; this does not inject a mid-restore server or host crash.",
+      "No worker image compatibility, retained credential recovery, native lock handoff or removal is established."
+    ],
+    "private_receipt_sha256": "46ba2058db19aaaff80f45c75e9495a8e73c6f4e3729cb0c641c6787955d29cd"
+  },
+  "snapshot_contract": {
+    "idle_connection_required": true,
+    "transaction": "repeatable read read only",
+    "row_security": "off; refuse filtering instead of accepting a partial inventory",
+    "session_format_settings_normalized": true,
+    "row_order": "PostgreSQL JSONB text ordered under C collation",
+    "row_multiset_hash": "SHA256 of each UTF-8 row prefixed by its unsigned eight-byte length; duplicate rows retained",
+    "columns_checked": [
+      "name",
+      "formatted PostgreSQL type",
+      "not-null",
+      "default expression",
+      "identity",
+      "generated",
+      "collation name and schema"
+    ],
+    "original_columns_projected_on_comparison": true,
+    "new_tables_require_explicit_allowlist": true,
+    "revision_returned_for_separate_expected_revision_check": true
+  },
+  "additional_verified_cases": [
+    "mutation of original values",
+    "loss of one duplicate row",
+    "type/nullability/default/name changes",
+    "missing or unexpected tables",
+    "quoted identifiers and nulls",
+    "additive-column projection without new-value equivalence claims",
+    "active transaction or wrong isolation refusal",
+    "concurrent commit invisible within original snapshot but detected by fresh comparison",
+    "forced row security refuses partial inventory",
+    "normalized timestamp/date/interval/bytea/float formats"
+  ],
+  "retained_catalog_migrated": false,
+  "retained_backup_restored": false,
+  "retained_worker_images_rebuilt": false,
+  "retained_runtime_restarted": false,
+  "live_aws_calls": 0,
+  "policy_changes": false,
+  "native_lock_or_handoff_performed": false,
+  "terraform_apply_performed": false,
+  "retained_environment_cleanup_performed": false,
+  "preserved": {
+    "earlier_non_markdown_evidence_files": 405,
+    "original_private_action_artifacts": 38,
+    "original_image_report_pairs": 25
+  },
+  "impact": {
+    "service_provisioning_seconds": null,
+    "service_deployment_seconds": null,
+    "service_recovery_seconds": null,
+    "active_manual_effort_seconds": null,
+    "manual_baseline_seconds": null,
+    "actual_aws_charge_read": false
+  },
+  "limits": [
+    "Only generated disposable local databases were dumped, restored, upgraded and removed. Existing local test-role setup is reused; no retained database rows/schema or worker configuration is changed.",
+    "Source and target share one PostgreSQL 16 server and existing roles. This does not prove new-server/global-role recovery, independent credential restoration, storage failure or disaster recovery.",
+    "The archived source is an old-revision fixture with one accepted service and eight total catalog rows, not the original retained service/action histories or a production-size dataset.",
+    "The comparator covers logical original-column definitions and JSONB row multisets, not binary storage, full grants/functions/indexes/triggers/constraints, sequence state or all database objects.",
+    "A matching snapshot observes contents at its transaction boundary; it does not freeze writers after commit, authorize a rollout, prove cloud ownership or exclude direct database administrators.",
+    "New columns are projected out when comparing old rows. New-table permission is explicit; expected source/destination revisions and newly added table contents must be checked separately.",
+    "Truncation is refused before catalog creation; no midway database/host crash is injected. The existing separate migration regression checks transactional DDL failure/rollback.",
+    "No retained archive restoration or schema migration, compatible worker-image build/deployment, normal launcher admission, physical fencing, native lock handoff or actual service removal occurs.",
+    "Focused repeats and hosted tests overlap. Suite execution intervals are not service provisioning/deployment/recovery impact or independent timing samples.",
+    "All earlier evidence/originals remain unchanged; the one-request ECR approval is consumed and final shared teardown still requires explicit owner approval. Retained resources remain chargeable."
+  ],
+  "success": true
+}

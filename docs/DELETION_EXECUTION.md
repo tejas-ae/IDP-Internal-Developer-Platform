@@ -292,3 +292,11 @@ The additive `catalog_state_reservations` migration is tested only in disposable
 
 
 Exact-source hosted verification passes **1,605 Python / 49 Terraform mock / 6 image checks**, with run/repository/source/job/artifact digest/JUnit bindings checked. The publishing-identity job is skipped. [Selected receipts and capture steps](../evidence/service-deletions/README.md#shared-reservation-journal-verification) preserve local/hosted overlap and mocked-AWS limits; no retained schema, runtime or cloud operation is performed.
+
+
+## Rehearse restoration before retained rollout
+
+The [catalog rollout guide](CATALOG_ROLLOUT.md) and [rehearsal evidence](../evidence/service-deletions/README.md#catalog-restore-and-rollout-preparation) add a read-only original-column/row comparator and actual disposable archive restoration. Seventeen local focused checks preserve 23 tables, 166 columns and eight fixture rows through restore and additive upgrade; prior migration rollback checks overlap. This does not restore retained data, verify compatible worker images or perform a retained rollout. New source still requires the new exact revision; keep existing compatible retained runtimes until the reviewed catalog/image rollout is ready. Normal launcher admission, physical barriers and native lock handoff remain open. Final shared teardown requires explicit approval.
+
+
+Exact-source hosted verification passes **1,620 Python / 49 Terraform mock / 6 image checks**, with authenticated source/run/artifact bindings. The push publishing-identity job is correctly skipped. Local/hosted cases overlap; no retained restoration, compatible-worker deployment, cloud effect or removal is inferred. [Receipts and capture instructions](../evidence/service-deletions/README.md#catalog-restore-and-rollout-preparation).
