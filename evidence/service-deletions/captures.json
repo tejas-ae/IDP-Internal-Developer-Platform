@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-10-17T05:35:50.489821+00:00",
+  "reviewed_at": "2026-10-17T09:59:56.029663+00:00",
   "method": "Original manually supplied capture matched to the recorded summary and committed source renderer; pixels unchanged.",
   "captures": [
     {
@@ -345,6 +345,92 @@
         "Local and hosted case counts overlap. JUnit durations measure test execution only. Active manual effort, comparable baseline and service-removal time remain null; no speedup or objective is measured.",
         "All sixteen earlier images and capture records remain unchanged. The original approved diagnostic remains failed 16/17 with a separate saved 25/25 review; its single-write approval is not renewed.",
         "Retained service, isolated fixture and shared resources remain chargeable. No cleanup or shared teardown is authorized; final shared teardown requires explicit owner approval.",
+        "File modification time is metadata, not independently verified capture time."
+      ]
+    },
+    {
+      "classification": "Actual test-owned local Python observer/child faults, simulated operator apply, and hosted source verification; no Terraform apply or AWS change",
+      "source_commit": "e30e7564c62e0d5fb761381b3809410ae403c338",
+      "observed_at": "2026-10-17T09:42:55.925300+00:00",
+      "gate_scope": "Durable local operator launch intent and original-child exit observation; caller serialization and native Terraform locking retained",
+      "local_focused_cases": 199,
+      "new_operator_cases": 47,
+      "actual_local_process_fault_cases": 3,
+      "fault_observer_exit_codes": {
+        "after_spawn": 47,
+        "before_spawn": 47,
+        "during_wait": -9
+      },
+      "fault_pending_journal_states": {
+        "after_spawn": "starting",
+        "before_spawn": "starting",
+        "during_wait": "running"
+      },
+      "all_fault_relaunches_refused": true,
+      "all_fault_journals_remain_unresolved": true,
+      "fault_report_sha256": "13f1e6c90fe9546d3e733f0738dcbad1f93b085e29939cf26af0d0e90e043744",
+      "local_junit_sha256": "25ff0ad55c31dfc2a53140157fa6a7b3a0a59ed61126cc217e5292ad2a7612a1",
+      "local_test_execution_seconds": 0.631,
+      "local_source_binding": "Local tests ran before source commit; reviewed input bytes were subsequently matched to this commit. Hosted verification tests the exact commit directly.",
+      "hosted_run_id": 39009542670,
+      "hosted_run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39009542670",
+      "hosted_python_cases": 1301,
+      "terraform_mock_cases": 49,
+      "image_checks": 6,
+      "hosted_source_report_sha256": "6588a09f73c1972326f230f156b623b515910c1d17d9803ea79ef5f31e165261",
+      "automatic_child_relaunch": false,
+      "automatic_process_kill": false,
+      "automatic_force_unlock": false,
+      "native_terraform_locking_disabled": false,
+      "terraform_apply_executed": false,
+      "retained_operator_journals_modified": false,
+      "aws_calls": 0,
+      "removal_calls": 0,
+      "terraform_state_exclusion_proven": false,
+      "full_writer_drain_proven": false,
+      "external_removal_adapter_connected": false,
+      "original_private_action_artifacts_preserved": 38,
+      "earlier_non_markdown_evidence_preserved": 372,
+      "earlier_capture_pairs_preserved": 17,
+      "manual_effort_seconds": null,
+      "baseline_seconds": null,
+      "service_removal_seconds": null,
+      "success": true,
+      "file": "operator-writer-checks.png",
+      "sha256": "45eb91a00ac210d9d9af2b83e25f7581c605bd62037d947db8fc01096697934c",
+      "dimensions": [
+        3592,
+        1982
+      ],
+      "bytes": 1976263,
+      "file_modified_at": "2026-10-17T09:56:28.800902+00:00",
+      "reviewed_at": "2026-10-17T09:59:56.029663+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make operator-writer-review",
+      "report_file": "operator-writer-check.json",
+      "report_sha256": "fec4a29d68ef8fd2d04a0f46f20ac805f6e5b2ebfee9597db60fd0c46ec5b490",
+      "renderer_source_commit": "e30e7564c62e0d5fb761381b3809410ae403c338",
+      "renderer_file": "scripts/operator_writer_review.py",
+      "renderer_sha256": "26a7920a35deb3540197c4871e77a2d9490a5e336dcadebbc3fca97b10f73084",
+      "makefile_sha256": "f43625518f5ed8d546c52b456c371205ec3e95cc729e5e88c3a948468e33bcc4",
+      "displayed_limits": [
+        "Real observer/child interruption uses owned local Python fixtures. The operator apply integration uses a simulated process and cloud reads. No Terraform apply, live AWS inventory, credential fence, actual S3 lock acquisition or deletion ran.",
+        "Starting intent is atomically replaced and file/directory synced before launch. The original child alone is waited for; an uncertain starting/running record blocks a new launch. Later child exit or PID absence does not automatically reconcile it. General interrupted-process reconciliation remains unimplemented.",
+        "This journal relies on the existing same-host operator lock. Native Terraform state locking remains enabled. The journal is not a cross-host state lease and cannot stop another operator, disabled-lock client or previously accepted cloud request.",
+        "Reviewed plans now bind the launcher and persistence dependencies. Earlier saved reviews are not rewritten or automatically upgraded. This work grants no cloud mutation authority and does not complete physical publisher/runner fencing, publication closure, state exclusion or the removal/recovery/absence executor.",
+        "The local 199 cases, including 47 new cases and three real-process faults, are contained in hosted 1301 cases; counts overlap. JUnit time measures test execution, not Terraform apply/removal latency, manual effort, a comparable baseline or speedup.",
+        "All original action artifacts and seventeen captures remain unchanged. Earlier failed 16/17 and separate saved 25/25 diagnostic results retain their meanings; single-write approval stays consumed. Retained resources remain chargeable. Final shared teardown requires explicit owner approval."
+      ],
+      "new_experiment_or_live_inventory_established": false,
+      "observed": "Original command, actual-local-Python/simulated-operator-apply classification, exact source/time and gate scope, 199 local/47 new/three process-fault cases, after/before-spawn exits 47 with starting journals and during-wait exit -9 with running journal, both refusal/unresolved flags, fault/JUnit/hosted receipt hashes, 0.631-second test interval, local precommit binding, hosted run and 1301/49/6 counts, every no-effect flag, state exclusion/full writer drain/external adapter false, 38/372/17 preservation counts, all three null measurements, success and all six limitations match the saved summary. Wrapped text and closing JSON are visible. Two trailing JSON delimiters from earlier terminal output appear above the command without earlier data.",
+      "sensitive_content_review": "Local username and computer hostname visible, with project GitHub run URL and hashes. No email, AWS account, ARN, private external hostname, IP address, process PID, password, credential or token value visible.",
+      "method": "Original owner-supplied pixels visually inspected; published without edits or renaming.",
+      "limits": [
+        "Reopens saved local Python process-fault and hosted source verification. This screenshot establishes no new experiment, timing sample, Terraform apply, current cloud inventory, credential fence, state-lock acquisition or removal.",
+        "The three observer failures concern owned Python fixtures. Operator Terraform/cloud dependencies are simulated. The original uncertain journals remain unresolved; general interrupted-process reconciliation is not implemented.",
+        "The same-host process journal is not cross-host state exclusion or a complete writer drain. Native locking remains enabled, but no live S3 lock is acquired by this review and no removal adapter is connected.",
+        "Local and hosted case counts overlap. The 0.631-second interval measures test execution; active manual effort, comparable baseline and service-removal time remain null.",
+        "All seventeen earlier images and records remain unchanged. Original failed 16/17 and separate saved 25/25 diagnostic results retain their meanings; single-write approval is consumed. Retained resources remain chargeable and final shared teardown requires explicit owner approval.",
         "File modification time is metadata, not independently verified capture time."
       ]
     }

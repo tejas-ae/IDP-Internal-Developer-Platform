@@ -201,3 +201,8 @@ Original runner Job/Pod observation is implemented and verified against local ca
 ## Operator launch gap closed
 
 The local operator writer now has durable intent before process creation and refusal of uncertain relaunches. Three real local process interruptions and 47 new cases pass; hosted checks pass 1301/49/6. Complete physical fencing, publication closure, cross-host state exclusion and external removal/recovery/absence remain next. No Terraform apply or AWS change ran, optional work keeps its position, and final shared teardown remains unapproved. [Evidence and next capture](../evidence/service-deletions/README.md#operator-launch-intent-before-process-creation).
+
+
+## Operator review evidence published
+
+The [original operator screenshot](../evidence/service-deletions/README.md#original-operator-writer-capture-reviewed) is reviewed with all six limitations visible. Eighteen image/report pairs verify; earlier images and records stay unchanged. The remaining physical fences, publication closure, state exclusion and conditional removal/recovery/absence keep their existing order. This evidence review adds no live effect; final shared teardown still requires explicit approval.

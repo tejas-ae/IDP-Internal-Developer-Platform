@@ -204,3 +204,8 @@ The two returned check names do not satisfy the existing full fencing receipt. S
 Operator applies now persist starting intent before process creation. A crash after launch but before PID persistence therefore leaves a durable blocker. The controller records stopped only after the original child's wait returns; a missing PID or a later child exit cannot automatically clear an unresolved attempt. Corrupt records and changed journals refuse continuation.
 
 This strengthens the local operator-writer gate while preserving native Terraform backend locking. It does not prove cross-host state exclusion, cloud-request completion or physical credential fencing. Earlier reviewed plans are not upgraded to the new dependency set. [Exact source, actual local process faults and capture instructions](../evidence/service-deletions/README.md#operator-launch-intent-before-process-creation).
+
+
+## Operator writer capture reviewed
+
+The [original operator review capture](../evidence/service-deletions/README.md#original-operator-writer-capture-reviewed) is now reviewed and published unchanged. It preserves the distinction between actual local Python failures, simulated operator apply and hosted source checks. The local journal remains narrower than cross-host state exclusion or complete fencing proof. No new Terraform apply, AWS observation or removal is established; no repeat screenshot is needed.

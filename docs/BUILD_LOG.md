@@ -522,3 +522,8 @@ The initial sandbox denial and two draft test-envelope failures remain separatel
 Closed the Popen-before-journal crash window in operator apply. Durable starting intent now precedes launch; running binds the original PID, and stopped follows its observed exit. Uncertain launches continue to block after observer loss or later child exit. Native Terraform locking and existing caller serialization remain enabled.
 
 Local 199 cases pass, including 47 new cases and three real owned process faults. Hosted exact-source checks pass 1301/49/6. Apply-path cloud/process dependencies are simulated; no Terraform apply or AWS change runs. [Evidence, limits and manual capture instructions](../evidence/service-deletions/README.md#operator-launch-intent-before-process-creation).
+
+
+## Original operator review capture saved
+
+Reviewed the owner-supplied original against the saved summary, including the three process-fault results, no-effect flags and all six limitations. Original pixels are unchanged and image/report/source bindings are recorded. Eighteen pairs verify; all seventeen earlier captures and records remain unchanged. No new runtime test or cloud operation ran. [Capture and boundaries](../evidence/service-deletions/README.md#original-operator-writer-capture-reviewed).
