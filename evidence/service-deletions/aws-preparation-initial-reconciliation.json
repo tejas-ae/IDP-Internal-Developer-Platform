@@ -1,0 +1,61 @@
+{
+  "classification": "Saved first failed AWS preparation response/source/backup review plus fresh retained-catalog readback; no external writes",
+  "source_commit": "8eecb48e08a8fcae0a556a317becdda63fc1e885",
+  "input_checksums": {
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/cloud_routing.py": "f5a5c8ff90c6eb0e8f454717cb3b9d5ae052fcc1c89b0d4ba0dee2f10850439d",
+    "src/platform_core/cloud_delivery.py": "28a3849e552c2a9327bd4e72a7ce883b0cd966f24e6259aa1b9e8155872c302a",
+    "src/platform_core/config.py": "710099ddd36767aaf29df410dce90a32bf3abcffcff7a1715c6ac2f2f4013d48",
+    "scripts/aws_delete_prepare.py": "73587186c9688fa87e928613c59851f62b831a68c04342379a5be41ee7c23bd1"
+  },
+  "observed_at": "2026-10-16T23:44:45.819558+00:00",
+  "original_report_source": "56e9ca92b2165325ac756a4ef462c2fd0e74d2d3",
+  "original_report_sha256": "f614802733192d4856961cc29952a0a80c6165ae29d92e36fdfb3e51cd0aa6d9",
+  "original_failure_trace_sha256": "07cc40bb457302e8ed8c62b879835adfa734e6dcbd1d2cb9e51e02691cd31b0b",
+  "original_network_response_sha256": "be9efa9122c4b6fcc05bfa51497a0b2411ae27a3b16755b7071b9b45bb5b47cb",
+  "original_private_artifact_count": 20,
+  "source_input_comparisons": 112,
+  "catalog_tables_compared": 23,
+  "original_owned_state_copies": {
+    "service": {
+      "sha256": "f5a2a13aa57f09cb386cf9f96116198cd4b5cc538540c347f29f3197b4dfb980",
+      "tracked_resource_count": 1
+    },
+    "auxiliary": {
+      "sha256": "bc411aa133c3c4ab69e76eb99b77a09bf888fb97fd3a66deaf5b462133431b0e",
+      "tracked_resource_count": 1
+    },
+    "publisher": {
+      "sha256": "abc936cc75f35ad9df884887a37fad2041332190c999fab9efdb3f1ee2c92c45",
+      "tracked_resource_count": 3
+    },
+    "identity": {
+      "sha256": "a8d11242d07c8f413e2bdd5ae6ea44310b58ed2b49dc140dba13505e45001894",
+      "tracked_resource_count": 4
+    },
+    "routing": {
+      "sha256": "9672e783d9c801e879585e7ce4654c831b47b2251267dfcbe4941fc8e8406056",
+      "tracked_resource_count": 8
+    }
+  },
+  "checks": {
+    "original_failed_six_condition_read_only_boundary": true,
+    "first_failed_report_trace_and_private_artifacts_unchanged": true,
+    "all_original_source_input_blobs_match": true,
+    "original_response_has_delivery_owner_and_service_pod_selector": true,
+    "omitted_empty_egress_preserves_original_exact_traffic_semantics": true,
+    "corrected_guard_accepts_unchanged_recorded_response": true,
+    "fresh_all_catalog_rows_unchanged_from_first_backup_snapshot": true,
+    "fresh_generation_two_present_healthy_without_delete_request_or_activation": true,
+    "five_original_owned_state_copies_contain_seventeen_managed_resources": true,
+    "original_release_and_runner_inputs_unchanged": true
+  },
+  "passing_checks": "10/10",
+  "success": true,
+  "limits": [
+    "The network-policy response is retained from the first observer cache and compared with unchanged manifest code; this review does not take a new AWS or Kubernetes inventory. File time is not independently verified execution time.",
+    "Fresh SQL reads verify the retained catalog and all rows. No delete request/activation, publisher fence, cloud write or removal runs.",
+    "The original failure remains failed. The correction requires separate exact-source hosted verification and a separate fresh observation with its own report/journal/backups.",
+    "Archive/state copies are retained; restoration remains untested. Actual external removal/recovery/absence proof remain pending and final shared teardown requires explicit owner approval."
+  ]
+}

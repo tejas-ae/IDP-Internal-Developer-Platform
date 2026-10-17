@@ -107,3 +107,8 @@ See the [actual release record](evidence/service-releases/README.md#actual-subse
 ## Local deletion proof recovery observed
 
 The [local deletion completion result](evidence/service-deletions/README.md#original-local-deletion-run-recovered) passes 15/15 with independent audit 36/36; exact-source hosted verification passes 933/49/6. A same-image worker replacement recovers the original run/tombstone after an actual result-commit exit, and its 43-event history independently replays. External resource removal remains synthetic; the real service/shared project stay retained. Actual AWS removal adapter work remains next. The original manual summary is reviewed and published unchanged with exact image/report/source-renderer bindings and visible limitations; fourteen pairs verify and the thirteen earlier captures are unchanged.
+
+
+## AWS deletion ownership preparation observed
+
+The [read-only ownership/backup observation](evidence/service-deletions/README.md#fresh-aws-preparation-observed) passes 20/20 with independent presence/backup review 25/25, preserved first failure and 10/10 initial reconciliation. Exact-source hosted checks pass 1,001 Python / 49 Terraform mock / 6 image conditions. The retained catalog and service stay unchanged; private catalog/state/Git backups and exact resource identities are recorded. This creates no delete request, physical fence or removal. Actual AWS fencing/removal/recovery and independent absence proof remain next. The new manual summary capture is pending; all fourteen earlier captures are unchanged. The actual service/route and shared project remain retained, with final shared teardown requiring explicit approval.
