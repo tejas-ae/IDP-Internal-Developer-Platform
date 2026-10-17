@@ -1,0 +1,218 @@
+{
+  "classification": "Real isolated PostgreSQL shared-journal concurrency, client-exit and transactional upgrade checks; external AWS resource data and S3 responses are simulated",
+  "source_commit": "6b90a8fe602179a09fb1fe0db7459dfc64310823",
+  "input_checksums": {
+    "migrations/versions/catalog_state_reservations.py": "3083c7413a460310275b131c1c4d398cc66b75ca218420360ffe2519d3675768",
+    "migrations/versions/catalog_delete_execution.py": "2351393a3a60ead25613e716f485d988b067ca04677ac94c424a57b3460951ef",
+    "migrations/env.py": "a81d3efcbeda6e8f8e36789615e792b5a4439cb67ecbc615396c52b901dd99a7",
+    "src/platform_core/shared_state_reservation.py": "1d56c069abfe673c9087f80c6f8968f57bf7523c5f244c09306e2773a61fca01",
+    "src/platform_core/state_reservation.py": "cc2e97cbffe463f9f8552e5bcdf9fdd1d322d4bfe462059724d1f3db158e75ea",
+    "src/platform_core/delete_guard.py": "3b024d6d4d066f776cb5c26ffd26bebc06f46fbd21e8e5208ecdfcd8a0e8176b",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/config.py": "466212a0577316d2c06e9ba458a94ac746d40ab054f2ed739b3738939b42fce1",
+    "src/platform_core/admin.py": "416dab7dfffc88e52feaf8d8b8b49a734863c17adcca734f136aef5676d50341",
+    "tests/test_delete_execution.py": "658ac70792c844728bc7ebb020e4bb2ad5c812f83050a7861a0dec6e820fe6a8",
+    "tests/test_shared_reservation_migration.py": "71b063a685bbb4198b25303edf699b30c03ffee5e9fd81ec9852e60a53b7fb2c",
+    "tests/test_state_reservation.py": "de57b5d8dd63b3487aea699a05657bda1d26b2eb43ccf3072789f1d93e6ae60f",
+    "tests/test_build_catalog.py": "eeceb0a207f3cb7ccceadaa9995cb5111759e1f6ac854b3df93e7843b6082e61",
+    "tests/test_workflow_catalog.py": "6dc6babc7463c15657ba6b2efa39fb5ae77aa5fcd9114de8c086f9d4c5f07419",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "observed_at": "2026-10-17T15:30:44.376911+00:00",
+  "local_verification": {
+    "final_focused_passed": 293,
+    "existing_unit_regressions": 244,
+    "new_postgresql_cases": 49,
+    "new_unit_cases": 0,
+    "broader_catalog_regression_passed": 154,
+    "broader_run_predates_four_additional_permission_assertions": true,
+    "groups_overlap_each_other_and_hosted": true,
+    "raw_reports": [
+      {
+        "file": "catalog-tests.xml",
+        "sha256": "b5aff7b8031d52b7b053999ec9b8d14afb38168cd6da35f8788a872af466fe9a",
+        "tests": 42,
+        "errors": 0,
+        "failures": 1,
+        "skipped": 0,
+        "execution_seconds": 44.4
+      },
+      {
+        "file": "corrected-catalog-tests.xml",
+        "sha256": "aea3443a30737a2b2fd99078ba3849730c989a1e472baafda5709b1467ec56bc",
+        "tests": 37,
+        "errors": 0,
+        "failures": 2,
+        "skipped": 0,
+        "execution_seconds": 37.199
+      },
+      {
+        "file": "final-catalog-tests.xml",
+        "sha256": "7f36d104a2eb2082c8e8155883bda777b3a1158f1da0eab0f9908cc2cb0bacf3",
+        "tests": 154,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "execution_seconds": 143.65
+      },
+      {
+        "file": "final-focused-catalog-tests.xml",
+        "sha256": "71c9634f7da340a7556ca5d170984b0823ff3945527693cb2478475eaef8c0eb",
+        "tests": 49,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "execution_seconds": 50.238
+      },
+      {
+        "file": "guard-regressions.xml",
+        "sha256": "e883bce9e53faade4c91e918b18f8fa645e707c6ba501b2dea983032b63eb325",
+        "tests": 3,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "execution_seconds": 3.732
+      },
+      {
+        "file": "initial-catalog-tests.xml",
+        "sha256": "9bfb14abd6486221dd93a3276235145206d91188ceae7992f55a2b654ab2c677",
+        "tests": 37,
+        "errors": 36,
+        "failures": 0,
+        "skipped": 0,
+        "execution_seconds": 34.338
+      },
+      {
+        "file": "initial-migration-tests.xml",
+        "sha256": "fa196069f8ad68473cd4829de94d08028408382852381fd7777084c5e1ff8cfd",
+        "tests": 1,
+        "errors": 0,
+        "failures": 1,
+        "skipped": 0,
+        "execution_seconds": 0.293
+      },
+      {
+        "file": "unit-tests.xml",
+        "sha256": "a2f9562945aaa638fd7b2d4b45bc980cfb865ad3ca7190681806eaad9fbef24f",
+        "tests": 244,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "execution_seconds": 0.725
+      }
+    ]
+  },
+  "sql_contract_fixtures": {
+    "original_mode": "aws",
+    "external_resource_identity_source": "generated mock fixture values",
+    "publisher_fingerprint_selected_before_any_build_or_deletion_history": true,
+    "activated_plans_or_existing_histories_converted": false,
+    "production_lifecycle_guards_bypassed": false,
+    "live_aws_ownership_established": false
+  },
+  "actual_client_exit": {
+    "exit_code": 47,
+    "last_committed_status": "dispatched",
+    "committed_statuses": [
+      "prepared",
+      "intent",
+      "dispatched"
+    ],
+    "reopened_acquire_result": false,
+    "mock_native_requests_sent": 0,
+    "automatic_resends": 0
+  },
+  "migration": {
+    "from_revision": "catalog_delete_execution",
+    "to_revision": "catalog_state_reservations",
+    "existing_tables_compared": 23,
+    "new_tables": [
+      "state_reservation_journals"
+    ],
+    "new_table_starts_empty": true,
+    "existing_rows_unchanged": true,
+    "failure_after_ddl_rolls_back": true,
+    "retry_and_repeat_upgrade_preserve_rows": true,
+    "retained_catalog_migrated": false,
+    "backup_restore_verified": false,
+    "retained_runtime_images_rebuilt": false,
+    "retained_runtime_restarted": false
+  },
+  "runtime_permission_checks": {
+    "profiles": 11,
+    "tested_operations_per_profile": [
+      "select",
+      "delete",
+      "update",
+      "truncate",
+      "lock_context_function",
+      "read_function",
+      "save_function"
+    ],
+    "new_grants": false
+  },
+  "checks": {
+    "one_initial_creator_for_physical_backend": true,
+    "one_successful_revision_transition_under_concurrency": true,
+    "append_only_journal_revisions": true,
+    "dispatch_committed_before_mock_native_call": true,
+    "actual_client_exit_does_not_clear_dispatched_claim": true,
+    "native_reply_loss_does_not_resend": true,
+    "database_ack_loss_requires_reload": true,
+    "uncommitted_append_rolls_back_without_native_effect": true,
+    "original_action_and_run_rechecked_inside_sql": true,
+    "foreign_or_untyped_bindings_refused": true,
+    "same_physical_key_cannot_change_backend_account": true,
+    "missing_or_changed_selection_refused": true,
+    "synthetic_original_action_rejected": true,
+    "all_runtime_profiles_denied": true,
+    "owner_update_delete_and_truncate_refused": true,
+    "all_23_original_table_row_sets_preserved_on_upgrade": true,
+    "injected_ddl_failure_keeps_old_revision_and_rows": true
+  },
+  "normal_operator_terraform_path_connected": false,
+  "native_lock_release_or_handoff_connected": false,
+  "complete_sql_fencing_proof_admitted": false,
+  "live_operator_entrypoint_connected": false,
+  "live_aws_calls": 0,
+  "live_lock_created": false,
+  "policy_changes": false,
+  "terraform_apply_performed": false,
+  "retained_environment_cleanup_performed": false,
+  "new_runtime_permissions": false,
+  "preserved": {
+    "earlier_non_markdown_evidence_files": 399,
+    "original_private_action_artifacts": 38,
+    "original_image_report_pairs": 23
+  },
+  "impact": {
+    "service_provisioning_seconds": null,
+    "service_deployment_seconds": null,
+    "service_removal_seconds": null,
+    "active_manual_effort_seconds": null,
+    "manual_baseline_seconds": null,
+    "actual_aws_charge_read": false
+  },
+  "initial_harness_results": [
+    "The first SQL setup used a repository/role fixture that the existing physical-binding guard correctly refused. Fresh mock role fingerprints and repository syntax were selected before records were created; no production guard was weakened or activated history changed.",
+    "The first migration fixture lacked dictionary rows. A later UUID comparison mixed string and UUID types. Both test harness assertions were corrected; their failed XML reports remain private.",
+    "Attempts to alter a pinned workflow run were correctly refused by the existing guard. The test now asserts that refusal and separately checks a foreign claimed run. Terminal fixture state includes its required finished timestamp.",
+    "The broader 154-case pass predates extra runtime permission assertions. Only the final 49-case SQL run and unchanged 244-case unit run make the 293 focused count; groups are not added as independent experiments."
+  ],
+  "limits": [
+    "The positive AWS-mode SQL fixtures use generated mock resource identities and synthetic earlier delivery evidence. They exercise SQL contracts, not actual cloud ownership or enforcement.",
+    "Contention uses separate local connections/controllers, not two deployed hosts, network partition, database crash or storage power-loss testing.",
+    "This coordinates only reservation controllers using the same durable owner catalog and physical backend key. Normal operator Terraform launchers and direct API clients do not yet use it.",
+    "Transaction/advisory locks end at commit; the durable rows retain dispatch uncertainty. This is not a continuously held database session lock over cloud effects.",
+    "There is no expiry, takeover, deletion, native unlock, lock handoff or completed removal operation. Existing native and file journals are not imported or rewritten.",
+    "S3 responses are mocked; the actual child process tests journal commit followed by exit, not an interrupted Terraform apply or cloud request.",
+    "No retained schema was migrated and no runtime image rebuilt/restarted. New source requires the new exact revision; retained rollout needs verified backup, original-column comparison and compatible images.",
+    "The local migration checks preserve 23 prior table row sets in disposable catalogs, including transactional DDL rollback. They do not establish retained-data migration or backup restoration.",
+    "Owners/database administrators and trusted collectors remain authoritative; no user-facing endpoint or runtime role receives journal access.",
+    "Complete physical credential barriers, other state roots, normal launcher admission, reviewed handoff and ordered removal/recovery/absence remain open.",
+    "Original failures and the consumed one-request ECR approval remain unchanged. No new cloud mutation or cleanup authority is inferred; final shared teardown requires explicit owner approval.",
+    "Retained resources remain chargeable. Impact baselines, billing and independent learner reproduction remain unverified."
+  ],
+  "success": true
+}

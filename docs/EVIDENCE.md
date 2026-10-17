@@ -160,3 +160,8 @@ The additional [original passed-summary capture](../evidence/service-deletions/R
 ## Native state reservation verification capture
 
 The [original state reservation capture](../evidence/service-deletions/README.md#original-state-reservation-capture-reviewed) is reviewed and published unchanged. It visibly shows 1,556 passed and a successful job. Exact source/run identity is bound through selected saved authenticated metadata; the address bar and run header are outside the image. Image/report/workflow hashes and visible-field limits are recorded. Twenty-three pairs verify, preserving all twenty-two earlier originals and records. This is hosted source verification with mocked AWS, not the separate local loopback experiment or live state exclusion. No repeat is needed.
+
+
+## Shared reservation journal source verification capture
+
+Follow the [exact run, final passed line and original filename instructions](../evidence/service-deletions/README.md#shared-reservation-journal-verification). The image is pending. It will document 1,605 hosted Python checks and a successful job using disposable SQL and mocked AWS; it does not establish a retained migration, two deployed hosts, live exclusion or native lock handoff. All 23 earlier originals and metadata remain unchanged.

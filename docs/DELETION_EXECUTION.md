@@ -274,3 +274,21 @@ Run the focused controller checks locally with `.venv/bin/python -m pytest tests
 
 
 Exact-source hosted verification now passes **1,556 Python / 49 Terraform mock / 6 image checks**, with repository/source/run/job/archive digest and JUnit verified. The push identity job is skipped. [Receipts and manual capture instructions](../evidence/service-deletions/README.md#native-service-state-reservation-verification) keep hosted source verification separate from the local loopback binary check and pending live enforcement. Local/hosted groups overlap; no AWS role assumption or lock creation occurs.
+
+
+## Share the reservation journal before native lock handoff
+
+The new owner-only catalog store keeps immutable reservation checkpoints under the physical `(bucket, state key)` and a monotonically increasing revision. A transaction locks the current service/deletion action and serializes that backend, then appends only when the expected revision matches. The saved original binding, selection and native lock identity cannot change. Concurrent initial creators and stale controllers cannot replace each other's records.
+
+`open_shared_reservation` wires this compare-and-set save callback into the existing native reservation controller. It loads the original selection and journal on restart; it never imports a file journal or invents a replacement ID. Commit acknowledgement loss poisons the in-memory store/controller until a fresh instance reads the committed record. A dispatched record with an absent native lock remains unresolved and never resends. SQL rechecks the original AWS-mode reserved action and current operation/run, rather than trusting an old Python snapshot.
+
+[PostgreSQL transaction locks](https://www.postgresql.org/docs/current/explicit-locking.html) end with the transaction. The durable row, not an open client connection, retains the dispatch claim. The new table rejects UPDATE, DELETE and TRUNCATE; every runtime profile is denied table and function access. Owners and database administrators remain trusted. No full deletion proof is admitted by writing this journal.
+
+This is a prerequisite for handoff, not the handoff itself. Normal operator Terraform paths and direct clients do not yet share this admission path. The original native reservation still blocks a normal apply. Removing it before acquiring another barrier would create a competition window; there is no unlock, release, expiry or takeover here. [Terraform apply](https://developer.hashicorp.com/terraform/cli/commands/apply) retains native locking; never disable it to get past the reservation.
+
+The additive `catalog_state_reservations` migration is tested only in disposable catalogs. New source requires this exact revision. Keep the retained catalog/runtimes on their current compatible versions until a private backup/listing is verified, every original table/column is compared and compatible runtime images are rebuilt for a reviewed rollout. Do not run a retained upgrade or restart just to reproduce these tests. V1 workflow definitions, activated plans, action histories and earlier private journals remain unchanged.
+
+[Evidence and limits](../evidence/service-deletions/README.md#shared-reservation-journal-verification) separate actual SQL/client-exit checks from generated AWS-mode contract fixtures and mocked S3. Actual physical barriers, other state roots, launcher admission, native handoff and ordered removal/recovery/absence remain ahead of optional work. Final shared teardown still requires explicit approval.
+
+
+Exact-source hosted verification passes **1,605 Python / 49 Terraform mock / 6 image checks**, with run/repository/source/job/artifact digest/JUnit bindings checked. The publishing-identity job is skipped. [Selected receipts and capture steps](../evidence/service-deletions/README.md#shared-reservation-journal-verification) preserve local/hosted overlap and mocked-AWS limits; no retained schema, runtime or cloud operation is performed.

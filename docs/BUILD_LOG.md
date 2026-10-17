@@ -550,3 +550,11 @@ Added a native S3 service-state reservation bound to the original deletion actio
 
 
 Hosted run #50 verifies source `900056b` with 1,556 Python, 49 Terraform mock and six image checks. The artifact digest and source/run bindings are authenticated; raw reports are retained privately. The identity job is correctly skipped. New screenshot review remains pending; the previous 22 originals are unchanged. [Selected receipts](../evidence/service-deletions/README.md#native-service-state-reservation-verification).
+
+
+## Keep one reservation journal across controllers
+
+Added an owner-only append-only catalog store and revision-based persistence for native reservation controllers. It preserves the original action/selection/lock identity, refuses stale saves and retains uncertain dispatches after connection or process loss. Final local verification passes 49 new SQL/migration cases plus 244 unit regressions; the broader overlapping catalog pass and corrected harness failures stay recorded separately. An actual client exits after a committed dispatch, without a cloud call. The additive schema and new exact revision are prepared, with no retained migration or runtime restart. Normal launcher admission, native lock handoff and physical enforcement remain open. [Reports and limits](../evidence/service-deletions/README.md#shared-reservation-journal-verification).
+
+
+Hosted run #51 verifies source `6b90a8f` with 1,605 Python, 49 Terraform mock and six image checks. Authenticated artifact/source/run bindings and private raw reports are recorded. The publishing-identity job is correctly skipped. New capture review remains pending; all 23 earlier originals stay unchanged. [Receipts](../evidence/service-deletions/README.md#shared-reservation-journal-verification).
