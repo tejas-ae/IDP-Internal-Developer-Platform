@@ -306,3 +306,8 @@ publication-fence-resume:
 
 publication-fence-repository-resume:
 	.venv/bin/python scripts/publication_fence_repository_recovery.py check
+
+.PHONY: publication-fence-read-resume
+
+publication-fence-read-resume:
+	.venv/bin/python scripts/publication_fence_repository_recovery.py resume-read

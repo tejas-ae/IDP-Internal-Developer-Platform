@@ -21,12 +21,16 @@ from platform_core.web_identity import AwsFailure
 REPORT = first.REPORT.with_name("publication-fence-repository-recovery-check.json")
 JOURNAL = PRIVATE / "publication-fence-repository-recovery.json"
 EXPECTED = 16
+READ_REPORT = REPORT.with_name("publication-fence-read-recovery-check.json")
+READ_JOURNAL = PRIVATE / "publication-fence-read-recovery.json"
 
 
-def inputs():
+def inputs(resume_read=False):
     result = first.inputs(True)
     for p in (Path(__file__), first.RECOVERY_REPORT):
         result[str(p.relative_to(ROOT))] = hashlib.sha256(p.read_bytes()).hexdigest()
+    if resume_read:
+        result[str(REPORT.relative_to(ROOT))] = hashlib.sha256(REPORT.read_bytes()).hexdigest()
     return result
 
 
@@ -53,14 +57,46 @@ def checkpoint(report, journal, actions, trace):
     )
 
 
-def check():
-    require(not REPORT.exists() and not JOURNAL.exists(), "preserve_repository_recovery")
+def read_checkpoint(report, journal, actions_exist, trace):
+    require(
+        report.get("success") is False
+        and report.get("failure_type") == "TimeoutExpired"
+        and report.get("checks")
+        == {
+            "selected_operator_network_and_unchanged_retained_catalog": True,
+            "exact_definitive_rejection_and_original_action_fingerprints": True,
+        }
+        and report.get("source_commit") == journal.get("source_commit")
+        and report.get("service_id") == journal.get("service_id")
+        and journal.get("completed") is False
+        and not journal.get("cleanup_intent")
+        and not actions_exist
+        and report.get("policy_write_calls_this_continuation") == []
+        and "'iam', 'list-role-policies'" in trace
+        and "TimeoutExpired" in trace,
+        "repository_recovery_read_only_timeout_required",
+    )
+
+
+def check(resume_read=False):
+    report_path, journal_path = (READ_REPORT, READ_JOURNAL) if resume_read else (REPORT, JOURNAL)
+    require(not report_path.exists() and not journal_path.exists(), "preserve_repository_recovery")
+    startup = None
+    if resume_read:
+        startup = json.loads(JOURNAL.read_text())
+        startup_dir = Path(startup["directory"])
+        read_checkpoint(
+            json.loads(REPORT.read_text()),
+            startup,
+            (startup_dir / "actions.json").exists(),
+            (startup_dir / "failure.log").read_text(),
+        )
     prior = json.loads(first.RECOVERY_REPORT.read_text())
     old = json.loads(first.RECOVERY_JOURNAL.read_text())
     old_dir = Path(old["directory"])
     actions = json.loads((old_dir / "actions.json").read_text())
     checkpoint(prior, old, actions, (old_dir / "failure.log").read_text())
-    checksums = inputs()
+    checksums = inputs(resume_read)
     source = committed(checksums)
     network = check_policies()
     retained = json.loads(first.preparation.release.JOURNAL.read_text())
@@ -81,7 +117,10 @@ def check():
         all(actions["steps"][k]["policy_sha256"] == checksum(invalid[k]) for k in ("identity", "repository")),
         "repository_recovery_original_policy_changed",
     )
-    directory = PRIVATE / ("publication-fence-repository-recovery-" + old["fixture_id"])
+    directory = PRIVATE / (
+        ("publication-fence-read-recovery-" if resume_read else "publication-fence-repository-recovery-")
+        + old["fixture_id"]
+    )
     directory.mkdir(mode=0o700)
     preserved = json.loads((old_dir / "retained-artifact-hashes.json").read_text())
     require(
@@ -91,6 +130,10 @@ def check():
     for p in (first.REPORT, first.JOURNAL, first.RECOVERY_REPORT, first.RECOVERY_JOURNAL, *old_dir.iterdir()):
         if p.is_file():
             preserved[str(p)] = hashlib.sha256(p.read_bytes()).hexdigest()
+    if resume_read:
+        for p in (REPORT, JOURNAL, *startup_dir.iterdir()):
+            if p.is_file():
+                preserved[str(p)] = hashlib.sha256(p.read_bytes()).hexdigest()
     write_private(directory / "retained-catalog-before.json", before)
     write_private(directory / "original-artifact-hashes.json", preserved)
     write_private(directory / "selected.json", selected)
@@ -101,7 +144,7 @@ def check():
         "completed": False,
         "rejected_action_journal_sha256": hashlib.sha256((old_dir / "actions.json").read_bytes()).hexdigest(),
     }
-    durable_save(JOURNAL, journal)
+    durable_save(journal_path, journal)
     report = {
         "classification": "Actual corrected repository fence on the original isolated fixture; earlier session and identity recovery proofs are saved observations",
         "source_commit": source,
@@ -138,6 +181,10 @@ def check():
             "The real service and shared project remain retained and chargeable; complete service removal/absence and backup restoration remain pending. Final shared teardown needs explicit owner approval.",
         ],
     }
+
+    if resume_read:
+        report["original_read_timeout_report_sha256"] = preserved[str(REPORT)]
+        report["original_read_timeout_source"] = startup["source_commit"]
 
     def record(name, value):
         report["checks"][name] = bool(value)
@@ -238,10 +285,10 @@ def check():
         record("both_exact_policies_and_original_resource_pins_read_back", True)
         require(controller.read() == final, "repository_recovery_cleanup_changed")
         journal["cleanup_intent"] = {"target_sha256": checksum(selected), "steps": []}
-        durable_save(JOURNAL, journal)
+        durable_save(journal_path, journal)
         first.call(["ecr", "delete-repository", "--repository-name", repo])
         journal["cleanup_intent"]["steps"].append("repository_removed")
-        durable_save(JOURNAL, journal)
+        durable_save(journal_path, journal)
         for name in (POLICY_NAME, "PublishOwnImages"):
             require(
                 first.call(["iam", "get-role", "--role-name", old["role_name"]])["Role"]["RoleId"]
@@ -250,7 +297,7 @@ def check():
             )
             first.call(["iam", "delete-role-policy", "--role-name", old["role_name"], "--policy-name", name])
             journal["cleanup_intent"]["steps"].append("policy_removed:" + name)
-            durable_save(JOURNAL, journal)
+            durable_save(journal_path, journal)
         require(
             first.call(["iam", "get-role", "--role-name", old["role_name"]])["Role"]["RoleId"]
             == selected["role"]["id"],
@@ -258,7 +305,7 @@ def check():
         )
         first.call(["iam", "delete-role", "--role-name", old["role_name"]])
         journal["cleanup_intent"]["steps"].append("role_removed")
-        durable_save(JOURNAL, journal)
+        durable_save(journal_path, journal)
         count = 0
         for args, expected in (
             (["iam", "get-role", "--role-name", old["role_name"]], "NoSuchEntity"),
@@ -277,7 +324,7 @@ def check():
             after == before
             and all(hashlib.sha256(Path(n).read_bytes()).hexdigest() == h for n, h in preserved.items()),
         )
-        record("execution_inputs_unchanged", inputs() == checksums)
+        record("execution_inputs_unchanged", inputs(resume_read) == checksums)
         report.update(
             target_sha256=checksum(selected),
             action_journal_sha256=hashlib.sha256(action_file.read_bytes()).hexdigest(),
@@ -290,7 +337,7 @@ def check():
         report["success"] = len(report["checks"]) == EXPECTED and all(report["checks"].values())
         require(report["success"], "repository_recovery_conditions_incomplete")
         journal["completed"] = True
-        durable_save(JOURNAL, journal)
+        durable_save(journal_path, journal)
     except Exception as error:
         write_private(directory / "failure.log", traceback.format_exc())
         report["failure_type"] = type(error).__name__
@@ -298,12 +345,12 @@ def check():
     finally:
         report["observed_at"] = datetime.now(UTC).isoformat()
         write_private(directory / "report.json", report)
-        REPORT.write_text(json.dumps(report, indent=2) + "\n")
+        report_path.write_text(json.dumps(report, indent=2) + "\n")
     return report
 
 
 def show():
-    r = json.loads(REPORT.read_text())
+    r = json.loads((READ_REPORT if READ_REPORT.exists() else REPORT).read_text())
     return {
         k: v
         for k, v in r.items()
@@ -313,7 +360,7 @@ def show():
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=("check", "show"))
+    p.add_argument("action", choices=("check", "resume-read", "show"))
     action = p.parse_args().action
     if action == "show":
         print(json.dumps(show(), indent=2))
@@ -321,5 +368,5 @@ if __name__ == "__main__":
         with (PRIVATE / "publication-fence.lock").open("a") as lock:
             os.chmod(lock.name, 0o600)
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            r = check()
+            r = check(resume_read=action == "resume-read")
         print(json.dumps({"success": r["success"], "checks": len(r["checks"])}))

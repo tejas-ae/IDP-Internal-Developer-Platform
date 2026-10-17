@@ -365,3 +365,57 @@ def test_repository_correction_requires_definitive_rejection_and_exact_checkpoin
         trace = "AwsFailure: aws_request_failed_unclassified"
     with pytest.raises(Rejected, match="exact_rejected_action"):
         recovery.checkpoint(r, j, a, trace)
+
+
+def test_aws_snapshot_retries_read_timeout_without_any_policy_dispatch(monkeypatch):
+    from subprocess import TimeoutExpired
+
+    from platform_core.publication_fence import AwsFenceApi
+    from platform_core.web_identity import AwsFailure
+
+    api = AwsFenceApi(lambda _: pytest.fail("no write"), "owned", "owned", AwsFailure)
+    attempts = []
+
+    def read():
+        attempts.append(True)
+        if len(attempts) == 1:
+            raise TimeoutExpired(["aws", "iam", "list-role-policies"], 90)
+        return {"reconciled": True}
+
+    monkeypatch.setattr(api, "_snapshot", read)
+    assert api.snapshot() == {"reconciled": True} and len(attempts) == 2
+
+
+@pytest.mark.parametrize("change", ["advanced", "source", "actions", "write", "cleanup", "trace"])
+def test_read_timeout_resume_cannot_repeat_an_advanced_or_written_attempt(fence_script, change):
+    import importlib
+
+    recovery = importlib.import_module("publication_fence_repository_recovery")
+    r = {
+        "success": False,
+        "failure_type": "TimeoutExpired",
+        "checks": {
+            "selected_operator_network_and_unchanged_retained_catalog": True,
+            "exact_definitive_rejection_and_original_action_fingerprints": True,
+        },
+        "source_commit": "a" * 40,
+        "service_id": "owned",
+        "policy_write_calls_this_continuation": [],
+    }
+    j = {"source_commit": "a" * 40, "service_id": "owned", "completed": False}
+    trace = "TimeoutExpired: ['aws', 'iam', 'list-role-policies']"
+    recovery.read_checkpoint(r, j, False, trace)
+    if change == "advanced":
+        r["checks"]["other"] = True
+    elif change == "source":
+        j["source_commit"] = "b" * 40
+    elif change == "actions":
+        pass
+    elif change == "write":
+        r["policy_write_calls_this_continuation"] = ["repository"]
+    elif change == "cleanup":
+        j["cleanup_intent"] = {"steps": []}
+    else:
+        trace = "TimeoutExpired: ['aws', 'ecr', 'set-repository-policy']"
+    with pytest.raises(Rejected, match="read_only_timeout"):
+        recovery.read_checkpoint(r, j, change == "actions", trace)

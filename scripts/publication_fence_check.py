@@ -82,7 +82,7 @@ def call(args, env=None):
         env=selected_env,
         capture_output=True,
         text=True,
-        timeout=35,
+        timeout=90,
     )
     if r.returncode:
         match = re.search(r"An error occurred \(([A-Za-z0-9.]+)\)", r.stderr)

@@ -10,6 +10,7 @@ import os
 import re
 from copy import deepcopy
 from pathlib import Path
+from subprocess import TimeoutExpired
 from uuid import UUID, uuid4
 
 from platform_core.deletion_inventory import checksum, require
@@ -192,6 +193,19 @@ class AwsFenceApi:
         return result[key]
 
     def snapshot(self):
+        # Repeating an incomplete set of reads cannot duplicate a policy write.
+        for attempt in range(2):
+            try:
+                return self._snapshot()
+            except TimeoutExpired:
+                if attempt:
+                    raise
+            except self.missing_error as error:
+                if attempt or error.code != "unclassified":
+                    raise
+        raise AssertionError("unreachable")
+
+    def _snapshot(self):
         role = self.call(["iam", "get-role", "--role-name", self.role_name])["Role"]
         names = self._list(["iam", "list-role-policies", "--role-name", self.role_name], "PolicyNames")
         require(len(names) == len(set(names)), "fence_duplicate_policy")
