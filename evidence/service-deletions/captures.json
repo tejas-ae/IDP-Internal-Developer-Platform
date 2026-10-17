@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-10-16T21:22:54.442331+00:00",
+  "reviewed_at": "2026-10-17T01:19:51.530688+00:00",
   "method": "Original manually supplied capture matched to the recorded summary and committed source renderer; pixels unchanged.",
   "captures": [
     {
@@ -112,6 +112,79 @@
         "Current clock readbacks cannot establish the historical first freshness-refusal cause. Final-inventory refresh did not wait for natural expiry.",
         "Independent audit, migrations, hosted checks and retained shared infrastructure are separate reports, not newly displayed checks.",
         "Actual AWS removal adapter, TLS, field admission, continuous hosting/rotation, backup restoration, actual bills, video and independent learner reproduction remain open. Final shared teardown requires explicit owner approval.",
+        "File modification time is metadata, not independently verified capture time."
+      ]
+    },
+    {
+      "classification": "Fresh read-only inventory of the retained AWS generation-two service with private catalog/state/Git backups; no deletion or writer fence",
+      "source_commit": "8eecb48e08a8fcae0a556a317becdda63fc1e885",
+      "fixture_id": "1a66b92c1fc9",
+      "service_id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61",
+      "previous_operation_id": "92cadb78-20c0-483f-8351-234b90bdf5e3",
+      "provisioning_operation_id": "099ffe7e-af5e-4a75-aabb-17ebaba89b18",
+      "generation": 2,
+      "started_at": "2026-10-16T23:56:33.273904+00:00",
+      "expected_checks": 20,
+      "success": true,
+      "deletion_request_created": false,
+      "external_removal_performed": false,
+      "publisher_fenced": false,
+      "manual_effort_seconds": null,
+      "manual_baseline_seconds": null,
+      "backup_restoration_tested": false,
+      "original_failed_report_sha256": "f614802733192d4856961cc29952a0a80c6165ae29d92e36fdfb3e51cd0aa6d9",
+      "original_failed_report_source": "56e9ca92b2165325ac756a4ef462c2fd0e74d2d3",
+      "original_failure_trace_sha256": "07cc40bb457302e8ed8c62b879835adfa734e6dcbd1d2cb9e51e02691cd31b0b",
+      "observation_boundary": "Separate fresh read-only observation after correcting the network-policy selector check; original failed report and backups retained unchanged",
+      "selection_sha256": "c2fcf7f5415481426ae2ae0ef6719b95602ded2ad72f24bab9f1a81b5b460b01",
+      "catalog_backup": {
+        "sha256": "e44ad762af5aa2e6db2573c93253899729ac0f5b4afd0813a2103492df23cbf4",
+        "bytes": 212632,
+        "archive_listing_verified": true,
+        "restoration_tested": false
+      },
+      "catalog_table_count": 23,
+      "catalog_rowsets_sha256": "914794b056d3fa1ab8222e1a2c738ec87e9e402de66ca10a22503c2f502d6827",
+      "pinned_kubernetes_objects": 17,
+      "publication_runs_observed": 20,
+      "git_history_bundle_sha256": "e8e7d0cef5b4cc49c394586baa2863077cacef1b419169ebb6a369b425a9084a",
+      "private_selection_authorizes_removal": false,
+      "finished_at": "2026-10-16T23:57:39.811380+00:00",
+      "passing_checks": "20/20",
+      "file": "aws-preparation-checks.png",
+      "sha256": "ad0525a0dd2509003e747d56a8fb719c9edfff53e645fe078ba581d4d1bed5db",
+      "dimensions": [
+        3068,
+        1652
+      ],
+      "bytes": 1194901,
+      "file_modified_at": "2026-10-17T01:18:29.611454+00:00",
+      "reviewed_at": "2026-10-17T01:19:51.530688+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make aws-delete-preparation-review",
+      "report_file": "aws-preparation-recovery-check.json",
+      "report_sha256": "450ac3ab5f0249554f24d00beed725c59b12c1f475672c3193d62ee941614932",
+      "renderer_source_commit": "8eecb48e08a8fcae0a556a317becdda63fc1e885",
+      "renderer_file": "scripts/aws_delete_prepare.py",
+      "renderer_sha256": "73587186c9688fa87e928613c59851f62b831a68c04342379a5be41ee7c23bd1",
+      "makefile_sha256": "86713758dff94d69a757c31e6147afb0f1b4acdc15a02dab3a1460a423d6762d",
+      "displayed_limits": [
+        "Fresh AWS/Kubernetes/Git/catalog reads establish only this retained-service inventory. No deletion request, activation, publisher fence, cloud write or resource removal is performed.",
+        "Exact private catalog archive listing, versioned Terraform state copies and a self-contained Git bundle are checked. Archive inspection is not catalog/state restoration.",
+        "Closed publication runs are not a durable writer fence. Every resource incarnation, current intent, writer and state lock must be read again before a later removal; this saved selection does not authorize execution.",
+        "Actual AWS removal/fencing, partial-removal recovery and independent absence proof remain pending. Real service/route and shared project remain retained and chargeable; final shared teardown requires explicit owner approval."
+      ],
+      "new_experiment_or_live_inventory_established": false,
+      "observed": "Original command, read-only classification, exact source/fixture/service/prior-release/original-create IDs, generation two and original UTC bounds, all three no-effect flags, manual-effort/baseline nulls, restoration false, original failure report/source/trace bindings and separate-observation boundary, selection hash, 212632-byte catalog backup hash/listing/restoration flags, 23-table hash, 17 pinned Kubernetes objects, 20 observed publication runs, Git-bundle hash, no-removal-authorization flag, success, 20/20 and all four limitations match the saved summary. Wrapped limitation text is fully visible.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, external hostname, IP address, password, credential or token value visible.",
+      "method": "Original owner-supplied pixels visually inspected; published without edits or renaming.",
+      "limits": [
+        "Reopens the saved read-only AWS/Kubernetes/Git/catalog inventory; no fresh experiment, timing sample, inventory, backup, publisher fence, deletion request or resource removal is established by this screenshot.",
+        "The recorded selection explicitly authorizes no removal. Future actions still need fresh intent, resource-incarnation/specification, writer and state-lock readbacks and effective physical fencing.",
+        "Five owned state copies and 17 managed state resources are in the full report; the summary displays 17 pinned Kubernetes objects, a different scope.",
+        "Independent 25/25 review, initial 10/10 reconciliation and hosted 1001/49/6 checks are separate saved reports, not newly displayed screenshot checks.",
+        "Archive listing and saved backups are not restoration. Actual removal/recovery/absence proof, TLS, continuous hosting/rotation, field admission, actual bills, video and independent learner reproduction remain pending.",
+        "The real service/route and shared project remain retained and chargeable; final shared teardown requires explicit owner approval.",
         "File modification time is metadata, not independently verified capture time."
       ]
     }
