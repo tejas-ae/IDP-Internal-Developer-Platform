@@ -205,7 +205,7 @@ class AwsFenceApi:
                     raise
         raise AssertionError("unreachable")
 
-    def _snapshot(self):
+    def _role_snapshot(self, fence_name=POLICY_NAME):
         role = self.call(["iam", "get-role", "--role-name", self.role_name])["Role"]
         names = self._list(["iam", "list-role-policies", "--role-name", self.role_name], "PolicyNames")
         require(len(names) == len(set(names)), "fence_duplicate_policy")
@@ -219,14 +219,8 @@ class AwsFenceApi:
             ["iam", "list-attached-role-policies", "--role-name", self.role_name], "AttachedPolicies"
         )
         tags = self._list(["iam", "list-role-tags", "--role-name", self.role_name], "Tags")
-        repositories = self.call(
-            ["ecr", "describe-repositories", "--repository-names", self.repository_name]
-        )["repositories"]
-        require(len(repositories) == 1, "fence_repository_count")
-        repo = repositories[0]
-        repo_tags = self.call(["ecr", "list-tags-for-resource", "--resource-arn", repo["repositoryArn"]])[
-            "tags"
-        ]
+        require(len(tags) == len({t["Key"] for t in tags}), "fence_duplicate_tag")
+        require(len(attached) == len({p["PolicyArn"] for p in attached}), "fence_duplicate_attachment")
         managed_arns = {p["PolicyArn"] for p in attached}
         if role.get("PermissionsBoundary"):
             managed_arns.add(role["PermissionsBoundary"]["PermissionsBoundaryArn"])
@@ -252,6 +246,31 @@ class AwsFenceApi:
                 "version": version["VersionId"],
                 "document": comparable_policy(version["Document"]),
             }
+        return {
+            "name": role["RoleName"],
+            "arn": role["Arn"],
+            "id": role["RoleId"],
+            "created_at": role["CreateDate"],
+            "path": role["Path"],
+            "trust": comparable_policy(role["AssumeRolePolicyDocument"]),
+            "max_session": role["MaxSessionDuration"],
+            "boundary": role.get("PermissionsBoundary"),
+            "tags": {t["Key"]: t["Value"] for t in tags},
+            "inline": {k: comparable_policy(v) for k, v in inline.items() if k != fence_name},
+            "attached": sorted(attached, key=lambda p: p["PolicyArn"]),
+            "managed_policies": managed,
+        }, inline
+
+    def _snapshot(self):
+        role, inline = self._role_snapshot()
+        repositories = self.call(
+            ["ecr", "describe-repositories", "--repository-names", self.repository_name]
+        )["repositories"]
+        require(len(repositories) == 1, "fence_repository_count")
+        repo = repositories[0]
+        repo_tags = self.call(["ecr", "list-tags-for-resource", "--resource-arn", repo["repositoryArn"]])[
+            "tags"
+        ]
         try:
             policy = json.loads(
                 self.call(["ecr", "get-repository-policy", "--repository-name", self.repository_name])[
@@ -263,20 +282,7 @@ class AwsFenceApi:
                 raise
             policy = None
         return {
-            "role": {
-                "name": role["RoleName"],
-                "arn": role["Arn"],
-                "id": role["RoleId"],
-                "created_at": role["CreateDate"],
-                "path": role["Path"],
-                "trust": comparable_policy(role["AssumeRolePolicyDocument"]),
-                "max_session": role["MaxSessionDuration"],
-                "boundary": role.get("PermissionsBoundary"),
-                "tags": {t["Key"]: t["Value"] for t in tags},
-                "inline": {k: comparable_policy(v) for k, v in inline.items() if k != POLICY_NAME},
-                "attached": sorted(attached, key=lambda p: p["PolicyArn"]),
-                "managed_policies": managed,
-            },
+            "role": role,
             "repository": {
                 "name": repo["repositoryName"],
                 "arn": repo["repositoryArn"],

@@ -24,6 +24,7 @@ from platform_core.delete_guard import DeleteGuardCatalog, action_binding, deplo
 from platform_core.deletion_inventory import object_pin
 from platform_core.runner_contract import Rejected
 from platform_core.runner_drain import RunnerDrainReader, runner_work_preconditions
+from platform_core.runner_fence import RunnerFence
 from platform_core.workflow_models import ActivityRef, OperationRef
 
 pytestmark = pytest.mark.integration
@@ -608,3 +609,35 @@ def test_final_inventory_refresh_appends_evidence_and_fences_stale_notification_
     with psycopg.connect(database.conninfo("owner")) as c:
         assert c.execute("SELECT count(*) FROM catalog.delete_actions").fetchone()[0] == 7
         assert c.execute("SELECT count(*) FROM catalog.delete_observations").fetchone()[0] == 8
+
+
+def test_runner_fence_refuses_original_synthetic_catalog_action_before_iam(database, deleting):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    calls = []
+    with ConnectionPool(database.conninfo("owner")) as pool:
+        guard = DeleteGuardCatalog(pool)
+        snapshot = guard.snapshot(binding)
+        assert snapshot["execution"]["plan"]["evidence_mode"] == "synthetic"
+        with pytest.raises(Rejected, match="runner_fence_live_action_required"):
+            RunnerFence(
+                binding,
+                {},
+                object(),
+                guard.snapshot,
+                lambda _: calls.append("save"),
+                state_reader=lambda: calls.append("state"),
+            )
+        assert guard.snapshot(binding)["action"] == action
+    assert calls == []
+    with psycopg.connect(database.conninfo("owner")) as c:
+        assert (
+            c.execute(
+                "SELECT count(*) FROM catalog.delete_observations WHERE action_id=%s", (action["id"],)
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            c.execute("SELECT state FROM catalog.operations WHERE id=%s", (deleting["op"],)).fetchone()[0]
+            == "running"
+        )
