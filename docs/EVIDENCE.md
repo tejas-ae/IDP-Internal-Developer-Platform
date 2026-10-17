@@ -180,3 +180,8 @@ The [two original worker verification captures](../evidence/service-deletions/RE
 ## Retained-data restore rehearsal source verification capture
 
 The [two original retained restore verification captures](../evidence/service-deletions/README.md#original-retained-restore-verification-captures-reviewed) are reviewed and published unchanged. The first shows repository/title/run #56 and 1,650 collected tests; the second shows 1,650 passed and the new guard-test filename. Both show the successful job. Neither includes the address bar or exact source; selected saved authenticated metadata supplies those bindings. Original image/report/workflow hashes and per-image limits are recorded. Thirty-one pairs verify; all twenty-nine earlier originals and records remain unchanged. These are two views of one hosted run. Actual local retained-data archive restoration, upgraded-copy image probes and offline history replay remain separate observations, with raw archives/rows/histories private. No retained cutover or live startup is established. No repeat capture is needed.
+
+
+## Catalog maintenance preparation source verification capture
+
+Follow the [exact run #57 and manual capture instructions](../evidence/service-deletions/README.md#coordinated-catalog-maintenance-preparation). A new original screenshot is pending and should show 1,684 passed. All 31 earlier originals and records remain unchanged. Hosted source verification and disposable database gates do not establish a retained cutover. Keep raw catalog rows, private archives, credentials and histories outside the capture.

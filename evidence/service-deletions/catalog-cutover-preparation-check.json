@@ -1,0 +1,105 @@
+{
+  "classification": "Tested coordinated local catalog update preparation; retained cutover pending explicit operator approval",
+  "source_commit": "e14150aaa87b090825b43adae84238f3b864aa10",
+  "input_checksums": {
+    "migrations/env.py": "b944d3bfe8032df4e10c2e33c4f627974dac590ac9c9c9c640e29e62141a4a1e",
+    "src/platform_core/admin.py": "872caca99d62ae78c23d7a6c191c2d335068f29a65c2c9395cf9c16da82e565f",
+    "src/platform_core/catalog_maintenance.py": "b553de4e5427bf8b3184ed6b9b1d1ba9e3a47454827984d0090acb35e46bc5a4",
+    "scripts/catalog_cutover.py": "5b95eadbd9d22241b8f60376624ec6667a438504b6f857a9e97ec3cac33c9a9e",
+    "tests/test_catalog_maintenance.py": "dfcb2643d7f198e5cc9cd4c236d0db0182a1e6f9c38bba9141db54b15ce629f6",
+    "tests/test_catalog_cutover.py": "3951473ca958a5cc3b9a2170a00203e3848536cde369c2abf1ff001bcfe23ec2",
+    "src/platform_core/config.py": "466212a0577316d2c06e9ba458a94ac746d40ab054f2ed739b3738939b42fce1",
+    "src/platform_core/catalog_snapshot.py": "f3ee9e9dc3358bfeb4885f3e41d893c10b2813cc5c3c718648b6e32415012040",
+    "src/platform_core/catalog_objects.py": "a0523c649d97e85f2e9a2eadbe9f0c5324eb8b9a374a22ecc60ebbdd5ca1ed8d",
+    "migrations/versions/catalog_state_reservations.py": "3083c7413a460310275b131c1c4d398cc66b75ca218420360ffe2519d3675768",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4",
+    "alembic.ini": "e7955a0ffb9c32a9c5067d7885ee9197328f17a4a12fb4a5bb556c2b85763aa2",
+    "deploy/local/compose.yaml": "ae74edfaad7d556a6ee97eb954d48a26d35e7e52572cfab76e1025a75b4a11de"
+  },
+  "observed_at": "2026-10-17T20:12:00.700946+00:00",
+  "local_tests": [
+    {
+      "file": "catalog-cutover-unit.xml",
+      "passed": 29,
+      "junit_sha256": "353a41c7bd9f03598636c5377b820dddc3d61112b5a3280e2925d5542ddd3655"
+    },
+    {
+      "file": "catalog-cutover-database.xml",
+      "passed": 5,
+      "junit_sha256": "1eaece52f492e8f3b35e3639d4f8e30ae9321dd878be9936a5d6dd0fcd6d5ecd"
+    }
+  ],
+  "local_tests_total": 34,
+  "actual_disposable_postgresql_cases": 5,
+  "database_cases": [
+    "New owner/API/admin connections are denied while a preopened owner migrates and repeats",
+    "Deliberate duplicate-table migration failure rolls back and leaves admission closed",
+    "Wrong migration destination is refused before schema change",
+    "Active caller transaction is refused",
+    "Replaced database identity and unexpected session are refused"
+  ],
+  "local_role_initialization_or_password_reset": false,
+  "prepared_retained_catalogs": 2,
+  "prepared_retained_workers": 2,
+  "retained_delete_worker_observed": false,
+  "served_history_observation": {
+    "original_completed_catalog_operations": 2,
+    "exact_describes_not_found": 2,
+    "configured_retention_seconds": 86400,
+    "cause_independently_audited": false,
+    "private_histories_preserved": true,
+    "preflight_receipt_sha256": "3bcdc2a3085e1b77ded27aa7a4f70d34fe09585fa736c22f6c38d11e456c05c4",
+    "retention_receipt_sha256": "4db5ad931d5144485974a61c5a5b311cc1ee8467490c3456d6f9683c524dbbc4"
+  },
+  "preservation_receipt_sha256": "09b9e26def19c8ef14b360b26108c5113928fa2a7700a99c1855c85f77ed739d",
+  "retained_catalogs": {
+    "local": {
+      "revision": "catalog_delete_execution",
+      "rows": 5,
+      "admission_open": true,
+      "snapshot_and_object_metadata_unchanged": true
+    },
+    "aws": {
+      "revision": "catalog_delete_execution",
+      "rows": 36,
+      "admission_open": true,
+      "snapshot_and_object_metadata_unchanged": true
+    }
+  },
+  "original_running_containers_unchanged": 9,
+  "prior_non_markdown_evidence_unchanged": 425,
+  "original_capture_report_pairs": 31,
+  "original_private_action_artifacts_unchanged": 38,
+  "old_image_selection_files_unchanged": 3,
+  "retained_migration_performed": false,
+  "retained_database_admission_changed": false,
+  "retained_worker_stopped_or_restarted": false,
+  "retained_image_selection_promoted": false,
+  "live_aws_calls": 0,
+  "iam_or_policy_writes": false,
+  "registry_upload": false,
+  "terraform_apply": false,
+  "native_lock_handoff": false,
+  "retained_cleanup": false,
+  "impact": {
+    "service_provisioning_seconds": null,
+    "service_deployment_seconds": null,
+    "service_recovery_seconds": null,
+    "active_manual_effort_seconds": null,
+    "manual_baseline_seconds": null,
+    "actual_aws_charge_read": false
+  },
+  "ready_for_explicit_cutover_review": true,
+  "limits": [
+    "Actual new connection denials, migration success/repeat and transactional failure were tested only in five new disposable local databases, which were removed without FORCE. Existing roles were reused; retained databases stay unchanged.",
+    "The planned gate blocks new sessions but does not evict existing ones. Exact existing-client PID inventory, completed-operation/outbox checks and exact old-worker selection are separate required gates.",
+    "Two migrations are individually transactional, not one cross-database transaction. Failures may retain closed admission or partial progress and require revision/session/operation reconciliation, never blind retry, downgrade or journal removal.",
+    "Fresh retained backup, worker pause, admission change, actual retained migration and exact new poller observations remain pending explicit operator approval. Prepared images are not promoted.",
+    "Two catalog operations remain succeeded, but their exact server-side Temporal histories return NOT_FOUND. Configured completed-history retention is 86400 seconds, consistent with expiry but not an independently established cause. Original private saved histories remain unchanged and passed offline replay earlier.",
+    "No retained deletion worker existed in this inventory. Only the two running cloud/release workers belong to the prepared replacement. Existing historical selectors and release journal remain untouched; a future successful rollout will save a separate current selection.",
+    "Hosted source verification and local cases overlap. They do not establish live worker rollout, a new business lifecycle, current AWS health, a durable physical writer fence, native handoff, removal, timing savings or independent learner proficiency.",
+    "Final shared teardown remains unapproved and shared resources remain chargeable. The consumed isolated ECR diagnostic approval is not renewed."
+  ],
+  "success": true
+}

@@ -319,3 +319,6 @@ Exact-source hosted verification passes **1,650 Python / 49 Terraform mock / six
 
 
 The [two original retained restore verification captures](../evidence/service-deletions/README.md#original-retained-restore-verification-captures-reviewed) are reviewed and published without edits. They document successful hosted run #56 and 1,650 passed with exact report/workflow bindings and per-image visible-field limits. Thirty-one pairs verify; all twenty-nine earlier originals and records remain unchanged. Separate local retained-data restoration, permission probes and replay are not visibly demonstrated by the images. Retained startup/cutover, physical barriers, native handoff and removal remain open; final shared teardown requires explicit approval.
+
+
+The [coordinated maintenance controller](../evidence/service-deletions/README.md#coordinated-catalog-maintenance-preparation) is prepared and passes 34 new local checks plus exact-source hosted 1,684/49/6. Retained catalogs and their two active workers remain unchanged pending explicit operator approval for the live local window. No retained deletion worker existed to replace. No activated plan, current action or native journal is converted. Launcher admission, physical barriers, native handoff and actual removal stay open; final shared teardown is separately unapproved.

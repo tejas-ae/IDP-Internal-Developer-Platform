@@ -246,3 +246,8 @@ Three new allowlisted local images pass offline and real revision-marker checks 
 ## Retained-data restore rehearsal completed
 
 Fresh actual retained catalog backups now restore and upgrade only in new guarded copies, with original rows/columns/objects/grants preserved, prepared-image read-only checks and saved history replay verified. Same-server roles are reused; this does not prove disaster recovery or live polling/activity startup. Writer coordination and retained schema/runtime cutover remain next before launcher admission, physical barriers, native handoff and actual removal/recovery/absence. [Evidence](../evidence/service-deletions/README.md#retained-catalog-restore-and-compatibility-rehearsal).
+
+
+## Retained maintenance window prepared for review
+
+A coordinated catalog/worker updater now has tested database admission, migration failure and exact replacement-poller gates. Both retained catalogs, open admission and nine running containers remain unchanged; the live window awaits explicit operator approval. After that update, launcher admission, physical barriers, reviewed native handoff and ordered removal/recovery/absence retain their existing order before optional scope. [Evidence and limits](../evidence/service-deletions/README.md#coordinated-catalog-maintenance-preparation).
