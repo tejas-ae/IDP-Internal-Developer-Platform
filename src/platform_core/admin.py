@@ -46,9 +46,11 @@ def initialize(settings: Settings) -> None:
     migrate(settings)
 
 
-def migrate(settings: Settings) -> None:
+def migrate(settings: Settings, *, connection=None) -> None:
     config = Config(str(settings.root / "alembic.ini"))
     config.attributes["settings"] = settings
+    if connection is not None:
+        config.attributes["connection"] = connection
     command.upgrade(config, "head")
 
 

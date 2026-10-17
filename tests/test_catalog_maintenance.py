@@ -1,0 +1,173 @@
+"""Admission must protect the migration, including its failure path."""
+
+from dataclasses import replace
+from uuid import uuid4
+
+import psycopg
+import pytest
+from alembic import command
+from alembic.config import Config
+from psycopg import sql
+
+from platform_core.admin import migrate
+from platform_core.catalog_maintenance import (
+    database_identity,
+    owner_engine,
+    require_sessions,
+    selected_databases,
+    set_connections,
+)
+from platform_core.config import CATALOG_REVISION
+
+
+def journal(**changes):
+    return {
+        "create_verified": True,
+        "release_verified": True,
+        "generation": 2,
+        "fixture": "123456abcdef",
+        "database": "idp_aws_release_123456abcdef",
+        **changes,
+    }
+
+
+def test_original_catalog_selection(settings):
+    assert selected_databases(settings, journal()) == {
+        "local": "platform_catalog",
+        "aws": "idp_aws_release_123456abcdef",
+    }
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"create_verified": False},
+        {"release_verified": False},
+        {"generation": 3},
+        {"fixture": "../other"},
+        {"database": "platform_catalog"},
+    ],
+)
+def test_unverified_or_rebound_catalog_refused(settings, changes):
+    with pytest.raises(RuntimeError, match="original_retained"):
+        selected_databases(settings, journal(**changes))
+
+
+@pytest.mark.parametrize("changes", [{"host": "remote"}, {"port": 5432}, {"database": "another"}])
+def test_other_catalog_endpoint_refused(settings, changes):
+    with pytest.raises(RuntimeError):
+        selected_databases(replace(settings, **changes), journal())
+
+
+@pytest.fixture
+def empty_catalog(settings, catalog_settings):
+    # The existing fixture ensures shared roles exist; this database has its own schema.
+    name = "idp_cutover_test_" + uuid4().hex
+    selected = replace(settings, database=name)
+    with psycopg.connect(settings.conninfo("admin"), autocommit=True) as control:
+        control.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        identity = database_identity(control, name)
+        with psycopg.connect(selected.conninfo("admin")) as c:
+            c.execute("CREATE SCHEMA catalog AUTHORIZATION idp_catalog_owner")
+        config = Config(str(settings.root / "alembic.ini"))
+        config.attributes["settings"] = selected
+        command.upgrade(config, "catalog_delete_execution")
+        try:
+            yield selected, control, identity
+        finally:
+            current = database_identity(control, name)
+            assert current[:2] == identity[:2]
+            if not current[2]:
+                set_connections(control, name, current, True)
+            control.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(name)))
+
+
+def test_preopened_owner_migrates_while_every_new_connection_is_denied(empty_catalog):
+    settings, control, identity = empty_catalog
+    engine = owner_engine(settings)
+    try:
+        with engine.connect() as c:
+            raw = c.connection.driver_connection
+            require_sessions(control, settings.database, {raw.info.backend_pid})
+            set_connections(control, settings.database, identity, False)
+            for role in ("owner", "api", "admin"):
+                with pytest.raises(psycopg.OperationalError, match="not currently accepting connections"):
+                    psycopg.connect(settings.conninfo(role))
+            migrate(settings, connection=c)
+            migrate(settings, connection=c)
+            with raw.transaction():
+                assert (
+                    raw.execute("SELECT version_num FROM catalog.alembic_version").fetchone()[0]
+                    == CATALOG_REVISION
+                )
+                assert (
+                    raw.execute("SELECT count(*) FROM catalog.state_reservation_journals").fetchone()[0] == 0
+                )
+            assert not database_identity(control, settings.database)[2]
+    finally:
+        engine.dispose()
+
+
+def test_failed_migration_rolls_back_without_opening_admission(empty_catalog):
+    settings, control, identity = empty_catalog
+    engine = owner_engine(settings)
+    try:
+        with engine.connect() as c:
+            raw = c.connection.driver_connection
+            with raw.transaction():
+                raw.execute("CREATE TABLE catalog.state_reservation_journals (conflict text)")
+            set_connections(control, settings.database, identity, False)
+            with pytest.raises(Exception, match="already exists"):
+                migrate(settings, connection=c)
+            with raw.transaction():
+                assert (
+                    raw.execute("SELECT version_num FROM catalog.alembic_version").fetchone()[0]
+                    == "catalog_delete_execution"
+                )
+                assert (
+                    raw.execute(
+                        "SELECT to_regprocedure('catalog.read_state_reservation(jsonb,jsonb)')"
+                    ).fetchone()[0]
+                    is None
+                )
+            assert not database_identity(control, settings.database)[2]
+    finally:
+        engine.dispose()
+
+
+def test_wrong_migration_destination_is_refused_without_changing_schema(empty_catalog):
+    settings, control, identity = empty_catalog
+    engine = owner_engine(settings)
+    try:
+        with engine.connect() as c:
+            with pytest.raises(RuntimeError, match="migration_connection_identity_changed"):
+                migrate(replace(settings, database="unselected"), connection=c)
+            raw = c.connection.driver_connection
+            with raw.transaction():
+                assert (
+                    raw.execute("SELECT version_num FROM catalog.alembic_version").fetchone()[0]
+                    == "catalog_delete_execution"
+                )
+    finally:
+        engine.dispose()
+
+
+def test_active_transaction_is_refused(empty_catalog):
+    settings, _, _ = empty_catalog
+    engine = owner_engine(settings)
+    try:
+        with engine.connect() as c, c.begin():
+            with pytest.raises(RuntimeError, match="migration_requires_idle_connection"):
+                migrate(settings, connection=c)
+    finally:
+        engine.dispose()
+
+
+def test_replaced_database_identity_and_unknown_session_are_refused(empty_catalog):
+    settings, control, identity = empty_catalog
+    with pytest.raises(RuntimeError, match="identity_or_admission_changed"):
+        set_connections(control, settings.database, (identity[0] + 1, *identity[1:]), False)
+    with psycopg.connect(settings.conninfo("owner")):
+        with pytest.raises(RuntimeError, match="uncoordinated_catalog_session"):
+            require_sessions(control, settings.database, set())
+    assert database_identity(control, settings.database) == identity
