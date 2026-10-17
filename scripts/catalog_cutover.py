@@ -20,6 +20,7 @@ from platform_core.admin import migrate
 from platform_core.catalog_maintenance import (
     OLD_REVISION,
     database_identity,
+    maintenance_control,
     owner_engine,
     require_quiet,
     require_sessions,
@@ -255,7 +256,7 @@ def cutover():
     originals = {}
     identities = {}
     fenced = set()
-    control = psycopg.connect(base.conninfo("admin"), autocommit=True)
+    control = maintenance_control(base)
     try:
         if not control.execute("SELECT pg_try_advisory_lock(701284021)").fetchone()[0]:
             raise RuntimeError("catalog_maintenance_already_owned")
@@ -321,7 +322,7 @@ def cutover():
         save("before-fence-report.json", report)
         for label, name in databases.items():
             raw = connections[label].connection.driver_connection
-            expected = {raw.info.backend_pid} | ({control.info.backend_pid} if label == "local" else set())
+            expected = {raw.info.backend_pid}
             require_sessions(control, name, expected)
             set_connections(control, name, identities[label], False)
             fenced.add(label)

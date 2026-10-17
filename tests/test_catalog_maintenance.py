@@ -60,8 +60,31 @@ def test_other_catalog_endpoint_refused(settings, changes):
 
 
 @pytest.fixture
-def empty_catalog(settings, catalog_settings):
-    # The existing fixture ensures shared roles exist; this database has its own schema.
+def empty_catalog(settings, request):
+    # Reuse configured roles; initialize only a fresh test server that lacks them.
+    with psycopg.connect(settings.conninfo("admin")) as check:
+        roles = {
+            r[0] for r in check.execute("SELECT rolname FROM pg_roles WHERE rolname LIKE 'idp_catalog_%'")
+        }
+    expected_roles = {
+        settings.database_options(role)["user"]
+        for role in (
+            "owner",
+            "api",
+            "dispatcher",
+            "worker",
+            "cloud_worker",
+            "release_worker",
+            "delete_worker",
+            "delete_verifier",
+            "build_verifier",
+            "git_publisher",
+            "app_publisher",
+            "endpoint_verifier",
+        )
+    }
+    if not expected_roles <= roles:
+        request.getfixturevalue("catalog_settings")
     name = "idp_cutover_test_" + uuid4().hex
     selected = replace(settings, database=name)
     with psycopg.connect(settings.conninfo("admin"), autocommit=True) as control:
@@ -171,3 +194,37 @@ def test_replaced_database_identity_and_unknown_session_are_refused(empty_catalo
         with pytest.raises(RuntimeError, match="uncoordinated_catalog_session"):
             require_sessions(control, settings.database, set())
     assert database_identity(control, settings.database) == identity
+
+
+def test_admission_control_cannot_disable_its_own_database(empty_catalog):
+    settings, _, identity = empty_catalog
+    with psycopg.connect(settings.conninfo("admin"), autocommit=True) as same_database:
+        with pytest.raises(RuntimeError, match="admission_control_requires_separate_database"):
+            set_connections(same_database, settings.database, identity, False)
+        assert database_identity(same_database, settings.database) == identity
+
+
+def test_controller_uses_separate_maintenance_database_for_admission(empty_catalog):
+    from platform_core.catalog_maintenance import maintenance_control
+
+    settings, _, identity = empty_catalog
+    engine = owner_engine(settings)
+    try:
+        with maintenance_control(settings) as control, engine.connect() as c:
+            assert control.execute("SELECT current_database()").fetchone()[0] == "postgres"
+            raw = c.connection.driver_connection
+            require_sessions(control, settings.database, {raw.info.backend_pid})
+            set_connections(control, settings.database, identity, False)
+            try:
+                with pytest.raises(psycopg.OperationalError, match="not currently accepting connections"):
+                    psycopg.connect(settings.conninfo("admin"))
+                migrate(settings, connection=c)
+                with raw.transaction():
+                    assert (
+                        raw.execute("SELECT version_num FROM catalog.alembic_version").fetchone()[0]
+                        == CATALOG_REVISION
+                    )
+            finally:
+                set_connections(control, settings.database, (*identity[:2], False), True)
+    finally:
+        engine.dispose()

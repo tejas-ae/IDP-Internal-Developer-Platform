@@ -1,6 +1,7 @@
 """Exact local database and session gates for a coordinated catalog update."""
 
 import re
+from dataclasses import replace
 
 import psycopg
 from psycopg import sql
@@ -11,6 +12,11 @@ from platform_core.catalog_objects import catalog_objects
 from platform_core.catalog_snapshot import consistent_catalog, snapshot_catalog
 
 OLD_REVISION = "catalog_delete_execution"
+
+
+def maintenance_control(settings):
+    """Keep admission control outside either database whose connections it changes."""
+    return psycopg.connect(replace(settings, database="postgres").conninfo("admin"), autocommit=True)
 
 
 def selected_databases(settings, journal):
@@ -35,6 +41,8 @@ def database_identity(control, name):
 
 
 def set_connections(control, name, identity, allowed):
+    if control.execute("SELECT current_database()").fetchone()[0] == name:
+        raise RuntimeError("admission_control_requires_separate_database")
     current = database_identity(control, name)
     if current is None or tuple(current) != tuple(identity):
         raise RuntimeError("database_identity_or_admission_changed")
