@@ -1,0 +1,26 @@
+{
+  "classification": "Offline unsigned AWS CLI serialization through a local HTTP receiver; no AWS request or policy change",
+  "source_commit": "e85b860234aeb20d838e2a3e521402ef8ab33f55",
+  "input_checksums": {
+    "src/platform_core/publication_fence.py": "74eb17dbefa7e87e9f52d29f81f38d3fc21c83340d909de63b1df72010d92af1",
+    "scripts/publication_fence_check.py": "216b7a9597f64e6cbb27b1d22d72abf64b6e186b193cf7f6360ea83177f1fa6e",
+    "scripts/publication_fence_repository_recovery.py": "3aa0b23a0a3fa0ea99cfc7a36b9aefb3f61262774029b10345e976bf0e4c4a59"
+  },
+  "observed_at": "2026-10-17T02:28:45.145450+00:00",
+  "checks": {
+    "both_cli_forms_reach_only_local_unsigned_receiver": true,
+    "both_wire_bodies_match_identical_expected_request": true,
+    "policy_text_is_string_containing_expected_json_object": true,
+    "no_authorization_or_session_token_headers": true
+  },
+  "passing_checks": "4/4",
+  "success": true,
+  "aws_request_sent": false,
+  "aws_credentials_used": false,
+  "policy_sha256": "7d42a369a8f2bacf1570084b0a95da140648d2dd975a47e47f57f244aabc0e2b",
+  "limits": [
+    "Both CLI forms serialize the same policy correctly; this does not establish that ECR accepts the policy or diagnose its live InvalidParameterException.",
+    "The generic AWS Access Analyzer resource-policy check has no findings, while ECR-specific acceptance remains unresolved.",
+    "The original isolated role/repository and identity barrier remain retained for reconciliation. The real service/shared project remain unchanged; no teardown is approved."
+  ]
+}

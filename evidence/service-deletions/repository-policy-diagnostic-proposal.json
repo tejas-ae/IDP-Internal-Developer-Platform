@@ -1,0 +1,37 @@
+{
+  "classification": "Unexecuted proposal for one owner-approved ECR policy-format diagnostic on the original empty isolated fixture",
+  "source_commit": "e85b860234aeb20d838e2a3e521402ef8ab33f55",
+  "prepared_at": "2026-10-17T02:31:47.768189+00:00",
+  "fixture_id": "6a531c8a32df",
+  "service_id": "e7e6dc6f-125c-4ad6-9eea-3140a89ad07d",
+  "target_sha256": "b320818505b01c1e4db18121be5dc2aa9f5e0467010330fb86073b3d35e8b74c",
+  "previous_failed_report_sha256": "5201b7973eaddbd7c203523a30493a11df44de46352e4dffb8423d66c093435b",
+  "proposed_policy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "StopPublication",
+        "Effect": "Deny",
+        "Principal": "*",
+        "Action": [
+          "ecr:InitiateLayerUpload",
+          "ecr:UploadLayerPart",
+          "ecr:CompleteLayerUpload",
+          "ecr:PutImage"
+        ]
+      }
+    ]
+  },
+  "change": "Omit Resource, keeping the same four upload/publication deny actions, Principal, effect and repository attachment. The API reference sample omits Resource; acceptance is unproven.",
+  "request_sha256": "b076ce85937cb01f151a564be6e2b8af8349faeb2c4b2069c54d6ef5e02d620d",
+  "maximum_set_repository_policy_calls": 1,
+  "requires_fresh_original_incarnation_authority_and_absent_policy_reads": true,
+  "identity_policy_writes_permitted": false,
+  "shared_resource_changes_permitted": false,
+  "fixture_removal_authorized_by_this_proposal": false,
+  "on_rejection_or_uncertain_reply": "Preserve the original action and resources; read back without resending the mutation.",
+  "explicit_owner_approval_required": true,
+  "approved": false,
+  "dispatched": false,
+  "reference": "https://docs.aws.amazon.com/AmazonECR/latest/APIReference/API_SetRepositoryPolicy.html"
+}

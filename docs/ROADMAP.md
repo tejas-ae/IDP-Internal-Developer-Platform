@@ -127,3 +127,10 @@ Exact-source hosted verification passes 1,001 Python / 49 Terraform mock / 6 ima
 
 
 The next removal prerequisite now has a maintained two-barrier policy component and an isolated operator-trusted test. Local fault/ownership checks pass; hosted and actual AWS results are pending. The retained generation-two service and shared environment remain unchanged. Full writer draining and actual service-removal/recovery/absence remain ahead of optional scope in the existing sequence.
+
+
+## Publication fence: verified identity boundary, unresolved repository policy
+
+Source `e85b860234aeb20d838e2a3e521402ef8ab33f55` passes hosted 1,053 Python / 49 Terraform mock / 6 image checks; focused local verification passes 120 and Ruff passes 176 files. The actual latest continuation remains failed 7/16, following earlier failed 1/18 setup, 12/20 identity/repository and 2/16 read-only attempts. The installed identity barrier, existing/fresh session denials and lost-reply recovery are observed at the earlier named source; the repository barrier is still rejected. Changing ARN to Resource wildcard did not establish a fix. Offline serialization passes 4/4 with no AWS request/credentials, and generic Access Analyzer reports no findings. ECR-specific cause remains unresolved.
+
+The separate partial independent audit passes 22/22: 119 source blobs, preserved failures, fresh isolated identity deny/absent repository policy and retained original service/shared-resource/catalog evidence. This does not make a failed experiment successful or prove repository fencing, cleanup or absence. The same empty isolated fixture remains retained. An exact single-request diagnostic omitting Resource is prepared for explicit operator approval; it is unexecuted and authorizes no shared change or teardown. See [the checkpoint and proposal](../evidence/service-deletions/README.md#publication-fence-checkpoint-and-unresolved-ecr-policy). Actual writer drain/removal/absence remains ahead of optional work in the existing sequence. No new screenshot is requested until an observed checkpoint is ready.

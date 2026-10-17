@@ -97,3 +97,17 @@ Source `56e9ca9` first records a 9.921821s wall-clock observation from its repor
 
 
 The isolated publication-fence observer names its interval from the report's `started_at` through final reconciliation. On a guarded continuation this begins after initial identity/catalog checks and excludes the original failed setup, corrective development, hosted CI and later independent audit. It must not be described as time from the original fixture creation or as normal service-deletion speed. No new live result is claimed before observation.
+
+
+## Isolated fence failure samples
+
+These are wall-clock differences from each report start through its own refusal, excluding pre-report source/operator/network checks, earlier attempts, development, hosted CI and later audit. They cover different condition sets and are not service-deletion latency, a speedup or active human effort.
+
+| Source | Conditions before refusal | Report interval, seconds | Boundary |
+| --- | --- | --- | --- |
+| `78b4703` | 1/18 | 36.153025 | TimeoutExpired; overall failed |
+| `10295c0` | 12/20 | 44.136845 | AwsFailure; overall failed |
+| `bbf1c71` | 2/16 | 35.525367 | TimeoutExpired; overall failed |
+| `e85b860` | 7/16 | 21.335090 | AwsFailure; overall failed |
+
+The earlier identity/session and lost-reply probes are saved at `10295c0`; later sessions are different credentials. The latest read-only/policy refusal does not establish repository fencing. Human effort, comparable baseline and actual charges remain unknown. [Checkpoint evidence](../evidence/service-deletions/README.md#publication-fence-checkpoint-and-unresolved-ecr-policy) preserves each failure separately.

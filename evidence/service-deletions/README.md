@@ -88,3 +88,33 @@ The owner-supplied [original summary](screenshots/aws-preparation-checks.png) is
 [Capture metadata](captures.json) binds the untouched 3068 by 1652 original to its SHA-256, byte size, file modification time, exact report and source renderer/Makefile at `8eecb48e08a8fcae0a556a317becdda63fc1e885`. File time does not independently establish capture time. The local username and computer hostname are visible; no credential or cloud-account value is visible. The full report's five state copies/17 managed resources and separate independent 25/25, initial 10/10 and hosted 1,001/49/6 groups are not newly displayed screenshot checks.
 
 This reopens saved history and adds no fresh experiment, timing sample, inventory, backup, publisher fence, deletion request or resource removal. The selection still authorizes no removal; later effects need fresh checks and fencing. Fifteen original image/report pairs now verify across four capture directories. The fourteen earlier pairs and their metadata records are unchanged; no repeat capture is needed. Actual AWS removal/recovery and independent absence proof remain next. The actual service/route and shared project remain retained and chargeable; final shared teardown requires explicit owner approval.
+
+
+## Publication fence checkpoint and unresolved ECR policy
+
+The identity barrier is observed on isolated fixture `6a531c8a32df`. At `10295c0`, the existing session first initiates an upload successfully, then the same unexpired session is denied after an unconditional role deny; a fresh correctly bound session is also denied. An injected callback failure after accepted IAM policy installation recovers through the same durable action without repeating that identity write. The operator is still allowed to upload before the repository barrier. These are saved observations at that source, not credentials replayed later.
+
+The repository barrier remains **unproven**. The ARN-to-wildcard resource change is not a confirmed fix: ECR rejects both attempted forms. The current generator therefore remains a candidate requiring diagnosis. Generic Access Analyzer resource-policy validation has zero findings; this is not ECR-specific acceptance. Offline unsigned CLI inspection proves both input forms serialize the same request to a local receiver, with no AWS request or credentials. The service-specific cause remains unresolved.
+
+| Record | Actual boundary |
+| --- | --- |
+| [First setup attempt](publication-fence-check.json) | Failed 1/18 at an uncertain initial grant-call timeout; original owned role/repository retained |
+| [Initial reconciliation](publication-fence-initial-reconciliation.json) | 10/10 saved first-readback/source plus fresh catalog checks; not fencing |
+| [Original identity recovery and repository rejection](publication-fence-recovery-check.json) | Failed 12/20 at `10295c0`; live identity/session/lost-reply prefix verified, repository call definitively rejected |
+| [Read-only startup interruption](publication-fence-repository-recovery-check.json) | Failed 2/16 at `bbf1c71`; IAM list timeout before any corrected repository dispatch |
+| [Latest bounded-read continuation](publication-fence-read-recovery-check.json) | Failed 7/16 at `e85b860234aeb20d838e2a3e521402ef8ab33f55`; same fixture and new-session identity denial checked, wildcard repository policy still rejected |
+| [Hosted run](publication-fence-read-source-run.json), [image](publication-fence-read-source-image-check.json), [Terraform](publication-fence-read-source-terraform-check.json) | Exact-source authenticated 1,053 Python / 49 Terraform mock / 6 image checks; push identity job skipped correctly |
+| [Offline wire check](publication-fence-offline-wire-check.json) | 4/4 local unsigned serialization checks; zero AWS requests and no credential use |
+| [Policy diagnostics](publication-fence-policy-diagnostics.json) | Generic validator zero findings; live ECR cause unresolved; proposed additional request not dispatched |
+| [Partial independent audit](publication-fence-partial-independent-audit.json) | 22/22 reconciled checkpoint/retention checks; repository fence and fixture absence explicitly unproven |
+| [Prepared diagnostic](repository-policy-diagnostic-proposal.json) | Unexecuted single-request proposal omitting Resource, keeping the four deny actions and exact repository attachment; explicit operator approval required |
+
+The partial audit checks all 119 committed input blobs, preserved attempt artifacts, fresh isolated RoleId/repository ownership plus installed identity deny and absent repository policy, all 23 retained catalog table snapshots, the original real publisher/repository/active route, 21 selected/shared Kubernetes UIDs and fifteen original capture/report pairs. It is a mixture of saved proof and fresh positive retention reads, not an independently repeated session experiment, complete cloud inventory, removal or absence audit. The original real publisher has no added fence and its repository has no added policy. All earlier evidence remains unchanged.
+
+Local focused checks pass 120 (52 fence cases plus 68 inventory cases); Ruff checks all 176 source files. Earlier exact-source hosted counts 1,029/49/6, 1,039/49/6 and 1,046/49/6 remain in their separate reports. Intermediate `db9a8c6` verification was superseded before execution by the timing-label source. No failed AWS attempt is relabeled successful, no original fixture is replaced, and no identity policy is written again during later continuations.
+
+The isolated role and empty repository remain retained for reconciliation. No image payload, real service fence, delete request, cleanup or shared teardown has run. Complete writer draining, actual service-removal/recovery/absence, full push/pull, old registry tokens, restoration, actual bills and the final video remain open. Final shared project teardown still needs explicit owner approval after inventory, backup/retention and cost review.
+
+### Manual capture remains deferred
+
+No new screenshot is requested while the repository-policy boundary is unresolved. The eventual checkpoint command is `make publication-fence-review`; use a separately named original refusal capture if documenting this failed state, so a later successful observation never overwrites it. The planned successful capture is `screenshots/publication-fence-checks.png`, but no file or capture metadata exists yet. All fifteen earlier reviewed originals remain unchanged. Exact capture instructions will follow the next actually observed result.

@@ -1,0 +1,18 @@
+{
+  "classification": "Saved generic policy-validation response and offline wire result; ECR rejection cause unresolved",
+  "source_commit": "e85b860234aeb20d838e2a3e521402ef8ab33f55",
+  "observed_at": "2026-10-17T02:31:47.768593+00:00",
+  "generic_resource_policy_finding_count": 0,
+  "generic_validation_response_sha256": "28d69ef1a484aa8dbf32ae993578fac866a41c5248f6451b331aa8f03285d7ec",
+  "offline_wire_report_sha256": "e8c8df171f9898e3eff4f477d096d0c777b63ab12c5711d41b32f8e2545d5520",
+  "latest_failed_report_sha256": "5201b7973eaddbd7c203523a30493a11df44de46352e4dffb8423d66c093435b",
+  "resource_star_change_proven_to_fix_ecr_rejection": false,
+  "additional_live_diagnostic_dispatched": false,
+  "diagnostic_proposal_file": "repository-policy-diagnostic-proposal.json",
+  "limits": [
+    "Generic IAM Access Analyzer reports no findings for the current Resource-star document; that does not establish ECR-specific acceptance.",
+    "Both inline and JSON-file CLI input forms serialize the same valid JSON to an unsigned local receiver; no AWS request or credential is used for the wire check.",
+    "A saved CloudTrail error sample contains only generic Invalid repository policy provided diagnostics; the service-specific cause remains unresolved.",
+    "The prepared omission test has not run and requires direct owner approval. No shared teardown is requested or authorized."
+  ]
+}
