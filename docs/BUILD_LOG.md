@@ -466,3 +466,8 @@ The maintained policy component still generates the previously rejected Resource
 Corrected read-assertion source `966ca12` separately passes authenticated hosted **1,070 Python / 49 Terraform mock / 6 image checks**. The accepted AWS request was executed at `477cba3`, whose separate hosted result is 1,063/49/6. The corrected source is not a new live diagnostic: the original failed 16/17 report and the one-request approval remain unchanged.
 
 [Approved diagnostic and retention review](../evidence/service-deletions/README.md#approved-single-request-diagnostic).
+
+
+## Original diagnostic capture reviewed
+
+The [original diagnostic capture](../evidence/service-deletions/README.md#original-approved-diagnostic-capture-reviewed) is reviewed and published unchanged, with exact image/report/source-renderer bindings and all five limitations visible. It preserves the failed 16/17 result alongside the accepted single policy write and three denial rounds. Sixteen image/report pairs now verify; the fifteen earlier originals and their records stay unchanged. Reopening the summary adds no fresh AWS action or cleanup; the separate 25/25 audit and hosted verification are not newly displayed screenshot checks.
