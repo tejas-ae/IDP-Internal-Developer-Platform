@@ -629,6 +629,7 @@ def test_runner_fence_refuses_original_synthetic_catalog_action_before_iam(datab
                 guard.snapshot,
                 lambda _: calls.append("save"),
                 state_reader=lambda: calls.append("state"),
+                association_reader=lambda: calls.append("associations"),
             )
         assert guard.snapshot(binding)["action"] == action
     assert calls == []

@@ -12,6 +12,7 @@ from test_delete_guard import case  # noqa: F401
 from platform_core.deletion_inventory import checksum
 from platform_core.publication import comparable_policy
 from platform_core.publication_fence import AwsFenceApi
+from platform_core.runner_association import runner_trust
 from platform_core.runner_contract import Rejected
 from platform_core.runner_fence import (
     POLICY_NAME,
@@ -44,16 +45,7 @@ def fence_case(binding, catalog):
         "Statement": [{"Effect": "Allow", "Action": "s3:GetObject", "Resource": "selected"}],
     }
     tags = {"Project": "idp", "ServiceId": sid, "ManagedBy": "terraform"}
-    trust = {
-        "Version": "2012-10-17",
-        "Statement": [
-            {
-                "Effect": "Allow",
-                "Principal": {"Service": "pods.eks.amazonaws.com"},
-                "Action": ["sts:AssumeRole", "sts:TagSession"],
-            }
-        ],
-    }
+    trust = runner_trust(sid, account)
     role = {
         "name": name,
         "arn": arn,
@@ -93,6 +85,10 @@ def fence_case(binding, catalog):
             "service_account": "terraform",
             "role_arn": arn,
             "disable_session_tags": False,
+            "association_id": "a-" + "a" * 17,
+            "association_arn": f"arn:aws:eks:us-east-1:{account}:podidentityassociation/idp-development/a-"
+            + "a" * 17,
+            "tags": deepcopy(tags),
         },
     }
     state = {
@@ -154,7 +150,38 @@ def fence_case(binding, catalog):
     role["inline"] = {k: comparable_policy(v) for k, v in role["inline"].items()}
     role["managed_policies"][boundary]["document"] = comparable_policy(policy)
     api, saved = Api(), []
-    selected = runner_target(api.value, state, backend, observation, sid, account)
+    a = attrs["aws_eks_pod_identity_association.runner"]
+    detail = {
+        "associationId": a["association_id"],
+        "associationArn": a["association_arn"],
+        "clusterName": "idp-development",
+        "namespace": name,
+        "serviceAccount": "terraform",
+        "roleArn": arn,
+        "disableSessionTags": False,
+        "tags": deepcopy(tags),
+        "createdAt": "2026-10-16T00:00:00+00:00",
+        "modifiedAt": "2026-10-16T00:00:00+00:00",
+    }
+    summary = {
+        k: detail[k]
+        for k in ["associationId", "associationArn", "clusterName", "namespace", "serviceAccount"]
+    }
+    associations = {
+        "account": account,
+        "cluster": "idp-development",
+        "region": "us-east-1",
+        "started_at": stamp,
+        "observed_at": stamp,
+        "summaries_before": [deepcopy(summary)],
+        "summaries_after": [deepcopy(summary)],
+        "summaries_final": [deepcopy(summary)],
+        "details_before": [deepcopy(detail)],
+        "details_after": [deepcopy(detail)],
+    }
+    selected = runner_target(
+        api.value, state, backend, observation, sid, account, association_observation=associations
+    )
 
     def guard(_):
         return deepcopy(catalog)
@@ -162,13 +189,29 @@ def fence_case(binding, catalog):
     def save(record):
         saved.append(deepcopy(record))
 
-    controller = RunnerFence(binding, selected, api, guard, save, state_reader=lambda: deepcopy(observation))
+    controller = RunnerFence(
+        binding,
+        selected,
+        api,
+        guard,
+        save,
+        state_reader=lambda: deepcopy(observation),
+        association_reader=lambda: deepcopy(associations),
+    )
     return controller, api, saved, catalog, state, backend, observation, account
 
 
 def select(setup):
     c, api, _, _, state, backend, observation, account = setup
-    return runner_target(api.value, state, backend, observation, c.binding["service_id"], account)
+    return runner_target(
+        api.value,
+        state,
+        backend,
+        observation,
+        c.binding["service_id"],
+        account,
+        association_observation=c.association_reader(),
+    )
 
 
 def restart(setup, journal=None, selected=None):
@@ -180,6 +223,7 @@ def restart(setup, journal=None, selected=None):
         c.guard,
         c.save,
         state_reader=c.state_reader,
+        association_reader=c.association_reader,
         journal=journal or saved[-1],
     )
 
@@ -220,6 +264,7 @@ def test_wrong_mode_or_step_fails_before_guard_journal_or_api(setup, mode, step)
             lambda _: calls.append("guard"),
             lambda _: calls.append("save"),
             state_reader=c.state_reader,
+            association_reader=c.association_reader,
         )
     assert calls == [] and api.reads == 0 and not api.writes
 
@@ -435,7 +480,15 @@ def test_old_target_can_only_resume_an_existing_journal_with_fresh_current_reads
         datetime.now(UTC) - timedelta(days=1)
     ).isoformat()
     with pytest.raises(Rejected):
-        RunnerFence(c.binding, selected, api, c.guard, c.save, state_reader=c.state_reader)
+        RunnerFence(
+            c.binding,
+            selected,
+            api,
+            c.guard,
+            c.save,
+            state_reader=c.state_reader,
+            association_reader=c.association_reader,
+        )
     journal = deepcopy(saved[-1])
     journal.update(target=selected, target_sha256=checksum(selected))
     resumed = restart(setup, journal=journal, selected=selected)

@@ -13,6 +13,13 @@ from platform_core.delete_guard import canonical_uuid, fresh, validate_binding, 
 from platform_core.deletion_inventory import checksum, require, state_resources
 from platform_core.publication import comparable_policy
 from platform_core.publication_fence import AwsFenceApi
+from platform_core.runner_association import (
+    association_read,
+    association_target,
+    detail_pin,
+    no_reuse,
+    runner_trust,
+)
 
 POLICY_NAME = "IDPServiceRunnerFence"
 
@@ -73,6 +80,7 @@ def _validate_selected(selected, service_id):
             "state_serial",
             "state_observation",
             "selected_at",
+            "association",
         }
         and selected["service_id"] == service_id,
         "runner_fence_foreign_selection",
@@ -121,6 +129,20 @@ def _validate_selected(selected, service_id):
         and selected["state_serial"] >= 0,
         "runner_fence_selection_scope",
     )
+    association = selected["association"]
+    require(
+        role["trust"] == runner_trust(service_id, accounts[0])
+        and detail_pin(association, accounts[0]) == association
+        and association["namespace"] == name
+        and association["serviceAccount"] == "terraform"
+        and association["roleArn"] == arn
+        and association["tags"] == role["tags"]
+        and association["disableSessionTags"] is False
+        and all(
+            association.get(k) in (None, "") for k in ("ownerArn", "targetRoleArn", "externalId", "policy")
+        ),
+        "runner_fence_association_selection",
+    )
     observed = selected["state_observation"]
     require(
         isinstance(observed, dict)
@@ -134,7 +156,9 @@ def _validate_selected(selected, service_id):
     )
 
 
-def runner_target(snapshot, state, backend, state_observation, service_id, account, now=None):
+def runner_target(
+    snapshot, state, backend, state_observation, service_id, account, *, association_observation, now=None
+):
     """Select using trusted collectors under serialized administration.
 
     The state collector must read the latest retained S3 version, verify its
@@ -194,6 +218,9 @@ def runner_target(snapshot, state, backend, state_observation, service_id, accou
         "state_serial": state["serial"],
         "state_observation": deepcopy(state_observation),
         "selected_at": snapshot["observed_at"],
+        "association": association_target(
+            association_observation, association, role, service_id, account, now
+        ),
     }
     _validate_selected(selected, service_id)
     return selected
@@ -206,14 +233,19 @@ class RunnerFence:
     guard(binding) must freshly read the original catalog action every time.
     state_reader() must freshly collect the latest version receipt for the pinned
     backend on each ownership read, including restart. It is trusted internal code.
+    association_reader() must freshly collect the complete configured-cluster
+    association inventory, including full descriptions, on each ownership read.
+    Version-one runner journals are refused, never upgraded or rewritten.
     AWS mode is required even before journal creation. No live authority is
     inferred from saved inventories, test results, synthetic plans or readback.
     """
 
-    def __init__(self, binding, selected, api, guard, save, *, state_reader, journal=None):
+    def __init__(
+        self, binding, selected, api, guard, save, *, state_reader, association_reader, journal=None
+    ):
         self.binding, self.selected = deepcopy(binding), deepcopy(selected)
         self.api, self.guard, self.save = api, guard, save
-        self.state_reader = state_reader
+        self.state_reader, self.association_reader = state_reader, association_reader
         self.expected = runner_policy()
         self._guard()
         _validate_selected(self.selected, self.binding["service_id"])
@@ -222,7 +254,7 @@ class RunnerFence:
             fresh(selected["selected_at"], now)
             _fresh_read(selected["state_observation"], now)
             journal = {
-                "schema": 1,
+                "schema": 2,
                 "binding": binding,
                 "target": selected,
                 "target_sha256": checksum(selected),
@@ -234,7 +266,7 @@ class RunnerFence:
             isinstance(journal, dict)
             and set(journal) == {"schema", "binding", "target", "target_sha256", "policy_sha256", "state"}
             and type(journal["schema"]) is int
-            and journal["schema"] == 1
+            and journal["schema"] == 2
             and journal["binding"] == binding
             and journal["target"] == selected
             and journal["target_sha256"] == checksum(selected)
@@ -277,11 +309,15 @@ class RunnerFence:
             and all(state[k] == original[k] for k in ("backend_sha256", "state_sha256", "version_id")),
             "runner_fence_current_state_changed",
         )
+        associations = self.association_reader()
+        rows = association_read(associations, self.selected["backend"]["allowed_account_ids"][0])
+        no_reuse(rows, self.selected["association"])
         self._guard()
+        _fresh_read(associations, datetime.now(UTC))
         _fresh_read(current, datetime.now(UTC))
         _fresh_read(state, datetime.now(UTC))
         self.last_read_started_at = min(
-            current["started_at"], state["started_at"], key=datetime.fromisoformat
+            current["started_at"], state["started_at"], associations["started_at"], key=datetime.fromisoformat
         )
         return current
 
@@ -304,7 +340,9 @@ class RunnerFence:
         self.read()
         self.journal["state"] = "dispatched"
         self._save()
-        self._guard()
+        current = self.read()
+        if current["runner_fence"] is not None:
+            return self.reconcile()
         fresh(self.last_read_started_at, datetime.now(UTC))
         self.api.put(deepcopy(self.expected))
         return self.reconcile()
