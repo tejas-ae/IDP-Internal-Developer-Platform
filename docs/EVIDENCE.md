@@ -153,3 +153,5 @@ The [original publication observer capture](../evidence/service-deletions/README
 ## Runner association source verification capture
 
 The [original association verification capture](../evidence/service-deletions/README.md#original-association-verification-capture-reviewed) is reviewed and published unchanged. It shows the successful run/job and 1,488 collected tests; the final passed line is outside the capture and is established by the separate authenticated JUnit. Exact image/report/workflow hashes and visible-field limits are recorded. Twenty-one original pairs verify; all twenty earlier originals remain intact. This documents mocked AWS source tests, not live association ownership or effective credential denial. No repeat capture is needed.
+
+The additional [original passed-summary capture](../evidence/service-deletions/README.md#original-passed-summary-capture-reviewed) visibly shows **1,488 passed in 201.81s** and the same run/job URL. It complements the earlier collected-test view without changing that original record. Twenty-two pairs verify. Both views document the same original run, with no new test execution, live AWS evidence or timing sample.

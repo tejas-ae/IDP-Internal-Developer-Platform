@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-10-17T13:09:14.189217+00:00",
+  "reviewed_at": "2026-10-17T13:12:40.484625+00:00",
   "method": "Original manually supplied captures matched to saved reports and available committed source/workflow bindings; pixels unchanged.",
   "captures": [
     {
@@ -599,6 +599,71 @@
         "EKS/IAM/state responses are simulated in the source tests. This capture establishes no live association ownership, current AWS inventory, effective credential denial, Terraform exclusion, full writer drain or resource removal.",
         "All twenty earlier image/report pairs and original action records remain unchanged. No new mutation or cleanup authority is granted; final shared teardown requires explicit owner approval.",
         "File modification time and the relative nine-minute UI label do not independently establish capture time."
+      ]
+    },
+    {
+      "classification": "Original GitHub Actions final passed-summary screenshot; hosted source verification with mocked AWS, not live credential enforcement",
+      "source_commit": "8cd3f6ea8fa8c80067c38ee29e7184f982703c2b",
+      "hosted_run_id": 39034103017,
+      "hosted_run_number": 49,
+      "hosted_run_attempt": 1,
+      "hosted_run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39034103017",
+      "hosted_job_id": 117400348476,
+      "hosted_job_name": "Tests and container",
+      "displayed_job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39034103017/job/117400348476",
+      "displayed_repository": "tejas-ae/IDP-Internal-Developer-Platform",
+      "displayed_run_title": null,
+      "displayed_collected_python_cases": null,
+      "displayed_python_pass_count": 1488,
+      "final_python_pass_line_visible": true,
+      "displayed_python_summary_seconds": 201.81,
+      "displayed_job_result": "succeeded",
+      "displayed_job_duration_seconds": 388,
+      "displayed_python_step_duration_seconds": 205,
+      "displayed_terraform_step_result": "success",
+      "displayed_terraform_step_duration_seconds": 128,
+      "displayed_image_step_result": "success",
+      "displayed_image_step_duration_seconds": 14,
+      "displayed_publishing_identity_job": "skipped",
+      "independently_verified_python_passed": 1488,
+      "independently_verified_junit_sha256": "1687d230b92b97f6f0a716c7e834025b34a9cba12c112ca460d0a50cc441da78",
+      "file": "runner-association-checks-Pass.png",
+      "sha256": "8af62051eb2bbe7df8e8537504c78a5c87f1aaba7b2116c8efb84cdbafdbcf66",
+      "dimensions": [
+        3600,
+        2022
+      ],
+      "bytes": 662340,
+      "file_modified_at": "2026-10-17T13:10:14.928603+00:00",
+      "reviewed_at": "2026-10-17T13:12:40.484625+00:00",
+      "capture_time_independently_verified": false,
+      "page": "GitHub Actions \u2192 run 39034103017 \u2192 job 117400348476 \u2192 final Python test summary",
+      "report_file": "runner-association-source-run.json",
+      "report_sha256": "99f6bd703958aac2f5fc5805969f8fbb277843b4b28708e90fccffcc37ec62bd",
+      "related_offline_report_file": "runner-association-check.json",
+      "related_offline_report_sha256": "9d8fd1b2c2918e35594c08d70c801b5c5bc4a22ab06dbc6ca04d799eb8b72a40",
+      "workflow_file": ".github/workflows/verify.yml",
+      "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+      "complements_original_capture": "runner-association-checks.png",
+      "observed": "Browser address shows the repository, run 39034103017 and job 117400348476. Tests and container succeeded in 6m 28s; publishing identity is skipped. The expanded Python step succeeded in 3m 25s and visibly ends with 1488 passed in 201.81s (0:03:21). The successful collapsed Terraform and image steps show 2m 8s and 14s. Job/run IDs, outcome and step durations match saved authenticated GitHub metadata. The prior original capture supplies the run title/#49 and collected-test view.",
+      "not_visible": [
+        "Exact source commit, run title and run number header",
+        "Run attempt",
+        "Collected-test line",
+        "Terraform mock-case count and individual image-check details",
+        "Offline association-controller faults and limitations"
+      ],
+      "sensitive_content_review": "Browser toolbar/profile and extension icons, repository URL, public action commit hashes and hosted runner workspace path are visible. No email, local username, AWS account, credential, token, private state or unrelated page content is visible.",
+      "method": "Original owner-supplied pixels visually inspected; published without edits or renaming.",
+      "new_experiment_or_live_inventory_established": false,
+      "limits": [
+        "This is a second view of the same original run, not an additional test run or timing sample. All twenty-one earlier image/report pairs and their capture records remain unchanged.",
+        "The image visibly shows 1488 passed in 201.81s; the separately authenticated JUnit records 1488 passed with zero failures, errors or skips and 201.801 seconds. These are separately reported execution intervals, not identical timing values.",
+        "Exact source commit, attempt and run number are bound through saved authenticated metadata; the run/job IDs and repository are visible in the address bar.",
+        "Collapsed successful Terraform/image steps do not visibly establish their case counts or detailed conditions.",
+        "Mocked AWS source checks establish no live association ownership, current AWS inventory, effective denial, Terraform exclusion, full writer drain or resource removal.",
+        "Test/job durations are not service provisioning, deployment or recovery metrics. File time and the relative thirteen-minute UI label are not independently verified capture time.",
+        "No new cloud mutation or cleanup authority is granted; final shared teardown requires explicit owner approval."
       ]
     }
   ]
