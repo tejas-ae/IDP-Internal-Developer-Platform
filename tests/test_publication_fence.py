@@ -242,3 +242,74 @@ def test_target_selection_cannot_adopt_an_existing_barrier(setup, kind):
 
 def test_repository_fence_preserves_layer_availability_read():
     assert "ecr:BatchCheckLayerAvailability" not in PUSH_ACTIONS
+
+
+@pytest.fixture
+def fence_script(monkeypatch):
+    import importlib
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    return importlib.import_module("publication_fence_check")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "source",
+        "effects",
+        "advanced",
+        "failed_check",
+        "completed",
+        "actions",
+        "cleanup",
+        "trace",
+        "missing_role",
+        "failure_type",
+    ],
+)
+def test_setup_timeout_continuation_refuses_unrelated_or_advanced_attempt(fence_script, change):
+    failed = {
+        "success": False,
+        "failure_type": "TimeoutExpired",
+        "checks": {"selected_operator_address_and_retained_catalog_guard": True},
+        "source_commit": "a" * 40,
+        "service_id": "service",
+        "fixture_id": "fixture",
+        "retained_service_fenced": False,
+        "deletion_request_created": False,
+        "shared_project_removed": False,
+    }
+    journal = {
+        "source_commit": "a" * 40,
+        "service_id": "service",
+        "fixture_id": "fixture",
+        "completed": False,
+        "creation_intent": True,
+        "role_created": {"id": "original"},
+        "repository_created": {"created_at": "original"},
+    }
+    trace = "TimeoutExpired: ['aws', 'iam', 'put-role-policy', '--policy-name', 'PublishOwnImages']"
+    fence_script.recovery_checkpoint(failed, journal, trace, False)
+    if change == "source":
+        failed["source_commit"] = "b" * 40
+    elif change == "effects":
+        failed["retained_service_fenced"] = True
+    elif change == "advanced":
+        failed["checks"]["another"] = True
+    elif change == "failed_check":
+        failed["checks"]["selected_operator_address_and_retained_catalog_guard"] = False
+    elif change == "completed":
+        journal["completed"] = True
+    elif change == "actions":
+        pass
+    elif change == "cleanup":
+        journal["cleanup_intent"] = {"steps": []}
+    elif change == "trace":
+        trace = "TimeoutExpired: different API"
+    elif change == "missing_role":
+        journal["role_created"] = {}
+    elif change == "failure_type":
+        failed["failure_type"] = "Rejected"
+    with pytest.raises(Rejected, match="original_setup_timeout"):
+        fence_script.recovery_checkpoint(failed, journal, trace, change == "actions")

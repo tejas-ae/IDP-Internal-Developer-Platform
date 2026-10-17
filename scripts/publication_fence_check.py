@@ -28,6 +28,8 @@ from platform_core.web_identity import AwsFailure
 
 REPORT = ROOT / "evidence/service-deletions/publication-fence-check.json"
 JOURNAL = PRIVATE / "publication-fence-check.json"
+RECOVERY_REPORT = REPORT.with_name("publication-fence-recovery-check.json")
+RECOVERY_JOURNAL = PRIVATE / "publication-fence-recovery.json"
 FILES = (
     "src/platform_core/publication_fence.py",
     "tests/test_publication_fence.py",
@@ -37,8 +39,36 @@ FILES = (
 EXPECTED_CHECKS = 18
 
 
-def inputs():
-    return preparation.inputs() | {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in FILES}
+def inputs(recovery=False):
+    result = preparation.inputs() | {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in FILES}
+    if recovery:
+        result[str(REPORT.relative_to(ROOT))] = hashlib.sha256(REPORT.read_bytes()).hexdigest()
+    return result
+
+
+def recovery_checkpoint(failed, journal, trace, actions_exist):
+    require(
+        failed.get("success") is False
+        and failed.get("failure_type") == "TimeoutExpired"
+        and failed.get("checks") == {"selected_operator_address_and_retained_catalog_guard": True}
+        and failed.get("source_commit") == journal.get("source_commit")
+        and failed.get("service_id") == journal.get("service_id")
+        and failed.get("fixture_id") == journal.get("fixture_id")
+        and all(
+            failed.get(k) is False
+            for k in ("retained_service_fenced", "deletion_request_created", "shared_project_removed")
+        )
+        and journal.get("completed") is False
+        and journal.get("creation_intent") is True
+        and bool(journal.get("role_created", {}).get("id"))
+        and bool(journal.get("repository_created", {}).get("created_at"))
+        and not actions_exist
+        and not journal.get("cleanup_intent")
+        and "TimeoutExpired" in trace
+        and "'iam', 'put-role-policy'" in trace
+        and "'--policy-name', 'PublishOwnImages'" in trace,
+        "fence_probe_original_setup_timeout_required",
+    )
 
 
 def call(args, env=None):
@@ -124,9 +154,22 @@ def rows(settings):
         return preparation.catalog_rows(c)
 
 
-def check():
-    require(not REPORT.exists() and not JOURNAL.exists(), "preserve_original_publication_fence_check")
-    checksums = inputs()
+def check(recovery=False):
+    report_path, journal_path = (RECOVERY_REPORT, RECOVERY_JOURNAL) if recovery else (REPORT, JOURNAL)
+    require(
+        not report_path.exists() and not journal_path.exists(), "preserve_original_publication_fence_check"
+    )
+    original = None
+    if recovery:
+        original = json.loads(JOURNAL.read_text())
+        old_dir = Path(original["directory"])
+        recovery_checkpoint(
+            json.loads(REPORT.read_text()),
+            original,
+            (old_dir / "failure.log").read_text(),
+            (old_dir / "actions.json").exists(),
+        )
+    checksums = inputs(recovery)
     revision = committed(checksums)
     network = check_policies()
     retained_file = preparation.release.JOURNAL
@@ -154,10 +197,12 @@ def check():
         and operator["Arn"] == selected_account["operator_principal_arn"],
         "fence_probe_operator",
     )
-    sid, fixture = str(uuid4()), uuid4().hex[:12]
+    sid, fixture = (
+        (original["service_id"], original["fixture_id"]) if recovery else (str(uuid4()), uuid4().hex[:12])
+    )
     require(sid != retained["service_id"], "fence_probe_isolation")
     contract = publisher_contract(operator["Account"], sid, "unused-operator-fixture")
-    directory = PRIVATE / ("publication-fence-" + fixture)
+    directory = PRIVATE / (("publication-fence-recovery-" if recovery else "publication-fence-") + fixture)
     directory.mkdir(mode=0o700)
     write_private(directory / "retained-catalog-before.json", before)
     write_private(directory / "retained-artifact-hashes.json", original_files)
@@ -181,7 +226,35 @@ def check():
         "creation_intent": True,
         "completed": False,
     }
-    durable_save(JOURNAL, journal)
+    preserved = {}
+    if recovery:
+        require(
+            before == json.loads((old_dir / "retained-catalog-before.json").read_text()),
+            "fence_probe_original_catalog_changed",
+        )
+        require(
+            all(
+                hashlib.sha256(Path(n).read_bytes()).hexdigest() == h
+                for n, h in json.loads((old_dir / "retained-artifact-hashes.json").read_text()).items()
+            ),
+            "fence_probe_retained_artifacts_changed",
+        )
+        preserved = {
+            str(p): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (
+                REPORT,
+                JOURNAL,
+                old_dir / "failure.log",
+                old_dir / "report.json",
+                old_dir / "retained-catalog-before.json",
+                old_dir / "retained-artifact-hashes.json",
+            )
+        }
+        journal["original_artifact_hashes"] = preserved
+        journal["original_directory"] = str(old_dir)
+        journal["role_created"] = original["role_created"]
+        journal["repository_created"] = original["repository_created"]
+    durable_save(journal_path, journal)
     report = {
         "classification": "Actual AWS publication barriers on an isolated operator-trusted role and empty repository; not retained-service deletion",
         "source_commit": revision,
@@ -190,7 +263,7 @@ def check():
         "service_id": sid,
         "retained_service_id": retained["service_id"],
         "started_at": datetime.now(UTC).isoformat(),
-        "expected_checks": EXPECTED_CHECKS,
+        "expected_checks": EXPECTED_CHECKS + (2 if recovery else 0),
         "checks": {},
         "observations": {},
         "success": False,
@@ -220,51 +293,99 @@ def check():
         record(
             "selected_operator_address_and_retained_catalog_guard", network["exact_policy_content_verified"]
         )
-        repository = call(
-            [
-                "ecr",
-                "create-repository",
-                "--repository-name",
-                contract["repository_name"],
-                "--image-tag-mutability",
-                "IMMUTABLE",
-                "--encryption-configuration",
-                "encryptionType=AES256",
-                "--tags",
-                json.dumps([{"Key": k, "Value": v} for k, v in tags.items()]),
-            ]
-        )["repository"]
-        journal["repository_created"] = {
-            "arn": repository["repositoryArn"],
-            "created_at": repository["createdAt"],
-        }
-        durable_save(JOURNAL, journal)
-        role = call(
-            [
-                "iam",
-                "create-role",
-                "--role-name",
-                contract["role_name"],
-                "--assume-role-policy-document",
-                json.dumps(plan),
-                "--tags",
-                json.dumps([{"Key": k, "Value": v} for k, v in tags.items()]),
-            ]
-        )["Role"]
-        journal["role_created"] = {"arn": role["Arn"], "id": role["RoleId"]}
-        durable_save(JOURNAL, journal)
-        call(
-            [
-                "iam",
-                "put-role-policy",
-                "--role-name",
-                contract["role_name"],
-                "--policy-name",
-                "PublishOwnImages",
-                "--policy-document",
-                json.dumps(contract["access_json"]),
-            ]
-        )
+        if not recovery:
+            repository = call(
+                [
+                    "ecr",
+                    "create-repository",
+                    "--repository-name",
+                    contract["repository_name"],
+                    "--image-tag-mutability",
+                    "IMMUTABLE",
+                    "--encryption-configuration",
+                    "encryptionType=AES256",
+                    "--tags",
+                    json.dumps([{"Key": k, "Value": v} for k, v in tags.items()]),
+                ]
+            )["repository"]
+            journal["repository_created"] = {
+                "arn": repository["repositoryArn"],
+                "created_at": repository["createdAt"],
+            }
+            durable_save(journal_path, journal)
+            role = call(
+                [
+                    "iam",
+                    "create-role",
+                    "--role-name",
+                    contract["role_name"],
+                    "--assume-role-policy-document",
+                    json.dumps(plan),
+                    "--tags",
+                    json.dumps([{"Key": k, "Value": v} for k, v in tags.items()]),
+                ]
+            )["Role"]
+            journal["role_created"] = {"arn": role["Arn"], "id": role["RoleId"]}
+            durable_save(journal_path, journal)
+            call(
+                [
+                    "iam",
+                    "put-role-policy",
+                    "--role-name",
+                    contract["role_name"],
+                    "--policy-name",
+                    "PublishOwnImages",
+                    "--policy-document",
+                    json.dumps(contract["access_json"]),
+                ]
+            )
+        else:
+            role = {"Arn": original["role_created"]["arn"], "RoleId": original["role_created"]["id"]}
+            repository = {"createdAt": original["repository_created"]["created_at"]}
+            probe = AwsFenceApi(call, contract["role_name"], contract["repository_name"], AwsFailure)
+            current = probe.snapshot()
+            require(
+                current["role"]["id"] == role["RoleId"]
+                and current["role"]["arn"] == role["Arn"]
+                and current["repository"]["arn"] == original["repository_created"]["arn"]
+                and current["repository"]["created_at"] == repository["createdAt"]
+                and current["role"]["tags"] == current["repository"]["tags"] == tags
+                and current["role"]["trust"] == comparable_policy(plan)
+                and current["role"]["attached"] == []
+                and current["role"]["boundary"] is None
+                and current["identity_fence"] is None
+                and current["repository_fence"] is None,
+                "fence_probe_original_setup_resources_changed",
+            )
+            grants = comparable_policy({"PublishOwnImages": contract["access_json"]})
+            require(current["role"]["inline"] in ({}, grants), "fence_probe_foreign_setup_policy")
+            record("same_original_setup_timeout_checkpoint_and_resources", True)
+            if not current["role"]["inline"]:
+                # Reapplying this identical grant is idempotent. A delayed first call writes the
+                # same slot/value and cannot remove the separate unconditional deny installed later.
+                journal["baseline_grant_repair_dispatched"] = True
+                durable_save(journal_path, journal)
+                call(
+                    [
+                        "iam",
+                        "put-role-policy",
+                        "--role-name",
+                        contract["role_name"],
+                        "--policy-name",
+                        "PublishOwnImages",
+                        "--policy-document",
+                        json.dumps(contract["access_json"]),
+                    ]
+                )
+            report["original_failed_report_sha256"] = preserved[str(REPORT)]
+            report["original_failed_source_commit"] = json.loads(REPORT.read_text())["source_commit"]
+            report["original_failure_trace_sha256"] = preserved[str(old_dir / "failure.log")]
+            report["baseline_grant_repair_dispatched"] = journal.get(
+                "baseline_grant_repair_dispatched", False
+            )
+            report["setup_repair_boundary"] = (
+                "Same fixture; identical setup grant may be dispatched again after original incarnation/policy reconciliation. Physical fence writes are not retried."
+            )
 
         class CountingApi(AwsFenceApi):
             def put(self, kind, policy):
@@ -411,10 +532,10 @@ def check():
         # Only the freshly created empty fixture is retired, with another exact read first.
         require(c.read() == final, "fence_probe_cleanup_resource_changed")
         journal["cleanup_intent"] = {"target_sha256": checksum(selected), "steps": []}
-        durable_save(JOURNAL, journal)
+        durable_save(journal_path, journal)
         call(["ecr", "delete-repository", "--repository-name", contract["repository_name"]])
         journal["cleanup_intent"]["steps"].append("repository_removed")
-        durable_save(JOURNAL, journal)
+        durable_save(journal_path, journal)
         for policy_name in (POLICY_NAME, "PublishOwnImages"):
             require(
                 call(["iam", "get-role", "--role-name", contract["role_name"]])["Role"]["RoleId"]
@@ -432,7 +553,7 @@ def check():
                 ]
             )
             journal["cleanup_intent"]["steps"].append("policy_removed:" + policy_name)
-            durable_save(JOURNAL, journal)
+            durable_save(journal_path, journal)
         require(
             call(["iam", "get-role", "--role-name", contract["role_name"]])["Role"]["RoleId"]
             == role["RoleId"],
@@ -440,7 +561,7 @@ def check():
         )
         call(["iam", "delete-role", "--role-name", contract["role_name"]])
         journal["cleanup_intent"]["steps"].append("role_removed")
-        durable_save(JOURNAL, journal)
+        durable_save(journal_path, journal)
         absent = []
         for args, code in (
             (["iam", "get-role", "--role-name", contract["role_name"]], "NoSuchEntity"),
@@ -466,7 +587,12 @@ def check():
                 for p, digest in original_files.items()
             ),
         )
-        record("committed_execution_inputs_unchanged", inputs() == checksums)
+        record("committed_execution_inputs_unchanged", inputs(recovery) == checksums)
+        if recovery:
+            record(
+                "all_original_failed_attempt_artifacts_preserved",
+                all(hashlib.sha256(Path(n).read_bytes()).hexdigest() == h for n, h in preserved.items()),
+            )
         report["retained_catalog_table_count"] = len(before)
         report["retained_catalog_rowsets_sha256"] = checksum(before)
         report["target_sha256"] = checksum(selected)
@@ -474,10 +600,12 @@ def check():
         report["observations"]["fixture_creation_to_reconciliation_seconds"] = (
             datetime.now(UTC) - datetime.fromisoformat(report["started_at"])
         ).total_seconds()
-        report["success"] = len(report["checks"]) == EXPECTED_CHECKS and all(report["checks"].values())
+        report["success"] = len(report["checks"]) == report["expected_checks"] and all(
+            report["checks"].values()
+        )
         require(report["success"], "fence_probe_incomplete_conditions")
         journal["completed"] = True
-        durable_save(JOURNAL, journal)
+        durable_save(journal_path, journal)
     except Exception as error:
         write_private(directory / "failure.log", traceback.format_exc())
         report["failure_type"] = type(error).__name__
@@ -485,21 +613,25 @@ def check():
     finally:
         report["observed_at"] = datetime.now(UTC).isoformat()
         write_private(directory / "report.json", report)
-        REPORT.write_text(json.dumps(report, indent=2) + "\n")
+        report_path.write_text(json.dumps(report, indent=2) + "\n")
         # This report contains metadata only. Both temporary session environments die with this process.
     return report
 
 
 def show():
-    report = json.loads(REPORT.read_text())
-    return {k: v for k, v in report.items() if k not in {"input_checksums", "checks"}} | {
-        "passing_checks": f"{sum(report['checks'].values())}/{report['expected_checks']}"
+    report = json.loads((RECOVERY_REPORT if RECOVERY_REPORT.exists() else REPORT).read_text())
+    return {k: v for k, v in report.items() if k not in {"input_checksums", "checks", "observations"}} | {
+        "policy_write_calls": report["observations"].get("policy_write_calls", []),
+        "denial_codes": {
+            k: v["code"] for k, v in report["observations"].items() if isinstance(v, dict) and "code" in v
+        },
+        "passing_checks": f"{sum(report['checks'].values())}/{report['expected_checks']}",
     }
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("check", "show"))
+    parser.add_argument("action", choices=("check", "resume", "show"))
     action = parser.parse_args().action
     if action == "show":
         print(json.dumps(show(), indent=2))
@@ -508,5 +640,5 @@ if __name__ == "__main__":
         with (PRIVATE / "publication-fence.lock").open("a") as lock:
             os.chmod(lock.name, 0o600)
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            result = check()
+            result = check(recovery=action == "resume")
         print(json.dumps({"success": result["success"], "checks": len(result["checks"])}))
