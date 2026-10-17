@@ -56,7 +56,7 @@ from psycopg_pool import ConnectionPool
 from platform_core.config import CATALOG_REVISION
 from platform_core.workflow_catalog import WorkflowCatalog
 case=sys.argv[1]
-with ConnectionPool(host='127.0.0.1',port=5432,dbname='image_probe',user='image_reader',password=os.environ['PROBE_PASSWORD'],min_size=1,max_size=1,kwargs={'connect_timeout':3,'options':'-c default_transaction_read_only=on -c statement_timeout=3000'}) as pool:
+with ConnectionPool(min_size=1,max_size=1,kwargs={'host':'127.0.0.1','port':5432,'dbname':'image_probe','user':'image_reader','password':os.environ['PROBE_PASSWORD'],'connect_timeout':3,'options':'-c default_transaction_read_only=on -c statement_timeout=3000'}) as pool:
  pool.wait(timeout=10)
  observed={'case':case,'catalog_revision':CATALOG_REVISION}
  try:WorkflowCatalog(pool).check_revision(CATALOG_REVISION)
