@@ -299,6 +299,10 @@ class DeleteGuardCatalog:
                 "SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.generation),'[]'::jsonb) FROM catalog.runner_selections r WHERE service_id=%s",
                 (binding["service_id"],),
             ).fetchone()[0]
+            builds = c.execute(
+                "SELECT coalesce(jsonb_agg(to_jsonb(b)||jsonb_build_object('operation_kind',o.kind,'operation_state',o.state) ORDER BY b.generation),'[]'::jsonb) FROM catalog.build_requests b JOIN catalog.operations o ON o.id=b.operation_id WHERE b.service_id=%s",
+                (binding["service_id"],),
+            ).fetchone()[0]
             predecessors = c.execute(
                 "SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.ordinal),'[]'::jsonb) FROM (SELECT a.ordinal,a.run_id,count(v.id)::integer AS observations FROM catalog.delete_actions a LEFT JOIN catalog.delete_observations v ON v.action_id=a.id WHERE a.operation_id=%s AND a.ordinal<%s GROUP BY a.ordinal,a.run_id) p",
                 (binding["operation_id"], action["ordinal"]),
@@ -315,6 +319,7 @@ class DeleteGuardCatalog:
                 "git_writes": git,
                 "application_writes": apps,
                 "runner_selections": runners,
+                "build_requests": builds,
                 "predecessors": predecessors,
             }
             validate_snapshot(binding, snapshot)

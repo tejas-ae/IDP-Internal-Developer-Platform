@@ -16,12 +16,14 @@ from test_application_delivery import api, apps, configured  # noqa: F401
 from test_build_catalog import builds, database, operation, selected  # noqa: F401
 from test_endpoint_catalog import target, verifier, worker  # noqa: F401
 from test_git_delivery import BRANCH, delivery, store  # noqa: F401
+from test_publication_closure import REPOSITORY, Reader
 from test_release_execution import created, request_change  # noqa: F401
 from test_runner_drain import physical_for
 
 from platform_core.delete_execution import CHECKS, STEPS, DeleteCatalog, DeleteVerifier, deletion_plan
 from platform_core.delete_guard import DeleteGuardCatalog, action_binding, deployment_writer_preconditions
 from platform_core.deletion_inventory import object_pin
+from platform_core.publication_closure import PublicationRunReader, publication_work_preconditions
 from platform_core.runner_contract import Rejected
 from platform_core.runner_drain import RunnerDrainReader, runner_work_preconditions
 from platform_core.runner_fence import RunnerFence
@@ -641,3 +643,32 @@ def test_runner_fence_refuses_original_synthetic_catalog_action_before_iam(datab
             c.execute("SELECT state FROM catalog.operations WHERE id=%s", (deleting["op"],)).fetchone()[0]
             == "running"
         )
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+def test_publication_closure_uses_original_catalog_build_and_cannot_admit_full_fencing(
+    database, deleting, observer, autocommit
+):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    with ConnectionPool(database.conninfo("owner"), kwargs={"autocommit": autocommit}) as pool:
+        guard = DeleteGuardCatalog(pool)
+        snapshot = guard.snapshot(binding)
+        rows = snapshot["build_requests"]
+        assert (
+            len(rows) == 1 and rows[0]["operation_id"] == snapshot["execution"]["provisioning_operation_id"]
+        )
+        assert rows[0]["operation_kind"] == "create" and rows[0]["operation_state"] == "succeeded"
+        reader = Reader(rows)
+        physical = PublicationRunReader(reader, REPOSITORY).collect(binding, snapshot)
+        result = publication_work_preconditions(binding, snapshot, physical, REPOSITORY)
+        assert result["selected_builds"] == result["terminal_attempts"] == 1
+        with pytest.raises(RaiseException, match="DELETE_POSTCONDITION_NOT_PROVEN"):
+            observer.admit(
+                binding["operation_id"],
+                binding["action_id"],
+                binding["plan_sha256"],
+                proof("writers_fenced", checks=result["checks"]),
+            )
+        after = guard.snapshot(binding)
+        assert after["build_requests"] == rows and after["action"] == action and after["predecessors"] == []
