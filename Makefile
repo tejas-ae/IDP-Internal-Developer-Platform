@@ -324,3 +324,8 @@ publication-fence-format-review:
 
 deletion-guard-review:
 	.venv/bin/python scripts/delete_guard_review.py
+
+.PHONY: runner-drain-review
+
+runner-drain-review:
+	.venv/bin/python scripts/runner_drain_review.py

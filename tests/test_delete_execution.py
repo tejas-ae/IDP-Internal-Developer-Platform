@@ -7,6 +7,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import httpx
 import psycopg
 import pytest
 from psycopg.errors import InsufficientPrivilege, LockNotAvailable, RaiseException
@@ -16,11 +17,13 @@ from test_build_catalog import builds, database, operation, selected  # noqa: F4
 from test_endpoint_catalog import target, verifier, worker  # noqa: F401
 from test_git_delivery import BRANCH, delivery, store  # noqa: F401
 from test_release_execution import created, request_change  # noqa: F401
+from test_runner_drain import physical_for
 
 from platform_core.delete_execution import CHECKS, STEPS, DeleteCatalog, DeleteVerifier, deletion_plan
 from platform_core.delete_guard import DeleteGuardCatalog, action_binding, deployment_writer_preconditions
 from platform_core.deletion_inventory import object_pin
 from platform_core.runner_contract import Rejected
+from platform_core.runner_drain import RunnerDrainReader, runner_work_preconditions
 from platform_core.workflow_models import ActivityRef, OperationRef
 
 pytestmark = pytest.mark.integration
@@ -151,11 +154,48 @@ def test_delete_guard_snapshot_is_read_only_for_reserved_original_action(databas
     assert snapshot["predecessors"] == []
     assert snapshot["git_writes"][0]["state"] == "published"
     assert snapshot["application_writes"][0]["state"] == "applied"
+    assert snapshot["runner_selections"][0]["state"] == "provisioned"
     with psycopg.connect(database.conninfo("owner")) as c:
         after = c.execute(
             "SELECT (SELECT count(*) FROM catalog.delete_actions),(SELECT count(*) FROM catalog.delete_observations),(SELECT count(*) FROM catalog.git_publications),(SELECT count(*) FROM catalog.application_writes)"
         ).fetchone()
     assert after == before
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+def test_runner_drain_catalog_and_simulated_api_cannot_substitute_for_full_fencing(
+    database, deleting, observer, created, autocommit
+):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    with ConnectionPool(database.conninfo("owner"), kwargs={"autocommit": autocommit}) as pool:
+        snapshot = DeleteGuardCatalog(pool).snapshot(binding)
+    assert snapshot["runner_selections"] == [created["runner"]]
+    physical = physical_for(snapshot["runner_selections"][0], datetime.now(UTC))
+    calls = []
+
+    def handler(request):
+        calls.append((request.method, request.url.path))
+        return httpx.Response(
+            200, json=physical["pods" if request.url.path.endswith("/pods") else "jobs_before"]
+        )
+
+    with httpx.Client(base_url="https://example.invalid", transport=httpx.MockTransport(handler)) as client:
+        physical = RunnerDrainReader(client).collect(binding["service_id"])
+    result = runner_work_preconditions(binding, snapshot, physical)
+    assert result["original_jobs"] == result["terminated_pods"] == 1
+    assert len(calls) == 3 and all(method == "GET" for method, _ in calls)
+    with pytest.raises(RaiseException, match="DELETE_POSTCONDITION_NOT_PROVEN"):
+        observer.admit(
+            binding["operation_id"],
+            binding["action_id"],
+            binding["plan_sha256"],
+            proof("writers_fenced", checks=result["checks"]),
+        )
+    with ConnectionPool(database.conninfo("owner")) as pool:
+        after = DeleteGuardCatalog(pool).snapshot(binding)
+    assert after["runner_selections"] == snapshot["runner_selections"]
+    assert after["predecessors"] == []
 
 
 @pytest.mark.parametrize(
