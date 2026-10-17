@@ -1,0 +1,174 @@
+{
+  "classification": "Fresh retained local catalog backups restored and upgraded only in new same-server copies; no retained rollout",
+  "source_commit": "a6a5f5786500bfbf3c006333dffa62d08fcb81cc",
+  "input_checksums": {
+    "alembic.ini": "e7955a0ffb9c32a9c5067d7885ee9197328f17a4a12fb4a5bb556c2b85763aa2",
+    "deploy/local/compose.yaml": "ae74edfaad7d556a6ee97eb954d48a26d35e7e52572cfab76e1025a75b4a11de",
+    "migrations/env.py": "a81d3efcbeda6e8f8e36789615e792b5a4439cb67ecbc615396c52b901dd99a7",
+    "migrations/versions/catalog_api_permissions.py": "f89c79e0cd715a5118e422eb1b3ffc9858ca6cacea90571e9903798279b733b6",
+    "migrations/versions/catalog_app_delivery.py": "1d3cb1dd2808507cb26f8ebb998fabc17d1d2761f3040b1ee2a917865f26d4fd",
+    "migrations/versions/catalog_build_results.py": "2a202ceb03c91a5eb1c3417d86321cf0c09bd4310c33e71d84f336d94898b8b1",
+    "migrations/versions/catalog_cloud_runner.py": "760962f5166e268afacef77df7171ba3270352402a02512fb5e86bea4b512f37",
+    "migrations/versions/catalog_delete_execution.py": "2351393a3a60ead25613e716f485d988b067ca04677ac94c424a57b3460951ef",
+    "migrations/versions/catalog_endpoint_proof.py": "b8514fed02e6b9e22b553228907cce2e38499353d977cbfa2fa131b44035e94d",
+    "migrations/versions/catalog_git_delivery.py": "647bafaad6d5e6ec8ea5795c6da432b074bd4c1d7120c21e319d81b9fbaea21f",
+    "migrations/versions/catalog_initial.py": "13b37afdaaabd3646ace2c48471e9ed88d237092300fb9e55d9a61280ac69b98",
+    "migrations/versions/catalog_lifecycle_requests.py": "12e8a5af59324efd4e647f63d292f89b4e412d3eb0596223467226bbb3c8be13",
+    "migrations/versions/catalog_release_execution.py": "81b1e0b1c154b2552214772566f94740e98d0c7d24ceaef8bcb3910f96b93fb7",
+    "migrations/versions/catalog_state_reservations.py": "3083c7413a460310275b131c1c4d398cc66b75ca218420360ffe2519d3675768",
+    "migrations/versions/catalog_workflows.py": "c56aecc083ea378d7b940f2cc4fcf518c495b111a3a7d6a9b374759414983a74",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "scripts/retained_catalog_restore.py": "9add54bce6a8cca3d10c890a9fa51f796acd924d57988a0be4b783d8f95f9734",
+    "src/platform_core/admin.py": "416dab7dfffc88e52feaf8d8b8b49a734863c17adcca734f136aef5676d50341",
+    "src/platform_core/catalog_objects.py": "a0523c649d97e85f2e9a2eadbe9f0c5324eb8b9a374a22ecc60ebbdd5ca1ed8d",
+    "src/platform_core/catalog_snapshot.py": "f3ee9e9dc3358bfeb4885f3e41d893c10b2813cc5c3c718648b6e32415012040",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a",
+    "src/platform_core/config.py": "466212a0577316d2c06e9ba458a94ac746d40ab054f2ed739b3738939b42fce1",
+    "tests/test_retained_catalog_restore.py": "09cfb78ef9489c2519e834faf0903c944b555e06e5007348b9eec2ed4c3852f2",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "fixture_id": "9eac34f00489",
+  "prepared_image_report_sha256": "5588312f2856ed00aac4499dd0883d129e100dced0df45d9785e18edcdc0d7af",
+  "started_at": "2026-10-17T17:32:06.618703+00:00",
+  "catalogs": {
+    "local": {
+      "source_revision": "catalog_delete_execution",
+      "restored_revision": "catalog_delete_execution",
+      "upgraded_copy_revision": "catalog_state_reservations",
+      "archive_sha256": "ff5565dc7779e902206db36f1d1ebddb52999433b8e3ad7dc55ce17d2cdfeee6",
+      "archive_bytes": 205529,
+      "original_tables": 23,
+      "original_columns": 166,
+      "original_rows": 5,
+      "object_counts": {
+        "schema": 1,
+        "relations": 24,
+        "column_acls": 20,
+        "functions": 52,
+        "constraints": 127,
+        "indexes": 47,
+        "triggers": 16,
+        "policies": 0,
+        "default_acls": 0,
+        "sequences": 0
+      },
+      "archive_listing_verified": true,
+      "original_rows_columns_and_objects_restored": true,
+      "original_rows_columns_and_objects_preserved_by_copy_upgrade": true,
+      "worker_checks": {
+        "cloud": {
+          "target_revision_accepted": true,
+          "intended_function_granted": true,
+          "journal_select_denied": true,
+          "lock_context_denied": true,
+          "read_journal_denied": true,
+          "save_journal_denied": true
+        },
+        "release": {
+          "target_revision_accepted": true,
+          "intended_function_granted": true,
+          "journal_select_denied": true,
+          "lock_context_denied": true,
+          "read_journal_denied": true,
+          "save_journal_denied": true
+        },
+        "delete": {
+          "target_revision_accepted": true,
+          "intended_function_granted": true,
+          "journal_select_denied": true,
+          "lock_context_denied": true,
+          "read_journal_denied": true,
+          "save_journal_denied": true
+        }
+      },
+      "read_only_probes_leave_copy_unchanged": true,
+      "owned_restore_copy_removed": true
+    },
+    "aws": {
+      "source_revision": "catalog_delete_execution",
+      "restored_revision": "catalog_delete_execution",
+      "upgraded_copy_revision": "catalog_state_reservations",
+      "archive_sha256": "f314aa9b0f120130bffd7f7447e1112cccbd7607fbdb6d61b788f601b107c7b0",
+      "archive_bytes": 212632,
+      "original_tables": 23,
+      "original_columns": 166,
+      "original_rows": 36,
+      "object_counts": {
+        "schema": 1,
+        "relations": 24,
+        "column_acls": 20,
+        "functions": 52,
+        "constraints": 127,
+        "indexes": 47,
+        "triggers": 16,
+        "policies": 0,
+        "default_acls": 0,
+        "sequences": 0
+      },
+      "archive_listing_verified": true,
+      "original_rows_columns_and_objects_restored": true,
+      "original_rows_columns_and_objects_preserved_by_copy_upgrade": true,
+      "worker_checks": {
+        "cloud": {
+          "target_revision_accepted": true,
+          "intended_function_granted": true,
+          "journal_select_denied": true,
+          "lock_context_denied": true,
+          "read_journal_denied": true,
+          "save_journal_denied": true
+        },
+        "release": {
+          "target_revision_accepted": true,
+          "intended_function_granted": true,
+          "journal_select_denied": true,
+          "lock_context_denied": true,
+          "read_journal_denied": true,
+          "save_journal_denied": true
+        },
+        "delete": {
+          "target_revision_accepted": true,
+          "intended_function_granted": true,
+          "journal_select_denied": true,
+          "lock_context_denied": true,
+          "read_journal_denied": true,
+          "save_journal_denied": true
+        }
+      },
+      "read_only_probes_leave_copy_unchanged": true,
+      "owned_restore_copy_removed": true
+    }
+  },
+  "history_replays": {
+    "cloud": {
+      "history_sha256": "821b002b5ae1edd5438f996280d0e7a1c65a895a23ec05f859c58b2056e37a73",
+      "events": 44,
+      "replay_passed": true,
+      "scope": "saved actual AWS history"
+    },
+    "release": {
+      "history_sha256": "9cdf9a95a7a16101966ba034b88cf7cba92c01a4ab15cbd26587ad7aca9a2ec9",
+      "events": 33,
+      "replay_passed": true,
+      "scope": "saved actual AWS history"
+    },
+    "delete": {
+      "history_sha256": "f76232f9303b2b484a13d595a4987951030a8621b5053ebf0306bbbcaa20a08b",
+      "events": 43,
+      "replay_passed": true,
+      "scope": "saved local synthetic-absence completion history"
+    }
+  },
+  "success": true,
+  "retained_container_identity_image_start_unchanged": true,
+  "retained_image_selections_unchanged": true,
+  "original_release_journal_unchanged": true,
+  "finished_at": "2026-10-17T17:32:15.429393+00:00",
+  "limits": [
+    "Restore copies share the retained PostgreSQL 16 server and existing roles; no new-server, role/password recovery or disaster recovery is established.",
+    "Runtime probes are read-only revision/grant/denial checks, not live activities or polling consumers. Saved offline history replay does not submit workflows or replay external cloud effects.",
+    "Only the generated restore copies are migrated and removed. Retained schema/rows, worker selections and running containers are unchanged; backup archives remain private.",
+    "Cloud/release histories are saved actual AWS histories; deletion history is a prior local synthetic-absence fixture, not actual AWS deletion.",
+    "No AWS API, registry upload, identity write, native lock handoff or retained cleanup runs. Final shared teardown requires explicit approval; retained resources remain chargeable."
+  ]
+}

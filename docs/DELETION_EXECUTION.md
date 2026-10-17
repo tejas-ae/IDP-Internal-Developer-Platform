@@ -308,3 +308,11 @@ The [new image preparation path](CATALOG_ROLLOUT.md#worker-images-prepared-separ
 
 
 Exact corrected-source hosted verification passes **1,633 Python / 49 Terraform mock / six application-image checks**. Source/run/artifact bindings are authenticated; push publishing identity is skipped. Actual local worker image/marker probes remain separate evidence and do not start a deletion consumer or admit full runtime compatibility, live barriers, native handoff or removal. [Receipts and capture instructions](../evidence/service-deletions/README.md#worker-image-preparation-verification).
+
+
+## Retained-data restoration checked before cutover
+
+[Fresh retained backups](../evidence/service-deletions/README.md#retained-catalog-restore-and-compatibility-rehearsal) now restore into two generated copies, preserving original rows, columns, function definitions and ACLs through copy-only migration. Prepared images pass 36 read-only permission/revision checks; saved actual create/release and local synthetic-absence deletion histories replay offline. Only exact owned copies are removed afterward. Original catalogs, image pins, container starts and action histories remain unchanged. Same-server/existing-role restoration is distinct from disaster recovery; polling/activity startup, writer coordination and actual retained schema/runtime cutover remain open. No live deletion barrier or native handoff is admitted. Final shared teardown still requires explicit approval.
+
+
+Exact-source hosted verification passes **1,650 Python / 49 Terraform mock / six application-image checks** with authenticated artifact/source associations; push identity is skipped. Actual local retained-data restoration, copy-only migrations and saved offline replay remain separately scoped. No retained cutover, physical barrier, native handoff or removal is inferred. [Receipts and pending capture](../evidence/service-deletions/README.md#retained-catalog-restore-and-compatibility-rehearsal).

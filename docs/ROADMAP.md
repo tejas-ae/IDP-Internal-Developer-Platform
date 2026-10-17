@@ -241,3 +241,8 @@ Actual disposable archive restoration and original-column/row comparison now pas
 ## Worker images prepared without promotion
 
 Three new allowlisted local images pass offline and real revision-marker checks while retained selections/workers remain unchanged. A full restored-catalog permission/runtime validation and coordinated retained rollout remain open. [Evidence](../evidence/service-deletions/README.md#worker-image-preparation-verification) preserves the initial failed probe. Launcher admission, physical barriers, native handoff and ordered removal/recovery/absence keep their existing order before optional scope.
+
+
+## Retained-data restore rehearsal completed
+
+Fresh actual retained catalog backups now restore and upgrade only in new guarded copies, with original rows/columns/objects/grants preserved, prepared-image read-only checks and saved history replay verified. Same-server roles are reused; this does not prove disaster recovery or live polling/activity startup. Writer coordination and retained schema/runtime cutover remain next before launcher admission, physical barriers, native handoff and actual removal/recovery/absence. [Evidence](../evidence/service-deletions/README.md#retained-catalog-restore-and-compatibility-rehearsal).

@@ -574,3 +574,11 @@ Built three local linux/amd64 images from maintained allowlists with 36 offline 
 
 
 Authenticated hosted run #55 verifies corrected source `f397c8b` with **1,633 Python / 49 Terraform mock / six application-image checks**. Exact source/run/job/archive digest/JUnit associations are verified and raw reports saved privately; publishing identity is skipped. The separate actual local worker image/SQL observations and initial failed probe are not relabeled as hosted worker deployment. [Receipts and capture instructions](../evidence/service-deletions/README.md#worker-image-preparation-verification).
+
+
+## Restore retained data before changing its catalog revision
+
+Restored fresh default/AWS-release catalog archives into two guarded copies, preserving 23 tables, 166 original columns and five/36 rows per selection, plus original catalog object definitions and ACLs. Only copies are upgraded. Prepared images pass 36 read-only revision/grant/refusal checks, and three saved histories replay offline. Seventeen source/identity/object guard cases pass. Both copies are removed without FORCE after unchanged-source checks; archives remain private and retained runtimes/image selections stay intact. A read-only preflight type-cast correction is recorded. [Evidence and limits](../evidence/service-deletions/README.md#retained-catalog-restore-and-compatibility-rehearsal).
+
+
+Authenticated hosted run #56 verifies source `a6a5f57` with **1,650 Python / 49 Terraform mock / six application-image checks**. Repository/source/run/job/archive digest/JUnit associations are verified and raw reports retained privately. Publishing identity is skipped. This source checkpoint does not relabel the separate actual local retained-data restores, image probes or saved replay as hosted production recovery. [Receipts and manual capture instructions](../evidence/service-deletions/README.md#retained-catalog-restore-and-compatibility-rehearsal).

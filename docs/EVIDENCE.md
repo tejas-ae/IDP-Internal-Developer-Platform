@@ -175,3 +175,8 @@ The [two original catalog restore captures](../evidence/service-deletions/README
 ## Worker image preparation source verification capture
 
 The [two original worker verification captures](../evidence/service-deletions/README.md#original-worker-image-verification-captures-reviewed) are reviewed and published unchanged. The first shows repository/title/run #55 and 1,633 collected tests; the second shows 1,633 passed and the new guard-test filename. Both show the successful job. Neither includes the address bar or exact source; authenticated saved metadata supplies those bindings. Original image/report/workflow hashes and per-image limits are recorded. Twenty-nine pairs verify; all twenty-seven earlier originals and records remain unchanged. Both images show one hosted run, whose image step checks the application image. The three local worker builds and SQL marker cases remain separate observations; the initial local failure stays failed. No retained runtime rollout is established. No repeat capture is needed.
+
+
+## Retained-data restore rehearsal source verification capture
+
+Follow the [exact run and manual capture instructions](../evidence/service-deletions/README.md#retained-catalog-restore-and-compatibility-rehearsal). The new image is pending and will document 1,650 hosted Python checks. Fresh retained-data archive restoration, upgraded-copy image probes and saved offline replay are separate actual local observations, with raw archives/rows/histories private. The screenshot must not expose those contents. All 29 earlier original captures and records remain unchanged. No retained cutover is established.
