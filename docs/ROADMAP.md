@@ -186,3 +186,8 @@ The delivery branch can contain multiple services. Later Git retirement must pre
 All 38 original private fixture records, 363 earlier non-Markdown evidence files and sixteen original capture/report pairs remain unchanged. No AWS API call, policy write, removal or retained-catalog migration runs. The earlier failed 16/17 diagnostic and separate saved 25/25 read-only review are not replayed or relabeled; the one-request approval remains consumed. Full physical fencing, state-lock exclusion and conditional external removal/recovery/absence remain next in the existing sequence. Optional features remain deferred in their existing position; final shared teardown still requires explicit owner approval after inventory, backup/retention and cost review.
 
 [Verification and capture instructions](../evidence/service-deletions/README.md#current-action-and-delayed-writer-guard).
+
+
+## Original guard capture reviewed
+
+The [original guard verification capture](../evidence/service-deletions/README.md#original-guard-verification-capture-reviewed) is reviewed and published unchanged, with exact image/report/source-renderer and Makefile bindings and all six limitations visible. Seventeen image/report pairs now verify; all sixteen earlier originals and their records stay unchanged. This reopens saved local/hosted tests and adds no fresh experiment, timing sample or AWS inventory. Full writer drain remains unproven and the external removal adapter is not connected. No repeat capture is needed. Remaining physical fencing, state exclusion and conditional removal/recovery/absence keep their existing order; final shared teardown still requires explicit owner approval.

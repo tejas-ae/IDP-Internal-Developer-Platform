@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-10-17T04:49:59.273505+00:00",
+  "reviewed_at": "2026-10-17T05:35:50.489821+00:00",
   "method": "Original manually supplied capture matched to the recorded summary and committed source renderer; pixels unchanged.",
   "captures": [
     {
@@ -265,6 +265,86 @@
         "The separate corrected-read/retention audit passes 25/25; this audit and hosted 1063/49/6 and corrected-source 1070/49/6 verification are not displayed screenshot checks.",
         "Only upload initiation is probed. All four denied actions, full image push/pull, old registry tokens, in-flight writer drain and restoration remain outside this proof.",
         "The isolated fixture, real service and shared environment remain retained and chargeable. No additional policy request or cleanup is authorized; final shared teardown requires explicit owner approval.",
+        "File modification time is metadata, not independently verified capture time."
+      ]
+    },
+    {
+      "classification": "Local PostgreSQL action-guard verification with synthetic external observations, plus authenticated hosted source verification; no AWS deletion",
+      "source_commit": "5bf38d36529a1ceabfe5d69c4f04c6c12b9c535f",
+      "observed_at": "2026-10-17T05:25:31.399257+00:00",
+      "gate_scope": "Current reserved catalog action and delayed selected-service Git/Application writer preconditions only",
+      "local_unit_cases": 211,
+      "local_postgresql_cases": 14,
+      "local_postgresql_receipts": [
+        {
+          "cases": 13,
+          "execution_seconds": 11.717,
+          "junit_sha256": "61f4b377187ccb544714e759f9cfa6dce4af26b60f96ea028c318e61f943a13f"
+        },
+        {
+          "cases": 1,
+          "execution_seconds": 1.236,
+          "junit_sha256": "471852bdf2ed312238f9b93b55b62a03cd032ef07d60ce8ee07673424c6e4aef"
+        }
+      ],
+      "local_source_binding": "Local tests ran before source commit; reviewed input bytes were subsequently matched to this commit. Hosted tests verify the exact commit directly.",
+      "hosted_run_id": 39005786623,
+      "hosted_run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39005786623",
+      "hosted_python_cases": 1158,
+      "new_guard_unit_cases": 65,
+      "new_guard_postgresql_cases": 14,
+      "terraform_mock_cases": 49,
+      "image_checks": 6,
+      "hosted_source_report_sha256": "d6a3c8a51f349908ee16b8533cb864df98da6f3fc9acc4bf220e054ac26f7973",
+      "catalog_snapshots_reserve_or_admit_actions": false,
+      "runtime_role_grants_changed": false,
+      "retained_catalog_migrated": false,
+      "aws_calls": 0,
+      "removal_calls": 0,
+      "full_writer_drain_proven": false,
+      "external_removal_adapter_connected": false,
+      "original_private_action_artifacts_preserved": 38,
+      "earlier_non_markdown_evidence_preserved": 363,
+      "earlier_capture_pairs_preserved": 16,
+      "manual_effort_seconds": null,
+      "baseline_seconds": null,
+      "service_removal_seconds": null,
+      "success": true,
+      "file": "deletion-guard-checks.png",
+      "sha256": "72501103163c3b6e25ce960577b0ed4fafa2ecdce67c0e8298f0aabd022b3f00",
+      "dimensions": [
+        3476,
+        2070
+      ],
+      "bytes": 1422483,
+      "file_modified_at": "2026-10-17T05:33:17.107583+00:00",
+      "reviewed_at": "2026-10-17T05:35:50.489821+00:00",
+      "capture_time_independently_verified": false,
+      "command": "make deletion-guard-review",
+      "report_file": "deletion-guard-check.json",
+      "report_sha256": "01e600c2d430d5bed4eb77bd2478fabbb4bf6e0bad18b4a4160dca789bd213d4",
+      "renderer_source_commit": "5bf38d36529a1ceabfe5d69c4f04c6c12b9c535f",
+      "renderer_file": "scripts/delete_guard_review.py",
+      "renderer_sha256": "91590815328bfe94971e0c1d706888164d2413c58996f890903c2949dcb8ab12",
+      "makefile_sha256": "64238d88f3e8f1e44475745e53b62b08d47180b2e6ede254fa8862e28f771c8d",
+      "displayed_limits": [
+        "Real local PostgreSQL tests use test-owned temporary databases. External Application observations are simulated and Git is a local fixture. No current AWS inventory, physical fencing or resource removal is established.",
+        "Snapshot checks bind the current operation, generation, original run, immutable plan and reserved action within a 30-second freshness window with up to five seconds of future skew. Service/operation locks end on return; this is not a lease over external effects.",
+        "Settled selected-service catalog writers and invalidated old Git-parent/Application-version conditions do not prove complete writer drain. Credential fencing, closed publication/runner work, Terraform state exclusion and conditional external removal/recovery remain separate work.",
+        "The shared delivery branch must survive service retirement; a later leased commit must remove only the selected services/<service-id>/ files. Unrelated service writes may advance the branch and require fresh reconciliation.",
+        "Local 211-unit/14-PostgreSQL sets are contained in hosted 1158 tests; counts overlap. Local PostgreSQL receipt durations measure test execution only, not service-removal latency, active manual effort or speedup.",
+        "All original records/captures stay unchanged. The earlier approved diagnostic remains failed 16/17 with a separate saved 25/25 review; its single-write approval is not renewed. No cleanup or shared teardown is authorized by these tests."
+      ],
+      "new_experiment_or_live_inventory_established": false,
+      "observed": "Original command, local-PostgreSQL/synthetic-external classification, exact source and observation time, reserved-action scope, 211 unit/14 PostgreSQL and hosted 1158/49/6 counts, 65/14 new cases, both JUnit receipt hashes and test durations, source-binding statements, no-effect flags, full writer drain false, external removal adapter false, 38/363/16 preservation counts, all three null measurements, success true and all six limitations match the saved summary. Wrapped limitation text and the closing JSON are visible.",
+      "sensitive_content_review": "Local username and computer hostname visible; no email, AWS account, ARN, external hostname, IP address, password, credential or token value visible. The project GitHub run URL and source/report hashes are visible.",
+      "method": "Original owner-supplied pixels visually inspected; published without edits or renaming.",
+      "limits": [
+        "Reopens saved local PostgreSQL and authenticated hosted source verification; no new experiment, timing sample, current AWS inventory, physical writer fence or resource removal is established.",
+        "Local Git and simulated Application observations are not AWS evidence. Fresh action snapshots release their collection locks on return and do not prove a durable lease or full writer drain; no external removal adapter is connected.",
+        "Local and hosted case counts overlap. JUnit durations measure test execution only. Active manual effort, comparable baseline and service-removal time remain null; no speedup or objective is measured.",
+        "All sixteen earlier images and capture records remain unchanged. The original approved diagnostic remains failed 16/17 with a separate saved 25/25 review; its single-write approval is not renewed.",
+        "Retained service, isolated fixture and shared resources remain chargeable. No cleanup or shared teardown is authorized; final shared teardown requires explicit owner approval.",
         "File modification time is metadata, not independently verified capture time."
       ]
     }
