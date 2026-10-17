@@ -1,6 +1,6 @@
 # Catalog rollout preparation
 
-Both retained local catalogs now use `catalog_state_reservations` with compatible prepared cloud/release workers. [The approved window](../evidence/service-deletions/README.md#approved-catalog-window-reconciled) preserves its failures and recorded-state reconciliation. Original images baked `catalog_release_execution` and could not restart against the already newer retained schema; a running process was not proof of restart compatibility. Earlier sections below document preparation checkpoints, followed by the actual outcome.
+Both retained local catalogs now use `catalog_state_reservations` with compatible prepared cloud/release workers. [The approved window](../evidence/service-deletions/README.md#approved-catalog-window-reconciled) preserves its failures and recorded-state reconciliation. Original images baked `catalog_release_execution` and could not restart against the already newer retained schema; a running process was not proof of restart compatibility. Earlier sections below document preparation checkpoints, followed by the actual outcome. The new [operator admission source](OPERATOR_ADMISSION.md) requires the additional `catalog_operator_launches` revision. It has not been rolled into these retained catalogs or workers; the earlier maintenance authorization is consumed and its controller must not be rerun.
 
 ## Establish a recoverable checkpoint
 

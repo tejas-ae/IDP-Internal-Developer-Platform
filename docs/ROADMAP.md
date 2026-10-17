@@ -256,3 +256,8 @@ A coordinated catalog/worker updater now has tested database admission, migratio
 ## Approved retained schema and runtime window reconciled
 
 Both retained catalogs are additively upgraded and compatible cloud/release replacements poll original queues. Original rows/objects/private histories are preserved; two failures and old-image restart refusal remain recorded. Fresh poller and permission postchecks pass. Launcher admission, durable physical cloud barriers, reviewed native handoff and actual ordered removal/recovery/absence remain next before optional scope. No retained deletion worker was promoted. [Outcome and limits](../evidence/service-deletions/README.md#approved-catalog-window-reconciled).
+
+
+## Operator admission source verified before retained adoption
+
+The cooperating launcher now shares durable catalog admission with deletion reservations. Exact-source hosted verification passes 1,785/49/6; local failure/concurrency/recovery contracts and retained read-only preservation are recorded separately. Retained schemas and workers are unchanged. Next prepare compatible runtime/restore evidence and review a new retained adoption window, then complete physical cloud barriers, reviewed native handoff and actual ordered removal/recovery/absence in the existing order. Optional database/portal scope keeps its position. [Guide](OPERATOR_ADMISSION.md) and [evidence](../evidence/service-deletions/README.md#operator-launch-admission-verification). Final shared teardown remains unapproved.

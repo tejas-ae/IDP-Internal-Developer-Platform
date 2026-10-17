@@ -328,3 +328,10 @@ Both retained catalogs and two actual cloud/release workers now complete the app
 
 
 The [three original catalog-window captures](../evidence/service-deletions/README.md#original-catalog-window-captures-reviewed) now document hosted run #59/1,689 passed and visible replacement container rows. Original filenames/bytes are preserved with exact image/report/workflow or saved full-identity bindings. Thirty-four pairs verify; all thirty-one earlier originals and records remain unchanged. Migration preservation, fresh pollers and permission probes remain separate saved observations. No new activation, launcher admission, physical fencing, handoff or removal is established; final shared teardown remains unapproved.
+
+
+## Cooperating operator launch admission
+
+The [normal operator apply path](OPERATOR_ADMISSION.md) now commits durable shared intent before process creation. A new reservation insert and a launch admission take the same physical bucket/state-key SQL lock. All native journal statuses block a new launch; any unresolved/failed launch blocks reservation append. The original native lock remains intact and still needs a reviewed continuous-barrier handoff. Other clients, shared roots, credentials and accepted remote effects remain outside this cooperating launcher gate.
+
+Final local focused cases pass 143, corrected conflicts 25 and sequential setup rechecks five; groups overlap and earlier fixture errors stay recorded. Exact-source hosted checks pass 1,785/49/6. New source requires `catalog_operator_launches`; retained catalogs/images stay at `catalog_state_reservations`, verified read-only with original data/objects and nine container identities unchanged. The earlier maintenance approval is consumed; compatible rollout and physical barriers remain ahead of native handoff and actual ordered removal/recovery/absence. No live SQL fencing receipt or AWS exclusion/removal is admitted. [Evidence and manual capture steps](../evidence/service-deletions/README.md#operator-launch-admission-verification). Final shared teardown still requires explicit approval.

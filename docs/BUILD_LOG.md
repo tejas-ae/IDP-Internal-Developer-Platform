@@ -594,3 +594,12 @@ Reconciled one approved retained catalog window after preserving two failures an
 
 
 Reviewed and published three original catalog-window captures unchanged: run #59 header/collected-test view, final 1,689-passed view, and the two replacement container rows. Saved authenticated metadata supplies exact source/run/job bindings absent from hosted pixels; the runtime view's short container IDs and image prefixes match the saved replacement receipt. Thirty-four original image/report pairs verify, preserving all thirty-one earlier originals and records. This adds no experiment, timing sample, live inventory or maintenance authority. Both operational failures and the fixture-scope correction remain explicit. [Capture review](../evidence/service-deletions/README.md#original-catalog-window-captures-reviewed).
+
+
+## Shared admission before operator Terraform launch
+
+Added owner-only immutable SQL launch journals and a reservation-append guard under the same physical bucket/state-key lock. The launcher binds an explicitly selected catalog identity into review, commits intent before its local process starts, and retains starting/running/failed or uncertain attempts without expiry or retry. Native Terraform locking stays enabled; all five service-specific profiles share service admission.
+
+Final focused local cases pass 143, corrected launch/reservation conflicts pass 25, and the five concurrent-role fixture setup errors pass sequentially. The earlier broader local run records 1,770 passes and five setup errors with seven fixed-default-port cases deselected; it began before final test additions. Hosted exact-source verification passes 1,785/49/6. Initial different-bucket fixture failures, the interrupted obsolete run and overlapping role-initializer errors remain private and separately hashed. These are not distinct case totals to add.
+
+Fresh read-only checks preserve the retained catalogs' five/36 original rows, original columns/objects and current revision, plus nine existing running container identities/images/start times. Only the generated, identity-checked disposable test server was removed. The new migration is not retained deployment; the consumed maintenance controller is not rerun. [Operating guide](OPERATOR_ADMISSION.md) and [evidence](../evidence/service-deletions/README.md#operator-launch-admission-verification). No AWS API, IAM write, native live lock/handoff, Terraform apply or resource removal occurred.

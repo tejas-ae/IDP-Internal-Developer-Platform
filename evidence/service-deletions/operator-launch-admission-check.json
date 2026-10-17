@@ -1,0 +1,182 @@
+{
+  "classification": "Actual isolated local PostgreSQL launch/reservation admission and failure tests; AWS and Terraform apply are simulated",
+  "source_commit": "cbdcb44b27a866b736398ed9f42ee1dd6bc0e3aa",
+  "input_checksums": {
+    "deploy/local/compose.yaml": "ae74edfaad7d556a6ee97eb954d48a26d35e7e52572cfab76e1025a75b4a11de",
+    "migrations/versions/catalog_operator_launches.py": "e289275f5dbdf301ca094251a11dc97612b92ab37d5b3796d5ad09e9b747f845",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "scripts/catalog_cutover.py": "3ec90b0a48c50e25e4ed05604fffeff4ceeda8ce652eedbe5d0eca0423ca08d5",
+    "scripts/operator_terraform.py": "8c82e49b813e787aa87cab761413d9e0452c16a73096d40d59e17dae0b57dbc4",
+    "scripts/retained_catalog_restore.py": "e55e40f68f8262d9daf7a8c68039f21292d8c9a72c35c7ea54c63da693d77d25",
+    "src/platform_core/admin.py": "872caca99d62ae78c23d7a6c191c2d335068f29a65c2c9395cf9c16da82e565f",
+    "src/platform_core/config.py": "79f088c565725d55633d32faa33e9ab8feda6c28824b758b3834443127a6e048",
+    "src/platform_core/operator_admission.py": "ce422e19a01c70880284881f5e566d57d136ade68018b52152997637536c03f8",
+    "src/platform_core/operator_process.py": "51859aa2450724b84af3b98fe6222283d4acb61cc0c75238270345a18213cc2b",
+    "src/platform_core/operator_terraform.py": "979147705b4e2bcdeea4f58dd118af185460056e821c9ebfa140759e8d838f0b",
+    "src/platform_core/publication_fence.py": "17de319603f7acbeb44e0a68aca88a02618d481d4bb64503b16020571d3c791e",
+    "src/platform_core/shared_state_reservation.py": "d5a9bbc719d3fc3c5b7d84440f51f05d92f4847e536a5771e23750450e6c7318",
+    "src/platform_core/state_reservation.py": "cc2e97cbffe463f9f8552e5bcdf9fdd1d322d4bfe462059724d1f3db158e75ea",
+    "tests/conftest.py": "55aca7a4f3f11c92a06c4312e1f2ab7a5383595bb53e4ede8d6b6347a8d4f989",
+    "tests/test_catalog_snapshot.py": "98da6d5dd832660852638307961a24c8722b436628f378db0e9347b39f4fd285",
+    "tests/test_delete_execution.py": "dc9e07ec63d1f8cf6a35bdb8f2750ffc9de3fd3454fcbd277817e3a864338b09",
+    "tests/test_operator_admission.py": "aedfee5c7a24d4bcb44707cef47a0b151f14ff15f15ad16242684fa503e3faff",
+    "tests/test_operator_process.py": "509342e844eba3acc54bb5c344fea4d8eaec052f6df176ee487becff9e297f97",
+    "tests/test_operator_terraform.py": "87bac8fb95db5bef7707116795a75a38f2a2848ca51092295b4f1d234696fdf7",
+    "tests/test_shared_reservation_migration.py": "0fd732e42a8c839616727e6ecfd5da807e68e4368c379905f47ff30105073a73",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "observed_at": "2026-10-17T21:06:17.234017+00:00",
+  "collector_source_sha256": "1e16a6d32da7ffefeb0246122c0e5206fdf9f209551c8553ee1e0e54d1f57b0b",
+  "required_catalog_revision": "catalog_operator_launches",
+  "final_focused_cases": {
+    "cases": 143,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 14.989,
+    "junit_sha256": "19f6cd054caa0005f904528557949b475e79cc9506c4cd900dbefe40230a2eb9"
+  },
+  "launch_reservation_conflict_cases": {
+    "cases": 25,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 23.115,
+    "junit_sha256": "7030b47fc6ec0fe1f949cdfd9e0e813230d3bfa79c7e3eb6b0ada051db6c681c"
+  },
+  "broader_local_run": {
+    "cases": 1775,
+    "failed": 0,
+    "errors": 5,
+    "skipped": 0,
+    "seconds": 308.876,
+    "junit_sha256": "5479f607cb96a44b33bdfcbfe5b1987f2e7424add8d8908fe3e5211790c5b13b",
+    "passed": 1770,
+    "deselected": 7,
+    "source_limit": "Started before the final three rollback cases and final object-preservation assertions were added; not exact-final-source full verification.",
+    "setup_errors": "Five PostgreSQL tuple-concurrently-updated fixture errors from overlapping role initialization on the isolated test server; no application test failure."
+  },
+  "sequential_setup_recheck": {
+    "cases": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 4.144,
+    "junit_sha256": "0fb327484cf350ba11df8938cb746ac13181f86be714b0a8188637215ec9cf88"
+  },
+  "initial_failures_preserved": {
+    "different_physical_bucket_conflict_fixture": {
+      "cases": 25,
+      "failed": 25,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 22.073,
+      "junit_sha256": "4ed277e2e317a8b15cf4c25324734eba4fbaded013a91c442920260984991173"
+    },
+    "interrupted_pre_correction_full_run": {
+      "cases": 234,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 33.908,
+      "junit_sha256": "8f08cd57b088d8b755ca40e557272451883085d727dd6a988aa2557104231a96"
+    },
+    "overlapping_fixture_initialization": {
+      "cases": 96,
+      "failed": 0,
+      "errors": 5,
+      "skipped": 0,
+      "seconds": 12.631,
+      "junit_sha256": "662f85009fa46b5bdc8474e8ebcc60738116b16d5b3fb1a44fe7804be779de72"
+    },
+    "correction": "Use identical bucket/state keys for competing fixtures and run database fixture suites sequentially. PostgreSQL roles are server-wide. Failed reports remain private and are not relabeled."
+  },
+  "verified_contracts": [
+    "Shared start intent commits before process creation; PID is not required to retain ownership.",
+    "All five service-specific operator profiles share the physical service key with the native reservation journal.",
+    "Concurrent operator/operator and operator/reservation contenders admit one winner; prepared native records already block.",
+    "Failed, starting and running launches remain blocked without expiry, clear, takeover or PID-based recovery.",
+    "Commit acknowledgement loss poisons memory; transaction rollback preserves original rows.",
+    "Actual client process exit leaves committed intent; observed original-child exit precedes completion.",
+    "Immutable attempts, backends and source/plan/command hashes reject stale updates and reused attempts.",
+    "Eleven runtime roles cannot read journals or call either admission function; owner history update/delete/truncate refuses.",
+    "Both old revisions upgrade additively with existing data and object definitions/ACLs preserved; failure rolls back.",
+    "READ COMMITTED and explicit canonical catalog/revision/owner checks refuse ambiguous coordination contexts.",
+    "Shared OIDC/routing-controller profiles keep separate keys and reject shared delete mode."
+  ],
+  "retained_read_only_observation": {
+    "classification": "Read-only retained catalog and running-container preservation check; no migration, worker restart or AWS query",
+    "observed_at": "2026-10-17T21:03:30.311324+00:00",
+    "catalogs": {
+      "local": {
+        "revision": "catalog_state_reservations",
+        "table_count": 24,
+        "original_rows_unchanged": 5,
+        "original_column_and_row_sets_unchanged": true,
+        "original_objects_unchanged": true,
+        "reservation_journal_rows": 0,
+        "operator_admission_table_present": false
+      },
+      "aws": {
+        "revision": "catalog_state_reservations",
+        "table_count": 24,
+        "original_rows_unchanged": 36,
+        "original_column_and_row_sets_unchanged": true,
+        "original_objects_unchanged": true,
+        "reservation_journal_rows": 0,
+        "operator_admission_table_present": false
+      }
+    },
+    "retained_catalog_mutations": false,
+    "aws_calls": 0,
+    "original_running_container_ids_images_starts_unchanged": 9,
+    "success": true
+  },
+  "isolated_server_cleanup": {
+    "classification": "Exact-identity cleanup of this disposable PostgreSQL test server only",
+    "observed_at": "2026-10-17T21:05:50.588579+00:00",
+    "fixture_id": "f31b82a041c7",
+    "container_identity_image_label_and_tmpfs_verified": true,
+    "other_database_clients": 0,
+    "disposable_server_absent": true,
+    "retained_running_containers_unchanged": 9,
+    "retained_resource_removal": false,
+    "shared_teardown": false,
+    "success": true
+  },
+  "preserved": {
+    "earlier_non_markdown_evidence": 439,
+    "original_capture_report_pairs": 34,
+    "private_original_action_artifacts": 38,
+    "historical_worker_selectors": 3,
+    "held_capture_unchanged_and_unpublished": true
+  },
+  "retained_rollout_performed": false,
+  "aws_api_calls": 0,
+  "iam_policy_writes": false,
+  "native_live_lock_created": false,
+  "native_unlock_or_handoff": false,
+  "actual_terraform_apply": false,
+  "new_lifecycle_request": false,
+  "retained_resource_removal": false,
+  "shared_teardown": false,
+  "impact": {
+    "actual_provisioning_seconds": null,
+    "actual_deployment_seconds": null,
+    "actual_recovery_seconds": null,
+    "active_manual_effort_seconds": null,
+    "scope": "JUnit seconds measure test execution, not service performance, recovery or savings."
+  },
+  "limits": [
+    "Local groups overlap; do not sum them as distinct cases. Hosted CI verifies the exact final source and the seven fixed-default-port cases excluded locally.",
+    "S3 is mocked and the apply-path child is substituted. The SQL AWS-mode deletion fixtures contain generated resource data, not converted activated plans.",
+    "All participating controllers must use one canonical durable catalog for the physical backend. Another catalog is a separate coordination domain.",
+    "Only the normal operator launcher joins this gate. Foundation/bootstrap paths, direct clients, delegated runners, old launchers, provider descendants and accepted remote requests still need physical exclusion/reconciliation.",
+    "Both retained catalogs and running images remain on catalog_state_reservations. New source requires catalog_operator_launches and a separately reviewed compatible rollout; the previous local maintenance approval is consumed.",
+    "No automatic recovery or journal clearing exists. A failed or uncertain launch requires deliberate reconciliation.",
+    "A reservation still blocks normal native apply; no lock release, handoff, force-unlock or locking bypass is implemented.",
+    "This gate is not the complete writers_fenced SQL receipt, live AWS enforcement, current AWS health/billing observation or removal executor.",
+    "Final shared teardown is unapproved; optional portal/database work and independent learner reproduction remain in their existing sequence."
+  ],
+  "success": true
+}
