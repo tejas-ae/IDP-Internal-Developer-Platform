@@ -1,0 +1,30 @@
+{
+  "approval_question": "Approve exactly one additional ECR policy diagnostic on the existing empty isolated test repository, followed by readback and denial checks? The prepared request omits Resource and keeps the same four upload-deny actions. It permits no identity-policy writes, cleanup, real-service changes, shared-resource changes or teardown.",
+  "approval_answer": "Approve one scoped test",
+  "approval_source": "Owner reply in the active conversation before this execution",
+  "proposal_sha256": "d8b379598a52f04aafc89d94adb7017cd948ede558d2cd08bedaa5b6be43ae56",
+  "source_commit": "477cba39ee9d84c110cdc9af84507e227439c03f",
+  "target_sha256": "b320818505b01c1e4db18121be5dc2aa9f5e0467010330fb86073b3d35e8b74c",
+  "request_sha256": "b076ce85937cb01f151a564be6e2b8af8349faeb2c4b2069c54d6ef5e02d620d",
+  "maximum_calls": 1,
+  "dispatch_count": 1,
+  "state": "observed",
+  "dispatched_at": "2026-10-17T03:33:30.129606+00:00",
+  "observed_at": "2026-10-17T03:33:34.593726+00:00",
+  "cleanup_authorized": false,
+  "diagnostic_success": false,
+  "stopped": true,
+  "classification": "Separate execution receipt for the exact owner-approved request; original proposal and failed reports are preserved",
+  "journal_sha256": "e06b684e7da0b08de37011a3254aa282f085e5929fad1e85ea04863355fcc7c7",
+  "diagnostic_report_sha256": "a582f59bf94949bd9bb691b9ded153f30a18bf4d115403d5d34634265bd59eba",
+  "mutation_resubmitted": false,
+  "identity_writes": 0,
+  "cleanup_actions": 0,
+  "real_service_changes": 0,
+  "shared_resource_changes": 0,
+  "limits": [
+    "One accepted policy dispatch is observed. The original run remains failed 16/17 on its incorrect missing-layer response assertion.",
+    "A separate read-only audit verifies the corrected read/retention boundary without another policy request.",
+    "The original proposal still describes its historical prepared state; this later receipt does not overwrite it."
+  ]
+}

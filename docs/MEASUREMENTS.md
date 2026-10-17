@@ -111,3 +111,8 @@ These are wall-clock differences from each report start through its own refusal,
 | `e85b860` | 7/16 | 21.335090 | AwsFailure; overall failed |
 
 The earlier identity/session and lost-reply probes are saved at `10295c0`; later sessions are different credentials. The latest read-only/policy refusal does not establish repository fencing. Human effort, comparable baseline and actual charges remain unknown. [Checkpoint evidence](../evidence/service-deletions/README.md#publication-fence-checkpoint-and-unresolved-ecr-policy) preserves each failure separately.
+
+
+## Separately approved repository-policy diagnostic sample
+
+Source `477cba3` report start to final recorded observation: **15.831929 seconds**, from `2026-10-17T03:33:23.125190+00:00` through `2026-10-17T03:33:38.957119+00:00`. The interval includes its network/identity/catalog/resource checks, one request and subsequent checks reached by the diagnostic. It excludes source development/hosted verification and the later independent audit. Result: 16/17, overall success `false`. This is one bounded diagnostic sample, not normal service-removal latency or a speedup. Active human effort, comparable manual baseline and actual charges remain unknown. See [Approved diagnostic and retention review](../evidence/service-deletions/README.md#approved-single-request-diagnostic).

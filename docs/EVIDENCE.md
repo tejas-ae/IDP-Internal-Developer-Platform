@@ -105,3 +105,8 @@ The [owner-supplied original capture](../evidence/service-deletions/screenshots/
 
 
 The [publication-fence checkpoint](../evidence/service-deletions/README.md#publication-fence-checkpoint-and-unresolved-ecr-policy) preserves four failed observations, saved identity-denial/recovery proofs, offline wire checks and a separate partial retention audit. No new original capture is requested yet: ECR repository-policy acceptance remains unresolved and the additional live diagnostic is unexecuted pending operator approval. Preserve all fifteen reviewed pairs. A later successful capture must not overwrite any separately captured failure.
+
+
+## Approved repository-policy diagnostic checkpoint
+
+[Approved diagnostic and retention review](../evidence/service-deletions/README.md#approved-single-request-diagnostic) records a distinct 16/17 diagnostic and 25/25 independent reconciliation. The original four failures and fifteen image/report pairs stay unchanged. The next owner capture uses `.venv/bin/python scripts/publication_fence_scoped_diagnostic.py show`, saving the full untouched summary including every limitation as `evidence/service-deletions/screenshots/publication-fence-approved-checks.png`. This reopens saved observations, creates no fresh test and authorizes no cleanup. Review the original pixels before adding capture metadata or publishing them.

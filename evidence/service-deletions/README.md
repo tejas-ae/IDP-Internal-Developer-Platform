@@ -118,3 +118,29 @@ The isolated role and empty repository remain retained for reconciliation. No im
 ### Manual capture remains deferred
 
 No new screenshot is requested while the repository-policy boundary is unresolved. The eventual checkpoint command is `make publication-fence-review`; use a separately named original refusal capture if documenting this failed state, so a later successful observation never overwrites it. The planned successful capture is `screenshots/publication-fence-checks.png`, but no file or capture metadata exists yet. All fifteen earlier reviewed originals remain unchanged. Exact capture instructions will follow the next actually observed result.
+
+
+## Approved single-request diagnostic
+
+The owner-approved request at `477cba3` is accepted exactly once with `Resource` omitted. Exact policy readback and three operator/new-session upload-initiation denial rounds succeed. The new session is bound to the original RoleId and unexpired at each denial. The original run then remains **failed 16/17** because its final read assertion wrongly expected the absent layer in `failures`; ECR actually returns `layers: [{layerAvailability: UNAVAILABLE, layerDigest: requestedDigest}]` with an empty failures list. Preserve that report and journal unchanged.
+
+Exact-source hosted verification passes 1,063 Python / 49 Terraform mock / 6 image checks. Local focused verification passes 137, including ten approval-scope/refusal cases and seven corrected-read regressions. The separate **read-only** audit at corrected read source `966ca12` passes 25/25 and verifies the actual empty-image/UNAVAILABLE-layer response plus retained catalog/artifacts that the stopped run did not reach. No request is resent. It checks: committed source and single-dispatch reconciliation, current isolated policy/ownership, all 23 retained catalog tables, original real role/repository/active route and 21 selected/shared Kubernetes UIDs. It independently repeats operator denial; the three new-session rounds remain saved observations. All fifteen earlier capture/report pairs and original failure artifacts stay unchanged. This is not a complete independently reimplemented cloud inventory.
+
+The four earlier failed reports remain failed 1/18, 12/20, 2/16 and 7/16; the new approved run remains failed 16/17 despite its accepted policy and observed denials. Their existing-session/lost-reply evidence stays bound to its earlier source/time; old credentials are not replayed. The immutable preparation proposal still records its original unexecuted state; the separate approved execution receipt records this later action. The corrected assertion is committed separately and is not a rerun of the AWS diagnostic. No identity-policy write, image payload, real-service change, cleanup or shared teardown occurs. The isolated fixture and actual generation-two service/shared environment remain retained and chargeable. Final shared teardown requires separate explicit owner approval after inventory, backup/retention and cost review.
+
+The maintained policy component still generates the previously rejected Resource form. Correcting that production path, full writer draining and actual service-removal/recovery/absence remain next in the existing sequence, before optional scope. Full image push/pull, old registry tokens, all four denied actions, in-flight requests and restoration remain untested here.
+
+Corrected read-assertion source `966ca12` separately passes authenticated hosted **1,070 Python / 49 Terraform mock / 6 image checks**. The accepted AWS request was executed at `477cba3`, whose separate hosted result is 1,063/49/6. The corrected source is not a new live diagnostic: the original failed 16/17 report and the one-request approval remain unchanged.
+
+| Record | Evidence |
+| --- | --- |
+| Original immutable proposal | [Prepared request](repository-policy-diagnostic-proposal.json) |
+| Separate approval/dispatch receipt | [Single-request receipt](publication-fence-approved-receipt.json) |
+| Original stopped execution | [Actual diagnostic](publication-fence-approved-diagnostic.json) |
+| Independent reconciliation and current presence | [Audit](publication-fence-approved-independent-audit.json) |
+| Original diagnostic-source verification | [Run/artifact binding](publication-fence-approved-source-run.json), [Terraform](publication-fence-approved-source-terraform-check.json), [image](publication-fence-approved-source-image-check.json) |
+| Corrected read-source verification | [Run/artifact binding](publication-fence-approved-read-source-run.json), [Terraform](publication-fence-approved-read-source-terraform-check.json), [image](publication-fence-approved-read-source-image-check.json) |
+
+### Approved diagnostic manual capture
+
+Maximize Terminal in this repository, clear the display with Command-K and run `.venv/bin/python scripts/publication_fence_scoped_diagnostic.py show`. This command reads the saved report only; it never dispatches a policy request. Keep the full classification, source/fixture/service IDs, original UTC bounds, response/acceptance/readback, single-call count, denial observations when present, result and all five limitations visible. Reduce the font if needed. Save the untouched original as `screenshots/publication-fence-approved-checks.png`. Review actual pixels against the report/source before recording metadata or publication. No file or capture metadata exists yet; preserve all fifteen earlier originals.
