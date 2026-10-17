@@ -582,3 +582,6 @@ Restored fresh default/AWS-release catalog archives into two guarded copies, pre
 
 
 Authenticated hosted run #56 verifies source `a6a5f57` with **1,650 Python / 49 Terraform mock / six application-image checks**. Repository/source/run/job/archive digest/JUnit associations are verified and raw reports retained privately. Publishing identity is skipped. This source checkpoint does not relabel the separate actual local retained-data restores, image probes or saved replay as hosted production recovery. [Receipts and manual capture instructions](../evidence/service-deletions/README.md#retained-catalog-restore-and-compatibility-rehearsal).
+
+
+Reviewed and published both original run #56 captures unchanged: one identifies the repository/title and 1,650 collected tests, while the other visibly records 1,650 passed. Both match saved job/test outcomes and durations. Exact source/run/job associations come from authenticated saved reports because neither image includes an address bar. Thirty-one image/report pairs verify, preserving all twenty-nine earlier originals and records. This adds no experiment, local restore observation, impact sample or retained runtime rollout. [Review and metadata](../evidence/service-deletions/README.md#original-retained-restore-verification-captures-reviewed).

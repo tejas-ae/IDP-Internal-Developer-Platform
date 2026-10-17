@@ -316,3 +316,6 @@ Exact corrected-source hosted verification passes **1,633 Python / 49 Terraform 
 
 
 Exact-source hosted verification passes **1,650 Python / 49 Terraform mock / six application-image checks** with authenticated artifact/source associations; push identity is skipped. Actual local retained-data restoration, copy-only migrations and saved offline replay remain separately scoped. No retained cutover, physical barrier, native handoff or removal is inferred. [Receipts and pending capture](../evidence/service-deletions/README.md#retained-catalog-restore-and-compatibility-rehearsal).
+
+
+The [two original retained restore verification captures](../evidence/service-deletions/README.md#original-retained-restore-verification-captures-reviewed) are reviewed and published without edits. They document successful hosted run #56 and 1,650 passed with exact report/workflow bindings and per-image visible-field limits. Thirty-one pairs verify; all twenty-nine earlier originals and records remain unchanged. Separate local retained-data restoration, permission probes and replay are not visibly demonstrated by the images. Retained startup/cutover, physical barriers, native handoff and removal remain open; final shared teardown requires explicit approval.
