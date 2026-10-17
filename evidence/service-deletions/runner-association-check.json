@@ -1,0 +1,99 @@
+{
+  "classification": "Mocked EKS/IAM/state faults with a real disposable local PostgreSQL refusal; no live AWS collection or write",
+  "source_commit": "8cd3f6ea8fa8c80067c38ee29e7184f982703c2b",
+  "input_checksums": {
+    "src/platform_core/runner_association.py": "5cbca5028957f7dd6174b3f07647f8a31cb0cd7fae61b1e689ffde0f1c41662b",
+    "src/platform_core/runner_fence.py": "7cdf3dd38d7ac5160f36766d7e93cc5760e47dda1961990520ac99bb9263fdca",
+    "src/platform_core/publication_fence.py": "17de319603f7acbeb44e0a68aca88a02618d481d4bb64503b16020571d3c791e",
+    "src/platform_core/delete_guard.py": "3b024d6d4d066f776cb5c26ffd26bebc06f46fbd21e8e5208ecdfcd8a0e8176b",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "tests/test_runner_association.py": "f57a3b619b1ed922ec103e17bd88d960ff9fbf3d4474b54dea35ae5a0cec3a79",
+    "tests/test_runner_fence.py": "17d70ef1c7e2b0a96f5621b36ecd246270aade1a836a82e48e4aba8d5773b6d9",
+    "tests/test_publication_fence.py": "3b1513ff1c4a2ee9fe1d41823e4258bc88376029c5ef53ae90f54610ad35a1e9",
+    "tests/test_delete_execution.py": "42bbf3c6765dcfb457d96a47dcc277f3ca6a88cd64d4741da89c1dc99355a265",
+    "infra/modules/runner-access/main.tf": "831587f970568139a8281c757c2de62f6bcc18785078e2b99186648ce81177b8",
+    "infra/runner-identity/main.tf": "841b9eb52462cfe0c415dd9c35968ebed07c54d4c5e638af37e2c51bd5aaf22e"
+  },
+  "observed_at": "2026-10-17T12:57:28.551766+00:00",
+  "local_source_binding": "Local final tests preceded this commit; tested inputs match committed source. Hosted verification tests the exact source directly.",
+  "local_tests": {
+    "passed": 176,
+    "new_association_unit_cases": 44,
+    "existing_runner_unit_cases": 70,
+    "existing_publication_unit_cases": 61,
+    "existing_postgresql_refusal_cases": 1,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 1.631,
+    "junit_sha256": "c9b96ccdccf7eb5f0ac1619538b8d6640df7a6882fd7b41e429f954d259944a8"
+  },
+  "checks": {
+    "unfiltered_association_lists_and_all_details_read_twice": true,
+    "stable_final_summary_inventory_required": true,
+    "complete_pagination_and_duplicate_token_or_page_refusal": true,
+    "exact_service_state_association_incarnation_and_tags_required": true,
+    "canonical_cluster_namespace_service_account_trust_required": true,
+    "direct_and_target_role_reuse_in_selected_cluster_refused": true,
+    "addon_owner_chaining_external_id_or_session_policy_refused_for_selected_runner": true,
+    "stale_incomplete_unknown_or_changed_authority_refused": true,
+    "association_read_repeated_after_durable_dispatch_before_put": true,
+    "uncertain_write_restart_rechecks_association_without_second_put": true,
+    "version_one_runner_journals_refused_without_rewrite_or_api": true,
+    "real_synthetic_catalog_action_refused_before_any_aws_read_or_save": true
+  },
+  "historical_compatibility": {
+    "classification": "Offline comparison to previously saved identity state only",
+    "canonical_trust_matches_saved_state": true,
+    "saved_state_sha256": "a8d11242d07c8f413e2bdd5ae6ea44310b58ed2b49dc140dba13505e45001894",
+    "fresh_aws_calls": 0
+  },
+  "legacy_target_compatibility": {
+    "classification": "Offline generated old targets without association fields; no actual action replay",
+    "states_refused": 4,
+    "receipt_sha256": "5f42fbc503ddfdd19d7d98f0a1283e44e1536d399be732ab13e5e29f9f29760e",
+    "callbacks_called": false,
+    "original_generated_bytes_unchanged": true
+  },
+  "preservation": {
+    "original_private_action_artifacts_unchanged": 38,
+    "earlier_non_markdown_evidence_files_unchanged": 388,
+    "earlier_original_image_report_pairs_unchanged": 20,
+    "private_baseline_sha256": "8125865c88a68857e6536646bf1fece396b92a1986547d37591028d09c7367ba"
+  },
+  "association_inventory_scope": {
+    "cluster": "idp-development",
+    "region": "us-east-1",
+    "account": "selected private backend account",
+    "global_role_use_inventory": false
+  },
+  "runner_journal_schema": 2,
+  "old_runner_journal_automatic_upgrade": false,
+  "live_aws_calls": 0,
+  "aws_policy_written": false,
+  "actual_permission_denial_verified": false,
+  "terraform_state_exclusion_verified": false,
+  "full_writer_drain_verified": false,
+  "live_removal_executor_connected": false,
+  "retained_environment_cleanup_performed": false,
+  "shared_teardown_approved": false,
+  "measurements": {
+    "provisioning_seconds": null,
+    "active_manual_effort_seconds": null,
+    "deployment_seconds": null,
+    "actual_cloud_recovery_seconds": null,
+    "manual_baseline_seconds": null
+  },
+  "limits": [
+    "Positive EKS/IAM/state tests use mocks. The actual PostgreSQL case verifies refusal of an original synthetic action, not live cloud ownership or enforcement.",
+    "Inventory covers visible Pod Identity associations in the selected account, us-east-1 and idp-development only; it is not a global inventory of every use of an IAM role.",
+    "Canonical trust must match the exact configured cluster ARN, namespace and service account. This validates existing policy scope; it changes no live trust policy.",
+    "Two full description passes and a final summary detect observed changes but do not reserve IAM or EKS. Previously accepted requests, future administrator changes and credential propagation remain separate.",
+    "PutRolePolicy has no RoleId condition. Serialized administration, honest latest-version state collection, effective credential barriers and Terraform exclusion remain caller requirements.",
+    "Runner journal schema two pins the association. Old version-one records refuse automation unchanged; no deletion plan/history or original publisher journal is converted.",
+    "The internal controller requires a fresh association callback, but no live operator entrypoint, full SQL fencing admission or removal executor is connected.",
+    "Local and hosted groups overlap; test durations are not normal cloud recovery, manual effort or a speedup measurement.",
+    "All original records and twenty captures remain unchanged. Retained resources remain chargeable; final shared teardown still requires explicit owner approval."
+  ],
+  "success": true
+}

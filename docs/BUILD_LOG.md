@@ -537,3 +537,8 @@ Added a single-service runner IAM controller with exact RoleId/authority and ret
 ## Inspect every publication attempt
 
 Added selected-service build rows to the owner-only action snapshot and a GET-only observer for complete publication history, every attempt and stable before/after inventories. Seventy new unit cases and two actual PostgreSQL cases verify conservative refusal and the narrower SQL-proof boundary. Final local checks pass 137; hosted exact-source checks pass 1444/49/6. GitHub responses are simulated; no live history collection, cloud mutation or retained-environment cleanup runs. [Receipts and manual capture](../evidence/service-deletions/README.md#publication-history-and-original-attempt-observation).
+
+
+## Check EKS association details before runner denial
+
+Added complete configured-cluster association lists/full descriptions, state/owner/trust validation, direct/target-role reuse checks and a fresh association callback in the runner deny controller. Version-two runner journals pin the association; version-one records refuse without rewrite. A post-dispatch ownership read blocks newly observed reuse before the single policy call. Final local checks pass 176, including 44 new mocked cases; hosted exact-source checks pass 1488/49/6. No live AWS operation or retained-environment cleanup runs. [Receipts and capture instructions](../evidence/service-deletions/README.md#runner-association-inventory-and-fence-binding).
