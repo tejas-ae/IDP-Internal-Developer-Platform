@@ -1,0 +1,244 @@
+"""Exercise uncertain dispatch and resource drift, rather than AWS policy simulation."""
+
+import json
+from copy import deepcopy
+from uuid import uuid4
+
+import pytest
+
+from platform_core.deletion_inventory import checksum
+from platform_core.publication_fence import (
+    PUSH_ACTIONS,
+    PublicationFence,
+    durable_save,
+    policies,
+    target,
+)
+from platform_core.runner_contract import Rejected
+
+
+@pytest.fixture
+def setup():
+    sid, account = str(uuid4()), "111122223333"
+    name = "idp-publish-" + sid.replace("-", "")
+    repo = "idp/services/" + sid
+    snapshot = {
+        "role": {
+            "name": name,
+            "arn": f"arn:aws:iam::{account}:role/{name}",
+            "id": "AROA" + "A" * 17,
+            "tags": {"ServiceId": sid},
+            "trust": {"expected": True},
+            "inline": {},
+            "attached": [],
+        },
+        "repository": {
+            "name": repo,
+            "arn": f"arn:aws:ecr:us-east-1:{account}:repository/{repo}",
+            "created_at": "2026-10-16T00:00:00Z",
+            "mutability": "IMMUTABLE",
+            "encryption": {"encryptionType": "AES256"},
+            "tags": {"ServiceId": sid},
+        },
+        "identity_fence": None,
+        "repository_fence": None,
+    }
+
+    class Api:
+        def __init__(self):
+            self.value, self.writes, self.lost, self.visible = deepcopy(snapshot), [], False, True
+            self.before_put = lambda: None
+
+        def snapshot(self):
+            return deepcopy(self.value)
+
+        def put(self, kind, policy):
+            self.before_put()
+            self.writes.append(kind)
+            if self.visible:
+                self.value[kind + "_fence"] = policy
+            if self.lost:
+                raise TimeoutError("acknowledgement lost")
+
+    api, saved = Api(), []
+    selected = target(snapshot, sid, account)
+    controller = PublicationFence(selected, api, lambda r: saved.append(deepcopy(r)))
+    return controller, api, saved, selected
+
+
+def test_lost_acknowledgement_recovers_after_restart_without_second_write(setup):
+    c, api, saved, selected = setup
+    api.lost = True
+    api.before_put = lambda: saved[-1]["steps"]["identity"]["state"] == "dispatched" or pytest.fail()
+    with pytest.raises(TimeoutError):
+        c.install("identity")
+    assert saved[-1]["steps"]["identity"]["state"] == "dispatched"
+    restarted = PublicationFence(selected, api, lambda r: saved.append(r), saved[-1])
+    assert restarted.install("identity") is True
+    assert api.writes == ["identity"]
+    assert saved[-1]["steps"]["identity"]["state"] == "observed"
+
+
+def test_uncertain_absent_readback_never_repeats_write(setup):
+    c, api, saved, selected = setup
+    api.visible = False
+    assert c.install("identity") is False
+    restarted = PublicationFence(selected, api, lambda r: saved.append(r), saved[-1])
+    assert restarted.install("identity") is False
+    assert api.writes == ["identity"]
+    api.value["identity_fence"] = policies(selected["repository"]["arn"])["identity"]
+    assert restarted.reconcile("identity")
+    assert api.writes == ["identity"]
+
+
+def test_repository_never_precedes_identity_and_repeated_install_only_reads(setup):
+    c, api, saved, _ = setup
+    with pytest.raises(Rejected, match="order"):
+        c.install("repository")
+    assert not api.writes
+    assert c.install("identity") and c.install("repository") and c.install("repository")
+    assert api.writes == ["identity", "repository"]
+    assert all(s["state"] == "observed" for s in saved[-1]["steps"].values())
+
+
+@pytest.mark.parametrize(
+    "part,field",
+    [
+        ("role", "id"),
+        ("role", "trust"),
+        ("role", "inline"),
+        ("role", "attached"),
+        ("role", "tags"),
+        ("repository", "created_at"),
+        ("repository", "arn"),
+        ("repository", "tags"),
+        ("repository", "mutability"),
+    ],
+)
+def test_replacement_or_authority_drift_refuses_any_write(setup, part, field):
+    c, api, _, _ = setup
+    api.value[part][field] = "changed"
+    with pytest.raises(Rejected, match="incarnation_or_authority"):
+        c.install("identity")
+    assert not api.writes
+
+
+@pytest.mark.parametrize("kind", ["identity", "repository"])
+def test_even_exact_preexisting_policy_without_intent_is_not_adopted(setup, kind):
+    c, api, _, selected = setup
+    api.value[kind + "_fence"] = policies(selected["repository"]["arn"])[kind]
+    with pytest.raises(Rejected, match="unowned"):
+        c.install("identity")
+    assert not api.writes
+
+
+def test_observed_barrier_loss_or_alteration_is_drift_not_repaired(setup):
+    c, api, _, _ = setup
+    c.install("identity")
+    api.value["identity_fence"] = None
+    with pytest.raises(Rejected, match="disappeared"):
+        c.install("identity")
+    api.value["identity_fence"] = {"Statement": []}
+    with pytest.raises(Rejected, match="changed_policy"):
+        c.install("identity")
+    assert api.writes == ["identity"]
+
+
+def test_changed_journal_binding_refused(setup):
+    _, api, saved, selected = setup
+    saved[-1]["target_sha256"] = "0" * 64
+    with pytest.raises(Rejected, match="journal_target"):
+        PublicationFence(selected, api, lambda r: None, saved[-1])
+
+
+def test_save_failure_before_dispatch_prevents_cloud_write(setup):
+    c, api, _, _ = setup
+
+    def fail(_):
+        raise OSError("disk full")
+
+    c.save = fail
+    with pytest.raises(OSError):
+        c.install("identity")
+    assert not api.writes
+
+
+def test_readback_rechecks_drift_between_intent_and_dispatch(setup):
+    c, api, saved, _ = setup
+
+    def save(record):
+        saved.append(record)
+        if record["steps"]:
+            api.value["role"]["id"] = "recreated"
+
+    c.save = save
+    with pytest.raises(Rejected, match="incarnation"):
+        c.install("identity")
+    assert not api.writes
+
+
+def test_policies_stop_current_and_future_sessions_but_keep_repository_reads_and_admin_recovery():
+    p = policies("selected")
+    assert p["identity"]["Statement"] == [
+        {"Sid": "StopPublisher", "Effect": "Deny", "Action": "*", "Resource": "*"}
+    ]
+    statement = p["repository"]["Statement"][0]
+    assert statement["Principal"] == "*" and statement["Action"] == PUSH_ACTIONS
+    assert "ecr:PutImage" in PUSH_ACTIONS
+    assert not any(
+        action in PUSH_ACTIONS
+        for action in (
+            "ecr:BatchGetImage",
+            "ecr:GetDownloadUrlForLayer",
+            "ecr:SetRepositoryPolicy",
+            "ecr:DeleteRepository",
+        )
+    )
+
+
+def test_durable_private_journal_replacement(tmp_path):
+    path = tmp_path / "journal.json"
+    durable_save(path, {"a": 1})
+    durable_save(path, {"a": 2})
+    assert json.loads(path.read_text()) == {"a": 2}
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("marker", ["IsTruncated", "Marker", "NextToken", "nextToken"])
+def test_incomplete_aws_policy_lists_are_uncertainty(marker):
+    from platform_core.publication_fence import AwsFenceApi
+    from platform_core.web_identity import AwsFailure
+
+    api = AwsFenceApi(lambda _: {"items": [], marker: True}, "selected", "selected", AwsFailure)
+    with pytest.raises(Rejected, match="incomplete_list"):
+        api._list(["iam", "list-role-policies"], "items")
+
+
+def test_journal_policy_fingerprint_and_step_order_are_bound(setup):
+    c, api, saved, selected = setup
+    c.install("identity")
+    changed = deepcopy(saved[-1])
+    changed["steps"]["identity"]["policy_sha256"] = "0" * 64
+    with pytest.raises(Rejected, match="step_changed"):
+        PublicationFence(selected, api, lambda _: None, changed)
+    changed = deepcopy(saved[-1])
+    changed["steps"]["identity"]["state"] = "dispatched"
+    changed["steps"]["repository"] = {
+        "state": "intent",
+        "policy_sha256": checksum(policies(selected["repository"]["arn"])["repository"]),
+    }
+    with pytest.raises(Rejected, match="order"):
+        PublicationFence(selected, api, lambda _: None, changed)
+
+
+@pytest.mark.parametrize("kind", ["identity", "repository"])
+def test_target_selection_cannot_adopt_an_existing_barrier(setup, kind):
+    c, api, _, selected = setup
+    api.value[kind + "_fence"] = policies(selected["repository"]["arn"])[kind]
+    with pytest.raises(Rejected, match="preexisting"):
+        target(api.value, selected["service_id"], "111122223333")
+
+
+def test_repository_fence_preserves_layer_availability_read():
+    assert "ecr:BatchCheckLayerAvailability" not in PUSH_ACTIONS

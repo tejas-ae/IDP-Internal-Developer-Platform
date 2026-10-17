@@ -288,3 +288,11 @@ aws-delete-preparation-review:
 
 aws-delete-prepare-resume:
 	.venv/bin/python scripts/aws_delete_prepare.py resume
+
+.PHONY: publication-fence-check publication-fence-review
+
+publication-fence-check:
+	.venv/bin/python scripts/publication_fence_check.py check
+
+publication-fence-review:
+	.venv/bin/python scripts/publication_fence_check.py show
