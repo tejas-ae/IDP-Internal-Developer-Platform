@@ -1,8 +1,8 @@
 """Use append-only owner SQL journals for one reservation shared across hosts.
 
-This coordinates reservation controllers only. Normal operator Terraform paths,
-lock release/handoff, credential enforcement and SQL fencing admission are not
-connected here. All participating controllers must use the same durable catalog.
+The operator launcher shares the catalog admission lock and durable journals.
+Lock release/handoff, credential enforcement and SQL fencing admission remain
+separate. All participating controllers must use the same durable catalog.
 """
 
 from copy import deepcopy

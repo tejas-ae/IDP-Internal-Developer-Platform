@@ -6,11 +6,16 @@ import os
 import re
 import subprocess
 import time
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+
+from psycopg_pool import ConnectionPool
 
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run, write_private
 from platform_core.cloud_foundation import committed, serialized, state_snapshot
 from platform_core.cloud_system_network import PREFIX
+from platform_core.config import CATALOG_REVISION, Settings
+from platform_core.operator_admission import OperatorAdmission
 from platform_core.operator_process import OperatorWriter, no_unresolved_writer
 from platform_core.publication import validate_publisher_contract
 from platform_core.runner_contract import UUID, Rejected, digest
@@ -115,6 +120,9 @@ def inputs(profile):
             "src/platform_core/cloud_bootstrap.py",
             "src/platform_core/cloud_foundation.py",
             "src/platform_core/operator_process.py",
+            "src/platform_core/operator_admission.py",
+            "src/platform_core/config.py",
+            "migrations/versions/catalog_operator_launches.py",
             "src/platform_core/publication_fence.py",
             "src/platform_core/deletion_inventory.py",
             "src/platform_core/runner_contract.py",
@@ -421,6 +429,24 @@ def identity_delete_guard(variables, backend, directory):
         raise Rejected("reconcile_service_state_before_identity_delete")
 
 
+def operator_catalog():
+    name = os.environ.get("OPERATOR_CATALOG_DB")
+    if not name or not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", name):
+        raise Rejected("explicit_operator_catalog_required")
+    return replace(Settings.load(ROOT), database=name)
+
+
+def catalog_identity(pool, settings):
+    with pool.connection() as c, c.transaction():
+        row = c.execute(
+            "SELECT current_database(),current_user,d.oid,a.version_num "
+            "FROM pg_database d CROSS JOIN catalog.alembic_version a WHERE d.datname=current_database()"
+        ).fetchall()
+    if len(row) != 1 or row[0][1] != "idp_catalog_owner" or row[0][3] != CATALOG_REVISION:
+        raise Rejected("operator_catalog_revision_or_owner")
+    return {"host": settings.host, "port": settings.port, "database": row[0][0], "oid": row[0][2]}
+
+
 @serialized
 def plan(profile, service_id, mode, inject_failure=False):
     if profile in {"oidc", "routing-controller"} and mode != "create":
@@ -428,6 +454,9 @@ def plan(profile, service_id, mode, inject_failure=False):
     variables, backend = selected(profile, service_id, inject_failure)
     directory, _ = paths(profile, service_id)
     no_unresolved_writer(directory)
+    settings = operator_catalog()
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        catalog = catalog_identity(pool, settings)
     snapshot = inputs(profile)
     revision = committed(snapshot)
     actor = operator(variables["account_id"])
@@ -487,6 +516,7 @@ def plan(profile, service_id, mode, inject_failure=False):
         "planned_at": started.isoformat(),
         "review_before": (started + timedelta(minutes=30)).isoformat(),
         "source_commit": revision,
+        "admission_catalog": catalog,
         "input_checksums": snapshot,
         "selection_sha256": digest({"variables": variables, "backend": backend}),
         "plan_sha256": hashlib.sha256(saved.read_bytes()).hexdigest(),
@@ -503,7 +533,7 @@ def public(record):
     return {
         key: value
         for key, value in record.items()
-        if key not in {"account_id", "operator_arn", "operator_id", "selection_sha256"}
+        if key not in {"account_id", "operator_arn", "operator_id", "selection_sha256", "admission_catalog"}
     }
 
 
@@ -544,7 +574,30 @@ def apply(profile, service_id, checksum):
         deletion_guard(service_id)
     if record["mode"] == "create":
         check_collisions(profile, variables, record["changes"], directory)
+    settings = operator_catalog()
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        if record.get("admission_catalog") != catalog_identity(pool, settings):
+            raise Rejected("operator_admission_catalog_changed")
+        return admitted_apply(profile, service_id, directory, recovery, record, backend, pool)
+
+
+def admitted_apply(profile, service_id, directory, recovery, record, backend, pool):
+    """Internal launch after source, plan, actor and catalog identity checks."""
     attempt = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    binding = {
+        key: record[key]
+        for key in ("profile", "service_id", "mode", "source_commit", "plan_sha256", "selection_sha256")
+    }
+    command = [
+        "terraform",
+        "-chdir=" + PROFILES[profile],
+        "apply",
+        "-input=false",
+        "-no-color",
+        "-lock-timeout=5s",
+        str(directory / "selected.tfplan"),
+    ]
+    admission = OperatorAdmission(pool, backend, binding, attempt, command)
     backup = recovery / attempt
     backup.mkdir(parents=True, mode=0o700)
     before = state_snapshot(backend, backup, "before")
@@ -560,31 +613,17 @@ def apply(profile, service_id, checksum):
     }
     log = backup / "apply.log"
     write_private(log, "")
-    writer = OperatorWriter(
-        directory,
-        attempt,
-        {
-            key: record[key]
-            for key in ("profile", "service_id", "mode", "source_commit", "plan_sha256", "selection_sha256")
-        },
-    )
+    writer = OperatorWriter(directory, attempt, binding)
     with log.open("w") as output:
         child = writer.start(
-            [
-                "terraform",
-                "-chdir=" + PROFILES[profile],
-                "apply",
-                "-input=false",
-                "-no-color",
-                "-lock-timeout=5s",
-                str(directory / "selected.tfplan"),
-            ],
+            command,
             cwd=ROOT,
             env=environment(directory),
             stdout=output,
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
+        admission.running(child.pid)
         started = time.monotonic()
         try:
             code = writer.wait()
@@ -601,4 +640,6 @@ def apply(profile, service_id, checksum):
             report["finished_at"] = datetime.now(UTC).isoformat()
             write_private(directory / "last-result.json", report)
             write_private(backup / "result.json", report)
+    # Never clear an uncertain launch from a finally block or a PID probe.
+    admission.finish(code)
     return report

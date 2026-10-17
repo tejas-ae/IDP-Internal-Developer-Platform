@@ -13,6 +13,7 @@ from psycopg_pool import ConnectionPool
 
 import platform_core.admin as admin
 from platform_core.catalog import Catalog
+from platform_core.catalog_objects import catalog_objects, require_original_objects
 from platform_core.config import CATALOG_REVISION, Settings
 
 pytestmark = pytest.mark.integration
@@ -22,7 +23,7 @@ def snapshot(settings):
     with psycopg.connect(settings.conninfo("owner")) as c:
         names = c.execute(
             "SELECT tablename FROM pg_tables WHERE schemaname='catalog' "
-            "AND tablename NOT IN ('alembic_version','state_reservation_journals') ORDER BY tablename"
+            "AND tablename NOT IN ('alembic_version','state_reservation_journals','operator_launch_journals') ORDER BY tablename"
         ).fetchall()
         return {
             name: c.execute(
@@ -34,8 +35,11 @@ def snapshot(settings):
         }
 
 
+@pytest.mark.parametrize("source_revision", ["catalog_delete_execution", "catalog_state_reservations"])
 @pytest.mark.parametrize("inject_failure", [False, True])
-def test_shared_reservation_additive_upgrade_preserves_every_prior_table(monkeypatch, inject_failure):
+def test_shared_reservation_additive_upgrade_preserves_every_prior_table(
+    monkeypatch, inject_failure, source_revision
+):
     base = Settings.load(ROOT)
     name = "idp_reservation_migration_" + uuid4().hex
     settings = replace(base, database=name)
@@ -44,7 +48,7 @@ def test_shared_reservation_additive_upgrade_preserves_every_prior_table(monkeyp
     try:
         upgrade = admin.command.upgrade
         with monkeypatch.context() as patch:
-            patch.setattr(admin.command, "upgrade", lambda cfg, _: upgrade(cfg, "catalog_delete_execution"))
+            patch.setattr(admin.command, "upgrade", lambda cfg, _: upgrade(cfg, source_revision))
             admin.initialize(settings)
         admin.seed_local(settings)
         with ConnectionPool(settings.conninfo("api"), kwargs={"row_factory": dict_row}) as pool:
@@ -60,6 +64,8 @@ def test_shared_reservation_additive_upgrade_preserves_every_prior_table(monkeyp
                 },
             )
         before = snapshot(settings)
+        with psycopg.connect(settings.conninfo("owner")) as c:
+            original_objects = catalog_objects(c)
         assert len(before) == 23 and len(before["services"]) == len(before["operations"]) == 1
         if inject_failure:
             execute = op.execute
@@ -76,15 +82,25 @@ def test_shared_reservation_additive_upgrade_preserves_every_prior_table(monkeyp
             with psycopg.connect(settings.conninfo("owner")) as c:
                 assert (
                     c.execute("SELECT version_num FROM catalog.alembic_version").fetchone()[0]
-                    == "catalog_delete_execution"
+                    == source_revision
                 )
                 assert (
-                    c.execute("SELECT to_regclass('catalog.state_reservation_journals')").fetchone()[0]
-                    is None
+                    c.execute("SELECT to_regclass('catalog.operator_launch_journals')").fetchone()[0] is None
                 )
+                if source_revision == "catalog_delete_execution":
+                    assert (
+                        c.execute("SELECT to_regclass('catalog.state_reservation_journals')").fetchone()[0]
+                        is None
+                    )
+                else:
+                    assert (
+                        c.execute("SELECT count(*) FROM catalog.state_reservation_journals").fetchone()[0]
+                        == 0
+                    )
         admin.migrate(settings)
         assert snapshot(settings) == before
         with psycopg.connect(settings.conninfo("owner")) as c:
+            require_original_objects(original_objects, catalog_objects(c))
             assert (
                 c.execute("SELECT version_num FROM catalog.alembic_version").fetchone()[0] == CATALOG_REVISION
             )

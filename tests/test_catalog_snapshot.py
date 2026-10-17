@@ -244,12 +244,23 @@ def test_dump_restore_and_additive_upgrade_preserve_original_columns_and_rows(ol
         with psycopg.connect(target.conninfo("owner")) as c:
             assert c.execute("SELECT id FROM catalog.operations").fetchone()[0] == accepted["operation_id"]
         migrate(target)
-        after = read(target, original=original, allowed_new_tables={"state_reservation_journals"})
+        after = read(
+            target,
+            original=original,
+            allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
+        )
         assert after["revision"] == CATALOG_REVISION
         assert {n: v for n, v in after["tables"].items() if n in original["tables"]} == original["tables"]
         assert after["tables"]["state_reservation_journals"]["rows"] == 0
         migrate(target)
-        assert read(target, original=original, allowed_new_tables={"state_reservation_journals"}) == after
+        assert (
+            read(
+                target,
+                original=original,
+                allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
+            )
+            == after
+        )
         assert read(settings) == original
         assert hashlib.sha256(archive.read_bytes()).hexdigest() == archive_digest
         receipt = {

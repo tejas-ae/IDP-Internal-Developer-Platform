@@ -350,7 +350,9 @@ def cutover():
             original, objects = originals[label]
             with consistent_catalog(raw):
                 upgraded = snapshot_catalog(
-                    raw, original=original, allowed_new_tables={"state_reservation_journals"}
+                    raw,
+                    original=original,
+                    allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
                 )
                 require_original_objects(objects, catalog_objects(raw))
             if (
@@ -442,7 +444,9 @@ def cutover():
             original, objects = originals[label]
             with consistent_catalog(raw):
                 final = snapshot_catalog(
-                    raw, original=original, allowed_new_tables={"state_reservation_journals"}
+                    raw,
+                    original=original,
+                    allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
                 )
                 require_original_objects(objects, catalog_objects(raw))
             if (

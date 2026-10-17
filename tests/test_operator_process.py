@@ -163,6 +163,23 @@ def apply_case(tmp_path, monkeypatch):
     for name, value in [("variables.json", variables), ("backend.json", backend), ("review.json", record)]:
         (directory / name).write_text(json.dumps(value))
     (directory / "selected.tfplan").write_bytes(raw)
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    class Admission:
+        def __init__(self, *args):
+            pass
+
+        def running(self, pid):
+            pass
+
+        def finish(self, code):
+            pass
+
+    monkeypatch.setattr(operator, "operator_catalog", lambda: SimpleNamespace(conninfo=lambda _: "fixture"))
+    monkeypatch.setattr(operator, "ConnectionPool", lambda *args, **kwargs: nullcontext(object()))
+    monkeypatch.setattr(operator, "catalog_identity", lambda *args: None)
+    monkeypatch.setattr(operator, "OperatorAdmission", Admission)
     calls = []
     monkeypatch.setattr(operator, "paths", lambda *args: (directory, recovery))
     monkeypatch.setattr(operator, "selected", lambda *args: (variables, backend))

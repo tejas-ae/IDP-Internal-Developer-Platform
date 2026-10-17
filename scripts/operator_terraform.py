@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 
 from platform_core.operator_terraform import PROFILES, apply, paths, plan
 
@@ -13,7 +14,10 @@ if __name__ == "__main__":
     parser.add_argument("--mode", choices=["create", "delete"], default="create")
     parser.add_argument("--inject-failure", action="store_true")
     parser.add_argument("--checksum")
+    parser.add_argument("--catalog-db", help="Canonical catalog shared with the deletion controller")
     args = parser.parse_args()
+    if args.catalog_db:
+        os.environ["OPERATOR_CATALOG_DB"] = args.catalog_db
     if args.command == "plan":
         result = plan(args.profile, args.service_id, args.mode, args.inject_failure)
     elif args.command == "apply":

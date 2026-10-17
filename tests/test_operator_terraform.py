@@ -149,3 +149,15 @@ def test_identity_deletion_requires_service_cleanup(monkeypatch, tmp_path, block
     )
     with pytest.raises(Rejected):
         operator.identity_delete_guard({"service_id": SERVICE}, {"key": "operator-state"}, tmp_path)
+
+
+@pytest.mark.parametrize("name", [None, "", "../another", "DB", "with space"])
+def test_operator_catalog_must_be_selected_explicitly(monkeypatch, name):
+    from platform_core.operator_terraform import operator_catalog
+
+    if name is None:
+        monkeypatch.delenv("OPERATOR_CATALOG_DB", raising=False)
+    else:
+        monkeypatch.setenv("OPERATOR_CATALOG_DB", name)
+    with pytest.raises(Rejected, match="explicit_operator_catalog_required"):
+        operator_catalog()

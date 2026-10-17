@@ -1172,3 +1172,91 @@ def test_shared_reservation_append_failure_rolls_back_without_native_effect(
         c.execute("ALTER TABLE catalog.state_reservation_journals DROP CONSTRAINT injected_append_failure")
     assert shared_controller(case, selected=False).acquire() is True
     assert len(case["api"].puts) == 1 and shared_history(database)[:1] == before
+
+
+@pytest.mark.parametrize("status", ["starting", "running", "failed"])
+def test_operator_intent_blocks_native_reservation_before_any_mock_s3_write(
+    database, shared_reservation_case, status
+):
+    from test_operator_admission import BINDING, start
+
+    case = shared_reservation_case
+    binding = {**BINDING, "service_id": case["binding"]["service_id"]}
+    launch = start(case["pool"], binding)
+    if status != "starting":
+        launch.running(100)
+    if status == "failed":
+        launch.finish(47)
+    with pytest.raises(RaiseException, match="OPERATOR_LAUNCH_RECONCILIATION_REQUIRED"):
+        shared_controller(case)
+    assert shared_history(database) == [] and case["api"].puts == []
+
+
+@pytest.mark.parametrize("status", ["prepared", "intent", "dispatched", "held"])
+@pytest.mark.parametrize("profile", ["service", "identity", "publisher", "routing", "recovery"])
+def test_native_journal_blocks_all_operator_profiles_from_first_committed_record(
+    database, shared_reservation_case, status, profile
+):
+    from test_operator_admission import BINDING, start
+
+    case = shared_reservation_case
+    controller = shared_controller(case)
+    if status == "held":
+        assert controller.acquire() is True
+    elif status != "prepared":
+        journal = {**controller.journal, "status": "intent"}
+        controller._persist(journal)
+    if status == "dispatched":
+        controller._persist({**controller.journal, "status": "dispatched"})
+    before = shared_history(database)
+    with pytest.raises(RaiseException, match="OPERATOR_STATE_RESERVED"):
+        start(case["pool"], {**BINDING, "profile": profile, "service_id": case["binding"]["service_id"]})
+    assert shared_history(database) == before
+    with psycopg.connect(database.conninfo("owner")) as c:
+        assert c.execute("SELECT count(*) FROM catalog.operator_launch_journals").fetchone()[0] == 0
+
+
+def test_successful_operator_exit_allows_reservation_but_never_unlocks_it(database, shared_reservation_case):
+    from test_operator_admission import BINDING, start
+
+    case = shared_reservation_case
+    binding = {**BINDING, "service_id": case["binding"]["service_id"]}
+    launch = start(case["pool"], binding)
+    launch.running(100)
+    launch.finish(0)
+    assert shared_controller(case).acquire() is True
+    with pytest.raises(RaiseException, match="OPERATOR_STATE_RESERVED"):
+        start(case["pool"], binding)
+    assert len(case["api"].puts) == 1
+
+
+def test_simultaneous_operator_and_reservation_admit_only_one(database, shared_reservation_case):
+    from threading import Barrier
+
+    from test_operator_admission import BINDING, start
+
+    case = shared_reservation_case
+    ready = Barrier(2)
+
+    def launch():
+        ready.wait(timeout=5)
+        try:
+            start(case["pool"], {**BINDING, "service_id": case["binding"]["service_id"]})
+            return "operator"
+        except RaiseException as error:
+            assert "OPERATOR_STATE_RESERVED" in str(error)
+            return None
+
+    def reserve_native():
+        ready.wait(timeout=5)
+        try:
+            shared_controller(case)
+            return "reservation"
+        except RaiseException as error:
+            assert "OPERATOR_LAUNCH_RECONCILIATION_REQUIRED" in str(error)
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as threads:
+        futures = [threads.submit(launch), threads.submit(reserve_native)]
+        result = [f.result(timeout=10) for f in futures]
+    assert sum(r is not None for r in result) == 1 and case["api"].puts == []

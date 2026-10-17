@@ -252,7 +252,9 @@ def rehearse():
             restore_target(target.database, fixture, label, sources)
             migrate(target)
             upgraded, upgraded_objects = read_catalog(
-                target, original=original, allowed_new_tables={"state_reservation_journals"}
+                target,
+                original=original,
+                allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
             )
             require_original_objects(objects, upgraded_objects)
             if (
@@ -307,7 +309,9 @@ def rehearse():
                     raise RuntimeError("restored_worker_permissions")
                 probes[profile] = observed["checks"]
             final, final_objects = read_catalog(
-                target, original=original, allowed_new_tables={"state_reservation_journals"}
+                target,
+                original=original,
+                allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
             )
             if final != upgraded or final_objects != upgraded_objects:
                 raise RuntimeError("probe_changed_restored_catalog")
