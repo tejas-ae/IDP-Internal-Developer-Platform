@@ -295,9 +295,14 @@ publication-fence-check:
 	.venv/bin/python scripts/publication_fence_check.py check
 
 publication-fence-review:
-	.venv/bin/python scripts/publication_fence_check.py show
+	.venv/bin/python scripts/publication_fence_repository_recovery.py show
 
 .PHONY: publication-fence-resume
 
 publication-fence-resume:
 	.venv/bin/python scripts/publication_fence_check.py resume
+
+.PHONY: publication-fence-repository-resume
+
+publication-fence-repository-resume:
+	.venv/bin/python scripts/publication_fence_repository_recovery.py check

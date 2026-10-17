@@ -25,7 +25,7 @@ PUSH_ACTIONS = [
 ]
 
 
-def policies(repository_arn):
+def policies(_repository_arn):
     return {
         "identity": {
             "Version": "2012-10-17",
@@ -39,7 +39,7 @@ def policies(repository_arn):
                     "Effect": "Deny",
                     "Principal": "*",
                     "Action": PUSH_ACTIONS,
-                    "Resource": repository_arn,
+                    "Resource": "*",
                 }
             ],
         },

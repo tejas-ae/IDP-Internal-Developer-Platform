@@ -313,3 +313,55 @@ def test_setup_timeout_continuation_refuses_unrelated_or_advanced_attempt(fence_
         failed["failure_type"] = "Rejected"
     with pytest.raises(Rejected, match="original_setup_timeout"):
         fence_script.recovery_checkpoint(failed, journal, trace, change == "actions")
+
+
+def test_repository_policy_uses_attachment_scope_and_api_keeps_exact_repository():
+    from platform_core.publication_fence import AwsFenceApi
+    from platform_core.web_identity import AwsFailure
+
+    calls = []
+    api = AwsFenceApi(lambda args: calls.append(args), "owned-role", "idp/services/owned", AwsFailure)
+    expected = policies("private-arn")["repository"]
+    assert expected["Statement"][0]["Resource"] == "*"
+    api.put("repository", expected)
+    assert calls[0][calls[0].index("--repository-name") + 1] == "idp/services/owned"
+    assert "--force" not in calls[0]
+
+
+@pytest.mark.parametrize("change", ["success", "advanced", "source", "identity", "repository", "trace"])
+def test_repository_correction_requires_definitive_rejection_and_exact_checkpoint(fence_script, change):
+    import importlib
+
+    recovery = importlib.import_module("publication_fence_repository_recovery")
+    r = {
+        "success": False,
+        "failure_type": "AwsFailure",
+        "checks": {
+            "operator_upload_still_allowed_before_repository_policy": True,
+            **{str(i): True for i in range(11)},
+        },
+        "source_commit": "a" * 40,
+        "service_id": "owned",
+        "observations": {"policy_write_calls": ["identity", "repository"]},
+        "retained_service_fenced": False,
+        "deletion_request_created": False,
+        "shared_project_removed": False,
+    }
+    j = {"source_commit": "a" * 40, "service_id": "owned", "completed": False}
+    a = {"steps": {"identity": {"state": "observed"}, "repository": {"state": "dispatched"}}}
+    trace = "AwsFailure: aws_request_failed_InvalidParameterException"
+    recovery.checkpoint(r, j, a, trace)
+    if change == "success":
+        r["success"] = True
+    elif change == "advanced":
+        r["checks"]["other"] = True
+    elif change == "source":
+        j["source_commit"] = "b" * 40
+    elif change == "identity":
+        a["steps"]["identity"]["state"] = "dispatched"
+    elif change == "repository":
+        a["steps"]["repository"]["state"] = "observed"
+    else:
+        trace = "AwsFailure: aws_request_failed_unclassified"
+    with pytest.raises(Rejected, match="exact_rejected_action"):
+        recovery.checkpoint(r, j, a, trace)
