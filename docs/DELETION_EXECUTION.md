@@ -190,3 +190,10 @@ All 38 original private fixture records, 363 earlier non-Markdown evidence files
 ## Original guard capture reviewed
 
 The [original guard verification capture](../evidence/service-deletions/README.md#original-guard-verification-capture-reviewed) is reviewed and published unchanged, with exact image/report/source-renderer and Makefile bindings and all six limitations visible. Seventeen image/report pairs now verify; all sixteen earlier originals and their records stay unchanged. This reopens saved local/hosted tests and adds no fresh experiment, timing sample or AWS inventory. Full writer drain remains unproven and the external removal adapter is not connected. No repeat capture is needed. Remaining physical fencing, state exclusion and conditional removal/recovery/absence keep their existing order; final shared teardown still requires explicit owner approval.
+
+
+## Runner work observation boundary
+
+The original-action snapshot now includes selected-service runner selections. The GET-only reader brackets an unfiltered namespace Pod list with unchanged original Job objects. Both the terminal Job condition and every retained ordinary/init/ephemeral container's termination are checked; incomplete, replaced, orphan or unresolved inventory refuses readiness.
+
+The two returned check names do not satisfy the existing full fencing receipt. SQL refusal is verified with actual local catalogs and simulated HTTP under both autocommit settings. This observer cannot revoke credentials, stop future Jobs, serialize Terraform or authorize removal. [Exact source and overlapping local/hosted verification](../evidence/service-deletions/README.md#original-runner-job-and-pod-observations).

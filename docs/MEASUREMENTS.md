@@ -121,3 +121,8 @@ Source `477cba3` report start to final recorded observation: **15.831929 seconds
 ## Local deletion-guard test intervals
 
 Two disjoint local PostgreSQL runs cover 13 cases in 11.717 seconds and one combined guard/proof-boundary case in 1.236 seconds. These are JUnit test-execution intervals including isolated-fixture work, not individual guard-call or normal service-removal latency. The separate local 211-unit group and hosted 1158-case suite overlap; do not add these as independent cloud experiments. No new provisioning/deployment/recovery/removal performance sample, active manual effort, comparable baseline, speedup or actual charge is established. [Exact source/receipt hashes and limits](../evidence/service-deletions/deletion-guard-check.json).
+
+
+## Runner observation test intervals
+
+The local 173-case unit group ran in 0.33 seconds. Sixteen PostgreSQL cases ran in 14.741 seconds; the final two-case reader verification repeated two of those cases in 2.07 seconds. These are overlapping JUnit execution intervals including fixture work, not guard latency, service-removal speed, active manual effort or a comparable baseline. Hosted 1254 cases overlap the local groups. No new cloud performance or actual charge was measured. [Receipt hashes and preserved attempts](../evidence/service-deletions/runner-drain-check.json).

@@ -1,0 +1,104 @@
+{
+  "classification": "Local PostgreSQL catalog reads and simulated Kubernetes HTTP verification, plus authenticated hosted source verification; no live runner inventory or AWS deletion",
+  "source_commit": "161be989db3b2f18066db41d24ac6bea38d568fa",
+  "input_checksums": {
+    "Makefile": "cb477f4831be7e511d5e2cad3529b4f3230d8863653c936fca31ffe918b82c8e",
+    "src/platform_core/runner_drain.py": "87fcca8856a7589047c98427e20378747376ac37e8b16f73baa87089baefdd49",
+    "src/platform_core/delete_guard.py": "4e29dcb7c0765d8a036a7082873b488c97221ca40ad6fa77439ce934fed9add3",
+    "src/platform_core/cloud_runner.py": "7eeccaf51b7083320e6887ff6b4ac6a4112b66180593e300c7da1e2fc2848576",
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/workflow_models.py": "3094e316126075d81cac7cc004d4366a7a9b48779cb53e854cb59ea2fd77a492",
+    "src/platform_core/runner_contract.py": "3460998ea696d0cb47346173dfd93de9f556568c8f0cda004459f4ecafe5677a",
+    "src/platform_core/delete_execution.py": "d6abebafb84ede3b454795c7eba859a05001a69110e4e109795b07f47927cd1b",
+    "tests/test_runner_drain.py": "a53b7b402a41ea6e7ad271369f99e2b25b90c706758eb52b59498af30aaa13e1",
+    "tests/test_delete_execution.py": "9a12a642ea929dff1e3c0fb452d70b1965a57d14723ab5dede9d2f1c7e80fbb2",
+    "tests/test_delete_guard.py": "d54388786d9dcbee1e483663b0456673126f24e5ff499ae761cca23beeec26ec",
+    "migrations/versions/catalog_cloud_runner.py": "760962f5166e268afacef77df7171ba3270352402a02512fb5e86bea4b512f37",
+    "migrations/versions/catalog_delete_execution.py": "2351393a3a60ead25613e716f485d988b067ca04677ac94c424a57b3460951ef",
+    "scripts/runner_drain_review.py": "5805ce7184c42b84be0705be1e7d8ab0102e648c66017056e5a181530885bc1f"
+  },
+  "observed_at": "2026-10-17T06:05:54.266799+00:00",
+  "gate_scope": "Original selected runner Jobs complete and every retained namespace Pod/container terminated; observation only",
+  "local_unit_cases": 173,
+  "new_runner_unit_cases": 94,
+  "new_runner_postgresql_cases": 2,
+  "local_postgresql_cases": 16,
+  "local_receipts": {
+    "unit": {
+      "cases": 173,
+      "failed": 0,
+      "errors": 0,
+      "execution_seconds": 0.33,
+      "junit_sha256": "6448565f8988f6cb9f99897beaf57b2d84c1780b331f5e0334ad99484aac3d27"
+    },
+    "postgresql": {
+      "cases": 16,
+      "failed": 0,
+      "errors": 0,
+      "execution_seconds": 14.741,
+      "junit_sha256": "e6b4cdf41583d9d33e024bbcca1e30a1f76d2e55fc7dfea764672f537d30fd7b"
+    },
+    "final_reader_postgresql_repeat": {
+      "cases": 2,
+      "failed": 0,
+      "errors": 0,
+      "execution_seconds": 2.07,
+      "junit_sha256": "62e72d1ff1a31dc531ff6aa2215401f0f72591f85bcd152ced5b9a6bcc83b5dd"
+    }
+  },
+  "local_source_binding": "Local tests ran before source commit. The sixteen-case PostgreSQL group preceded final reader transport tightening; its two affected combined cases and the unit group were then rerun. Current reviewed inputs are matched to this commit, and hosted tests verify the exact commit directly.",
+  "earlier_local_attempts": [
+    {
+      "classification": "Sandbox denied the local PostgreSQL connection before fixture setup",
+      "exact_draft_source_git_bound": false,
+      "cases": 16,
+      "failed": 0,
+      "errors": 16,
+      "execution_seconds": 0.43,
+      "junit_sha256": "e59e6f26389de3670a605b2450b6cf6511312cc79a7fb0e5fca92ec6cbc0266e"
+    },
+    {
+      "classification": "Fourteen guard cases passed; two new tests used an incomplete proof envelope and reached schema refusal. Test envelopes were corrected to reach the intended full-fence rejection; runtime code was unchanged by that correction.",
+      "exact_draft_source_git_bound": false,
+      "cases": 16,
+      "failed": 2,
+      "errors": 0,
+      "execution_seconds": 14.816,
+      "junit_sha256": "8c06a343ee0e27cd70f04ffd3bf7b8dcca41278a274589e53c294f8c73f46a45"
+    }
+  ],
+  "hosted_run_id": 39008171204,
+  "hosted_run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39008171204",
+  "hosted_python_cases": 1254,
+  "terraform_mock_cases": 49,
+  "image_checks": 6,
+  "hosted_source_report_sha256": "a983280b79e9ae8856a68793ae1c0651eca6feb543a80c7dc59f05d93db7c75b",
+  "reader_gets_per_successful_collection": 3,
+  "reader_write_methods": 0,
+  "catalog_snapshots_reserve_or_admit_actions": false,
+  "runtime_role_grants_changed": false,
+  "retained_catalog_migrated": false,
+  "aws_calls": 0,
+  "removal_calls": 0,
+  "live_runner_inventory_verified": false,
+  "runner_credential_revocation_proven": false,
+  "terraform_state_exclusion_proven": false,
+  "full_writer_drain_proven": false,
+  "external_removal_adapter_connected": false,
+  "original_private_action_artifacts_preserved": 38,
+  "earlier_non_markdown_evidence_preserved": 368,
+  "earlier_capture_pairs_preserved": 17,
+  "manual_effort_seconds": null,
+  "baseline_seconds": null,
+  "service_removal_seconds": null,
+  "success": true,
+  "limits": [
+    "PostgreSQL tests use real test-owned temporary catalogs. Kubernetes Job/Pod reads use simulated HTTP responses, not the retained cluster. This establishes no fresh AWS inventory, actual process termination, credential revocation, state exclusion or deletion.",
+    "The trusted authenticated client reads unfiltered Job, Pod and Job lists. Continuation tokens, filtered/redirected/failed reads, changed Jobs, missing/replaced/extra objects, unresolved catalog selections and nonterminal containers refuse readiness. Retained original Jobs and Pods are required.",
+    "Observations and current-action binding must be fresh within 30 seconds with up to five seconds of future skew. Collection locks end on return. A stable completed Job and stopped Pods are not a lease or a barrier against new submissions, administrators, other Terraform processes or already accepted cloud requests.",
+    "The two check names intentionally cannot satisfy the existing complete writers_fenced receipt. Physical publisher/runner fencing, closed publication runs, Terraform state exclusion and conditional external removal/recovery/absence remain separate work. Synthetic plans are not converted to AWS mode.",
+    "Local 173-unit/16-PostgreSQL groups are contained in the hosted 1254 cases; the final two PostgreSQL cases repeat two of the sixteen. Counts overlap. JUnit times measure test execution, not service-removal latency, active manual effort or speedup.",
+    "All original artifacts and seventeen capture/report pairs remain unchanged. Earlier failed 16/17 and separate saved 25/25 diagnostic results retain their meanings; single-write approval is consumed. Retained resources remain chargeable, and final shared teardown requires explicit owner approval."
+  ]
+}

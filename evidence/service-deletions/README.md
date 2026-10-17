@@ -200,3 +200,29 @@ The owner-supplied [original screenshot](screenshots/deletion-guard-checks.png) 
 [Capture metadata](captures.json) binds the untouched original to its SHA-256, dimensions, byte size, file modification time, exact report and renderer/Makefile at `5bf38d3`. The command `make deletion-guard-review` reads saved evidence only. File modification time is not independently verified capture time. The local username and computer hostname are visible; no credentials or cloud-account values appear.
 
 This image adds no fresh experiment, timing sample, current AWS inventory, physical fence or removal. Local and hosted case counts overlap; JUnit durations are test execution, not removal latency or manual effort. Full physical fencing, closed publication/runner work, state exclusion and conditional external removal/recovery/absence remain open. Seventeen original image/report pairs verify; all sixteen earlier originals and their records are unchanged. The earlier failed 16/17 diagnostic and separate saved 25/25 review retain their meanings; the single-write approval remains consumed. No repeat capture is needed. Retained resources remain chargeable, and final shared teardown requires explicit owner approval.
+
+
+## Original runner Job and Pod observations
+
+Source 161be98 adds a read-only runner check. The owner catalog snapshot now includes every runner selection for the selected service within the existing service/operation collection locks. No migration, runtime-role grant, retained-catalog write, action reservation or proof admission is added.
+
+The authenticated Kubernetes reader requests the entire selected namespace: Jobs, Pods, then Jobs again. It sends only GETs, disables redirects and refuses a response to a filtered query, failed read or incomplete page. Original Job objects must be unchanged across the Pod read. Each Job must match the selected UID, immutable specification, operation, generation, approval and service, with terminal Complete, no active/terminating count and no unaccounted terminated Pods. Missing, replaced, additional or unresolved Jobs refuse readiness.
+
+Every namespace Pod must belong to an original Job and have a unique UID/name. Retained Pods must be nonterminating and terminal; every ordinary, init/sidecar and ephemeral container must have a matching terminated status and valid finish time. Unknown/orphan Pods and missing status refuse readiness. A failed but terminated container establishes stopped work only; it does not reconcile Terraform's outcome. Retained Pods are required by this conservative check.
+
+Kubernetes describes early criteria and terminal conditions in its [Job termination guidance](https://kubernetes.io/docs/concepts/workloads/controllers/job/#terminal-job-conditions). This implementation also inspects the actual Pod/container inventory. Such inspection cannot prevent new submissions, administrator changes, another Terraform process or a previously accepted cloud request. It does not establish credential revocation, complete writer drain or a state-lock lease. Catalog locks end on return, and the trusted caller must bind its authenticated client to the correct cluster.
+
+Local verification passes **173 unit cases** (94 new) and **16 PostgreSQL cases** (two new combined cases and fourteen existing guard cases). A final two-case PostgreSQL run repeats the combined cases after the reader's transport checks were tightened. The combined tests use actual temporary catalogs and simulated HTTP under both autocommit settings. They verify original selection preservation, three unfiltered GETs and SQL refusal when these limited checks are submitted as complete fencing proof. Exact-source hosted verification passes **1,254 Python / 49 Terraform mock / 6 image checks**, including all 96 new cases. Counts overlap.
+
+The first local database attempt was blocked by the connection sandbox. The next draft run passed fourteen guard cases and failed two new tests because their proof envelope was incomplete. Correcting that test envelope reaches the intended DELETE_POSTCONDITION_NOT_PROVEN rejection. Earlier local receipts and final passing receipts remain separately preserved; no original cloud evidence is replaced.
+
+| Record | Evidence |
+| --- | --- |
+| Local catalog/simulated HTTP verification and preserved local attempts | [Source-bound summary](runner-drain-check.json) |
+| Hosted exact-source verification | [Run/artifact binding](runner-drain-source-run.json), [Terraform](runner-drain-source-terraform-check.json), [image](runner-drain-source-image-check.json) |
+
+All 38 original private action artifacts, 368 earlier non-Markdown evidence files and seventeen original image/report pairs are unchanged. The earlier approved diagnostic remains failed 16/17 with a separate saved 25/25 review; its single-write approval is consumed. No AWS API call, new session, runner cancellation, policy write or removal occurs.
+
+Physical publisher/runner fencing, closed publication runs, Terraform state exclusion and conditional external removal/recovery/absence remain ahead of optional work in the same order. Synthetic plans are not converted into AWS plans. Preserve the shared delivery branch; a later leased commit removes only selected service files. Final shared teardown requires explicit owner approval, and retained resources remain chargeable.
+
+The command make runner-drain-review reopens only the saved summary, including earlier local test attempts and all six limitations. No repeat screenshot is needed for this source-only verification. Keep all seventeen originals. Exact capture instructions will accompany the next fresh runtime checkpoint; no new capture metadata is created here.

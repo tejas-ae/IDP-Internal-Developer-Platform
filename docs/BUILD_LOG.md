@@ -508,3 +508,10 @@ All 38 original private fixture records, 363 earlier non-Markdown evidence files
 ## Original guard capture reviewed
 
 The [original guard verification capture](../evidence/service-deletions/README.md#original-guard-verification-capture-reviewed) is reviewed and published unchanged, with exact image/report/source-renderer and Makefile bindings and all six limitations visible. Seventeen image/report pairs now verify; all sixteen earlier originals and their records stay unchanged. This reopens saved local/hosted tests and adds no fresh experiment, timing sample or AWS inventory. Full writer drain remains unproven and the external removal adapter is not connected. No repeat capture is needed. Remaining physical fencing, state exclusion and conditional removal/recovery/absence keep their existing order; final shared teardown still requires explicit owner approval.
+
+
+## Read original runner Jobs and stopped containers
+
+Added runner rows to the existing read-only catalog snapshot and a Kubernetes GET-only Job/Pod reader. Stable original identity, complete unfiltered inventories and terminated container statuses are required. Ninety-six new cases pass: 94 unit and two PostgreSQL. Local focused groups pass 173 unit/16 PostgreSQL; hosted exact-source verification passes 1254/49/6. Counts overlap.
+
+The initial sandbox denial and two draft test-envelope failures remain separately saved. No live Kubernetes/AWS inventory or mutation ran. Complete credential fencing, publication closure and Terraform state exclusion remain open. [Implementation, receipts and limits](../evidence/service-deletions/README.md#original-runner-job-and-pod-observations).

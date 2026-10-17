@@ -191,3 +191,8 @@ All 38 original private fixture records, 363 earlier non-Markdown evidence files
 ## Original guard capture reviewed
 
 The [original guard verification capture](../evidence/service-deletions/README.md#original-guard-verification-capture-reviewed) is reviewed and published unchanged, with exact image/report/source-renderer and Makefile bindings and all six limitations visible. Seventeen image/report pairs now verify; all sixteen earlier originals and their records stay unchanged. This reopens saved local/hosted tests and adds no fresh experiment, timing sample or AWS inventory. Full writer drain remains unproven and the external removal adapter is not connected. No repeat capture is needed. Remaining physical fencing, state exclusion and conditional removal/recovery/absence keep their existing order; final shared teardown still requires explicit owner approval.
+
+
+## Runner observation implemented
+
+Original runner Job/Pod observation is implemented and verified against local catalogs and simulated Kubernetes HTTP; hosted source checks pass 1254/49/6. Physical publisher/runner barriers, publication closure, state exclusion and ordered external removal/recovery/absence remain next. Optional work keeps its position, and final shared teardown waits for explicit approval. [Evidence and boundaries](../evidence/service-deletions/README.md#original-runner-job-and-pod-observations).
