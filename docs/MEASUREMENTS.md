@@ -116,3 +116,8 @@ The earlier identity/session and lost-reply probes are saved at `10295c0`; later
 ## Separately approved repository-policy diagnostic sample
 
 Source `477cba3` report start to final recorded observation: **15.831929 seconds**, from `2026-10-17T03:33:23.125190+00:00` through `2026-10-17T03:33:38.957119+00:00`. The interval includes its network/identity/catalog/resource checks, one request and subsequent checks reached by the diagnostic. It excludes source development/hosted verification and the later independent audit. Result: 16/17, overall success `false`. This is one bounded diagnostic sample, not normal service-removal latency or a speedup. Active human effort, comparable manual baseline and actual charges remain unknown. See [Approved diagnostic and retention review](../evidence/service-deletions/README.md#approved-single-request-diagnostic).
+
+
+## Local deletion-guard test intervals
+
+Two disjoint local PostgreSQL runs cover 13 cases in 11.717 seconds and one combined guard/proof-boundary case in 1.236 seconds. These are JUnit test-execution intervals including isolated-fixture work, not individual guard-call or normal service-removal latency. The separate local 211-unit group and hosted 1158-case suite overlap; do not add these as independent cloud experiments. No new provisioning/deployment/recovery/removal performance sample, active manual effort, comparable baseline, speedup or actual charge is established. [Exact source/receipt hashes and limits](../evidence/service-deletions/deletion-guard-check.json).

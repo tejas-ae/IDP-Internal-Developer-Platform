@@ -1,0 +1,67 @@
+{
+  "classification": "Local PostgreSQL action-guard verification with synthetic external observations, plus authenticated hosted source verification; no AWS deletion",
+  "source_commit": "5bf38d36529a1ceabfe5d69c4f04c6c12b9c535f",
+  "input_checksums": {
+    "Makefile": "64238d88f3e8f1e44475745e53b62b08d47180b2e6ede254fa8862e28f771c8d",
+    "src/platform_core/delete_guard.py": "9ca1f9083c9a408e51827fb079b0a22aa4b66d02a3990e8d464f91d4faa0f80d",
+    "src/platform_core/delete_execution.py": "d6abebafb84ede3b454795c7eba859a05001a69110e4e109795b07f47927cd1b",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/workflow_models.py": "3094e316126075d81cac7cc004d4366a7a9b48779cb53e854cb59ea2fd77a492",
+    "src/platform_core/local_manifests.py": "417b07befa089b655e98194b2fc685428ca4cd600d4382b53d1decd0be9a4469",
+    "src/platform_core/git_delivery.py": "541662caf063d35619e44e864646755875ddf282c73fced3e5f1d7dc124f5389",
+    "src/platform_core/application_delivery.py": "c9bccfe26abdd54b15834a6f95e5e12b5b288c3e67808006db613bb3458df060",
+    "tests/test_delete_guard.py": "d54388786d9dcbee1e483663b0456673126f24e5ff499ae761cca23beeec26ec",
+    "tests/test_delete_execution.py": "5a0987d38ccb65b000389bc6731c5b35979fa8d39d6b7695ca2ffb4810d94c30",
+    "scripts/delete_guard_review.py": "91590815328bfe94971e0c1d706888164d2413c58996f890903c2949dcb8ab12",
+    "migrations/versions/catalog_delete_execution.py": "2351393a3a60ead25613e716f485d988b067ca04677ac94c424a57b3460951ef",
+    "migrations/versions/catalog_git_delivery.py": "647bafaad6d5e6ec8ea5795c6da432b074bd4c1d7120c21e319d81b9fbaea21f",
+    "migrations/versions/catalog_app_delivery.py": "1d3cb1dd2808507cb26f8ebb998fabc17d1d2761f3040b1ee2a917865f26d4fd"
+  },
+  "observed_at": "2026-10-17T05:25:31.399257+00:00",
+  "gate_scope": "Current reserved catalog action and delayed selected-service Git/Application writer preconditions only",
+  "local_unit_cases": 211,
+  "local_postgresql_cases": 14,
+  "local_postgresql_receipts": [
+    {
+      "cases": 13,
+      "execution_seconds": 11.717,
+      "junit_sha256": "61f4b377187ccb544714e759f9cfa6dce4af26b60f96ea028c318e61f943a13f"
+    },
+    {
+      "cases": 1,
+      "execution_seconds": 1.236,
+      "junit_sha256": "471852bdf2ed312238f9b93b55b62a03cd032ef07d60ce8ee07673424c6e4aef"
+    }
+  ],
+  "local_source_binding": "Local tests ran before source commit; reviewed input bytes were subsequently matched to this commit. Hosted tests verify the exact commit directly.",
+  "hosted_run_id": 39005786623,
+  "hosted_run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39005786623",
+  "hosted_python_cases": 1158,
+  "new_guard_unit_cases": 65,
+  "new_guard_postgresql_cases": 14,
+  "terraform_mock_cases": 49,
+  "image_checks": 6,
+  "hosted_source_report_sha256": "d6a3c8a51f349908ee16b8533cb864df98da6f3fc9acc4bf220e054ac26f7973",
+  "catalog_snapshots_reserve_or_admit_actions": false,
+  "runtime_role_grants_changed": false,
+  "retained_catalog_migrated": false,
+  "aws_calls": 0,
+  "removal_calls": 0,
+  "full_writer_drain_proven": false,
+  "external_removal_adapter_connected": false,
+  "original_private_action_artifacts_preserved": 38,
+  "earlier_non_markdown_evidence_preserved": 363,
+  "earlier_capture_pairs_preserved": 16,
+  "manual_effort_seconds": null,
+  "baseline_seconds": null,
+  "service_removal_seconds": null,
+  "success": true,
+  "limits": [
+    "Real local PostgreSQL tests use test-owned temporary databases. External Application observations are simulated and Git is a local fixture. No current AWS inventory, physical fencing or resource removal is established.",
+    "Snapshot checks bind the current operation, generation, original run, immutable plan and reserved action within a 30-second freshness window with up to five seconds of future skew. Service/operation locks end on return; this is not a lease over external effects.",
+    "Settled selected-service catalog writers and invalidated old Git-parent/Application-version conditions do not prove complete writer drain. Credential fencing, closed publication/runner work, Terraform state exclusion and conditional external removal/recovery remain separate work.",
+    "The shared delivery branch must survive service retirement; a later leased commit must remove only the selected services/<service-id>/ files. Unrelated service writes may advance the branch and require fresh reconciliation.",
+    "Local 211-unit/14-PostgreSQL sets are contained in hosted 1158 tests; counts overlap. Local PostgreSQL receipt durations measure test execution only, not service-removal latency, active manual effort or speedup.",
+    "All original records/captures stay unchanged. The earlier approved diagnostic remains failed 16/17 with a separate saved 25/25 review; its single-write approval is not renewed. No cleanup or shared teardown is authorized by these tests."
+  ]
+}

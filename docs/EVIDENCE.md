@@ -117,3 +117,10 @@ The [separate 25/25 read-only review](../evidence/service-deletions/publication-
 ## Policy generator source comparison
 
 The [source correction and saved-evidence records](../evidence/service-deletions/README.md#accepted-repository-policy-generation) establish 9/9 offline comparison, 7/7 local preservation review, 3/3 original-journal/policy-ownership refusal checks, 146 focused tests and exact-source hosted 1079/49/6. All sixteen original image/report pairs and all earlier private action records remain unchanged. This adds no fresh AWS observation, policy write, denial, deployment or cleanup. Existing captures need no repeat; future runtime observations will receive separate capture instructions. Original failed 16/17 and separate saved 25/25 read-only results retain their original meanings.
+
+
+## Guard verification capture pending
+
+The [source-bound local/hosted summary](../evidence/service-deletions/deletion-guard-check.json) distinguishes real local PostgreSQL from simulated external observations. Local 211-unit/14-PostgreSQL and hosted 1158/49/6 groups overlap. Full writer drain and connection of an external removal adapter are explicitly false; no AWS call or retained-catalog migration runs. All sixteen earlier captures and all original action records remain unchanged.
+
+Maximize Terminal in the main repository, Command-K, `make deletion-guard-review`. Capture the complete classification, source/time, scope, counts, no-effect/unproven flags, preserved-evidence counts, null effort/baseline/removal values, success and all six limitations. Save the untouched original as `evidence/service-deletions/screenshots/deletion-guard-checks.png`. Review original pixels/report/renderer before recording metadata or publication. This reopens saved tests; it adds no fresh experiment or live cloud evidence. [Detailed capture instructions](../evidence/service-deletions/README.md#guard-verification-manual-capture).

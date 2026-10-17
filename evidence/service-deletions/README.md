@@ -170,3 +170,29 @@ The next engineering work is the remaining current-intent/writer/state-lock gate
 | Hosted source verification | [Run/artifact binding](publication-fence-format-source-run.json), [Terraform](publication-fence-format-source-terraform-check.json), [image](publication-fence-format-source-image-check.json) |
 
 `make publication-fence-format-review` reopens this saved offline comparison. The one-time `publication-fence-format-check` refuses an existing report. Do not rerun the earlier cloud experiment or resume commands: their original reports/actions remain historical, the approved single write is consumed and this correction authorizes no cleanup. The sixteen reviewed originals already cover the observed cloud checkpoints; no repeat screenshot is needed for this source-only comparison. Exact capture instructions will accompany the next observed runtime checkpoint.
+
+
+## Current-action and delayed-writer guard
+
+The new operator-side guard at `5bf38d3` reads the original reserved deletion action through the existing owner-only catalog locks. It checks current absent intent, running original workflow, exact generation/plan/action/run/namespace, prior successful/provisioning identities, retention and complete predecessor proofs. It neither reserves actions nor admits proof, changes schema or adds runtime-role grants.
+
+A second check compares the selected service's settled writer rows with fresh Git and Application observations. It refuses an old exact-parent Git push whose parent is the current head, or an old UID/version patch whose expected version is still current, even if the row claims to be settled. Changed branch/head, Application UID/specification/ownership, unresolved/duplicate/foreign rows and old/future observations refuse readiness. Both catalog and physical observations must be within 30 seconds, with no more than five seconds of future clock skew.
+
+Local verification passes **211 unit cases and 14 PostgreSQL cases**. Of these, 65 unit and 14 PostgreSQL cases are new; exact-source hosted verification passes **1,158 Python / 49 Terraform mock / 6 image checks**. The PostgreSQL cases prove runtime-role refusal, action binding, transaction consistency under both autocommit settings, service/operation locks held during collection and released afterward, and preservation of existing action/proof counts. A combined real test-catalog/local-Git/simulated-Application case passes the precondition check but is rejected as complete `writers_fenced` proof by SQL. Its check names intentionally do not satisfy that larger receipt.
+
+This is a current-action and delayed-deployment-request guard, not a complete writer drain or removal executor. It does not prove physical credential fencing, stopped publication/runner work, Terraform state exclusion or AWS absence. Collection locks end on return; a fresh observation is not a durable lease over a later cloud call. The eventual executor must recheck immediately before effects, use conditional requests, serialize its action and reconcile an uncertain reply against the original resource.
+
+The delivery branch can contain multiple services. Later Git retirement must preserve the shared branch and unrelated files, using a fresh expected-parent lease to remove only `services/<service-id>/...`. Another service may advance the branch and require reconciliation. No branch deletion is implemented or authorized here.
+
+All 38 original private fixture records, 363 earlier non-Markdown evidence files and sixteen original capture/report pairs remain unchanged. No AWS API call, policy write, removal or retained-catalog migration runs. The earlier failed 16/17 diagnostic and separate saved 25/25 read-only review are not replayed or relabeled; the one-request approval remains consumed. Full physical fencing, state-lock exclusion and conditional external removal/recovery/absence remain next in the existing sequence. Optional features remain deferred in their existing position; final shared teardown still requires explicit owner approval after inventory, backup/retention and cost review.
+
+| Record | Evidence |
+| --- | --- |
+| Local PostgreSQL and controlled writer verification | [Bound verification summary](deletion-guard-check.json) |
+| Hosted exact-source verification | [Run/artifact binding](deletion-guard-source-run.json), [Terraform](deletion-guard-source-terraform-check.json), [image](deletion-guard-source-image-check.json) |
+
+The local tests run before the source commit; reviewed input bytes are subsequently matched to that commit. Hosted tests verify the exact committed source. The 211-unit/14-PostgreSQL groups are included in the hosted suite, not extra independent cloud experiments. Local PostgreSQL JUnit hashes/times are in the summary; their durations include fixture work and are not guard-call or service-removal latency. Manual effort, comparable baseline, billing and actual removal time remain unmeasured.
+
+### Guard verification manual capture
+
+After publication, maximize Terminal in this repository, clear it with Command-K and run `make deletion-guard-review`. It reads the saved report only. Keep the full local-PostgreSQL/synthetic-external classification, exact source/time, scope, local/hosted counts, no-effect flags, **full_writer_drain_proven: false**, **external_removal_adapter_connected: false**, preserved-evidence counts, unmeasured values, success and all six limitations visible. Reduce the font if needed. Save the untouched original as `screenshots/deletion-guard-checks.png`. Actual pixels must be reviewed against report/renderer/source before metadata or publication; no file or capture metadata exists yet. Do not repeat or replace any of the sixteen earlier originals.
