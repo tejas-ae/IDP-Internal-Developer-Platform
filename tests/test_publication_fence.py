@@ -322,10 +322,63 @@ def test_repository_policy_uses_attachment_scope_and_api_keeps_exact_repository(
     calls = []
     api = AwsFenceApi(lambda args: calls.append(args), "owned-role", "idp/services/owned", AwsFailure)
     expected = policies("private-arn")["repository"]
-    assert expected["Statement"][0]["Resource"] == "*"
+    assert "Resource" not in expected["Statement"][0]
     api.put("repository", expected)
     assert calls[0][calls[0].index("--repository-name") + 1] == "idp/services/owned"
+    assert json.loads(calls[0][calls[0].index("--policy-text") + 1]) == expected
     assert "--force" not in calls[0]
+
+
+def test_generated_repository_policy_matches_the_actual_accepted_request():
+    from pathlib import Path
+
+    evidence = Path(__file__).resolve().parents[1] / "evidence/service-deletions"
+    proposal = json.loads((evidence / "repository-policy-diagnostic-proposal.json").read_text())
+    assert policies("selected")["repository"] == proposal["proposed_policy"]
+
+
+@pytest.mark.parametrize("state", ["intent", "dispatched", "observed"])
+@pytest.mark.parametrize("resource", ["*", "arn:aws:ecr:us-east-1:111122223333:repository/old"])
+def test_format_change_never_rebinds_legacy_action_even_when_current_policy_is_present(
+    setup, state, resource
+):
+    c, api, saved, selected = setup
+    c.install("identity")
+    api.value["repository_fence"] = policies("selected")["repository"]
+    legacy = deepcopy(saved[-1])
+    rejected_policy = policies("selected")["repository"]
+    rejected_policy["Statement"][0]["Resource"] = resource
+    legacy["steps"]["repository"] = {"state": state, "policy_sha256": checksum(rejected_policy)}
+    original = deepcopy(legacy)
+    with pytest.raises(Rejected, match="step_changed"):
+        PublicationFence(selected, api, lambda _: pytest.fail("legacy action was rewritten"), legacy)
+    assert legacy == original
+    assert api.writes == ["identity"]
+
+
+def test_accepted_repository_format_recovers_lost_reply_without_second_write(setup):
+    c, api, saved, selected = setup
+    c.install("identity")
+    api.lost = True
+    with pytest.raises(TimeoutError):
+        c.install("repository")
+    assert saved[-1]["steps"]["repository"]["state"] == "dispatched"
+    restarted = PublicationFence(selected, api, lambda r: saved.append(r), saved[-1])
+    assert restarted.install("repository") is True
+    assert saved[-1]["steps"]["repository"]["state"] == "observed"
+    assert api.writes == ["identity", "repository"]
+    assert "Resource" not in api.value["repository_fence"]["Statement"][0]
+
+
+def test_accepted_repository_format_with_uncertain_absent_readback_is_never_resent(setup):
+    c, api, saved, selected = setup
+    c.install("identity")
+    api.visible = False
+    assert c.install("repository") is False
+    restarted = PublicationFence(selected, api, lambda r: saved.append(r), saved[-1])
+    assert restarted.install("repository") is False
+    assert api.writes == ["identity", "repository"]
+    assert saved[-1]["steps"]["repository"]["state"] == "dispatched"
 
 
 @pytest.mark.parametrize("change", ["success", "advanced", "source", "identity", "repository", "trace"])

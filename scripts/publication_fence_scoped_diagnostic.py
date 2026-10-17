@@ -50,7 +50,6 @@ def empty_repository_reads(images, layers):
 
 def validate(proposal, selected, request, previous):
     expected = policies("attachment")["repository"]
-    del expected["Statement"][0]["Resource"]
     require(
         proposal["fixture_id"] == "6a531c8a32df"
         and proposal["service_id"] == "e7e6dc6f-125c-4ad6-9eea-3140a89ad07d"

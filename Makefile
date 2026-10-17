@@ -311,3 +311,11 @@ publication-fence-repository-resume:
 
 publication-fence-read-resume:
 	.venv/bin/python scripts/publication_fence_repository_recovery.py resume-read
+
+.PHONY: publication-fence-format-check publication-fence-format-review
+
+publication-fence-format-check:
+	.venv/bin/python scripts/publication_fence_format_check.py check
+
+publication-fence-format-review:
+	.venv/bin/python scripts/publication_fence_format_check.py show

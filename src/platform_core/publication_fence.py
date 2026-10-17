@@ -27,6 +27,7 @@ PUSH_ACTIONS = [
 
 
 def policies(_repository_arn):
+    # ECR selects the repository through the API request, not a Resource member.
     return {
         "identity": {
             "Version": "2012-10-17",
@@ -40,7 +41,6 @@ def policies(_repository_arn):
                     "Effect": "Deny",
                     "Principal": "*",
                     "Action": PUSH_ACTIONS,
-                    "Resource": "*",
                 }
             ],
         },
