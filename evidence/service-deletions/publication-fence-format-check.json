@@ -1,0 +1,53 @@
+{
+  "classification": "Offline maintained-policy comparison with saved accepted ECR evidence; no new AWS request or inventory",
+  "source_commit": "c08db31cf1ce26f65c66b5ed98d111f71a84341f",
+  "input_checksums": {
+    "src/platform_core/publication_fence.py": "63a54931c95db1a0adf65406bff1e940a2d8292f049ca02ffe8a98d7b0fd76c7",
+    "tests/test_publication_fence.py": "3b1513ff1c4a2ee9fe1d41823e4258bc88376029c5ef53ae90f54610ad35a1e9",
+    "scripts/publication_fence_format_check.py": "8cfd054b34ce8ea57d92f94cb286b575bec9f2799f3b9a3bb58dae05b9f88732",
+    "scripts/publication_fence_scoped_diagnostic.py": "a05a9be2ca78666b7d71085869d9b09e2d0979f2f63d18c9f272fd013cd83371",
+    "tests/test_publication_fence_scoped_diagnostic.py": "99d5e20b6ec513493dab81dcad0d8abf31bee7d78c941f71e2419dd9be3473e3",
+    "Makefile": "b87be1952ab013cde789a7e56df09dc6a386e603930d532591e246909796bdbb",
+    "evidence/service-deletions/repository-policy-diagnostic-proposal.json": "d8b379598a52f04aafc89d94adb7017cd948ede558d2cd08bedaa5b6be43ae56",
+    "evidence/service-deletions/publication-fence-approved-diagnostic.json": "a582f59bf94949bd9bb691b9ded153f30a18bf4d115403d5d34634265bd59eba",
+    "evidence/service-deletions/publication-fence-approved-receipt.json": "91f27e26814b88a904fe58a3ed9c8458ea16afb0efcfbd8ce65347317be63e1d",
+    "evidence/service-deletions/publication-fence-approved-independent-audit.json": "43d4dd11ee23f83d6dd351964e4ec1b95ecea7290667c6dbf66454513a132f7d",
+    "evidence/service-deletions/publication-fence-read-recovery-check.json": "5201b7973eaddbd7c203523a30493a11df44de46352e4dffb8423d66c093435b"
+  },
+  "started_at": "2026-10-17T04:55:27.456440+00:00",
+  "observed_at": "2026-10-17T04:55:27.571670+00:00",
+  "original_diagnostic_source": "477cba39ee9d84c110cdc9af84507e227439c03f",
+  "original_diagnostic_success": false,
+  "original_diagnostic_checks": "16/17",
+  "original_diagnostic_report_sha256": "a582f59bf94949bd9bb691b9ded153f30a18bf4d115403d5d34634265bd59eba",
+  "saved_read_only_audit_checks": "25/25",
+  "repository_policy_sha256": "96df10bcf9adb4c29f82b8ac5d590cc77f2d4129f2d3a04231256c11d21ffdde",
+  "identity_policy_sha256": "438074a164ed8cec5f05d6e615f879967e05c57580d8ee85f4837ea335c6c6fa",
+  "legacy_policy_fingerprints": [
+    "7d42a369a8f2bacf1570084b0a95da140648d2dd975a47e47f57f244aabc0e2b",
+    "43e91de9ad5c8ac7cb7b4e357934b5c85aab18824dc7c033245fd5e02c690028"
+  ],
+  "checks": {
+    "generated_policy_matches_exact_saved_accepted_request": true,
+    "repository_attachment_scope_omits_resource": true,
+    "identity_barrier_unchanged": true,
+    "proposal_and_request_bound_to_saved_execution": true,
+    "saved_acceptance_is_one_consumed_action": true,
+    "original_failed_diagnostic_is_preserved": true,
+    "separate_read_only_audit_bound_to_original_failure": true,
+    "legacy_policy_fingerprints_are_distinct_actions": true,
+    "all_execution_inputs_unchanged": true
+  },
+  "passing_checks": "9/9",
+  "success": true,
+  "aws_calls": 0,
+  "policy_writes": 0,
+  "existing_action_journal_converted": false,
+  "cleanup_performed": false,
+  "limits": [
+    "This compares source output to saved accepted-request evidence. It does not establish current cloud state or new effectiveness, availability, deployment or removal.",
+    "Original diagnostic remains failed 16/17. The separate saved 25/25 audit verified its corrected read response and retention; neither is rerun or relabeled here.",
+    "Legacy policy fingerprints remain different actions. Constructor refusal, lost-reply recovery and absent-readback behavior are source tests, not new AWS experiments here.",
+    "No existing policy is adopted into a new controller journal, and the consumed one-request approval permits no new mutation or cleanup. Real service and shared project remain retained; final teardown requires explicit owner approval."
+  ]
+}

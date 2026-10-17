@@ -1,0 +1,31 @@
+{
+  "classification": "Independent local source and saved-evidence preservation review; no fresh AWS inventory, request or effectiveness test",
+  "source_commit": "c08db31cf1ce26f65c66b5ed98d111f71a84341f",
+  "observed_at": "2026-10-17T04:56:43.143574+00:00",
+  "offline_report_sha256": "35bd8f01e4f2fdfcb9f12a7d8129053f001c3fb5405f51daa8e972b8ee6e02c3",
+  "private_baseline_manifest_sha256": "993ef7a7261db4be11cb650cb23e8dcbdf0af8a38c559b2fe2521a686318d057",
+  "source_input_comparisons": 11,
+  "private_artifacts_preserved": 38,
+  "earlier_non_markdown_evidence_preserved": 357,
+  "earlier_capture_pairs": 16,
+  "checks": {
+    "offline_report_bound_to_eleven_committed_inputs": true,
+    "only_policy_module_ast_change_is_repository_resource_omission": true,
+    "current_repository_policy_digest_matches_saved_approved_document": true,
+    "all_earlier_private_fixture_action_bytes_unchanged": true,
+    "all_earlier_non_markdown_evidence_bytes_unchanged": true,
+    "all_sixteen_original_image_report_pairs_intact": true,
+    "original_failed_result_and_consumed_approval_unchanged": true
+  },
+  "passing_checks": "7/7",
+  "success": true,
+  "aws_calls": 0,
+  "action_journals_converted": false,
+  "cleanup_performed": false,
+  "limits": [
+    "AST comparison confirms the only policy-module code change is omission of the repository Resource member; it is not a new live AWS acceptance or denial experiment.",
+    "Preserved private/public bytes and screenshot/report hashes are local saved-evidence checks, not fresh cloud-resource presence or absence.",
+    "Original approved diagnostic remains failed 16/17, and its one-request mutation approval remains consumed. The saved 25/25 read-only review is separate.",
+    "No old action is rebound or existing policy adopted. Full writer draining, actual service-removal recovery/absence and restoration remain open; no cleanup or shared teardown is authorized."
+  ]
+}

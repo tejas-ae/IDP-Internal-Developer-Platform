@@ -1,0 +1,45 @@
+{
+  "classification": "Offline current-controller checks against original saved legacy actions and a saved installed-policy snapshot; no current AWS observation",
+  "source_commit": "c08db31cf1ce26f65c66b5ed98d111f71a84341f",
+  "input_checksums": {
+    "src/platform_core/publication_fence.py": "63a54931c95db1a0adf65406bff1e940a2d8292f049ca02ffe8a98d7b0fd76c7",
+    "tests/test_publication_fence.py": "3b1513ff1c4a2ee9fe1d41823e4258bc88376029c5ef53ae90f54610ad35a1e9"
+  },
+  "observed_at": "2026-10-17T04:59:27.271068+00:00",
+  "legacy_actions": [
+    {
+      "original_source_commit": "10295c0d0d17a5861dc74c4a5e859a8a3bd71c2f",
+      "action_journal_sha256": "fd88312502b0f05f277cc753ffdc6606620cc0401aab8d675982c41619065fc5",
+      "target_sha256": "b320818505b01c1e4db18121be5dc2aa9f5e0467010330fb86073b3d35e8b74c",
+      "old_repository_policy_sha256": "23b3e0110c2004c0a55f3db7d33a54bb42115884d0c9f9e46cf840daac24d69c",
+      "rejected_with": "fence_journal_step_changed",
+      "journal_unchanged": true
+    },
+    {
+      "original_source_commit": "e85b860234aeb20d838e2a3e521402ef8ab33f55",
+      "action_journal_sha256": "0cee97312f887dd4d233d6ba182e8aa3d8b6e9ee30fa918e239285e085a715f1",
+      "target_sha256": "b320818505b01c1e4db18121be5dc2aa9f5e0467010330fb86073b3d35e8b74c",
+      "old_repository_policy_sha256": "7d42a369a8f2bacf1570084b0a95da140648d2dd975a47e47f57f244aabc0e2b",
+      "rejected_with": "fence_journal_step_changed",
+      "journal_unchanged": true
+    }
+  ],
+  "saved_policy_snapshot_sha256": "18418bb13bd6620130678eea505013266d8b15417e05656eee35db8b1ca582c5",
+  "checks": {
+    "two_saved_legacy_actions_refused_before_any_api_or_save": true,
+    "original_action_bytes_unchanged": true,
+    "matching_saved_policy_not_adopted_without_durable_intent": true
+  },
+  "passing_checks": "3/3",
+  "success": true,
+  "aws_calls": 0,
+  "policy_writes": 0,
+  "durable_journals_written": 0,
+  "cleanup_performed": false,
+  "limits": [
+    "Uses saved action journals and the saved approved post-write snapshot, not fresh AWS reads or new acceptance/denial probes.",
+    "Legacy records are rejected unchanged; no old action is rebound, no installed policy is adopted and no journal is migrated.",
+    "One empty controller journal is initialized only in memory to test ownership refusal. No durable intent or new cloud authority is created.",
+    "The consumed approval is not renewed. Actual writer draining, service-removal/recovery/absence and shared teardown remain outside this review."
+  ]
+}
