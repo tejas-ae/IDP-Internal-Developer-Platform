@@ -329,3 +329,8 @@ deletion-guard-review:
 
 runner-drain-review:
 	.venv/bin/python scripts/runner_drain_review.py
+
+.PHONY: operator-writer-review
+
+operator-writer-review:
+	.venv/bin/python scripts/operator_writer_review.py

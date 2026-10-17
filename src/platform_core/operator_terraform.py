@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run, write_private
 from platform_core.cloud_foundation import committed, serialized, state_snapshot
 from platform_core.cloud_system_network import PREFIX
+from platform_core.operator_process import OperatorWriter, no_unresolved_writer
 from platform_core.publication import validate_publisher_contract
 from platform_core.runner_contract import UUID, Rejected, digest
 from platform_core.runner_kube import KubeRunner
@@ -113,6 +114,10 @@ def inputs(profile):
             "scripts/operator_terraform.py",
             "src/platform_core/cloud_bootstrap.py",
             "src/platform_core/cloud_foundation.py",
+            "src/platform_core/operator_process.py",
+            "src/platform_core/publication_fence.py",
+            "src/platform_core/deletion_inventory.py",
+            "src/platform_core/runner_contract.py",
         ]
     ]
     if profile == "publisher":
@@ -149,12 +154,6 @@ def operator(account):
     if current["Arn"] != foundation["operator_principal_arn"]:
         raise Rejected("use_selected_foundation_operator")
     return current
-
-
-def no_unresolved_writer(directory):
-    path = directory / "process.json"
-    if path.exists() and json.loads(path.read_text())["status"] != "stopped":
-        raise Rejected("original_operator_writer_requires_reconciliation")
 
 
 def validate_plan(plan, profile, variables, mode):
@@ -561,8 +560,16 @@ def apply(profile, service_id, checksum):
     }
     log = backup / "apply.log"
     write_private(log, "")
+    writer = OperatorWriter(
+        directory,
+        attempt,
+        {
+            key: record[key]
+            for key in ("profile", "service_id", "mode", "source_commit", "plan_sha256", "selection_sha256")
+        },
+    )
     with log.open("w") as output:
-        child = subprocess.Popen(
+        child = writer.start(
             [
                 "terraform",
                 "-chdir=" + PROFILES[profile],
@@ -578,14 +585,9 @@ def apply(profile, service_id, checksum):
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
-        write_private(directory / "process.json", {"pid": child.pid, "status": "running", "attempt": attempt})
         started = time.monotonic()
         try:
-            code = child.wait()
-            write_private(
-                directory / "process.json",
-                {"pid": child.pid, "status": "stopped", "returncode": code, "attempt": attempt},
-            )
+            code = writer.wait()
             report.update(
                 success=code == 0,
                 writer_stopped=True,
