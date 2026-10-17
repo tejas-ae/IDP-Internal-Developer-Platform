@@ -597,7 +597,7 @@ def check(recovery=False):
         report["retained_catalog_rowsets_sha256"] = checksum(before)
         report["target_sha256"] = checksum(selected)
         report["action_journal_sha256"] = hashlib.sha256(action_file.read_bytes()).hexdigest()
-        report["observations"]["fixture_creation_to_reconciliation_seconds"] = (
+        report["observations"]["experiment_start_to_reconciliation_seconds"] = (
             datetime.now(UTC) - datetime.fromisoformat(report["started_at"])
         ).total_seconds()
         report["success"] = len(report["checks"]) == report["expected_checks"] and all(

@@ -1,0 +1,30 @@
+{
+  "classification": "Independent saved first AWS readback/source reconciliation and fresh catalog reads after setup timeout; no physical fence or removal",
+  "source_commit": "78b47038c41f910cc1078f1f3bb99c3b4493fb1d",
+  "original_failed_report_sha256": "cd385de32aa334e446438688ba30bc116d7e4e066499e4e02cb70efb12030f0e",
+  "observed_at": "2026-10-17T01:52:15.067696+00:00",
+  "saved_initial_aws_readback_sha256": "eafbc594a94808af1f52054a4cb9390db290d9c4a9b58a28c84ce999c8a0140f",
+  "source_input_comparisons": 115,
+  "original_artifacts_preserved": 7,
+  "catalog_tables_compared": 23,
+  "earlier_non_markdown_evidence_files": 326,
+  "checks": {
+    "preserved_setup_timeout_one_initial_condition": true,
+    "original_source_inputs_match_committed_blobs": true,
+    "all_original_attempt_and_first_readback_artifacts_unchanged": true,
+    "saved_same_fixture_incarnations_and_no_visible_grant_or_barrier": true,
+    "fresh_full_catalog_matches_original_snapshot": true,
+    "retained_real_service_present_healthy_generation_two": true,
+    "no_real_delete_intent_or_execution": true,
+    "original_retained_artifact_hashes_unchanged": true,
+    "all_earlier_evidence_bytes_unchanged": true,
+    "failed_report_source_ids_match_original_journal": true
+  },
+  "passing_checks": "10/10",
+  "success": true,
+  "limits": [
+    "The AWS response is the saved separate readback; only SQL is freshly read in this audit. It does not prove the timed-out request never reached AWS or exclude a late identical grant.",
+    "No physical fence was attempted in the failed original observation. The owned fixture remains for same-checkpoint reconciliation; no replacement fixture is created.",
+    "The retained real service and shared project remain unchanged; actual writer draining and service removal remain pending. Final shared teardown needs explicit owner approval."
+  ]
+}
