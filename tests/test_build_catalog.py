@@ -20,20 +20,24 @@ pytestmark = pytest.mark.integration
 
 @pytest.fixture
 def selected(database, operation):
+    return selected_case(database, operation)
+
+
+def selected_case(database, operation, publisher_fingerprint="d" * 64):
     op = operation["ref"].operation.operation_id
     expiry = datetime.now(UTC) + timedelta(minutes=20)
     with psycopg.connect(database.conninfo("owner")) as c:
         c.execute("SELECT catalog.route_cloud_request(%s,%s,%s)", (op, "test-local", "build-test"))
         c.execute(
             "SELECT catalog.select_build_request(%s,%s,%s,%s,%s)",
-            (op, "a" * 40, "1417915690", "d" * 64, expiry),
+            (op, "a" * 40, "1417915690", publisher_fingerprint, expiry),
         )
         c.execute("SELECT catalog.bind_build_run(%s,%s,%s)", (op, "123", "1"))
     request = build_request(str(operation["accepted"]["service_id"]), op, "1", "a" * 40, "123", "1")
     request.pop("repository_name")
     proof = request | {
         "repository_id": "1417915690",
-        "publisher_principal_sha256": "d" * 64,
+        "publisher_principal_sha256": publisher_fingerprint,
         "image_digest": "sha256:" + "b" * 64,
         "image_config_digest": "sha256:" + "c" * 64,
         "artifact_id": "987",

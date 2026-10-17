@@ -25,7 +25,11 @@ def obj(value, version="original-state"):
 
 @pytest.fixture
 def setup(case):
-    binding, catalog, *_ = deepcopy(case)
+    return state_case(case[0], case[1])
+
+
+def state_case(binding, catalog):
+    binding, catalog = deepcopy((binding, catalog))
     # Fresh in-memory AWS-mode action, not a conversion of retained history.
     binding["evidence_mode"] = catalog["execution"]["plan"]["evidence_mode"] = "aws"
     catalog["binding"] = deepcopy(binding)
