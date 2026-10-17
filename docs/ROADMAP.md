@@ -251,3 +251,8 @@ Fresh actual retained catalog backups now restore and upgrade only in new guarde
 ## Retained maintenance window prepared for review
 
 A coordinated catalog/worker updater now has tested database admission, migration failure and exact replacement-poller gates. Both retained catalogs, open admission and nine running containers remain unchanged; the live window awaits explicit operator approval. After that update, launcher admission, physical barriers, reviewed native handoff and ordered removal/recovery/absence retain their existing order before optional scope. [Evidence and limits](../evidence/service-deletions/README.md#coordinated-catalog-maintenance-preparation).
+
+
+## Approved retained schema and runtime window reconciled
+
+Both retained catalogs are additively upgraded and compatible cloud/release replacements poll original queues. Original rows/objects/private histories are preserved; two failures and old-image restart refusal remain recorded. Fresh poller and permission postchecks pass. Launcher admission, durable physical cloud barriers, reviewed native handoff and actual ordered removal/recovery/absence remain next before optional scope. No retained deletion worker was promoted. [Outcome and limits](../evidence/service-deletions/README.md#approved-catalog-window-reconciled).

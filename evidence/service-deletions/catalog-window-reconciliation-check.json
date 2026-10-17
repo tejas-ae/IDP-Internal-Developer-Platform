@@ -1,0 +1,246 @@
+{
+  "classification": "One explicitly approved local maintenance window reconciled after preserved failures; two retained catalogs upgraded and two prepared workers started",
+  "source_commit": "e2b122ddac9202e01e046b061a2f20b6f0dc90c7",
+  "input_checksums": {
+    "alembic.ini": "e7955a0ffb9c32a9c5067d7885ee9197328f17a4a12fb4a5bb556c2b85763aa2",
+    "deploy/local/compose.yaml": "ae74edfaad7d556a6ee97eb954d48a26d35e7e52572cfab76e1025a75b4a11de",
+    "migrations/env.py": "b944d3bfe8032df4e10c2e33c4f627974dac590ac9c9c9c640e29e62141a4a1e",
+    "migrations/versions/catalog_api_permissions.py": "f89c79e0cd715a5118e422eb1b3ffc9858ca6cacea90571e9903798279b733b6",
+    "migrations/versions/catalog_app_delivery.py": "1d3cb1dd2808507cb26f8ebb998fabc17d1d2761f3040b1ee2a917865f26d4fd",
+    "migrations/versions/catalog_build_results.py": "2a202ceb03c91a5eb1c3417d86321cf0c09bd4310c33e71d84f336d94898b8b1",
+    "migrations/versions/catalog_cloud_runner.py": "760962f5166e268afacef77df7171ba3270352402a02512fb5e86bea4b512f37",
+    "migrations/versions/catalog_delete_execution.py": "2351393a3a60ead25613e716f485d988b067ca04677ac94c424a57b3460951ef",
+    "migrations/versions/catalog_endpoint_proof.py": "b8514fed02e6b9e22b553228907cce2e38499353d977cbfa2fa131b44035e94d",
+    "migrations/versions/catalog_git_delivery.py": "647bafaad6d5e6ec8ea5795c6da432b074bd4c1d7120c21e319d81b9fbaea21f",
+    "migrations/versions/catalog_initial.py": "13b37afdaaabd3646ace2c48471e9ed88d237092300fb9e55d9a61280ac69b98",
+    "migrations/versions/catalog_lifecycle_requests.py": "12e8a5af59324efd4e647f63d292f89b4e412d3eb0596223467226bbb3c8be13",
+    "migrations/versions/catalog_release_execution.py": "81b1e0b1c154b2552214772566f94740e98d0c7d24ceaef8bcb3910f96b93fb7",
+    "migrations/versions/catalog_state_reservations.py": "3083c7413a460310275b131c1c4d398cc66b75ca218420360ffe2519d3675768",
+    "migrations/versions/catalog_workflows.py": "c56aecc083ea378d7b940f2cc4fcf518c495b111a3a7d6a9b374759414983a74",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "scripts/catalog_cutover.py": "2dcd53897cbe7cd22b4dc0039e018f5a81dcb719acb4cfa6ac8a18083eba3abd",
+    "src/platform_core/__init__.py": "04f1c0d280fd52e878ce69d69c6591d5ff619ca4dc7d02c143b0f824dbd346ad",
+    "src/platform_core/admin.py": "872caca99d62ae78c23d7a6c191c2d335068f29a65c2c9395cf9c16da82e565f",
+    "src/platform_core/application_delivery.py": "c9bccfe26abdd54b15834a6f95e5e12b5b288c3e67808006db613bb3458df060",
+    "src/platform_core/application_observer.py": "d97be2a4094006659fdfccda7a448d0b04f0f45f59a83eca639cda870ffa6546",
+    "src/platform_core/build_admission.py": "ee62894f3f549cc0c8d457bbfb77f0eaf15c58f51150d450685ae39e18080b26",
+    "src/platform_core/catalog.py": "08ca81b353059852ff6d6730d6dd65d1dbda5f1718e871673999e92672053f16",
+    "src/platform_core/catalog_maintenance.py": "5c8012f109da770242bbcf7f45a99f9a70b921ed15a3b416c0c9b34aecf66e33",
+    "src/platform_core/catalog_objects.py": "a0523c649d97e85f2e9a2eadbe9f0c5324eb8b9a374a22ecc60ebbdd5ca1ed8d",
+    "src/platform_core/catalog_snapshot.py": "f3ee9e9dc3358bfeb4885f3e41d893c10b2813cc5c3c718648b6e32415012040",
+    "src/platform_core/ci_contract.py": "1befd2327a1fa07daca449f40fc76d1ca3a0599094561fdf2ea74b0e1efd8617",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_delivery.py": "28a3849e552c2a9327bd4e72a7ce883b0cd966f24e6259aa1b9e8155872c302a",
+    "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a",
+    "src/platform_core/cloud_foundation_status.py": "8425e199f81b2ad6c2a7694844bf357b540d9ca34743c10d62b0d88d9141bfcd",
+    "src/platform_core/cloud_routing.py": "f5a5c8ff90c6eb0e8f454717cb3b9d5ae052fcc1c89b0d4ba0dee2f10850439d",
+    "src/platform_core/cloud_runner.py": "7eeccaf51b7083320e6887ff6b4ac6a4112b66180593e300c7da1e2fc2848576",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "src/platform_core/config.py": "466212a0577316d2c06e9ba458a94ac746d40ab054f2ed739b3738939b42fce1",
+    "src/platform_core/delete_execution.py": "d6abebafb84ede3b454795c7eba859a05001a69110e4e109795b07f47927cd1b",
+    "src/platform_core/delete_guard.py": "3b024d6d4d066f776cb5c26ffd26bebc06f46fbd21e8e5208ecdfcd8a0e8176b",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/endpoint_verification.py": "6c7bbd0c9682e3d1cd6b2e9850f6cdaa6bc8239a2b8b32bab68fbe0a331e1b37",
+    "src/platform_core/git_delivery.py": "541662caf063d35619e44e864646755875ddf282c73fced3e5f1d7dc124f5389",
+    "src/platform_core/local_delivery.py": "d30124936ecc4d4f3e67405f9dfae251486558ade4c7c3e692230dac5146e541",
+    "src/platform_core/local_manifests.py": "417b07befa089b655e98194b2fc685428ca4cd600d4382b53d1decd0be9a4469",
+    "src/platform_core/operator_process.py": "51859aa2450724b84af3b98fe6222283d4acb61cc0c75238270345a18213cc2b",
+    "src/platform_core/operator_terraform.py": "4ba85273291f593463aa3325047d07e2e481d0c8a9aeab60fad5b6cf7f7b83c3",
+    "src/platform_core/publication.py": "795566f09334f724d15692c8fad048698c9d90771542d79850b3108237a0a480",
+    "src/platform_core/publication_closure.py": "c9cf461cc4320bc967f042b526e6504881aaa9925b10c0433e2c7116968267b2",
+    "src/platform_core/publication_fence.py": "17de319603f7acbeb44e0a68aca88a02618d481d4bb64503b16020571d3c791e",
+    "src/platform_core/release_execution.py": "92c7ecbd8689d2e5d0a84b337248b3acc22f2dfcfe70df187529eb42a5834ca3",
+    "src/platform_core/routing_contract.py": "7b306715efe9537720ab00899c2b43ea12e95b1ad9716abedd1dd9cd50af1358",
+    "src/platform_core/runner_association.py": "5cbca5028957f7dd6174b3f07647f8a31cb0cd7fae61b1e689ffde0f1c41662b",
+    "src/platform_core/runner_contract.py": "3460998ea696d0cb47346173dfd93de9f556568c8f0cda004459f4ecafe5677a",
+    "src/platform_core/runner_drain.py": "87fcca8856a7589047c98427e20378747376ac37e8b16f73baa87089baefdd49",
+    "src/platform_core/runner_fence.py": "7cdf3dd38d7ac5160f36766d7e93cc5760e47dda1961990520ac99bb9263fdca",
+    "src/platform_core/runner_image.py": "84343429a0a8bf3c9ef8fdd271ac7e3ff4077f706cef813d5f78adae632240a5",
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "src/platform_core/runner_kube.py": "9438c0195f5cd7cbc166d7fdd39d30fe826e2ba14b3b0e0fa012941683e24b8d",
+    "src/platform_core/shared_state_reservation.py": "1d56c069abfe673c9087f80c6f8968f57bf7523c5f244c09306e2773a61fca01",
+    "src/platform_core/state_reservation.py": "cc2e97cbffe463f9f8552e5bcdf9fdd1d322d4bfe462059724d1f3db158e75ea",
+    "src/platform_core/telemetry.py": "b46452a427832f5f71ed8f02e1ae0d311af4d18aa9c881a97f02d602c980ee25",
+    "src/platform_core/web_identity.py": "23772f458e04f041ad09cb643f1020673b21b0fbc1abaa7b6fdaaaa3281cfed3",
+    "src/platform_core/workflow_catalog.py": "7a13ac66b8f1925c50700f5b1a386ff94af1c92fa5c16e98a45d60cd2bbe2761",
+    "src/platform_core/workflow_config.py": "d92461fa8289d59bec14b0aa9449359535d7f81f3614a0453aa53af7e5765839",
+    "src/platform_core/workflow_models.py": "3094e316126075d81cac7cc004d4366a7a9b48779cb53e854cb59ea2fd77a492",
+    "src/platform_worker/__init__.py": "37d0e5fa65530c3b45a01c21731d841104ed57b279d87814d2ddcb3c7197949a",
+    "src/platform_worker/activities.py": "fea1b5ccaf586dc7578745b535903d0d758df5615e8461625ce8256f1f379cb2",
+    "src/platform_worker/cloud.py": "4c12170d7f1b74f53c3f2640a859865b1abc51625eebc82a008b1507064f20a7",
+    "src/platform_worker/cloud_workflow.py": "db8b4a5e7a17dc70479407b5cf62c8548a76b228d80c11f05920491cfe7ec931",
+    "src/platform_worker/delete.py": "c20f289c814037a43e51e0ab91b13e8fa3b53e17c59c55e06804bd7de7494304",
+    "src/platform_worker/delete_workflow.py": "61e93bb394e24a327faf0975abe64c497a30ac302d72c58bb75b656606755654",
+    "src/platform_worker/main.py": "433abd707214e205477e2f1d1c6ecd67083488b259a37b84503c3378001f67b2",
+    "src/platform_worker/release.py": "0d767db84158baa3674a47aaf83c838ef7254ed36456e7ffd360926188a0097a",
+    "src/platform_worker/release_workflow.py": "1f629a964197716b0f2cc2cf825a41efd313e25b04f294452ebde9a4abead650",
+    "src/platform_worker/workflows.py": "8d13ad7317e8ed3e5ac4699bccbedb288b7c6ed6d831804a0ec21cbdab5a4aef",
+    "tests/test_catalog_cutover.py": "3951473ca958a5cc3b9a2170a00203e3848536cde369c2abf1ff001bcfe23ec2",
+    "tests/test_catalog_maintenance.py": "b4b4ecf423599f2e03ae61b11b7690bc6709f8f8e108ea811ae79f918e8ddbac",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "observed_at": "2026-10-17T20:44:12.153421+00:00",
+  "fixture_id": "cf00e9019f74",
+  "actual_receipt_file": "catalog-cutovers/cf00e9019f74-reconciled.json",
+  "actual_receipt_sha256": "3cec18bfd960cc99c24410becfe10e8adf6285e9fc5ce73d164cc5d34809aec9",
+  "initial_failed_receipt_file": "catalog-cutovers/cf00e9019f74-initial-failed.json",
+  "initial_failed_receipt_sha256": "7a361b5621fee133bc41aed1253fe7cba76708ea9f0ba570250426b2e1d0ce38",
+  "diagnostic_failed_receipt_file": "catalog-cutovers/cf00e9019f74-denial-check-failed.json",
+  "diagnostic_failed_receipt_sha256": "c9dd68c41b7bef792144396df570bc3cc8e100befe6d942a0a01b6007dafd33f",
+  "approved_local_windows": 1,
+  "updater_invocations": 1,
+  "automatic_full_updater_retry": false,
+  "saved_state_reconciliation_used": true,
+  "catalogs": {
+    "local": {
+      "original_revision": "catalog_delete_execution",
+      "original_rows": 5,
+      "original_archive_sha256": "287ca81f635f36155a45e9f069f6e5a4bf11dca655f5a77d85d4f1e897636218",
+      "archive_still_matches_original_data": true,
+      "migration_committed": true,
+      "admission_reopened": true,
+      "new_admin_connection_denial": {
+        "sqlstate": null,
+        "specific_refusal_matched": true,
+        "admission_readback_closed": true
+      },
+      "new_admin_connection_denied": true,
+      "target_revision": "catalog_state_reservations",
+      "original_rows_columns_objects_unchanged": true,
+      "new_journal_rows": 0,
+      "migration_repeat_passed": true
+    },
+    "aws": {
+      "original_revision": "catalog_delete_execution",
+      "original_rows": 36,
+      "original_archive_sha256": "d7cbb17386cedad8181b6518fe14fcd9fc95f80c5c7cb86587fb066d455ed3d5",
+      "archive_still_matches_original_data": true,
+      "migration_committed": true,
+      "admission_reopened": true,
+      "new_admin_connection_denial": {
+        "sqlstate": null,
+        "specific_refusal_matched": true,
+        "admission_readback_closed": true
+      },
+      "new_admin_connection_denied": true,
+      "target_revision": "catalog_state_reservations",
+      "original_rows_columns_objects_unchanged": true,
+      "new_journal_rows": 0,
+      "migration_repeat_passed": true
+    }
+  },
+  "compatible_prepared_workers_running": 2,
+  "fresh_workflow_and_activity_poller_identities_verified": 4,
+  "live_runtime_read_only_checks": {
+    "cloud": {
+      "target_revision_accepted": true,
+      "intended_original_function_granted": true,
+      "journal_select_denied": true,
+      "lock_context_denied": true,
+      "read_journal_denied": true,
+      "save_journal_denied": true
+    },
+    "release": {
+      "target_revision_accepted": true,
+      "intended_original_function_granted": true,
+      "journal_select_denied": true,
+      "lock_context_denied": true,
+      "read_journal_denied": true,
+      "save_journal_denied": true
+    }
+  },
+  "runtime_checks_passed": 12,
+  "fresh_poller_timestamps": {
+    "cloud": {
+      "1": [
+        "2026-10-17T20:27:08.672859+00:00"
+      ],
+      "2": [
+        "2026-10-17T20:27:11.570111+00:00"
+      ]
+    },
+    "release": {
+      "1": [
+        "2026-10-17T20:27:12.667144+00:00"
+      ],
+      "2": [
+        "2026-10-17T20:27:17.792696+00:00"
+      ]
+    }
+  },
+  "restricted_runtime_checks_passed": 2,
+  "postcheck_private_receipt_sha256": "d7f8954213b3bfab9cde9eefc85aca3215091ef6557d364420ad512017a3b53f",
+  "old_worker_baked_revisions": {
+    "cloud": {
+      "baked_catalog_revision": "catalog_release_execution"
+    },
+    "release": {
+      "baked_catalog_revision": "catalog_release_execution"
+    }
+  },
+  "old_worker_restart_established_recovery": false,
+  "old_worker_containers_retained_stopped": 2,
+  "unrelated_running_containers_unchanged": 7,
+  "running_containers_after_reconciliation": 9,
+  "original_image_selection_files_unchanged": 3,
+  "separate_private_current_selection_saved": true,
+  "original_release_journal_unchanged": true,
+  "local_final_cases": {
+    "passed": 39,
+    "actual_disposable_database_cases": 10,
+    "junit_sha256": "7fc1eb6d18434f29912aac565de975959fcc119f1fd79546a4d7e84f71fc9eca"
+  },
+  "fixture_scope_correction": {
+    "earlier_no_role_initialization_claim_corrected": true,
+    "affected_targeted_runs": [
+      "catalog-cutover-database.xml",
+      "catalog-maintenance-correction-tests.xml"
+    ],
+    "selected_fixture_was_repository_conftest": true,
+    "private_resolution_receipt_sha256": "62acf455d759e2feb6d1f37641f46d4de62f3802b8229b8561c275594028314c",
+    "detail": "The external plugin fixture did not override the closer repository fixture; the shared-role initializer was invoked by those earlier disposable-database test runs. The corrected fixture reuses present roles and initializes only missing test-server roles. Existing secret file values were not regenerated.",
+    "final_targeted_run_uses_corrected_existing_role_branch": true
+  },
+  "preserved": {
+    "prior_non_markdown_evidence_files": 429,
+    "original_capture_report_pairs": 31,
+    "original_private_action_artifacts": 38
+  },
+  "controller_aws_calls": 0,
+  "iam_or_policy_writes": false,
+  "registry_upload": false,
+  "terraform_apply": false,
+  "native_handoff": false,
+  "new_lifecycle_request_submitted": false,
+  "impact": {
+    "approved_maintenance_windows": 1,
+    "window_started_at": "2026-10-17T20:16:34.348876+00:00",
+    "window_reconciliation_finished_at": "2026-10-17T20:26:20.486116+00:00",
+    "first_stop_until_compatible_worker_start_seconds": {
+      "cloud": 566.532552,
+      "release": 552.97761
+    },
+    "scope": "Local worker-control-plane pause including failed restart, code corrections, tests and reconciliation; not application recovery, an SLA, service deployment latency or active human effort",
+    "service_provisioning_seconds": null,
+    "service_deployment_seconds": null,
+    "service_recovery_seconds": null,
+    "active_manual_effort_seconds": null,
+    "manual_baseline_seconds": null,
+    "actual_aws_charge_read": false
+  },
+  "limits": [
+    "The original controller used the selected default catalog for admission control; PostgreSQL refused its self-disable before a flag/schema change. Two original workers had already stopped. Their original images baked catalog_release_execution and refused restart at the retained catalog_delete_execution revision. Transient running state and stale pollers did not prove recovery.",
+    "Saved-state reconciliation then correctly closed default admission but stopped on a SQLSTATE assertion: this libpq startup error supplied no SQLSTATE. Exact OID/owner/no-dispatch checks allowed admission restoration and original-data comparison before continuation. Both failures remain failed.",
+    "The corrected gate uses the separate postgres database, exact existing-client PIDs, a specific database refusal message and a matching closed-admission identity readback. Authentication failures, timeouts and changed identities are refused.",
+    "This is one approved interrupted window reconciled from explicit recorded state, not another full updater invocation. The one-off reconciliation source is archived privately and hashed; hosted CI tests committed source, not that operational script. No historical failure is relabeled as success.",
+    "Both retained catalogs share one local PostgreSQL server and existing credentials. Their original five/36 rows, columns and recorded object metadata are preserved; new journals are empty. The two migrations are separately transactional, not cross-database atomic.",
+    "The two prepared cloud/release workers preserve original namespace/queues and read-only mounts. Their unique poller identities and timestamps after startup plus twelve read-only permission checks establish startup and selected permissions, not a fresh business lifecycle, unexpired runner token or current AWS workload health.",
+    "The original stopped containers and three historical selectors remain intact; the separate private current selection identifies running replacements. No retained deletion worker existed to promote. Old fixture scripts must not restart obsolete images against the new schema.",
+    "Two original succeeded Temporal runs remain NOT_FOUND with 24-hour configured completed-history retention; expiry is consistent but not independently established. Original saved private histories remain unchanged and passed offline replay earlier.",
+    "An earlier no-role-initialization assertion is corrected explicitly. Disposable databases do not isolate PostgreSQL global roles. Original immutable reports remain unchanged; the final targeted fixture checks for present roles before initializing missing test-server roles.",
+    "The thirty-nine final local cases overlap hosted tests. Recorded local pause intervals include correction/reconciliation and establish no service timing objective, savings or independent learner proficiency.",
+    "Normal launcher admission, durable physical cloud barriers, reviewed native lock handoff and actual ordered removal/recovery/absence remain open. Activated plans/actions and native journals are not converted. The isolated ECR diagnostic approval remains consumed; final shared teardown is separately unapproved and retained resources remain chargeable."
+  ],
+  "success": true,
+  "retained_resource_removal_or_shared_teardown": false
+}
