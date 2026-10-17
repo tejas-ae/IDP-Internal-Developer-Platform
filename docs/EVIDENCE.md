@@ -131,3 +131,10 @@ The [untouched original](../evidence/service-deletions/screenshots/deletion-guar
 The [runner observation summary](../evidence/service-deletions/runner-drain-check.json) binds local tests and preserved failed local attempts to source 161be98. Actual temporary PostgreSQL catalogs are distinguished from simulated Kubernetes HTTP. The [hosted receipt](../evidence/service-deletions/runner-drain-source-run.json) verifies that source with 1254 Python / 49 Terraform mock / 6 image checks. Local groups overlap hosted tests; the final two-case PostgreSQL repeat overlaps the sixteen-case group.
 
 All seventeen original screenshots, capture records and reports remain unchanged. No new screenshot or metadata is requested for this source-only work. Exact capture instructions will accompany the next fresh runtime checkpoint. No current cloud inventory, fencing or removal is established. [Detailed review](../evidence/service-deletions/README.md#original-runner-job-and-pod-observations).
+
+
+## Operator writer local process faults
+
+The [operator writer summary](../evidence/service-deletions/operator-writer-check.json) binds 199 local cases, 47 new cases and three actual owned Python process faults to source e30e756. [Fault receipts](../evidence/service-deletions/operator-writer-faults.json) distinguish before-launch exit, after-launch/pre-PID exit and observer kill during wait. Simulated operator apply is separate from these real local process observations. No Terraform apply, AWS call or state-lock acquisition ran.
+
+[Hosted verification](../evidence/service-deletions/operator-writer-source-run.json) passes 1301/49/6 at the exact source. Local/hosted groups overlap. All seventeen earlier captures and metadata are unchanged. The next manual original is evidence/service-deletions/screenshots/operator-writer-checks.png; [exact capture instructions](../evidence/service-deletions/README.md#operator-writer-manual-capture) follow the summary. No image or metadata is recorded before original-pixel review.

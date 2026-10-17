@@ -1,0 +1,69 @@
+{
+  "classification": "Actual local Python process faults and durable private journal readbacks; no Terraform or AWS",
+  "source_commit": "e30e7564c62e0d5fb761381b3809410ae403c338",
+  "input_checksums": {
+    "src/platform_core/operator_process.py": "51859aa2450724b84af3b98fe6222283d4acb61cc0c75238270345a18213cc2b",
+    "src/platform_core/publication_fence.py": "63a54931c95db1a0adf65406bff1e940a2d8292f049ca02ffe8a98d7b0fd76c7",
+    "tests/test_operator_process.py": "2cb12e5982bc5dbb26b994f0208669bfe7f10c8cc267627e14e4705660de28c0"
+  },
+  "local_source_binding": "Test-owned local processes ran before this commit. Source bytes subsequently matched this commit; full hosted verification tests the exact commit directly.",
+  "receipts": [
+    {
+      "classification": "Actual test-owned local Python observer/child fault; no Terraform or AWS",
+      "checkpoint": "before_spawn",
+      "observed_at": "2026-10-17T06:19:57.706710+00:00",
+      "observer_returncode": 47,
+      "original_journal_status": "starting",
+      "original_journal_sha256": "4ecf61ff65aa5edaeef5ff67918dfc7cf6c9acdf65fedcb8938c618a151f19c8",
+      "child_started": false,
+      "child_active_after_observer_exit": false,
+      "child_finished_after_fixture_release": false,
+      "replacement_launch_refused": true,
+      "original_journal_unchanged": true,
+      "unresolved_after_child_finish": true,
+      "terraform_process_started": false,
+      "aws_calls": 0,
+      "raw_receipt_sha256": "e584f8257088b47719f9142a6ae68ed9574c758baa420728d4ee99f1cb3d6d1a"
+    },
+    {
+      "classification": "Actual test-owned local Python observer/child fault; no Terraform or AWS",
+      "checkpoint": "after_spawn",
+      "observed_at": "2026-10-17T06:19:57.812725+00:00",
+      "observer_returncode": 47,
+      "original_journal_status": "starting",
+      "original_journal_sha256": "d48dab5af72ecdc84756a59ef4634bbcfc2a9ca4758eab5034ad24b7327065e6",
+      "child_started": true,
+      "child_active_after_observer_exit": true,
+      "child_finished_after_fixture_release": true,
+      "replacement_launch_refused": true,
+      "original_journal_unchanged": true,
+      "unresolved_after_child_finish": true,
+      "terraform_process_started": false,
+      "aws_calls": 0,
+      "raw_receipt_sha256": "2a070887190836a32715f2b4dc27988dd346ae405c577c2ef9e36e69f60eb458"
+    },
+    {
+      "classification": "Actual test-owned local Python observer/child fault; no Terraform or AWS",
+      "checkpoint": "during_wait",
+      "observed_at": "2026-10-17T06:19:57.911712+00:00",
+      "observer_returncode": -9,
+      "original_journal_status": "running",
+      "original_journal_sha256": "e0a15fff21879999bc90cac462d54ff95c051d553ddf5951e0172d3adfa09cee",
+      "child_started": true,
+      "child_active_after_observer_exit": true,
+      "child_finished_after_fixture_release": true,
+      "replacement_launch_refused": true,
+      "original_journal_unchanged": true,
+      "unresolved_after_child_finish": true,
+      "terraform_process_started": false,
+      "aws_calls": 0,
+      "raw_receipt_sha256": "ea94b3b31859bcf6cbaa10a7146e81abb17dd56d21f2f224e733b84f36e68e30"
+    }
+  ],
+  "success": true,
+  "limits": [
+    "The processes are owned Python fixtures, not Terraform, Kubernetes, AWS or the retained operator.",
+    "The test externally kills its own observer during wait; the production launcher has no automatic kill, relaunch or unlock path.",
+    "A child finishing later does not automatically reconcile a starting/running journal or establish completion of an earlier cloud request."
+  ]
+}

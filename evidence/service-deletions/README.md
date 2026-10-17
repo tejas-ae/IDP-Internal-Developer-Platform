@@ -226,3 +226,40 @@ All 38 original private action artifacts, 368 earlier non-Markdown evidence file
 Physical publisher/runner fencing, closed publication runs, Terraform state exclusion and conditional external removal/recovery/absence remain ahead of optional work in the same order. Synthetic plans are not converted into AWS plans. Preserve the shared delivery branch; a later leased commit removes only selected service files. Final shared teardown requires explicit owner approval, and retained resources remain chargeable.
 
 The command make runner-drain-review reopens only the saved summary, including earlier local test attempts and all six limitations. No repeat screenshot is needed for this source-only verification. Keep all seventeen originals. Exact capture instructions will accompany the next fresh runtime checkpoint; no new capture metadata is created here.
+
+
+## Operator launch intent before process creation
+
+The operator apply helper previously started Terraform before writing process.json. Observer loss between those two actions could leave a child running with no current writer record. Source e30e756 records starting intent first, using atomic replacement plus file and parent-directory sync. Only after that durable save can the child launch. The next record adds its original PID and running status. A stopped record is saved only after waiting for that same child returns an exit status.
+
+Starting without a PID is an unresolved launch, not proof that no process exists. Running without a live observer is also unresolved. Neither elapsed time nor a PID probe clears either record. Spawn errors, lost save acknowledgements and changed/corrupt/missing journals refuse automatic continuation. If the final stopped record was durably saved after the original child's observed exit, losing its acknowledgement does not make that finished child active again. There is no automatic kill, relaunch, unlock or general interrupted-process reconciliation.
+
+The existing operator lock remains held around plan/apply on this host. Terraform apply keeps its native lock timeout and does not disable backend locking. The local journal is not a cross-host lease; other operators, disabled-lock clients and already accepted cloud requests remain separate concerns. HashiCorp documents [state locking](https://developer.hashicorp.com/terraform/language/state/locking) and [S3 lockfile configuration](https://developer.hashicorp.com/terraform/language/backend/s3#state-locking). This change adds no S3 lock API or new cloud authority.
+
+Saved plan reviews now also bind the launcher and durable-save dependencies. Earlier reviews are not rewritten or upgraded; an old input set cannot pass the current source comparison. Legacy stopped records with an integer exit code remain readable without rewriting them. Unknown or malformed records block new work.
+
+Local focused verification passes **199 cases**, including **47 new cases**. These cover both sides of persistence failures, saved-record changes, command/binding checks, caller serialization, native-locking flags and the actual apply path with simulated process/cloud dependencies. Three cases additionally use real owned Python observers and children:
+
+| Interruption | Observer exit | Durable record | Child observation |
+| --- | --- | --- | --- |
+| Before launch | 47 | starting, no PID | No child started; replacement refused |
+| After launch, before PID save | 47 | starting, no PID | Original child active; replacement refused |
+| Inside original-child wait | -9, killed by the test | running, original PID | Original child active; replacement refused |
+
+Only the owned test child is released afterward. Its eventual exit does not clear the original unresolved record, and another launch remains refused. No Terraform executable, AWS API, retained operator journal, cluster or service is used by these fault experiments. Process startup and filesystem sync are real; the separate apply-path tests simulate Terraform and cloud reads.
+
+Exact-source hosted verification passes **1,301 Python / 49 Terraform mock / 6 image checks**, including all 47 new cases and the three process faults. Local cases are contained in the hosted group, so counts overlap. JUnit duration measures test execution only. Manual effort, comparable baseline and service-removal time remain unmeasured.
+
+| Record | Evidence |
+| --- | --- |
+| Source-bound verification summary | [Summary](operator-writer-check.json) |
+| Three observed local process faults and original private receipt hashes | [Fault receipts](operator-writer-faults.json) |
+| Hosted exact-source verification | [Run/artifact binding](operator-writer-source-run.json), [Terraform](operator-writer-source-terraform-check.json), [image](operator-writer-source-image-check.json) |
+
+All 38 original private action artifacts, 372 earlier non-Markdown evidence files and seventeen original image/report pairs remain unchanged. The earlier failed 16/17 diagnostic and separate saved 25/25 review keep their meanings; the one-write approval is consumed. Full physical publisher/runner fencing, publication closure, Terraform state exclusion and conditional external removal/recovery/absence remain in the existing order. Optional work stays deferred. Retained resources remain chargeable; final shared teardown requires explicit owner approval.
+
+### Operator writer manual capture
+
+In Terminal at the main repository root, maximize the window, clear it with Command-K and run make operator-writer-review. This reads the saved summary only. Keep the full local-Python/simulated-apply classification, source/time, scope, 199 local/47 new/three actual fault cases, observer exits and journal states, refusal flags, receipt hashes, hosted 1301/49/6 counts, no-effect/unproven flags, preserved-evidence counts, all three null measurements, success and **all six limitations** visible. Reduce the font if needed.
+
+Save the untouched original as screenshots/operator-writer-checks.png in this evidence directory. The full repository path is evidence/service-deletions/screenshots/operator-writer-checks.png. Do not capture raw logs, credentials or private process records. No new image or metadata exists yet; original pixels must be inspected against the saved report, renderer and source before recording capture metadata or publishing. Keep all seventeen previous originals unchanged.

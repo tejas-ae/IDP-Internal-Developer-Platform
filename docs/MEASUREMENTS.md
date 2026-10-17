@@ -126,3 +126,8 @@ Two disjoint local PostgreSQL runs cover 13 cases in 11.717 seconds and one comb
 ## Runner observation test intervals
 
 The local 173-case unit group ran in 0.33 seconds. Sixteen PostgreSQL cases ran in 14.741 seconds; the final two-case reader verification repeated two of those cases in 2.07 seconds. These are overlapping JUnit execution intervals including fixture work, not guard latency, service-removal speed, active manual effort or a comparable baseline. Hosted 1254 cases overlap the local groups. No new cloud performance or actual charge was measured. [Receipt hashes and preserved attempts](../evidence/service-deletions/runner-drain-check.json).
+
+
+## Operator writer test interval
+
+The local 199-case group ran in 0.631 seconds, including 47 new cases and three actual owned Python observer/child faults. This is JUnit execution including fixture setup/release, not Terraform apply time, service-removal latency, active manual effort or a comparable baseline. Hosted 1301 cases include the local group; counts overlap. No Terraform apply, AWS performance sample or actual charge was measured. [Receipt hashes and limits](../evidence/service-deletions/operator-writer-check.json).

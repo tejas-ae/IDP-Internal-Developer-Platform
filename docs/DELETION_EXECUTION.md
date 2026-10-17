@@ -197,3 +197,10 @@ The [original guard verification capture](../evidence/service-deletions/README.m
 The original-action snapshot now includes selected-service runner selections. The GET-only reader brackets an unfiltered namespace Pod list with unchanged original Job objects. Both the terminal Job condition and every retained ordinary/init/ephemeral container's termination are checked; incomplete, replaced, orphan or unresolved inventory refuses readiness.
 
 The two returned check names do not satisfy the existing full fencing receipt. SQL refusal is verified with actual local catalogs and simulated HTTP under both autocommit settings. This observer cannot revoke credentials, stop future Jobs, serialize Terraform or authorize removal. [Exact source and overlapping local/hosted verification](../evidence/service-deletions/README.md#original-runner-job-and-pod-observations).
+
+
+## Operator process uncertainty remains a blocker
+
+Operator applies now persist starting intent before process creation. A crash after launch but before PID persistence therefore leaves a durable blocker. The controller records stopped only after the original child's wait returns; a missing PID or a later child exit cannot automatically clear an unresolved attempt. Corrupt records and changed journals refuse continuation.
+
+This strengthens the local operator-writer gate while preserving native Terraform backend locking. It does not prove cross-host state exclusion, cloud-request completion or physical credential fencing. Earlier reviewed plans are not upgraded to the new dependency set. [Exact source, actual local process faults and capture instructions](../evidence/service-deletions/README.md#operator-launch-intent-before-process-creation).

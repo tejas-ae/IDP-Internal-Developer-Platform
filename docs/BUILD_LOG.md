@@ -515,3 +515,10 @@ The [original guard verification capture](../evidence/service-deletions/README.m
 Added runner rows to the existing read-only catalog snapshot and a Kubernetes GET-only Job/Pod reader. Stable original identity, complete unfiltered inventories and terminated container statuses are required. Ninety-six new cases pass: 94 unit and two PostgreSQL. Local focused groups pass 173 unit/16 PostgreSQL; hosted exact-source verification passes 1254/49/6. Counts overlap.
 
 The initial sandbox denial and two draft test-envelope failures remain separately saved. No live Kubernetes/AWS inventory or mutation ran. Complete credential fencing, publication closure and Terraform state exclusion remain open. [Implementation, receipts and limits](../evidence/service-deletions/README.md#original-runner-job-and-pod-observations).
+
+
+## Persist operator intent before launch
+
+Closed the Popen-before-journal crash window in operator apply. Durable starting intent now precedes launch; running binds the original PID, and stopped follows its observed exit. Uncertain launches continue to block after observer loss or later child exit. Native Terraform locking and existing caller serialization remain enabled.
+
+Local 199 cases pass, including 47 new cases and three real owned process faults. Hosted exact-source checks pass 1301/49/6. Apply-path cloud/process dependencies are simulated; no Terraform apply or AWS change runs. [Evidence, limits and manual capture instructions](../evidence/service-deletions/README.md#operator-launch-intent-before-process-creation).
