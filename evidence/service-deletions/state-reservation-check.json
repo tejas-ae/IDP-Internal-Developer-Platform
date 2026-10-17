@@ -1,0 +1,132 @@
+{
+  "classification": "Source-bound local reservation tests, real local PostgreSQL refusal and actual Terraform binary against loopback S3 simulation; no live AWS exclusion",
+  "source_commit": "900056b09ba16fe91199bcd8352a6f6924a3c939",
+  "input_checksums": {
+    "src/platform_core/state_reservation.py": "cc2e97cbffe463f9f8552e5bcdf9fdd1d322d4bfe462059724d1f3db158e75ea",
+    "src/platform_core/delete_guard.py": "3b024d6d4d066f776cb5c26ffd26bebc06f46fbd21e8e5208ecdfcd8a0e8176b",
+    "src/platform_core/delete_execution.py": "d6abebafb84ede3b454795c7eba859a05001a69110e4e109795b07f47927cd1b",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/runner_contract.py": "3460998ea696d0cb47346173dfd93de9f556568c8f0cda004459f4ecafe5677a",
+    "src/platform_core/workflow_models.py": "3094e316126075d81cac7cc004d4366a7a9b48779cb53e854cb59ea2fd77a492",
+    "tests/test_state_reservation.py": "368d8295c90b7e9d1d95731e9e69dc30671accbad6cde167038a837f4247f7ff",
+    "tests/test_delete_execution.py": "dca837fd341157f2470bd3f8d7a0bc5120921c698eca019c1819990ce9c19677",
+    "tests/test_delete_guard.py": "d54388786d9dcbee1e483663b0456673126f24e5ff499ae761cca23beeec26ec",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "observed_at": "2026-10-17T14:47:25.317015+00:00",
+  "local_tests": {
+    "passed": 246,
+    "new_unit_cases": 66,
+    "existing_regression_cases": 178,
+    "new_postgresql_cases": 2,
+    "groups_overlap_hosted_suite": true,
+    "reports": [
+      {
+        "file": "unit-tests.xml",
+        "passed": 244,
+        "execution_seconds": 0.862,
+        "sha256": "b55a6b01918d0177cd9f740e064b43190092e63c5af571c4b6c12b0bbde68a6e"
+      },
+      {
+        "file": "catalog-tests.xml",
+        "passed": 2,
+        "execution_seconds": 2.176,
+        "sha256": "aa13d4606572a307e92ef664a928ecff0654fa61ad3c3cd013c827ac99c292f0"
+      }
+    ]
+  },
+  "native_compatibility": {
+    "classification": "Actual local Terraform 1.15.8 binary against an isolated loopback S3 simulation; not AWS enforcement",
+    "observed_at": "2026-10-17T14:45:13.363453+00:00",
+    "input_checksums": {
+      "src/platform_core/state_reservation.py": "cc2e97cbffe463f9f8552e5bcdf9fdd1d322d4bfe462059724d1f3db158e75ea",
+      "tests/test_state_reservation.py": "368d8295c90b7e9d1d95731e9e69dc30671accbad6cde167038a837f4247f7ff",
+      "tests/test_delete_execution.py": "dca837fd341157f2470bd3f8d7a0bc5120921c698eca019c1819990ce9c19677"
+    },
+    "terraform_version": "1.15.8",
+    "initialization_success": true,
+    "plan_refused_existing_native_lock": true,
+    "original_lock_identity_displayed": true,
+    "conditional_put_observed": true,
+    "writes_accepted": 0,
+    "delete_requests": 0,
+    "cloud_requests": 0,
+    "request_count": 7,
+    "request_methods": [
+      "GET",
+      "GET",
+      "HEAD",
+      "GET",
+      "GET",
+      "PUT",
+      "GET"
+    ],
+    "lock_body_sha256": "c6ba394824a7d71dd7aa0d234843afc61d86a65982db0a8ec444b738bbd69fa8",
+    "init_log_sha256": "cf6dbb40ed8944fa2774f5d11ab7478983a3bd411477b3d1b22defda1956c145",
+    "plan_log_sha256": "175bc2cf6acc7da6c23e8da2ada6cfde54e5b22989a0663685917bf4e85d69fc",
+    "success": true,
+    "limits": [
+      "Loopback backend has synthetic empty state and emulates only the responses needed for lock conflict.",
+      "This checks wire-format compatibility and actual Terraform refusal, not S3 implementation, IAM, provider effects or a live catalog action.",
+      "The production AWS adapter is not used for this loopback experiment."
+    ],
+    "receipt_sha256": "bd55936942ec5a82b3de812f7805eb56c1848e1040e28f66535147540ce2a6d0",
+    "private_harness_sha256": "94787fab63889ff5731981edaf500c32ccef414db204adf0e52604a1b56f3113"
+  },
+  "checks": {
+    "exact_service_backend_and_owned_repository_state": true,
+    "current_version_and_bytes_pinned": true,
+    "stable_lock_reads_bracket_current_state_get": true,
+    "native_conditional_creation_and_private_request_body": true,
+    "durable_dispatch_precedes_single_request": true,
+    "post_dispatch_state_and_action_rechecked": true,
+    "uncertain_absence_never_retries": true,
+    "lost_persistence_ack_requires_original_journal_restart": true,
+    "held_lock_version_etag_and_bytes_remain_pinned": true,
+    "foreign_replaced_missing_or_stale_observation_refused": true,
+    "sdk_attempt_count_pinned_and_endpoint_override_removed": true,
+    "synthetic_catalog_actions_refused_in_both_transaction_modes": true,
+    "actual_terraform_binary_refuses_emulated_existing_lock": true,
+    "no_automatic_release_force_unlock_or_state_delete": true
+  },
+  "live_aws_calls": 0,
+  "live_lock_created": false,
+  "policy_changes": false,
+  "terraform_apply_performed": false,
+  "retained_environment_cleanup_performed": false,
+  "full_sql_fencing_proof_admitted": false,
+  "live_operator_entrypoint_connected": false,
+  "new_runtime_permissions": false,
+  "existing_action_records_rewritten": false,
+  "preserved": {
+    "earlier_non_markdown_evidence_files": 394,
+    "original_private_action_artifacts": 38,
+    "original_image_report_pairs": 22
+  },
+  "impact": {
+    "service_provisioning_seconds": null,
+    "service_deployment_seconds": null,
+    "service_removal_seconds": null,
+    "active_manual_effort_seconds": null,
+    "manual_baseline_seconds": null,
+    "actual_aws_charge_read": false
+  },
+  "harness_notes": [
+    "Initial unit harness assertions were corrected: a durable dispatched journal with no sent request must stay unresolved, and a tuple fixture could not be assigned in place. Those initial results are tool output, not retained XML.",
+    "The first loopback server matched a query-bearing PUT path literally and returned a refusal with the wrong error code. Its init/plan logs are retained privately. Corrected path parsing verifies actual 412 conflict; only the final source-bound run is counted here."
+  ],
+  "limits": [
+    "S3 and IAM responses in unit tests are simulated. Only the PostgreSQL transactions and local Terraform binary are actual executions.",
+    "The loopback server uses synthetic empty state and implements only needed responses. It does not prove real S3, AWS IAM, provider effects or an actual reserved catalog action.",
+    "The reservation covers only the selected service state in the default workspace, not identity, publisher, routing or foundation state roots.",
+    "Only clients honoring the native lock cooperate. Administrators or credentials using lock bypass or direct cloud APIs remain outside this control.",
+    "The caller must serialize the original action and administrators, use fresh owner catalog guards and durable private storage. Snapshot locks end on return.",
+    "Already accepted cloud requests can finish independently of a Terraform state lock. Physical credential enforcement and full writer settlement remain separate.",
+    "There is no release, force-unlock, expiry, state edit or removal operation. A held reservation also blocks a later normal Terraform apply; a reviewed handoff design and verification are still required.",
+    "No live entrypoint, complete SQL fencing receipt or actual deletion executor is connected. This component alone does not complete cross-host exclusion for the project.",
+    "Earlier failures, original action histories and consumed one-request ECR approval remain unchanged. No new cloud mutation or cleanup is authorized by tests.",
+    "Retained resources remain chargeable; final shared teardown requires explicit owner approval. Performance baselines, billing and independent learner reproduction remain unverified."
+  ],
+  "success": true
+}

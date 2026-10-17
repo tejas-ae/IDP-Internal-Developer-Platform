@@ -542,3 +542,11 @@ Added selected-service build rows to the owner-only action snapshot and a GET-on
 ## Check EKS association details before runner denial
 
 Added complete configured-cluster association lists/full descriptions, state/owner/trust validation, direct/target-role reuse checks and a fresh association callback in the runner deny controller. Version-two runner journals pin the association; version-one records refuse without rewrite. A post-dispatch ownership read blocks newly observed reuse before the single policy call. Final local checks pass 176, including 44 new mocked cases; hosted exact-source checks pass 1488/49/6. No live AWS operation or retained-environment cleanup runs. [Receipts and capture instructions](../evidence/service-deletions/README.md#runner-association-inventory-and-fence-binding).
+
+
+## Reserve service state before connecting removal
+
+Added a native S3 service-state reservation bound to the original deletion action and retained current state version. Persist dispatch before the single conditional lock request, then reconcile uncertain replies by reading only; lost journal acknowledgements require a restart with the original record. Tests include 66 new unit cases, two real local catalog refusals and an actual Terraform lock conflict against loopback, with prior regressions preserved. This introduces no AWS write or runtime grant. Lock handoff, physical enforcement, other roots and the live removal executor remain open. [Exact report and boundaries](../evidence/service-deletions/README.md#native-service-state-reservation-verification).
+
+
+Hosted run #50 verifies source `900056b` with 1,556 Python, 49 Terraform mock and six image checks. The artifact digest and source/run bindings are authenticated; raw reports are retained privately. The identity job is correctly skipped. New screenshot review remains pending; the previous 22 originals are unchanged. [Selected receipts](../evidence/service-deletions/README.md#native-service-state-reservation-verification).

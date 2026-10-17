@@ -221,3 +221,8 @@ Fresh original-catalog build binding and complete visible publication-attempt ob
 ## Runner association checks connected to the deny controller
 
 Fresh configured-cluster association inventory and canonical trust checks now guard runner denial, including the read after dispatch persistence. Forty-four new mocked cases pass; hosted source checks pass 1488/49/6. Old runner journal versions refuse unchanged. No live AWS collection or policy write ran. Physical enforcement, Terraform exclusion and conditional removal/recovery/absence remain next in order, ahead of optional work. Final shared teardown still requires explicit approval. [Scope and evidence](../evidence/service-deletions/README.md#runner-association-inventory-and-fence-binding).
+
+
+## Native service-state reservation implemented locally
+
+The service-state reservation now has original-action binding, conditional native lock creation, stable current-version reads and no-resend recovery. Local checks and actual Terraform against a loopback simulation pass. This is not yet live AWS exclusion: other roots, physical enforcement, a reviewed reservation handoff and actual removal/recovery/absence remain open. No release or cleanup operation is added. Optional work keeps its order; final shared teardown remains unapproved. [Evidence and limits](../evidence/service-deletions/README.md#native-service-state-reservation-verification).

@@ -155,3 +155,8 @@ The [original publication observer capture](../evidence/service-deletions/README
 The [original association verification capture](../evidence/service-deletions/README.md#original-association-verification-capture-reviewed) is reviewed and published unchanged. It shows the successful run/job and 1,488 collected tests; the final passed line is outside the capture and is established by the separate authenticated JUnit. Exact image/report/workflow hashes and visible-field limits are recorded. Twenty-one original pairs verify; all twenty earlier originals remain intact. This documents mocked AWS source tests, not live association ownership or effective credential denial. No repeat capture is needed.
 
 The additional [original passed-summary capture](../evidence/service-deletions/README.md#original-passed-summary-capture-reviewed) visibly shows **1,488 passed in 201.81s** and the same run/job URL. It complements the earlier collected-test view without changing that original record. Twenty-two pairs verify. Both views document the same original run, with no new test execution, live AWS evidence or timing sample.
+
+
+## Native state reservation verification capture
+
+Follow the [exact hosted run, final passed line and original filename instructions](../evidence/service-deletions/README.md#native-service-state-reservation-verification). The image is pending. It will document 1,556 hosted Python checks and a successful job with mocked AWS inputs; it does not visually prove the separate local Terraform binary experiment or live S3 exclusion. All 22 earlier originals and metadata remain unchanged.
