@@ -566,3 +566,11 @@ Added read-only original-column and logical row-multiset comparison. An actual d
 
 
 Authenticated hosted run #53 verifies exact source `648c8e8` with **1,620 Python / 49 Terraform mock / 6 image checks**. Repository/source/run/job/archive digest/JUnit associations and private raw reports are recorded. Publishing identity is correctly skipped. This performs no AWS publication/deployment or retained catalog/image rollout. [Selected reports and pending manual capture](../evidence/service-deletions/README.md#catalog-restore-and-rollout-preparation).
+
+
+## Prepare new worker images beside the retained ones
+
+Built three local linux/amd64 images from maintained allowlists with 36 offline checks, nine real isolated SQL revision-marker cases and thirteen guard tests. The initial probe-call API error is preserved as a failed attempt; correcting its pool options changes no worker guard or workflow definition. All three current-image selections and nine retained container IDs/images/start times remain unchanged. No retained migration, worker restart, cloud request or image upload occurs. [Results and limits](../evidence/service-deletions/README.md#worker-image-preparation-verification).
+
+
+Authenticated hosted run #55 verifies corrected source `f397c8b` with **1,633 Python / 49 Terraform mock / six application-image checks**. Exact source/run/job/archive digest/JUnit associations are verified and raw reports saved privately; publishing identity is skipped. The separate actual local worker image/SQL observations and initial failed probe are not relabeled as hosted worker deployment. [Receipts and capture instructions](../evidence/service-deletions/README.md#worker-image-preparation-verification).

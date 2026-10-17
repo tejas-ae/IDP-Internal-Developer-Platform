@@ -300,3 +300,11 @@ The [catalog rollout guide](CATALOG_ROLLOUT.md) and [rehearsal evidence](../evid
 
 
 Exact-source hosted verification passes **1,620 Python / 49 Terraform mock / 6 image checks**, with authenticated source/run/artifact bindings. The push publishing-identity job is correctly skipped. Local/hosted cases overlap; no retained restoration, compatible-worker deployment, cloud effect or removal is inferred. [Receipts and capture instructions](../evidence/service-deletions/README.md#catalog-restore-and-rollout-preparation).
+
+
+## Prepare images without replacing retained workers
+
+The [new image preparation path](CATALOG_ROLLOUT.md#worker-images-prepared-separately) builds cloud/release/delete allowlists into unique local images. Each passes source/import/credential checks and real matching/old/empty revision-marker cases. The original pool-call harness failure remains recorded separately. Retained worker selections and nine running container identities/images/start times remain unchanged. These checks do not start a deletion consumer, validate full restored-schema grants or establish live fencing/handoff/removal. Retained backup/runtime validation and coordinated rollout remain ahead of those operations. Final shared teardown still requires explicit approval.
+
+
+Exact corrected-source hosted verification passes **1,633 Python / 49 Terraform mock / six application-image checks**. Source/run/artifact bindings are authenticated; push publishing identity is skipped. Actual local worker image/marker probes remain separate evidence and do not start a deletion consumer or admit full runtime compatibility, live barriers, native handoff or removal. [Receipts and capture instructions](../evidence/service-deletions/README.md#worker-image-preparation-verification).

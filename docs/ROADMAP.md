@@ -236,3 +236,8 @@ Native reservation controllers now use an owner-only shared append-only catalog 
 ## Restore rehearsal before retained schema/runtime rollout
 
 Actual disposable archive restoration and original-column/row comparison now pass. A [reviewed rollout path](CATALOG_ROLLOUT.md) keeps fresh retained backup/restore validation, compatible images and writer coordination ahead of retained migration. This is not retained restoration or rollout. Remaining launcher/physical barrier/handoff/removal work keeps its existing order; optional scope remains later.
+
+
+## Worker images prepared without promotion
+
+Three new allowlisted local images pass offline and real revision-marker checks while retained selections/workers remain unchanged. A full restored-catalog permission/runtime validation and coordinated retained rollout remain open. [Evidence](../evidence/service-deletions/README.md#worker-image-preparation-verification) preserves the initial failed probe. Launcher admission, physical barriers, native handoff and ordered removal/recovery/absence keep their existing order before optional scope.

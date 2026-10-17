@@ -170,3 +170,8 @@ The [two original shared journal captures](../evidence/service-deletions/README.
 ## Catalog restore rehearsal source verification capture
 
 The [two original catalog restore captures](../evidence/service-deletions/README.md#original-catalog-restore-captures-reviewed) are reviewed and published unchanged. The first shows repository/title/run #53 and 1,620 collected tests; the second shows 1,620 passed. Both show the successful job. Neither includes the address bar or exact source; selected authenticated saved metadata supplies those bindings. Original image/report/workflow hashes and per-image limits are recorded. Twenty-seven pairs verify; all twenty-five earlier originals and records remain unchanged. Both images show one hosted source-verification run. The separate rehearsal report establishes actual disposable archive restore limits; the images do not visibly establish retained restoration, worker deployment or live handoff. No repeat capture is needed.
+
+
+## Worker image preparation source verification capture
+
+Follow the [exact run and manual capture instructions](../evidence/service-deletions/README.md#worker-image-preparation-verification). The new screenshot is pending and will document 1,633 hosted Python checks. Three worker builds, 36 offline checks and nine real SQL marker cases are separate source-bound local observations; the hosted image check covers the application image. The initial local failure remains failed. All 27 earlier original captures and records remain unchanged. No retained runtime rollout is established.
