@@ -27,6 +27,7 @@ from platform_core.publication_closure import PublicationRunReader, publication_
 from platform_core.runner_contract import Rejected
 from platform_core.runner_drain import RunnerDrainReader, runner_work_preconditions
 from platform_core.runner_fence import RunnerFence
+from platform_core.state_reservation import StateReservation
 from platform_core.workflow_models import ActivityRef, OperationRef
 
 pytestmark = pytest.mark.integration
@@ -673,3 +674,32 @@ def test_publication_closure_uses_original_catalog_build_and_cannot_admit_full_f
             )
         after = guard.snapshot(binding)
         assert after["build_requests"] == rows and after["action"] == action and after["predecessors"] == []
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+def test_state_reservation_refuses_actual_synthetic_action_before_s3_or_save(database, deleting, autocommit):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    calls = []
+    with ConnectionPool(database.conninfo("owner"), kwargs={"autocommit": autocommit}) as pool:
+        guard = DeleteGuardCatalog(pool)
+        before = guard.snapshot(binding)
+        assert before["execution"]["plan"]["evidence_mode"] == "synthetic"
+        with pytest.raises(Rejected, match="state_reservation_live_action_required"):
+            StateReservation(binding, {}, object(), guard.snapshot, lambda _: calls.append("save"))
+        after = guard.snapshot(binding)
+        assert after["action"] == before["action"] == action
+        assert after["execution"] == before["execution"]
+        assert after["service"] == before["service"]
+    assert calls == []
+    with psycopg.connect(database.conninfo("owner")) as c:
+        assert (
+            c.execute(
+                "SELECT count(*) FROM catalog.delete_observations WHERE action_id=%s", (action["id"],)
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            c.execute("SELECT state FROM catalog.operations WHERE id=%s", (deleting["op"],)).fetchone()[0]
+            == "running"
+        )
