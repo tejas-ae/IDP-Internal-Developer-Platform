@@ -211,3 +211,8 @@ The [original operator screenshot](../evidence/service-deletions/README.md#origi
 ## Runner IAM controller implemented
 
 The action/state-bound runner deny component is verified offline: 70 new mocked cases plus one actual local catalog refusal; full hosted checks pass 1372/49/6. Physical enforcement, publication closure, Terraform exclusion and conditional removal/recovery/absence remain next in the existing order. The component has no live deletion entrypoint; optional work stays deferred. All eighteen earlier original captures remain unchanged, and final shared teardown requires explicit approval. [Scope and proof](../evidence/service-deletions/README.md#runner-iam-action-and-state-binding).
+
+
+## Publication attempt observer implemented
+
+Fresh original-catalog build binding and complete visible publication-attempt observation are implemented with simulated GitHub responses and real local catalog refusal checks. Hosted source verification passes 1444/49/6. Physical credential enforcement, Terraform exclusion and conditional removal/recovery/absence remain next in their existing order. Optional work remains deferred, all nineteen original captures are unchanged, and final shared teardown still requires explicit approval. [Evidence and limits](../evidence/service-deletions/README.md#publication-history-and-original-attempt-observation).

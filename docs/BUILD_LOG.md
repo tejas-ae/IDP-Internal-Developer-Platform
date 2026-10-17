@@ -532,3 +532,8 @@ Reviewed the owner-supplied original against the saved summary, including the th
 ## Bind runner denial to current action and state
 
 Added a single-service runner IAM controller with exact RoleId/authority and retained-state-version checks. Durable dispatch precedes the one policy call; uncertain outcomes reconcile through reads without resending. The common IAM reader now refuses duplicate tags/attachments. Seventy new mocked cases and one real catalog refusal pass; final focused local checks are 132 and hosted exact-source verification is 1372/49/6. Initial fixture mistakes were corrected without weakening catalog physical-binding constraints. No AWS operation or cleanup ran. [Evidence and capture instructions](../evidence/service-deletions/README.md#runner-iam-action-and-state-binding).
+
+
+## Inspect every publication attempt
+
+Added selected-service build rows to the owner-only action snapshot and a GET-only observer for complete publication history, every attempt and stable before/after inventories. Seventy new unit cases and two actual PostgreSQL cases verify conservative refusal and the narrower SQL-proof boundary. Final local checks pass 137; hosted exact-source checks pass 1444/49/6. GitHub responses are simulated; no live history collection, cloud mutation or retained-environment cleanup runs. [Receipts and manual capture](../evidence/service-deletions/README.md#publication-history-and-original-attempt-observation).

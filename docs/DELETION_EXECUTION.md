@@ -224,3 +224,18 @@ Permissions changes can affect already-issued role credentials; enforcement is e
 IAM's [PutRolePolicy API](https://docs.aws.amazon.com/IAM/latest/APIReference/API_PutRolePolicy.html) accepts a role name without a RoleId compare-and-set condition. Repeated ownership reads reduce drift exposure but do not close a concurrent administrator replacement race. The caller must serialize administration and provide durable storage and a transport that never automatically retries writes. Catalog snapshot locks end on return. No receipt here grants a cloud lease or satisfies the full SQL fencing protocol.
 
 [Offline faults, exact-source hosted receipts and manual capture](../evidence/service-deletions/README.md#runner-iam-action-and-state-binding). No AWS action or cleanup runs. The one-request ECR diagnostic approval remains consumed; final shared teardown still requires explicit approval.
+
+
+## Publication history and original attempt observation
+
+The owner-only catalog snapshot now includes selected-service build requests with their operation kind and terminal state. It performs only transactional reads under the existing service/operation locks. No migration, binding, runtime grant or action/proof admission is added. Unbound selections remain unresolved even if their old expiry has passed; no record is cleared automatically.
+
+The observer uses the existing authenticated GitHub reader and generated GET paths for the publishing workflow. It reads unfiltered pages to the exact consistent total, rejects duplicate or foreign identities, and reads every attempt of every visible run. The complete latest-run inventory and workflow identity/state are then read again and must agree. Counts, run IDs, attempt numbers, source commits, identities and terminal outcomes are checked; active older attempts and latest-attempt disagreement block readiness. Selected catalog builds must include original provisioning and prior successful operations and match the exact original run, attempt and source.
+
+Inspection is deliberately repository-wide because the run list does not provide service input values. Unrelated active publication therefore blocks the observation. Unknown conclusions, missing/deleted selected history, timeouts, inconsistent pagination and read limits refuse rather than becoming empty history. Limits are 10,000 visible runs and 1,000 attempt reads, within the existing 30-second freshness window and five-second future skew. Large histories can conservatively exceed that window and refuse.
+
+GitHub documents separate [workflow-run list and attempt endpoints](https://docs.github.com/en/rest/actions/workflow-runs). Status-filtered searches can hide work and impose a result cap; this reader uses only page/per-page list parameters. It performs no dispatch, cancellation, rerun or deletion.
+
+The returned check names deliberately do not satisfy full SQL fencing proof; both real local autocommit modes verify refusal. A completed run can have failed or been cancelled. Completion metadata does not establish that every accepted cloud request finished, that credentials are ineffective, or that another run cannot start. Deleted or inaccessible unrecorded history cannot be reconstructed. Catalog snapshots release their locks on return; physical publisher/runner barriers, fresh current intent and Terraform exclusion remain necessary before removal. No live executor is connected.
+
+[Exact-source tests, receipts and capture instructions](../evidence/service-deletions/README.md#publication-history-and-original-attempt-observation). Original plans, failed diagnostics, approvals, state and screenshots remain unchanged; final shared teardown still requires explicit owner approval.

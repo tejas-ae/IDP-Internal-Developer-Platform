@@ -1,0 +1,84 @@
+{
+  "classification": "Simulated GitHub history and CLI transport with real disposable local PostgreSQL; no live publication observation or AWS",
+  "source_commit": "ba96d762fae03640855aaf105ad2f60fa8648e74",
+  "input_checksums": {
+    "src/platform_core/publication_closure.py": "c9cf461cc4320bc967f042b526e6504881aaa9925b10c0433e2c7116968267b2",
+    "src/platform_core/delete_guard.py": "3b024d6d4d066f776cb5c26ffd26bebc06f46fbd21e8e5208ecdfcd8a0e8176b",
+    "src/platform_core/delete_execution.py": "d6abebafb84ede3b454795c7eba859a05001a69110e4e109795b07f47927cd1b",
+    "src/platform_core/build_admission.py": "ee62894f3f549cc0c8d457bbfb77f0eaf15c58f51150d450685ae39e18080b26",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "tests/test_publication_closure.py": "88d0a05dfaa513a3a799cb24e56d850def0a3a40af70a9b758e9f557b3c7e5d9",
+    "tests/test_delete_execution.py": "f50e90d074360b17949c5d4590e7dee4ada906cf011e195a8bd216722ee7cea8",
+    "tests/test_delete_guard.py": "d54388786d9dcbee1e483663b0456673126f24e5ff499ae761cca23beeec26ec",
+    ".github/workflows/publish.yml": "3b4a83122febf39835f08499a847f6fc563af38b50ce5057b237bebfb9a3bffd",
+    "deploy/ci/trust.json": "411e23c250ae293452ffc7e686df8a2dedb76e2e1df6034342fca8ebe8d24de4"
+  },
+  "observed_at": "2026-10-17T12:31:03.880481+00:00",
+  "local_source_binding": "Local tests ran before commit; final tested inputs matched the committed source. Hosted verification tests the exact source directly.",
+  "local_tests": {
+    "passed": 137,
+    "new_unit_cases": 70,
+    "new_postgresql_cases": 2,
+    "existing_guard_unit_cases": 65,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 2.091,
+    "junit_sha256": "bbd55b48fd107771145154266a9fce7402e976725043018c2f0c34414dcd3f82"
+  },
+  "checks": {
+    "original_action_and_selected_catalog_builds_bound": true,
+    "unbound_or_unsettled_build_refused_before_github_read": true,
+    "all_visible_publication_runs_and_attempts_checked": true,
+    "older_active_attempt_refused": true,
+    "unrecorded_and_negative_ref_runs_not_hidden": true,
+    "complete_unfiltered_pagination_checked_twice": true,
+    "changing_counts_ids_attempts_or_workflow_refused": true,
+    "selected_original_run_attempt_and_source_checked": true,
+    "missing_duplicate_foreign_or_changed_history_refused": true,
+    "freshness_and_collection_order_required": true,
+    "production_github_adapter_uses_get_and_removes_aws_tf_environment": true,
+    "both_autocommit_modes_reject_partial_observation_as_full_sql_fencing": true,
+    "catalog_actions_selections_and_proofs_preserved": true
+  },
+  "historical_compatibility": {
+    "classification": "Offline parser comparison to previously saved metadata only",
+    "saved_run_records": 20,
+    "saved_input_sha256": "1e823c59411516322167d47babb6cd4f98bf645b65a9ccc6b99e3b0328297923",
+    "fresh_github_requests": 0,
+    "fresh_attempt_inventory_collected": false
+  },
+  "preservation": {
+    "original_private_action_artifacts_unchanged": 38,
+    "prior_non_markdown_evidence_files_unchanged": 383,
+    "prior_original_image_report_pairs_unchanged": 19,
+    "private_baseline_sha256": "1db819382f38e04d3b43eb215885bf62f787b69a35f456719538e61502914310"
+  },
+  "live_publication_history_collected": false,
+  "aws_calls": 0,
+  "workflow_dispatched_rerun_cancelled_or_deleted": false,
+  "new_schema_or_runtime_grant": false,
+  "full_writer_drain_verified": false,
+  "delete_proof_admitted": false,
+  "external_removal_executor_connected": false,
+  "retained_environment_cleanup_performed": false,
+  "shared_teardown_approved": false,
+  "measurements": {
+    "provisioning_seconds": null,
+    "active_manual_effort_seconds": null,
+    "deployment_seconds": null,
+    "actual_cloud_recovery_seconds": null,
+    "manual_baseline_seconds": null
+  },
+  "limits": [
+    "GitHub history and CLI transport are simulated; PostgreSQL tests use real isolated test databases. Twenty historical run records are parsed offline and are not a fresh collection.",
+    "The collector checks all visible runs because workflow-run list metadata does not supply service input values. An unrelated active publication also blocks this conservative observer.",
+    "Deleted or inaccessible history cannot be reconstructed. Missing selected runs/attempts, unknown statuses, caps and API failures refuse; the 30-second freshness window is not relaxed.",
+    "A stable pair of inventories cannot prevent a later dispatch/rerun, stop remote processes or finish previously accepted cloud requests. Physical credential barriers and Terraform exclusion remain separate.",
+    "Catalog locks end on return. Original source/run/attempt matching is not reauthentication of publication artifacts or proof that the IAM publisher role is currently fenced.",
+    "The result deliberately lacks the SQL full-fencing check names; no executor or live action admission is connected. Original synthetic plans and consumed approvals are unchanged.",
+    "Local and hosted groups overlap. Test execution times measure neither normal service recovery nor manual effort or speedup.",
+    "All original records and nineteen captures remain unchanged. Retained resources remain chargeable; final shared teardown requires explicit owner approval."
+  ],
+  "success": true
+}

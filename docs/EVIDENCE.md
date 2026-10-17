@@ -143,3 +143,8 @@ The [operator writer summary](../evidence/service-deletions/operator-writer-chec
 ## Runner IAM source verification capture
 
 The [original GitHub job capture](../evidence/service-deletions/README.md#original-runner-verification-capture-reviewed) is reviewed and published unchanged. It shows the successful run/job and 1,372 collected tests; the final passed line is outside the capture and is established by the separate authenticated JUnit. Metadata records exact image/report/workflow bindings and visible-field limits. Nineteen original pairs verify; earlier originals are unchanged. This is source verification with mocked IAM, not actual cloud enforcement. No repeat capture is needed.
+
+
+## Publication attempt observer capture
+
+Follow the [exact run, final test-log line, original filename and review instructions](../evidence/service-deletions/README.md#publication-history-and-original-attempt-observation). The image is pending. It will document hosted source tests with simulated GitHub history, not live closure or AWS enforcement. All nineteen earlier original pairs remain unchanged.
