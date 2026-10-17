@@ -63,6 +63,16 @@ def require_sessions(control, name, expected_pids):
         raise RuntimeError("uncoordinated_catalog_session")
 
 
+def verify_admission_denial(error, control, name, identity):
+    # Startup failures from libpq may omit SQLSTATE and structured diagnostics.
+    message = f'database "{name}" is not currently accepting connections'
+    if not isinstance(error, psycopg.OperationalError) or message not in str(error):
+        raise RuntimeError("unexpected_catalog_connection_failure")
+    if database_identity(control, name) != (*identity[:2], False):
+        raise RuntimeError("database_admission_denial_not_bound")
+    return {"sqlstate": error.sqlstate, "specific_refusal_matched": True, "admission_readback_closed": True}
+
+
 def require_quiet(connection):
     with consistent_catalog(connection):
         if (

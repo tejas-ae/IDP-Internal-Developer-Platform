@@ -26,6 +26,7 @@ from platform_core.catalog_maintenance import (
     require_sessions,
     selected_databases,
     set_connections,
+    verify_admission_denial,
 )
 from platform_core.catalog_objects import catalog_objects, require_original_objects
 from platform_core.catalog_snapshot import consistent_catalog, snapshot_catalog
@@ -334,8 +335,9 @@ def cutover():
                 with psycopg.connect(replace(base, database=name).conninfo("admin")):
                     pass
             except psycopg.OperationalError as e:
-                if e.sqlstate != "55000":
-                    raise
+                report["catalogs"][label]["new_admin_connection_denial"] = verify_admission_denial(
+                    e, control, name, identities[label]
+                )
                 report["catalogs"][label]["new_admin_connection_denied"] = True
             else:
                 raise RuntimeError("database_admission_not_closed")

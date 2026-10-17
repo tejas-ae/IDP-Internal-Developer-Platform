@@ -228,3 +228,27 @@ def test_controller_uses_separate_maintenance_database_for_admission(empty_catal
                 set_connections(control, settings.database, (*identity[:2], False), True)
     finally:
         engine.dispose()
+
+
+def test_real_startup_denial_is_bound_without_requiring_sqlstate(empty_catalog):
+    from platform_core.catalog_maintenance import verify_admission_denial
+
+    settings, control, identity = empty_catalog
+    set_connections(control, settings.database, identity, False)
+    with pytest.raises(psycopg.OperationalError) as caught:
+        psycopg.connect(settings.conninfo("admin"))
+    evidence = verify_admission_denial(caught.value, control, settings.database, identity)
+    assert evidence["specific_refusal_matched"] and evidence["admission_readback_closed"]
+    assert evidence["sqlstate"] == caught.value.sqlstate
+    with pytest.raises(RuntimeError, match="denial_not_bound"):
+        verify_admission_denial(caught.value, control, settings.database, (identity[0] + 1, *identity[1:]))
+
+
+@pytest.mark.parametrize("message", ["password authentication failed", "connection timed out"])
+def test_other_connection_failure_is_not_admission_evidence(empty_catalog, message):
+    from platform_core.catalog_maintenance import verify_admission_denial
+
+    settings, control, identity = empty_catalog
+    set_connections(control, settings.database, identity, False)
+    with pytest.raises(RuntimeError, match="unexpected_catalog_connection_failure"):
+        verify_admission_denial(psycopg.OperationalError(message), control, settings.database, identity)
