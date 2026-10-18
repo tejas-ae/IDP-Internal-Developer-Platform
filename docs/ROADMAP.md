@@ -280,3 +280,7 @@ The existing publisher component now binds its durable policy changes to the cur
 ## Original writer components connected
 
 One coordinator now connects existing policy controllers and original publication/runner/deployment observations while preserving child journals, current-action binding and failure uncertainty. Focused local checks pass 424 (30 new); exact-source hosted run #66 passes 1,950/49/6, including two disposable SQL refusals. No retained or AWS effect runs. Continue concrete live effectiveness/closure and accepted-request reconciliation, then reviewed continuous native handoff and actual ordered removal/recovery/absence. Optional features retain their existing order. [Evidence](../evidence/service-deletions/README.md#combined-original-writer-checks).
+
+## Current writer readers connected
+
+Concrete identity-state and deployment readers now supply the existing writer checks from current fixed-scope paths and the original canonical-catalog action. Focused local checks pass 522 (49 new, including two actual disposable Git tests); exact-source hosted run #67 passes 1,999/49/6. S3/Kubernetes/IAM remain simulated. Complete actual denial and accepted-request reconciliation, then reviewed continuous native handoff and actual ordered removal/recovery/absence. Optional features keep their existing order; final shared teardown stays separately unapproved. [Evidence](../evidence/service-deletions/README.md#current-writer-state-and-deployment-readers).

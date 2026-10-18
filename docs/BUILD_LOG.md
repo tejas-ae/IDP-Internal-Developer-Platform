@@ -664,3 +664,9 @@ Final focused local verification passes 424 cases (30 new); two actual hosted di
 ## Review the combined writer verification captures
 
 Two unchanged originals document successful run #66 with 1,950 collected/passed tests. Exact source/run/job/attempt/report/workflow bindings and per-image visible-field limits are recorded; visible 314.91 seconds and JUnit 314.895 seconds remain distinct. Forty-seven image/report pairs verify, preserving all forty-five earlier originals/records. Separate local pure and hosted disposable SQL receipts remain distinct from simulated external responses and live policy effectiveness. No new experiment, runtime query, maintenance or cloud change runs. [Originals and review](../evidence/service-deletions/README.md#original-combined-writer-captures-reviewed).
+
+## Read current writer state before fencing
+
+Add fixed-scope current identity-state GETs and exact branch/Application observations, checked against the original action and explicit canonical catalog. Reuse existing runner/deployment checks without changing controllers, workflow definitions, journals, runtime images or schemas. Refuse incomplete/changed/locked/stale observations; keep sampled reads distinct from effective denial and continuous exclusion.
+
+Focused local verification passes 522 cases, including 49 new reader cases and two actual disposable Git tests. Exact-source hosted run #67 passes 1,999/49/6. Earlier failed test-construction/assertion attempts remain private and separate. All 481 prior non-Markdown proofs and 47 original capture/report pairs remain unchanged. No live cloud or retained-runtime operation runs. [Evidence and capture instructions](../evidence/service-deletions/README.md#current-writer-state-and-deployment-readers).
