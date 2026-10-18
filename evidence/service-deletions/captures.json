@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-10-18T19:03:47.910623+00:00",
+  "reviewed_at": "2026-10-18T21:56:39.549817+00:00",
   "method": "Original manually supplied captures matched to saved reports and available committed source/workflow bindings; pixels unchanged.",
   "captures": [
     {
@@ -2505,6 +2505,79 @@
       "method": "Original owner-supplied pixels visually inspected; published without edits or renaming.",
       "related_offline_report_file": "writer-readers-check.json",
       "related_offline_report_sha256": "3522ac2a9a0edb8fc83cd7c32f137b6e9401a26f065a1a05e6b9f1a4a0dc73c0"
+    },
+    {
+      "classification": "Original saved read-only retained-writer review screenshot; no fresh query or fencing proof",
+      "source_commit": "cc54bbdcd5a93650944b86cb5585b1256fdc6c5c",
+      "renderer_source_commit": "cc54bbdcd5a93650944b86cb5585b1256fdc6c5c",
+      "renderer_file": "scripts/retained_writer_review.py",
+      "renderer_sha256": "84503bec4ce5cd5901e2fd12a01d9195d28dee4e36f562b80da52e911a4ea291",
+      "entrypoint_file": "scripts/retained_writer_review.py",
+      "entrypoint_sha256": "84503bec4ce5cd5901e2fd12a01d9195d28dee4e36f562b80da52e911a4ea291",
+      "command": ".venv/bin/python scripts/retained_writer_review.py show",
+      "report_file": "retained-writer-review-reconciled-check.json",
+      "report_sha256": "41fea9d474d522aa31ca1e072fe2a8d794c48ac2448ecd52abbd8d074d20fe2d",
+      "related_offline_report_file": "retained-writer-review-verification.json",
+      "related_offline_report_sha256": "b2490061048239d9cbce78bde6088203cbe51013db7994d55b194e4b47ae9007",
+      "displayed_fields": {
+        "classification": "Fresh read-only catalog, IAM, ECR and GitHub publication planning observation; no live fencing or removal",
+        "source_commit": "cc54bbdcd5a93650944b86cb5585b1256fdc6c5c",
+        "started_at": "2026-10-18T19:21:21.280031+00:00",
+        "finished_at": "2026-10-18T19:21:56.820733+00:00",
+        "catalog_revision": "catalog_operator_launches",
+        "catalog_tables": 25,
+        "catalog_rows": 36,
+        "current_role_count": 2,
+        "image_digests": 2,
+        "image_tags": 2,
+        "publication_runs": 20,
+        "terminal_publication_attempts": 20,
+        "aws_read_requests": 37,
+        "aws_write_requests": 0,
+        "fencing_verified": false,
+        "accepted_remote_requests_fully_reconciled": false,
+        "shared_teardown": false,
+        "success": true
+      },
+      "displayed_checks": "15/15",
+      "observed_limit_count": 6,
+      "displayed_limits": [
+        "This observes only the canonical catalog, current IAM/ECR and GitHub publication history. It does not query Kubernetes, S3 state/locks, endpoint health, Temporal history or billing.",
+        "Matching current role/repository identities, image inventories and terminal runs are observations; they do not establish effective denial or settle every previously accepted remote request.",
+        "No service request, plan activation, IAM change, credential issuance, upload initiation, workflow dispatch, proof admission, native handoff or resource removal is performed.",
+        "The existing single-page ECR profile refuses continuation tokens rather than reporting an incomplete inventory as complete. GitHub inventories use the existing bounded complete reader.",
+        "Existing preparations, failures, native histories, child journals, runtime selectors and originals remain immutable. A later live operation needs fresh matching scope and separate readiness checks.",
+        "Collection seconds measure this read-only review, not provisioning, deployment, recovery speed, active manual effort or savings. Final shared teardown remains separately unapproved."
+      ],
+      "page": "Project terminal: saved retained-writer review summary",
+      "observed": "The complete saved classification, source and original UTC start/end times are visible. The summary shows catalog_operator_launches, 25 tables/36 rows, two roles, two image digests/tags, twenty runs and terminal attempts, 37 AWS reads/zero writes, false fencing/reconciliation/teardown flags, success True and 15/15. All six Limit paragraphs are visible across wrapped lines. The command and returned prompt are visible.",
+      "not_visible": [
+        "Raw authenticated collection responses, individual check results and effective permission-denial probes",
+        "Hosted verification run, test logs, Terraform mock results and image conditions",
+        "Live Kubernetes, S3 state/locks, endpoint health, Temporal history or billing",
+        "Continuous native lock handoff, accepted-request reconciliation or actual resource removal",
+        "Calculated 35.540702-second collection duration; only its start/end timestamps appear"
+      ],
+      "sensitive_content_review": "The owner local username, Mac hostname and project directory name are visible in the terminal prompt. No credentials, cloud-account identifiers, email, private catalog rows, raw state/history or environment values are visible. The owner-supplied original is retained unchanged in the existing private repository.",
+      "new_experiment_or_live_inventory_established": false,
+      "limits": [
+        "This reopens one saved October 18 planning observation; it adds no cloud/catalog query, experiment, health check or timing sample.",
+        "All six saved limitations and false fencing/reconciliation flags remain visible. The 35.540702-second saved planning interval exceeds the unchanged thirty-second fencing window; it is not a fencing receipt.",
+        "The screenshot filename and file time do not independently verify capture time. Report timestamps identify the saved collection, not screenshot capture time.",
+        "A complete summary does not expose raw responses, individual check details or hosted verification results. Those remain separately source-bound.",
+        "All forty-nine earlier image/report records and originals remain unchanged. Final shared teardown remains separately unapproved."
+      ],
+      "file": "Screenshot 2026-10-18 at 3.55.23\u202fPM.png",
+      "sha256": "16246b84ad36f9df6e8fb6a16822dd0f7696a8fcdb791356209bc630d7d55fd9",
+      "dimensions": [
+        2828,
+        1128
+      ],
+      "bytes": 764383,
+      "file_modified_at": "2026-10-18T19:55:29.406281+00:00",
+      "reviewed_at": "2026-10-18T21:56:39.549817+00:00",
+      "capture_time_independently_verified": false,
+      "method": "Original owner-supplied pixels visually inspected; published without edits or renaming."
     }
   ]
 }
