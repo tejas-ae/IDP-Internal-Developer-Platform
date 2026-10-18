@@ -674,3 +674,9 @@ Focused local verification passes 522 cases, including 49 new reader cases and t
 ## Review the current writer reader verification captures
 
 Two unchanged originals document successful run #67 with 1,999 collected/passed tests. Saved source/run/job/attempt/report/workflow bindings and per-image visible-field limits verify. Visible 375.42 seconds and JUnit 375.406 seconds remain distinct; neither view shows Terraform/image steps. Forty-nine image/report pairs verify, preserving all forty-seven earlier originals/records. Separate local/disposable Git receipts and simulated external responses remain distinct from live cloud enforcement. No new experiment, runtime query, maintenance or cloud change runs. [Originals and review](../evidence/service-deletions/README.md#original-current-writer-reader-captures-reviewed).
+
+## Recheck retained writers and fix endpoint timestamp comparison
+
+Run a new read-only canonical catalog/IAM/ECR/publication review without replaying consumed fixtures. Preserve the original 19-read refusal, then diagnose three real one-second list/attempt update-time differences. Keep execution identity/result equality across endpoints and exact timestamp stability within each endpoint, with latest readbacks charged to the existing budget. Eleven regression cases cover acceptance and refusal boundaries.
+
+The separate corrected live review passes 15/15 with 37 AWS reads and zero writes; all 25 catalog tables/36 rows and original role/image/publication identities match. Collection takes 35.540702 seconds and is not thirty-second fencing proof. Focused checks pass 359; exact-source run #69 passes 2,010/49/6. Superseded run #68 is cancelled and preserved without a full-pass claim. Earlier 487 proofs, 49 image/report pairs, original private data and runtime selectors remain unchanged. [Evidence and exact safe capture](../evidence/service-deletions/README.md#fresh-retained-writer-review-and-endpoint-correction).
