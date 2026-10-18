@@ -36,6 +36,7 @@ from platform_core.runner_fence import RunnerFence
 from platform_core.shared_state_reservation import open_shared_reservation
 from platform_core.state_reservation import StateReservation
 from platform_core.workflow_models import ActivityRef, OperationRef
+from platform_core.writer_barriers import WriterBarriers
 
 pytestmark = pytest.mark.integration
 ROLES = (
@@ -676,6 +677,26 @@ def test_publication_action_refuses_actual_synthetic_catalog_without_effects(dat
             c.execute("SELECT state FROM catalog.operations WHERE id=%s", (deleting["op"],)).fetchone()[0]
             == "running"
         )
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+def test_writer_barriers_refuse_original_synthetic_action_before_component_use(
+    database, deleting, autocommit
+):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    with ConnectionPool(database.conninfo("owner"), kwargs={"autocommit": autocommit}) as pool:
+        guard = DeleteGuardCatalog(pool)
+        before = guard.snapshot(binding)
+        with pytest.raises(Rejected, match="writer_barriers_live_action_required"):
+            WriterBarriers(binding, object(), object(), object(), object(), {}, object())
+        after = guard.snapshot(binding)
+    assert {k: v for k, v in after.items() if k != "observed_at"} == {
+        k: v for k, v in before.items() if k != "observed_at"
+    }
+    with psycopg.connect(database.conninfo("owner")) as c:
+        assert c.execute("SELECT count(*) FROM catalog.delete_actions").fetchone()[0] == 1
+        assert c.execute("SELECT count(*) FROM catalog.delete_observations").fetchone()[0] == 0
 
 
 @pytest.mark.parametrize("autocommit", [False, True])
