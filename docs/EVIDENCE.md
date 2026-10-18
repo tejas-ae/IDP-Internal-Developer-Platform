@@ -211,3 +211,6 @@ The [two original compatibility verification captures](../evidence/service-delet
 
 
 Exact-source hosted run #63 passes **1,871 Python / 49 Terraform mock / six application-image checks**, including all six local fixed-port exclusions. Archive/source/repository/job/attempt/JUnit bindings verify; raw artifacts remain private. Push publishing identity is skipped and no AWS role/deployment action runs. [Receipts and capture instructions](../evidence/service-deletions/README.md#new-retained-adoption-window-preparation).
+
+
+The [two original adoption preparation captures](../evidence/service-deletions/README.md#original-adoption-preparation-captures-reviewed) are reviewed and published unchanged. Complementary views show successful run #63 and 1,871 collected/passed tests, with 8m 45s job / 5m 26s Python-step durations. The second shows successful collapsed Terraform/application-image steps in 2m 35s / 9s. Exact source/run/job/attempt bindings come from saved metadata; visible 322.29 seconds and JUnit 322.271 seconds remain distinct. Forty pairs verify, preserving all thirty-eight earlier originals and records. Separate local preparation does not establish retained execution or new maintenance approval. No repeat capture is needed; final shared teardown remains unapproved.
