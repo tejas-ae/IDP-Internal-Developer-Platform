@@ -276,3 +276,7 @@ Continue physical writer barriers and accepted-request reconciliation, reviewed 
 ## Publisher policy boundary connected to the original action
 
 The existing publisher component now binds its durable policy changes to the current original AWS-mode deletion action and plan ownership, rechecking after dispatch persistence. Local 300-case verification and exact-source hosted 1,918/49/6 pass; two real disposable SQL cases refuse original synthetic actions without changes. No retained runtime or AWS policy changes occur. Continue live effectiveness/closure and accepted-request reconciliation, then reviewed continuous native handoff and ordered actual removal/recovery/absence; optional features retain their original position. [Evidence](../evidence/service-deletions/README.md#publisher-barriers-bound-to-the-current-deletion-action).
+
+## Original writer components connected
+
+One coordinator now connects existing policy controllers and original publication/runner/deployment observations while preserving child journals, current-action binding and failure uncertainty. Focused local checks pass 424 (30 new); exact-source hosted run #66 passes 1,950/49/6, including two disposable SQL refusals. No retained or AWS effect runs. Continue concrete live effectiveness/closure and accepted-request reconciliation, then reviewed continuous native handoff and actual ordered removal/recovery/absence. Optional features retain their existing order. [Evidence](../evidence/service-deletions/README.md#combined-original-writer-checks).
