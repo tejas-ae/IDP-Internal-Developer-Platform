@@ -31,7 +31,14 @@ from platform_core.deletion_inventory import (
 )
 from platform_core.git_delivery import GitStore
 from platform_core.publication import comparable_policy
-from platform_core.publication_closure import PublicationRunReader, run_map, run_pin, workflow_pin
+from platform_core.publication_closure import (
+    MAX_ATTEMPT_READS,
+    PublicationRunReader,
+    run_map,
+    run_pin,
+    same_run_execution,
+    workflow_pin,
+)
 from platform_core.publication_fence import AwsFenceApi, target
 from platform_core.runner_contract import Rejected
 from platform_core.runner_fence import AwsRunnerFenceApi
@@ -39,6 +46,7 @@ from platform_core.web_identity import AwsFailure
 
 PRIVATE = ROOT / ".local/ci/retained-writer-review"
 REPORT = ROOT / "evidence/service-deletions/retained-writer-review-check.json"
+RECONCILED = REPORT.with_name("retained-writer-review-reconciled-check.json")
 READS = {
     "sts": {"get-caller-identity"},
     "iam": {
@@ -65,6 +73,9 @@ FILES = [
     "src/platform_core/deletion_inventory.py",
     "src/platform_core/git_delivery.py",
     "src/platform_core/config.py",
+    "src/platform_core/build_admission.py",
+    "deploy/ci/trust.json",
+    "tests/test_publication_closure.py",
 ]
 
 
@@ -119,9 +130,22 @@ def original_role(value):
     }
 
 
-def observe():
-    require(not REPORT.exists(), "preserve_original_retained_writer_review")
+def observe(reobserve=False):
+    report_path = RECONCILED if reobserve else REPORT
+    require(not report_path.exists(), "preserve_original_retained_writer_review")
     inputs = {n: hashlib.sha256((ROOT / n).read_bytes()).hexdigest() for n in FILES}
+    if reobserve:
+        failed = json.loads(REPORT.read_text())
+        require(
+            failed["success"] is False
+            and failed.get("failure_code") == "retained_writer_latest_attempt_changed"
+            and failed["aws_write_requests"] == 0
+            and not failed["iam_policy_writes"]
+            and not failed["deletion_request_created"]
+            and not failed["shared_teardown"],
+            "retained_writer_original_read_refusal_required",
+        )
+        inputs[str(REPORT.relative_to(ROOT))] = hashlib.sha256(REPORT.read_bytes()).hexdigest()
     source = committed(inputs)
     private_cloud = ROOT / ".local/cloud"
     release = json.loads((private_cloud / "aws-release-fixture.json").read_text())
@@ -170,6 +194,9 @@ def observe():
             "Collection seconds measure this read-only review, not provisioning, deployment, recovery speed, active manual effort or savings. Final shared teardown remains separately unapproved.",
         ],
     }
+    if reobserve:
+        report["previous_failed_report_file"] = REPORT.name
+        report["previous_failed_report_sha256"] = hashlib.sha256(REPORT.read_bytes()).hexdigest()
     write_private(directory / "inputs.json", {"release": release, "selection": selection, "context": context})
 
     def check(name, value):
@@ -291,7 +318,11 @@ def observe():
         publications = PublicationRunReader(github, trust["repository_id"])
         runs = publications.inventory(workflow["id"])
         mapped = run_map(runs, trust["repository_id"], workflow["id"])
-        require(sum(v["run_attempt"] for v in mapped.values()) <= 1000, "retained_writer_attempt_limit")
+        write_private(directory / "publication-runs-before.json", runs)
+        require(
+            sum(v["run_attempt"] for v in mapped.values()) + len(mapped) <= MAX_ATTEMPT_READS,
+            "retained_writer_attempt_limit",
+        )
         attempts = []
         for rid, value in sorted(mapped.items()):
             for attempt in range(1, value["run_attempt"] + 1):
@@ -304,8 +335,9 @@ def observe():
                     "retained_writer_original_attempt_changed",
                 )
                 if attempt == value["run_attempt"]:
-                    require(pin == value, "retained_writer_latest_attempt_changed")
+                    require(same_run_execution(pin, value), "retained_writer_latest_attempt_changed")
                 attempts.append(row)
+                write_private(directory / "publication-attempts-before.json", attempts)
         original_builds = [r for r in before["build_requests"] if r["service_id"] == sid]
         check(
             "catalog_builds_keep_original_runs_and_sources",
@@ -325,6 +357,17 @@ def observe():
             "current_delivery_head_matches_previous_release",
             head == release["git_candidate"] == previous["git_commit"],
         )
+        latest_after = publications.latest_attempts(mapped, workflow["id"])
+        write_private(directory / "publication-latest-attempts-after.json", latest_after)
+        expected_latest = {
+            v["id"]: run_pin(v, trust["repository_id"], workflow["id"])
+            for v in attempts
+            if v["run_attempt"] == mapped[v["id"]]["run_attempt"]
+        }
+        check(
+            "latest_attempt_endpoint_stable",
+            run_map(latest_after, trust["repository_id"], workflow["id"]) == expected_latest,
+        )
         check(
             "publication_inventory_and_workflow_stable",
             run_map(publications.inventory(workflow["id"]), trust["repository_id"], workflow["id"]) == mapped
@@ -341,7 +384,10 @@ def observe():
         after = rows(settings)
         check("every_canonical_catalog_row_unchanged", before == after)
         write_private(directory / "catalog-after.json", after)
-        write_private(directory / "publication-history.json", {"runs": runs, "attempts": attempts})
+        write_private(
+            directory / "publication-history.json",
+            {"runs": runs, "attempts": attempts, "latest_attempts_after": latest_after},
+        )
         write_private(directory / "images.json", before_images)
         report.update(
             catalog_revision=CATALOG_REVISION,
@@ -373,14 +419,14 @@ def observe():
         write_private(
             PRIVATE / "observation.json", {"directory": str(directory), "report_sha256": checksum(report)}
         )
-        with REPORT.open("x") as output:
+        with report_path.open("x") as output:
             output.write(json.dumps(report, indent=2) + "\n")
-    show()
+    show(report_path)
     return report["success"]
 
 
-def show():
-    report = json.loads(REPORT.read_text())
+def show(path=None):
+    report = json.loads((path or (RECONCILED if RECONCILED.exists() else REPORT)).read_text())
     for key in (
         "classification",
         "source_commit",
@@ -412,9 +458,9 @@ def show():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["observe", "show"])
+    parser.add_argument("action", choices=["observe", "reobserve", "show"])
     args = parser.parse_args()
     if args.action == "show":
         show()
-    elif not observe():
+    elif not observe(args.action == "reobserve"):
         raise SystemExit(1)

@@ -1,0 +1,76 @@
+{
+  "classification": "Actual authenticated GitHub list/latest-attempt field comparison after the preserved read-only review refusal",
+  "source_commit": "84a1503877d8506b55444c8d1fc937e0badffc46",
+  "observed_at": "2026-10-18T19:18:15.594167+00:00",
+  "run_count": 20,
+  "mismatching_run_count": 3,
+  "differing_field": "updated_at",
+  "differences": [
+    {
+      "run_id": 38780149385,
+      "attempt": 1,
+      "differences": {
+        "updated_at": {
+          "list": "2026-10-15T17:46:59Z",
+          "attempt": "2026-10-15T17:47:00Z"
+        }
+      }
+    },
+    {
+      "run_id": 38787791201,
+      "attempt": 1,
+      "differences": {
+        "updated_at": {
+          "list": "2026-10-15T18:42:21Z",
+          "attempt": "2026-10-15T18:42:22Z"
+        }
+      }
+    },
+    {
+      "run_id": 38827596841,
+      "attempt": 1,
+      "differences": {
+        "updated_at": {
+          "list": "2026-10-16T00:07:37Z",
+          "attempt": "2026-10-16T00:07:38Z"
+        }
+      }
+    }
+  ],
+  "failed_report_file": "retained-writer-review-check.json",
+  "failed_report_sha256": "ca649317362a50762a09b2e5da23315894772a7a764ca2339e1d85c5c0b61f85",
+  "raw_authenticated_responses_preserved_privately": true,
+  "raw_responses_sha256": {
+    "38794189541-attempt.json": "a36531e437f2d77b43450563606a0f53219ec4655bf40d7d717bdffb613edc92",
+    "38780149385-attempt.json": "a3a4202623dc79891d15796ec7156b5fbb57ac71b6330e1c29bf2ff786e25a8c",
+    "38822535045-attempt.json": "d2f78f8941a56e52da6d0e92137cf87c1d4f73f7ec162cdd6e6bdbac0fc35698",
+    "38887456438-attempt.json": "664f26785da1628a0a8080c2ced06646b72a8b2d58283166032d086f7a49dd36",
+    "38946043511-attempt.json": "adf5fe093ec1de790fc20fa89e72073599ad702dbc6255016e1fe42313780cb8",
+    "38787791201-attempt.json": "199204914192a8752e42405e187a2a37cefaf07ad2f7aa52ebdb057905478326",
+    "38792827473-attempt.json": "78c5490d46abeaabcccb50df76ac8367a65c655f367f867af5d6612136c001eb",
+    "38829722899-attempt.json": "e884b824d1acffcbb06dd901678e04eef307781e459cfc95a1aa93824a2829a0",
+    "38827596841-attempt.json": "9b1914d64dc548e3f72e430ca65f85e0732ad46a8935499e2d5a79bdc8900b70",
+    "38778880141-attempt.json": "2b13cb0ff56779d85c4af5ef7e2bf70bf064dc7b4b1f2d41a27fdd3c1d02e012",
+    "38829670342-attempt.json": "75bb9f6f2c483e7bc0103e9264a9ea075fd377a501853feec863c14fa323fbd4",
+    "38787872374-attempt.json": "bec6f80da6060e3ca55e41c3361562cd69213168587faa681e792f8e2df12c49",
+    "38949432129-attempt.json": "5df3f56fa85e27012d8d4c5d4290db4b1c99c1b7beba93ac3bebbcc55a547288",
+    "38822479726-attempt.json": "d4e089d45197678997a6a639a75074c61161d0cb09a2bef51b72bb272c6fefe9",
+    "differences.json": "3fcf4a3c22a354f3f284faa6195728def23c9172cd2e3710fa15311edfe07c65",
+    "38780225744-attempt.json": "ba3d82dba2526e958d2e11f57f4c4f8f622eb89b25f64a7304aab3d254590767",
+    "38820579555-attempt.json": "19b89fbc37c7ccba1d3645d3484e3aefaa1c27f18d6bb7a0712090c50919e241",
+    "38827541558-attempt.json": "1883ffc99e759bc5145dcfb590dbd51f1a1828a850604fad36d18b718aa05b17",
+    "38794266467-attempt.json": "7948a87e50161eaeedbc529af1b5743b6c3dc13a97b4325a2a078a9cd41ff36b",
+    "38792751776-attempt.json": "0b8df8c56b698c6cc6ee81a89a0ba46bfa250c86e84b3def352cdda2460f86eb",
+    "runs.json": "f83290978bf4133d209dfc7e960a0923301d9511c7d6a8c5e51965122710e36c",
+    "38820520718-attempt.json": "80d4f9918b40b81b2effd882e4defd4584ed02b147b31e4b57e057315771a232"
+  },
+  "aws_api_calls": 0,
+  "github_write_calls": 0,
+  "policy_or_resource_change": false,
+  "conclusion": "Observed endpoint-local update timestamps differ by one second; execution identity/result fields agree. Preserve endpoint-specific stability rather than require cross-endpoint timestamp equality.",
+  "limits": [
+    "This diagnostic adds no AWS inventory or access-denial proof.",
+    "It describes the observed twenty-run history; it does not establish every possible GitHub timestamp behavior.",
+    "The original failed review and all original histories remain unchanged."
+  ]
+}

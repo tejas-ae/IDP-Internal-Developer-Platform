@@ -109,7 +109,7 @@ def test_original_builds_are_read_without_mutation_and_result_is_not_full_fencin
     result = check(closure, physical)
     assert result["selected_builds"] == result["visible_publication_runs"] == result["terminal_attempts"] == 2
     assert (binding, snapshot) == original
-    assert len(reader.calls) == 6
+    assert len(reader.calls) == 8
     assert reader.calls.count("actions/workflows/publish.yml/runs?per_page=100&page=1") == 2
     assert "publication_runs_closed" not in result["checks"]
     assert result["observation_sha256"] == checksum(physical)
@@ -393,4 +393,69 @@ def test_production_github_adapter_uses_get_only_and_drops_aws_environment(closu
     monkeypatch.setattr("platform_core.build_admission.subprocess.run", command)
     production = GithubReader(reader.repository)
     result = PublicationRunReader(production, REPOSITORY).collect(binding, snapshot)
-    assert check(closure, result)["terminal_attempts"] == 2 and len(wire) == 6
+    assert check(closure, result)["terminal_attempts"] == 2 and len(wire) == 8
+
+
+def test_endpoint_local_update_times_do_not_change_execution_identity(closure):
+    reader = closure[2]
+    for value in reader.attempts.values():
+        value["updated_at"] = (datetime.fromisoformat(value["updated_at"]) + timedelta(seconds=1)).isoformat()
+    physical = collect(closure)
+    assert physical["attempts"][0]["updated_at"] != physical["runs_before"][0]["updated_at"]
+    assert physical["latest_attempts_after"][0] == physical["attempts"][0]
+    assert check(closure, physical)["terminal_attempts"] == 2
+
+
+def test_latest_attempt_readbacks_count_against_the_existing_read_budget(closure):
+    reader = closure[2]
+    reader.runs[0]["run_attempt"] = 999
+    with pytest.raises(Rejected, match="attempt_limit"):
+        collect(closure)
+    assert not any("/attempts/" in p for p in reader.calls)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [("updated_at", None), ("conclusion", "failure"), ("head_sha", "f" * 40), ("run_attempt", 2)],
+)
+def test_latest_attempt_endpoint_must_remain_stable(closure, field, value):
+    reader = closure[2]
+    path = "actions/runs/101/attempts/1"
+    reads = 0
+    original = deepcopy(reader.attempts[(101, 1)])
+
+    def response():
+        nonlocal reads
+        reads += 1
+        result = deepcopy(original)
+        if reads == 2:
+            result[field] = (
+                value
+                if value is not None
+                else (datetime.fromisoformat(result[field]) + timedelta(seconds=1)).isoformat()
+            )
+        return result
+
+    reader.responses[path] = response
+    with pytest.raises(Rejected):
+        collect(closure)
+    assert reads == 2
+
+
+@pytest.mark.parametrize(
+    "fault", ["missing_field", "missing_run", "duplicate_run", "wrong_attempt", "changed_timestamp"]
+)
+def test_saved_observation_requires_complete_endpoint_specific_readback(closure, fault):
+    physical = collect(closure)
+    if fault == "missing_field":
+        physical.pop("latest_attempts_after")
+    elif fault == "missing_run":
+        physical["latest_attempts_after"].pop()
+    elif fault == "duplicate_run":
+        physical["latest_attempts_after"].append(deepcopy(physical["latest_attempts_after"][0]))
+    elif fault == "wrong_attempt":
+        physical["latest_attempts_after"][0]["run_attempt"] = 2
+    else:
+        physical["latest_attempts_after"][0]["updated_at"] = datetime.now(UTC).isoformat()
+    with pytest.raises(Rejected):
+        check(closure, physical)
