@@ -91,6 +91,19 @@ def owned_probe(inspect, fixture, container_id):
         raise RuntimeError("probe_cleanup_identity_mismatch")
 
 
+def readable_build_context(context):
+    """COPY preserves modes; non-root images need readable allowlisted inputs.
+
+    The enclosing fixture stays private. Only this credential-free build context
+    receives image-readable modes; private logs and environment files do not.
+    """
+    paths = list(context.rglob("*"))
+    if context.is_symlink() or any(p.is_symlink() or not (p.is_file() or p.is_dir()) for p in paths):
+        raise RuntimeError("worker_context_special_file")
+    for path in paths:
+        path.chmod(0o755 if path.is_dir() else 0o644)
+
+
 def prepare():
     allowlists = {p: profile_files(p) for p in PROFILES}
     names = sorted(
@@ -165,6 +178,7 @@ def prepare():
                 "input_checksums": {n: snapshot[n] for n in files},
             }
             (context / "build.json").write_text(json.dumps(manifest))
+            readable_build_context(context)
             tag = "idp-prepared-" + profile + ":" + source[:12] + "-" + fixture
             run(
                 [

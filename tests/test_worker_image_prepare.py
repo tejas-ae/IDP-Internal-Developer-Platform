@@ -64,3 +64,44 @@ def test_cleanup_accepts_only_exact_original_isolated_probe(probe):
     prepare.owned_probe(probe, "123456abcdef", "a" * 64)
     with pytest.raises(RuntimeError, match="cleanup_identity_mismatch"):
         prepare.owned_probe(probe, "123456abcdef", "a" * 12)
+
+
+def test_restrictive_host_permissions_do_not_make_image_inputs_unreadable(tmp_path):
+    import stat
+
+    fixture = tmp_path / "private-fixture"
+    fixture.mkdir(mode=0o700)
+    private = fixture / "credentials.env"
+    private.write_text("private fixture value")
+    private.chmod(0o600)
+    context = fixture / "cloud"
+    context.mkdir(mode=0o700)
+    source = context / "src/package"
+    source.mkdir(parents=True, mode=0o700)
+    source.parent.chmod(0o700)
+    for p in [context / "build.json", context / "requirements.txt", source / "worker.py"]:
+        p.write_text("allowlisted input")
+        p.chmod(0o600)
+    prepare.readable_build_context(context)
+    for p in context.rglob("*"):
+        mode = stat.S_IMODE(p.stat().st_mode)
+        assert mode == (0o755 if p.is_dir() else 0o644)
+        assert mode & stat.S_IROTH
+        assert not mode & stat.S_IWOTH
+    assert stat.S_IMODE(context.stat().st_mode) == 0o700
+    assert stat.S_IMODE(fixture.stat().st_mode) == 0o700
+    assert stat.S_IMODE(private.stat().st_mode) == 0o600
+
+
+def test_build_context_symlink_cannot_change_a_private_file_mode(tmp_path):
+    import stat
+
+    context = tmp_path / "context"
+    context.mkdir(mode=0o700)
+    private = tmp_path / "private.env"
+    private.write_text("private fixture value")
+    private.chmod(0o600)
+    (context / "unexpected").symlink_to(private)
+    with pytest.raises(RuntimeError, match="worker_context_special_file"):
+        prepare.readable_build_context(context)
+    assert stat.S_IMODE(private.stat().st_mode) == 0o600
