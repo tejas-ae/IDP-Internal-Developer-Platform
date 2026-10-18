@@ -261,3 +261,8 @@ Both retained catalogs are additively upgraded and compatible cloud/release repl
 ## Operator admission source verified before retained adoption
 
 The cooperating launcher now shares durable catalog admission with deletion reservations. Exact-source hosted verification passes 1,785/49/6; local failure/concurrency/recovery contracts and retained read-only preservation are recorded separately. Retained schemas and workers are unchanged. Next prepare compatible runtime/restore evidence and review a new retained adoption window, then complete physical cloud barriers, reviewed native handoff and actual ordered removal/recovery/absence in the existing order. Optional database/portal scope keeps its position. [Guide](OPERATOR_ADMISSION.md) and [evidence](../evidence/service-deletions/README.md#operator-launch-admission-verification). Final shared teardown remains unapproved.
+
+
+## Admission-compatible images and retained-copy evidence ready
+
+Compatible images, fresh private retained archives, actual copy-only upgrades, runtime denial checks and saved offline replay now pass with original data/objects and retained runtime selections preserved. The initial non-root permission failure and cancelled predecessor stay separate; exact-source hosted verification passes 1,804/49/6. Next prepare the concrete new retained adoption controller/window and review its source/archive/image/writer/canonical-catalog bindings. The earlier maintenance approval is consumed. Physical barriers, reviewed native handoff and actual ordered removal/recovery/absence stay ahead of optional database/portal work. [Evidence](../evidence/service-deletions/README.md#operator-admission-compatible-images-and-restore-rehearsal). Final shared teardown remains unapproved.

@@ -606,3 +606,12 @@ Fresh read-only checks preserve the retained catalogs' five/36 original rows, or
 
 
 The [two original admission verification captures](../evidence/service-deletions/README.md#original-operator-admission-captures-reviewed) are reviewed and published without edits or renaming. Complementary views show run #60 with 1,785 collected/passed tests; neither includes an address bar or repository header. Exact saved report/workflow bindings supply fields outside the images. Thirty-six pairs verify, preserving all thirty-four earlier originals and records. No new experiment, runtime query, retained rollout or cloud operation is established. No repeat capture is needed.
+
+
+## Prepare the admission revision without replacing retained workers
+
+Build three allowlisted local images and expand schema-marker coverage to target/current/older/empty cases. Require an explicit fresh successful image report for restore rehearsal, preserve the current worker selector alongside all historical pins, and probe the new operator-journal/function/trigger denials on upgraded copies.
+
+The initial cloud-image self-check failed before SQL/restore: a private umask produced unreadable root-owned COPY inputs. Correct only credential-free build-context modes while preserving enclosing private paths; add restrictive-mode and symlink regression cases. Preserve the failed report/cache and superseded cancelled run #61 separately. Final local guards pass 49; exact-source hosted verification passes 1,804/49/6.
+
+Corrected preparation passes 36 offline conditions and twelve actual marker cases. Two fresh retained archives restore and upgrade only in new copies, preserving 24 original tables/174 columns/five and 36 rows plus original object definitions/ACLs. Sixty read-only runtime permission/revision checks and three saved offline replays pass. Only generated copies and the owned probe are removed. Original catalogs, release journal, four worker selection files, nine running container identities/images/start times, 445 earlier non-Markdown evidence files, 38 private original action artifacts and 36 original capture/report pairs remain unchanged. [Evidence](../evidence/service-deletions/README.md#operator-admission-compatible-images-and-restore-rehearsal). No retained rollout, new worker, registry upload, AWS/IAM operation, native handoff or teardown occurred.

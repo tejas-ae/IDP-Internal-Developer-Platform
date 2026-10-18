@@ -338,3 +338,10 @@ Final local focused cases pass 143, corrected conflicts 25 and sequential setup 
 
 
 The [original admission verification captures](../evidence/service-deletions/README.md#original-operator-admission-captures-reviewed) now document successful run #60 and 1,785 collected/passed tests across two unchanged originals. Thirty-six image/report pairs verify; all thirty-four earlier originals and records stay unchanged. Source/run/job/attempt bindings come from saved metadata because address bars and repository headers are outside both images. Retained adoption, physical barriers, native handoff and removal remain open; final shared teardown remains unapproved.
+
+
+## Compatible adoption preparation for the launcher gate
+
+Three prepared worker images pass 36 offline conditions and twelve minimal SQL marker cases. Actual fresh retained backups restore and upgrade only in new guarded copies, preserving 24 tables/174 original columns/five and 36 rows plus original objects/ACLs. Sixty read-only runtime checks and three saved histories replay successfully. The initial restrictive-umask image failure stays failed; its guarded correction passes 49 local cases and exact-source hosted 1,804/49/6. [Preparation and limits](../evidence/service-deletions/README.md#operator-admission-compatible-images-and-restore-rehearsal).
+
+The retained schema remains `catalog_state_reservations` with the same two cloud/release workers; no retained delete worker is started. A concrete reviewed adoption controller/window and original writer/canonical-catalog reconciliation remain necessary before the new launcher gate is live. Physical cloud barriers, continuous native-lock handoff and actual ordered removal/recovery/absence retain their existing position before optional scope. The consumed updater is not rerun. Final shared teardown requires separate explicit approval.

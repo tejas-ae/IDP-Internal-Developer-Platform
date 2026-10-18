@@ -1,0 +1,177 @@
+{
+  "classification": "Actual local allowlisted worker builds and isolated schema-marker checks; no retained rollout",
+  "source_commit": "a38a84a81eccf4dbbe8949eb8f7eee5172e91090",
+  "input_checksums": {
+    "deploy/cloud-worker/Dockerfile": "e8c61c97c94ee00ea01d5d259a2f9c04ff71c911954be75261b2aa82311675ca",
+    "deploy/delete-worker/Dockerfile": "92f91f4327304b6811963dc0d0e81a3ec14006ad80dc790f9be5d8e2ece2a6f6",
+    "deploy/release-worker/Dockerfile": "eb03c5ae8b84ebb06d8f1a1c0629cd021953d9ae737b4abb2ad094d9c0f5a2c1",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "scripts/cloud_worker_image.py": "fddaf9bf8da4a6d051f6b8b05f051f01d15492244736cb173afd11a92a90298b",
+    "scripts/delete_worker_image.py": "6ab53cebe69559d9ff530e147cc55ee3bb00922aae00c0a1234ff4a8b8e48468",
+    "scripts/release_worker_image.py": "63bc2b9f2cf7f5910117c5ed82149321ba83c8e67f7fe50a80f1949313de2d4c",
+    "scripts/worker_image_prepare.py": "1d5242881d32a41e3bc37b314b03410a5146e07f5e640bc18fa62443cbafd38f",
+    "src/platform_core/__init__.py": "04f1c0d280fd52e878ce69d69c6591d5ff619ca4dc7d02c143b0f824dbd346ad",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a",
+    "src/platform_core/cloud_runner.py": "7eeccaf51b7083320e6887ff6b4ac6a4112b66180593e300c7da1e2fc2848576",
+    "src/platform_core/config.py": "79f088c565725d55633d32faa33e9ab8feda6c28824b758b3834443127a6e048",
+    "src/platform_core/delete_execution.py": "d6abebafb84ede3b454795c7eba859a05001a69110e4e109795b07f47927cd1b",
+    "src/platform_core/release_execution.py": "92c7ecbd8689d2e5d0a84b337248b3acc22f2dfcfe70df187529eb42a5834ca3",
+    "src/platform_core/runner_contract.py": "3460998ea696d0cb47346173dfd93de9f556568c8f0cda004459f4ecafe5677a",
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "src/platform_core/telemetry.py": "b46452a427832f5f71ed8f02e1ae0d311af4d18aa9c881a97f02d602c980ee25",
+    "src/platform_core/workflow_catalog.py": "7a13ac66b8f1925c50700f5b1a386ff94af1c92fa5c16e98a45d60cd2bbe2761",
+    "src/platform_core/workflow_models.py": "3094e316126075d81cac7cc004d4366a7a9b48779cb53e854cb59ea2fd77a492",
+    "src/platform_worker/__init__.py": "37d0e5fa65530c3b45a01c21731d841104ed57b279d87814d2ddcb3c7197949a",
+    "src/platform_worker/activities.py": "fea1b5ccaf586dc7578745b535903d0d758df5615e8461625ce8256f1f379cb2",
+    "src/platform_worker/cloud.py": "4c12170d7f1b74f53c3f2640a859865b1abc51625eebc82a008b1507064f20a7",
+    "src/platform_worker/cloud_workflow.py": "db8b4a5e7a17dc70479407b5cf62c8548a76b228d80c11f05920491cfe7ec931",
+    "src/platform_worker/delete.py": "c20f289c814037a43e51e0ab91b13e8fa3b53e17c59c55e06804bd7de7494304",
+    "src/platform_worker/delete_workflow.py": "61e93bb394e24a327faf0975abe64c497a30ac302d72c58bb75b656606755654",
+    "src/platform_worker/release.py": "0d767db84158baa3674a47aaf83c838ef7254ed36456e7ffd360926188a0097a",
+    "src/platform_worker/release_workflow.py": "1f629a964197716b0f2cc2cf825a41efd313e25b04f294452ebde9a4abead650",
+    "tests/test_worker_image_prepare.py": "5be3ac1d95afc1772650d5de9219e3172c6a84fd59a771a587646bd3ca78e074",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "fixture_id": "f81d3e59610b",
+  "catalog_revision": "catalog_operator_launches",
+  "started_at": "2026-10-18T05:40:47.271658+00:00",
+  "requirements_sha256": "c4a64fc48b50d5fbe52323afa06517734d467a922f76a6fbbecd29d999dbc135",
+  "profiles": {
+    "cloud": {
+      "image_id": "sha256:3a8887b79e60d1ad1860d2c080bfe959cc862f034277f74c7d6a5684f9783320",
+      "local_tag": "idp-prepared-cloud:a38a84a81ecc-f81d3e59610b",
+      "platform": "linux/amd64",
+      "offline_checks": {
+        "exact_source_file_set": true,
+        "source_bytes_match_manifest": true,
+        "nonroot_process": true,
+        "application_not_writable": true,
+        "expected_workflow_import": true,
+        "target_catalog_revision": true,
+        "no_embedded_credential_files": true,
+        "no_cloud_credentials": true,
+        "explicit_null_aws_files": true,
+        "no_operator_or_owner_modules": true,
+        "profile_runner_module_scope": true,
+        "injected_cloud_credential_refused": true
+      },
+      "revision_cases": [
+        {
+          "case": "target",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": true
+        },
+        {
+          "case": "retained",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": false
+        },
+        {
+          "case": "older",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": false
+        },
+        {
+          "case": "empty",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": false
+        }
+      ]
+    },
+    "release": {
+      "image_id": "sha256:b89abc78e0d07be6ec2d61984902007e925426d5fc6ddbcea8bfdfd5fece6894",
+      "local_tag": "idp-prepared-release:a38a84a81ecc-f81d3e59610b",
+      "platform": "linux/amd64",
+      "offline_checks": {
+        "exact_source_file_set": true,
+        "source_bytes_match_manifest": true,
+        "nonroot_process": true,
+        "application_not_writable": true,
+        "expected_workflow_import": true,
+        "target_catalog_revision": true,
+        "no_embedded_credential_files": true,
+        "no_cloud_credentials": true,
+        "explicit_null_aws_files": true,
+        "no_operator_or_owner_modules": true,
+        "profile_runner_module_scope": true,
+        "injected_cloud_credential_refused": true
+      },
+      "revision_cases": [
+        {
+          "case": "target",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": true
+        },
+        {
+          "case": "retained",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": false
+        },
+        {
+          "case": "older",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": false
+        },
+        {
+          "case": "empty",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": false
+        }
+      ]
+    },
+    "delete": {
+      "image_id": "sha256:e928f4d153d6fb8dcf86fba70f715c52319a6ca054097d7e42f77361ec8e5a4a",
+      "local_tag": "idp-prepared-delete:a38a84a81ecc-f81d3e59610b",
+      "platform": "linux/amd64",
+      "offline_checks": {
+        "exact_source_file_set": true,
+        "source_bytes_match_manifest": true,
+        "nonroot_process": true,
+        "application_not_writable": true,
+        "expected_workflow_import": true,
+        "target_catalog_revision": true,
+        "no_embedded_credential_files": true,
+        "no_cloud_credentials": true,
+        "explicit_null_aws_files": true,
+        "no_operator_or_owner_modules": true,
+        "profile_runner_module_scope": true,
+        "injected_cloud_credential_refused": true
+      },
+      "revision_cases": [
+        {
+          "case": "target",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": true
+        },
+        {
+          "case": "retained",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": false
+        },
+        {
+          "case": "older",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": false
+        },
+        {
+          "case": "empty",
+          "catalog_revision": "catalog_operator_launches",
+          "accepted": false
+        }
+      ]
+    }
+  },
+  "success": true,
+  "limits": [
+    "SQL probes use an isolated minimal revision-marker schema, not a migrated retained catalog or its service histories.",
+    "Imports and exact revision acceptance do not establish a polling worker, Temporal replay, runtime grants or end-to-end lifecycle compatibility.",
+    "The image cache remains local. No registry upload, retained catalog migration, worker restart, AWS call, handoff or removal occurs.",
+    "Only the newly owned isolated probe container is removed. Retained resources remain chargeable; final shared teardown requires explicit approval."
+  ],
+  "owned_probe_removed": true,
+  "retained_running_container_count": 9,
+  "retained_container_identity_image_start_unchanged": true,
+  "retained_image_selections_unchanged": true,
+  "finished_at": "2026-10-18T05:41:00.078676+00:00"
+}
