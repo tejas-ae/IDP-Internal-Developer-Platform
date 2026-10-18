@@ -222,3 +222,7 @@ The [two original adoption preparation captures](../evidence/service-deletions/R
 ## Completed admission-window originals
 
 [Three reviewed originals](../evidence/service-deletions/README.md#original-completed-window-captures-reviewed) show run #64 with 1,882 collected/passed tests and the two exact replacement names/short IDs with green indicators. The obscured image column exposes only two-character prefixes; saved receipts supply full identities, data/permission preservation and poller results. Visible 305.36 seconds differs from saved JUnit 305.34 seconds. Forty-three image/report pairs verify while preserving all forty earlier originals/records. No repeat is needed and no new runtime/cloud observation or approval is established.
+
+## Publisher action binding verification
+
+[Combined local/hosted receipt](../evidence/service-deletions/publication-action-check.json) separates 300 focused pure cases, 34 new cases and two actual hosted disposable SQL refusals from simulated IAM/ECR. [Exact-source hosted verification](../evidence/service-deletions/publication-action-source-run.json) passes 1,918/49/6 with authenticated source/repository/job/attempt/archive/JUnit associations. Original 469 non-Markdown proofs and all 43 existing screenshot/report pairs remain unchanged. [New manual hosted captures](../evidence/service-deletions/README.md#capture-the-hosted-result) are pending; no repeat worker capture is needed. No retained runtime change or live cloud fencing/removal is established.

@@ -644,3 +644,9 @@ The one local authorization is consumed. Physical barriers, reviewed continuous 
 ## Review the original admission-window captures
 
 Three unchanged originals now document successful run #64 with 1,882 collected/passed tests and both current replacement rows. Exact source/run/job/attempt/report/workflow bindings and partial image-column limits are recorded. Forty-three image/report pairs verify; all forty earlier originals/records remain unchanged. The saved actual maintenance/SQL/poller receipt remains separate from visible UI status. No new runtime/cloud query, maintenance or removal is performed. [Review and limits](../evidence/service-deletions/README.md#original-completed-window-captures-reviewed).
+
+## Bind existing publisher barriers before live integration
+
+Connect the existing two-policy component to a fresh owner-catalog action guard and immutable plan ownership. Recheck after durable dispatch before the policy call; preserve uncertainty without resend, and poison a controller after failed save acknowledgement. New action envelopes refuse old standalone journals without rewriting them. No migration, runtime grant, workflow definition, worker image or retained selection changes.
+
+Focused local checks pass 300, including 34 new cases; two actual hosted PostgreSQL cases preserve original synthetic actions under both autocommit settings. Exact-source hosted run #65 passes 1,918/49/6. All 469 earlier non-Markdown proofs, 43 capture/report pairs and original private artifacts/selectors remain intact. No live AWS fencing, handoff or removal runs. [Evidence and exact manual capture instructions](../evidence/service-deletions/README.md#publisher-barriers-bound-to-the-current-deletion-action).
