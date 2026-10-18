@@ -157,6 +157,6 @@ For the new manual capture, clear Terminal with Command–K and run `make operat
 
 For the next manual image, clear Terminal with Command–K, run `make cloud-workflow-review`, and use Shift–Command–4 to include source/worker source, fixture/request/service IDs, original times, 18/18, 6/6 isolation, timings and limits. Save the original to `evidence/aws-foundations/screenshots/cloud-workflow-review.png`. This reopens the completed experiment, not another AWS run. The supplied original has now been visually reviewed, bound to the exact report/renderer and published unchanged; no repeat is needed. CI publishing, AWS GitOps, a verified endpoint, release and developer deletion are the next priority; optional database/portal work waits.
 
-## CloudWatch ingestion warning
+## Development telemetry
 
-A four-request read-only review identifies substantial project EKS log ingestion. [The prepared cost reduction and exact approval boundary](CLOUDWATCH_COSTS.md) disable optional export in Terraform source, preserve the existing seven-day log group and document the future audit-history gap. Twelve local foundation mock cases pass. Live export remains enabled because automatic review requires explicit approval of that logging change. No actual charge or remaining credit balance has been read; the environment remains retained.
+[The development profile](CLOUDWATCH_COSTS.md) disables optional EKS control-plane log export to reduce continuous telemetry overhead. The logging-only update completed and matches Terraform source. The original log group keeps seven-day retention; future control-plane audit and diagnostic history has a collection gap. No general Terraform apply or project teardown ran.
