@@ -39,7 +39,7 @@ checks={
 'no_embedded_credential_files':not list(pathlib.Path('/app/.local/secrets').iterdir()),
 'no_cloud_credentials':all(not os.environ.get(n) for n in ['AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY','AWS_SESSION_TOKEN','AWS_PROFILE','AWS_WEB_IDENTITY_TOKEN_FILE','AWS_ROLE_ARN','KUBECONFIG']),
 'explicit_null_aws_files':os.environ.get('AWS_CONFIG_FILE')==os.environ.get('AWS_SHARED_CREDENTIALS_FILE')=='/dev/null',
-'no_operator_or_owner_modules':all(importlib.util.find_spec('platform_core.'+n) is None for n in ['admin','catalog_snapshot','shared_state_reservation','state_reservation','operator_terraform','publication','cloud_bootstrap']),
+'no_operator_or_owner_modules':all(importlib.util.find_spec('platform_core.'+n) is None for n in ['admin','catalog_snapshot','shared_state_reservation','state_reservation','operator_terraform','operator_admission','publication','cloud_bootstrap']),
 'profile_runner_module_scope':profile=='cloud' or all(importlib.util.find_spec('platform_core.'+n) is None for n in ['cloud_runner','runner_jobs','runner_kube']),
 }
 os.environ['AWS_ACCESS_KEY_ID']='isolated-test-value'
@@ -121,6 +121,9 @@ def prepare():
         return result.stdout.strip()
 
     selected_paths = [ROOT / ".local/cloud" / (p + "-worker-image.json") for p in PROFILES]
+    current = ROOT / ".local/catalog-cutover/current.json"
+    if current.exists():
+        selected_paths.append(current)
     selected = {str(p.relative_to(ROOT)): p.read_bytes() for p in selected_paths}
     ids = run(["docker", "ps", "-q", "--no-trunc"], "retained-ids").splitlines()
     template = '{"id":{{json .Id}},"image":{{json .Image}},"started_at":{{json .State.StartedAt}},"running":{{json .State.Running}}}'
@@ -288,7 +291,8 @@ def prepare():
         )
         for case, revision in [
             ("target", CATALOG_REVISION),
-            ("old", "catalog_delete_execution"),
+            ("retained", "catalog_state_reservations"),
+            ("older", "catalog_delete_execution"),
             ("empty", None),
         ]:
             statement = "TRUNCATE catalog.alembic_version;"
@@ -373,7 +377,7 @@ def prepare():
                 "fixture_id": fixture,
                 "profiles": 3,
                 "offline_checks": 36,
-                "actual_revision_cases": 9,
+                "actual_revision_cases": 12,
                 "success": True,
             }
         )

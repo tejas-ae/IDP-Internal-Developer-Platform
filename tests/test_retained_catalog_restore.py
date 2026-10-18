@@ -63,3 +63,118 @@ def test_additive_objects_preserve_all_originals():
 def test_missing_object_inventory_group_is_refused():
     with pytest.raises(CatalogChanged, match="object_groups_changed"):
         require_original_objects({"functions": {}}, {})
+
+
+@pytest.fixture
+def prepared_selection(tmp_path, monkeypatch):
+    import hashlib
+    import json
+
+    from scripts import retained_catalog_restore as restore
+
+    monkeypatch.setattr(restore, "ROOT", tmp_path)
+    source = tmp_path / "source.py"
+    source.write_text("original source")
+    directory = tmp_path / "evidence/service-deletions/worker-preparations"
+    directory.mkdir(parents=True)
+    path = directory / "123456abcdef.json"
+    profile = {
+        "image_id": "sha256:" + "a" * 64,
+        "platform": "linux/amd64",
+        "offline_checks": {"check_" + str(i): True for i in range(12)},
+        "revision_cases": [
+            {"case": c, "catalog_revision": restore.CATALOG_REVISION, "accepted": c == "target"}
+            for c in ["target", "retained", "older", "empty"]
+        ],
+    }
+    from copy import deepcopy
+
+    report = {
+        "success": True,
+        "catalog_revision": restore.CATALOG_REVISION,
+        "fixture_id": "123456abcdef",
+        "source_commit": "a" * 40,
+        "profiles": {p: deepcopy(profile) for p in restore.PROFILES},
+        "owned_probe_removed": True,
+        "retained_container_identity_image_start_unchanged": True,
+        "retained_image_selections_unchanged": True,
+        "input_checksums": {"source.py": hashlib.sha256(source.read_bytes()).hexdigest()},
+    }
+
+    def save():
+        path.write_text(json.dumps(report))
+
+    save()
+    return restore, path, report, save
+
+
+def test_fresh_explicit_image_report_is_selected(prepared_selection):
+    restore, path, report, _ = prepared_selection
+    assert restore.selected_images(path) == (path, report)
+
+
+@pytest.mark.parametrize("change", ["outside", "old_name", "symlink_escape"])
+def test_unselected_image_report_path_refuses_before_reading(prepared_selection, tmp_path, change):
+    restore, path, report, save = prepared_selection
+    if change == "outside":
+        path = tmp_path / "123456abcdef.json"
+    elif change == "old_name":
+        path = path.with_name("latest.json")
+    else:
+        outside = tmp_path / "outside.json"
+        outside.write_text("{}")
+        path.unlink()
+        path.symlink_to(outside)
+    with pytest.raises(RuntimeError, match="explicit_prepared_report_required"):
+        restore.selected_images(path)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "old_revision",
+        "failed",
+        "wrong_fixture",
+        "missing_profile",
+        "missing_cleanup",
+        "changed_runtime",
+        "bad_image",
+        "false_offline",
+        "missing_marker",
+        "old_accepted",
+        "source_changed",
+        "source_escape",
+        "empty_source",
+    ],
+)
+def test_stale_incomplete_or_unbound_prepared_images_refuse(prepared_selection, change):
+    restore, path, report, save = prepared_selection
+    if change == "old_revision":
+        report["catalog_revision"] = "catalog_state_reservations"
+    elif change == "failed":
+        report["success"] = False
+    elif change == "wrong_fixture":
+        report["fixture_id"] = "abcdef123456"
+    elif change == "missing_profile":
+        report["profiles"].pop("delete")
+    elif change == "missing_cleanup":
+        report["owned_probe_removed"] = False
+    elif change == "changed_runtime":
+        report["retained_container_identity_image_start_unchanged"] = False
+    elif change == "bad_image":
+        report["profiles"]["cloud"]["image_id"] = "latest"
+    elif change == "false_offline":
+        report["profiles"]["release"]["offline_checks"]["check_0"] = False
+    elif change == "missing_marker":
+        report["profiles"]["delete"]["revision_cases"].pop()
+    elif change == "old_accepted":
+        report["profiles"]["cloud"]["revision_cases"][1]["accepted"] = True
+    elif change == "source_changed":
+        (restore.ROOT / "source.py").write_text("changed source")
+    elif change == "source_escape":
+        report["input_checksums"] = {"../outside.py": "a" * 64}
+    elif change == "empty_source":
+        report["input_checksums"] = {}
+    save()
+    with pytest.raises(RuntimeError):
+        restore.selected_images(path)

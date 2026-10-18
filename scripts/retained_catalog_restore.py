@@ -1,5 +1,6 @@
 """Restore two selected retained backups into new local databases; never migrate the sources."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -20,7 +21,7 @@ from platform_core.cloud_foundation import committed
 from platform_core.config import CATALOG_REVISION, Settings
 
 ROOT = Path(__file__).resolve().parents[1]
-OLD_REVISION = "catalog_delete_execution"
+OLD_REVISION = "catalog_state_reservations"
 PROFILES = ("cloud", "release", "delete")
 RUNTIME = {
     "cloud": ("cloud_worker", "catalog.cloud_runner_action(uuid,bigint,text,text,text,text,jsonb)"),
@@ -38,7 +39,8 @@ with ConnectionPool(min_size=1,max_size=1,kwargs={'host':'postgres','dbname':os.
  checks={'target_revision_accepted':True}
  with pool.connection() as c:
   checks['intended_function_granted']=c.execute('SELECT has_function_privilege(current_user,%s,\'EXECUTE\')',(sys.argv[1],)).fetchone()[0]
- for name,query in [('journal_select','SELECT * FROM catalog.state_reservation_journals'),('lock_context',"SELECT catalog.lock_state_reservation_context('{}','{}')"),('read_journal',"SELECT catalog.read_state_reservation('{}','{}')"),('save_journal',"SELECT catalog.save_state_reservation('{}','{}',0,'{}')")]:
+  checks['operator_trigger_execute_denied']=not c.execute("SELECT has_function_privilege(current_user,'catalog.guard_reservation_operator_launch()','EXECUTE')").fetchone()[0]
+ for name,query in [('journal_select','SELECT * FROM catalog.state_reservation_journals'),('lock_context',"SELECT catalog.lock_state_reservation_context('{}','{}')"),('read_journal',"SELECT catalog.read_state_reservation('{}','{}')"),('save_journal',"SELECT catalog.save_state_reservation('{}','{}',0,'{}')"),('operator_select','SELECT * FROM catalog.operator_launch_journals'),('operator_key',"SELECT catalog.operator_launch_key('{}','{}')"),('operator_save',"SELECT catalog.save_operator_launch(NULL,'{}')")]:
   try:
    with pool.connection() as c:c.execute(query)
   except InsufficientPrivilege:checks[name+'_denied']=True
@@ -77,7 +79,54 @@ def read_catalog(settings, **kwargs):
         return snapshot_catalog(c, **kwargs), catalog_objects(c)
 
 
-def rehearse():
+def selected_images(path):
+    path = Path(path).resolve()
+    directory = (ROOT / "evidence/service-deletions/worker-preparations").resolve()
+    if path.parent != directory or not re.fullmatch(r"[a-f0-9]{12}\.json", path.name):
+        raise RuntimeError("explicit_prepared_report_required")
+    report = json.loads(path.read_text())
+    if not (
+        report.get("success") is True
+        and report.get("catalog_revision") == CATALOG_REVISION
+        and isinstance(report.get("fixture_id"), str)
+        and report["fixture_id"] + ".json" == path.name
+        and isinstance(report.get("source_commit"), str)
+        and re.fullmatch(r"[a-f0-9]{40}", report["source_commit"])
+        and isinstance(report.get("profiles"), dict)
+        and set(report["profiles"]) == set(PROFILES)
+        and report.get("owned_probe_removed") is True
+        and report.get("retained_container_identity_image_start_unchanged") is True
+        and report.get("retained_image_selections_unchanged") is True
+    ):
+        raise RuntimeError("verified_prepared_images_required")
+    for profile in PROFILES:
+        prepared = report["profiles"][profile]
+        if not (
+            isinstance(prepared, dict)
+            and isinstance(prepared.get("image_id"), str)
+            and re.fullmatch(r"sha256:[a-f0-9]{64}", prepared["image_id"])
+            and prepared.get("platform") == "linux/amd64"
+            and isinstance(prepared.get("offline_checks"), dict)
+            and len(prepared["offline_checks"]) == 12
+            and all(v is True for v in prepared["offline_checks"].values())
+            and prepared.get("revision_cases")
+            == [
+                {"case": label, "catalog_revision": CATALOG_REVISION, "accepted": label == "target"}
+                for label in ["target", "retained", "older", "empty"]
+            ]
+        ):
+            raise RuntimeError("prepared_profile_checks_required")
+    if not isinstance(report.get("input_checksums"), dict) or not report["input_checksums"]:
+        raise RuntimeError("prepared_worker_source_required")
+    for name, digest in report["input_checksums"].items():
+        if Path(name).is_absolute() or ".." in Path(name).parts:
+            raise RuntimeError("prepared_worker_source_path")
+        if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
+            raise RuntimeError("prepared_worker_source_changed")
+    return path, report
+
+
+def rehearse(images_path):
     base = Settings.load(ROOT)
     if base.host not in {"127.0.0.1", "localhost", "::1"} or base.port != 55432:
         raise RuntimeError("selected_local_catalog_required")
@@ -92,13 +141,7 @@ def rehearse():
         and journal.get("database") == "idp_aws_release_" + journal["fixture"]
     ):
         raise RuntimeError("original_verified_release_catalog_required")
-    images_path = ROOT / "evidence/service-deletions/worker-preparations/e18f68082172.json"
-    images = json.loads(images_path.read_text())
-    if not images.get("success") or images.get("catalog_revision") != CATALOG_REVISION:
-        raise RuntimeError("verified_prepared_images_required")
-    for name, digest in images["input_checksums"].items():
-        if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
-            raise RuntimeError("prepared_worker_source_changed")
+    images_path, images = selected_images(images_path)
     files = [
         "scripts/retained_catalog_restore.py",
         "tests/test_retained_catalog_restore.py",
@@ -149,6 +192,9 @@ def rehearse():
     selections = {"local": base, "aws": replace(base, database=journal["database"])}
     sources = {s.database for s in selections.values()}
     pinned_paths = [ROOT / ".local/cloud" / (p + "-worker-image.json") for p in PROFILES]
+    current = ROOT / ".local/catalog-cutover/current.json"
+    if current.exists():
+        pinned_paths.append(current)
     pinned = {p: p.read_bytes() for p in pinned_paths}
     ids = run(["docker", "ps", "-q", "--no-trunc"], "retained-ids").decode().splitlines()
     template = '{"id":{{json .Id}},"image":{{json .Image}},"started_at":{{json .State.StartedAt}},"running":{{json .State.Running}}}'
@@ -159,6 +205,8 @@ def rehearse():
         "input_checksums": checksums,
         "fixture_id": fixture,
         "prepared_image_report_sha256": hashlib.sha256(images_path.read_bytes()).hexdigest(),
+        "prepared_image_report_file": str(images_path.relative_to(ROOT)),
+        "prepared_image_source_commit": images["source_commit"],
         "started_at": datetime.now(UTC).isoformat(),
         "catalogs": {},
         "history_replays": {},
@@ -259,7 +307,9 @@ def rehearse():
             require_original_objects(objects, upgraded_objects)
             if (
                 upgraded["revision"] != CATALOG_REVISION
-                or upgraded["tables"]["state_reservation_journals"]["rows"] != 0
+                or upgraded["tables"]["state_reservation_journals"]["rows"]
+                != original["tables"]["state_reservation_journals"]["rows"]
+                or upgraded["tables"]["operator_launch_journals"]["rows"] != 0
             ):
                 raise RuntimeError("restored_target_revision_or_journal")
             probes = {}
@@ -305,7 +355,7 @@ def rehearse():
                         label + "-" + profile + "-probe",
                     )
                 )
-                if not observed["success"] or len(observed["checks"]) != 6:
+                if not observed["success"] or len(observed["checks"]) != 10:
                     raise RuntimeError("restored_worker_permissions")
                 probes[profile] = observed["checks"]
             final, final_objects = read_catalog(
@@ -426,7 +476,7 @@ def rehearse():
                 "fixture_id": fixture,
                 "retained_catalog_backups": 2,
                 "upgraded_copies": 2,
-                "worker_checks": 36,
+                "worker_checks": 60,
                 "saved_history_replays": 3,
                 "success": True,
             }
@@ -435,4 +485,7 @@ def rehearse():
 
 
 if __name__ == "__main__":
-    rehearse()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--images", type=Path, required=True, help="Explicit freshly prepared image report")
+    args = parser.parse_args()
+    rehearse(args.images)

@@ -15,6 +15,7 @@ def test_existing_allowlists_keep_owner_and_operator_modules_out(profile):
     assert not set(files) & {
         "src/platform_core/admin.py",
         "src/platform_core/operator_terraform.py",
+        "src/platform_core/operator_admission.py",
         "src/platform_core/shared_state_reservation.py",
         "src/platform_core/catalog_snapshot.py",
     }
