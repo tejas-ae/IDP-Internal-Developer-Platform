@@ -20,6 +20,7 @@ from platform_core.catalog_maintenance import (
 )
 from platform_core.config import CATALOG_REVISION
 from scripts import catalog_adoption as adoption
+from tests.test_catalog_cutover import mounts, worker
 
 
 class Window:
@@ -261,6 +262,65 @@ def test_symlink_input_refused(tmp_path):
     (tmp_path / "link").symlink_to(tmp_path / "real")
     with pytest.raises(RuntimeError, match="adoption_input_path"):
         adoption.checked_file(tmp_path, "link")
+
+
+@pytest.fixture
+def stopping_worker(tmp_path):
+    api = object.__new__(adoption.LocalAdoption)
+    api.directory = tmp_path
+    original = worker()
+    original["State"]["ExitCode"] = 0
+    original["Mounts"] = mounts("release")
+    original["Config"]["Env"] = [
+        "CATALOG_DB=selected",
+        "RELEASE_TEMPORAL_ADDRESS=idp-temporal-123456abcdef:7233",
+    ]
+    api.databases = {"aws": "selected"}
+    api.original_journal = {"fixture": "123456abcdef"}
+    api.review = {"inventory": {"workers": {"release": {"container": original}}}}
+    after = deepcopy(original)
+    after["State"] = {"Running": False, "OOMKilled": False, "ExitCode": 130}
+    calls = []
+    api.inspect = lambda identity: deepcopy(original if not calls else after)
+    api.run = lambda args, **kwargs: calls.append((args, kwargs))
+    return api, original, after, calls
+
+
+@pytest.mark.parametrize("exit_code", [0, 130])
+def test_bound_worker_interrupt_stop_records_actual_terminal_exit(stopping_worker, exit_code):
+    api, original, after, calls = stopping_worker
+    after["State"]["ExitCode"] = exit_code
+    api.stop("release")
+    assert calls == [(["docker", "stop", "--signal=SIGINT", "--time", "15", original["Id"]], {"timeout": 30})]
+    saved = json.loads((api.directory / "release-stopped.json").read_text())
+    assert saved["id"] == original["Id"] and saved["image"] == original["Image"]
+    assert saved["requested_signal"] == "SIGINT" and saved["exit_code"] == exit_code and not saved["running"]
+
+
+@pytest.mark.parametrize(
+    "change", ["forced", "term", "error", "activity_fault", "oom", "running", "image", "identity", "boolean"]
+)
+def test_unexpected_shutdown_result_refuses_progress(stopping_worker, change):
+    api, _, after, _ = stopping_worker
+    if change in {"forced", "term", "error", "activity_fault", "boolean"}:
+        after["State"]["ExitCode"] = {
+            "forced": 137,
+            "term": 143,
+            "error": 1,
+            "activity_fault": 47,
+            "boolean": False,
+        }[change]
+    elif change == "oom":
+        after["State"]["OOMKilled"] = True
+    elif change == "running":
+        after["State"]["Running"] = True
+    elif change == "image":
+        after["Image"] = "replacement"
+    elif change == "identity":
+        after["Id"] = "replacement"
+    with pytest.raises(RuntimeError, match="stop_requires_reconciliation"):
+        api.stop("release")
+    assert not (api.directory / "release-stopped.json").exists()
 
 
 @pytest.fixture

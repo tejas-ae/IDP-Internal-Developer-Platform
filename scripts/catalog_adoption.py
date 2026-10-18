@@ -418,10 +418,31 @@ class LocalAdoption:
         )
         if current["Config"] != old["Config"] or current["Mounts"] != old["Mounts"]:
             raise RuntimeError("current_worker_configuration_changed")
-        self.run(["docker", "stop", "--time", "15", old["Id"]], timeout=30)
+        # asyncio installs a SIGINT handler; these PID-1 profiles do not handle SIGTERM.
+        # KeyboardInterrupt exits 130 after cancellation; it is not an activity success.
+        self.run(["docker", "stop", "--signal=SIGINT", "--time", "15", old["Id"]], timeout=30)
         after = self.inspect(old["Id"])
-        if after["State"]["Running"] or after["State"].get("OOMKilled") or after["State"]["ExitCode"] != 0:
+        if (
+            after["Id"] != old["Id"]
+            or after["Image"] != old["Image"]
+            or after["State"]["Running"]
+            or after["State"].get("OOMKilled")
+            or type(after["State"]["ExitCode"]) is not int
+            or after["State"]["ExitCode"] not in {0, 130}
+        ):
             raise RuntimeError("current_worker_stop_requires_reconciliation")
+        durable_save(
+            self.directory / (profile + "-stopped.json"),
+            {
+                "id": after["Id"],
+                "image": after["Image"],
+                "requested_signal": "SIGINT",
+                "exit_code": after["State"]["ExitCode"],
+                "running": False,
+                "oom_killed": False,
+                "observed_at": datetime.now(UTC).isoformat(),
+            },
+        )
 
     def close_admission(self, label):
         c = self.review["inventory"]["catalogs"][label]
