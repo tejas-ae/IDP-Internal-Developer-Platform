@@ -2,6 +2,18 @@
 
 A delete request changes intent to absent; it does not prove removal. The dedicated completion protocol now pins a reviewed service ownership plan, records ordered external-action intents, admits separate postcondition evidence and completes one original Temporal run. The actual AWS removal adapter and live deletion observation are still pending. Shared project teardown is a separate, unapproved action.
 
+## Bind publisher policy changes to the active action
+
+`ActionPublicationFence` connects the existing two-policy `PublicationFence` component to the original current `writers_fenced` action. It requires AWS evidence mode, the same running operation/run/generation, absent intent, settled catalog writers and the immutable plan's publisher RoleId plus repository ARN/creation time. The selected IAM/repository definitions and owner tags must match fresh reads. Trusted operator collectors supply these observations; this is not an API accepting arbitrary JSON proof.
+
+The wrapper checks the catalog around ownership reads and again after durable dispatch, immediately before the policy call. If intent, run, generation, resource incarnation or authority changes while a journal is saved, the policy call is refused. Repository fencing still follows observed publisher identity fencing. An uncertain dispatched write is reconciled by reading the original policy and never resent, including when its policy remains absent. A failed persistence acknowledgement poisons that controller until a fresh instance loads the original durable record.
+
+New private journals use a schema-two action envelope around the unchanged schema-one policy component. Old standalone policy journals, activated synthetic plans and historical diagnostic records cannot be imported or converted. Existing policy documents and the original component remain unchanged. This requires no catalog migration, worker rollout, runtime grant or new deletion workflow.
+
+The test suite covers changed intent/incarnation during dispatch persistence, lost write/save acknowledgements, absent readback, immutable restart bindings, owner tags and synthetic-action refusal. Real PostgreSQL refusal cases run against disposable catalogs under both autocommit settings. Unit IAM/ECR responses are simulated; hosted/source checks do not prove live enforcement. No retained AWS action, native lock handoff, SQL fencing-proof admission or service removal is performed by these tests.
+
+The caller must still serialize administrators. AWS [PutRolePolicy](https://docs.aws.amazon.com/IAM/latest/APIReference/API_PutRolePolicy.html) takes a role name, and [SetRepositoryPolicy](https://docs.aws.amazon.com/AmazonECR/latest/APIReference/API_SetRepositoryPolicy.html) takes a repository name; neither request accepts our pinned incarnation as a conditional precondition. Repeated reads reduce drift exposure but do not close that final administrator race. Effective permission denial, publication/runner closure, accepted-request reconciliation and continuous Terraform exclusion remain separate requirements. Final shared teardown still needs explicit owner approval.
+
 ## Request and activation
 
 The existing authenticated API/CLI accepts deletion after a successful current AWS create/release. Expected generation and the caller/team/request key protect retries and competing changes. Acceptance advances intent once and holds delivery. A browser closing or an observer timing out does not cancel accepted work.

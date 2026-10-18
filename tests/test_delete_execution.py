@@ -28,6 +28,7 @@ from test_state_reservation import state_case
 from platform_core.delete_execution import CHECKS, STEPS, DeleteCatalog, DeleteVerifier, deletion_plan
 from platform_core.delete_guard import DeleteGuardCatalog, action_binding, deployment_writer_preconditions
 from platform_core.deletion_inventory import object_pin
+from platform_core.publication_action import ActionPublicationFence
 from platform_core.publication_closure import PublicationRunReader, publication_work_preconditions
 from platform_core.runner_contract import Rejected
 from platform_core.runner_drain import RunnerDrainReader, runner_work_preconditions
@@ -647,6 +648,30 @@ def test_runner_fence_refuses_original_synthetic_catalog_action_before_iam(datab
             ).fetchone()[0]
             == 0
         )
+        assert (
+            c.execute("SELECT state FROM catalog.operations WHERE id=%s", (deleting["op"],)).fetchone()[0]
+            == "running"
+        )
+
+
+@pytest.mark.parametrize("autocommit", [False, True])
+def test_publication_action_refuses_actual_synthetic_catalog_without_effects(database, deleting, autocommit):
+    action = reserve(database, deleting, "writers_fenced")
+    binding = action_binding(deleting["record"], action, deleting["ref"])
+    calls = []
+    with ConnectionPool(database.conninfo("owner"), kwargs={"autocommit": autocommit}) as pool:
+        guard = DeleteGuardCatalog(pool)
+        before = guard.snapshot(binding)
+        with pytest.raises(Rejected, match="publication_action_live_action_required"):
+            ActionPublicationFence(binding, {}, object(), guard.snapshot, lambda _: calls.append("save"))
+        after = guard.snapshot(binding)
+        assert {k: v for k, v in after.items() if k != "observed_at"} == {
+            k: v for k, v in before.items() if k != "observed_at"
+        }
+    assert not calls
+    with psycopg.connect(database.conninfo("owner")) as c:
+        assert c.execute("SELECT count(*) FROM catalog.delete_actions").fetchone()[0] == 1
+        assert c.execute("SELECT count(*) FROM catalog.delete_observations").fetchone()[0] == 0
         assert (
             c.execute("SELECT state FROM catalog.operations WHERE id=%s", (deleting["op"],)).fetchone()[0]
             == "running"
