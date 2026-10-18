@@ -1,0 +1,388 @@
+{
+  "classification": "One explicitly approved actual local catalog and worker adoption, with independent read-only postcheck; no AWS lifecycle execution",
+  "observed_at": "2026-10-18T13:03:36.157356+00:00",
+  "window_id": "fb567a64079b",
+  "source_commit": "820d6664f02b9d017ff0744664e962925cd104d1",
+  "input_checksums": {
+    "alembic.ini": "e7955a0ffb9c32a9c5067d7885ee9197328f17a4a12fb4a5bb556c2b85763aa2",
+    "deploy/local/compose.yaml": "ae74edfaad7d556a6ee97eb954d48a26d35e7e52572cfab76e1025a75b4a11de",
+    "migrations/env.py": "b944d3bfe8032df4e10c2e33c4f627974dac590ac9c9c9c640e29e62141a4a1e",
+    "migrations/versions/catalog_api_permissions.py": "f89c79e0cd715a5118e422eb1b3ffc9858ca6cacea90571e9903798279b733b6",
+    "migrations/versions/catalog_app_delivery.py": "1d3cb1dd2808507cb26f8ebb998fabc17d1d2761f3040b1ee2a917865f26d4fd",
+    "migrations/versions/catalog_build_results.py": "2a202ceb03c91a5eb1c3417d86321cf0c09bd4310c33e71d84f336d94898b8b1",
+    "migrations/versions/catalog_cloud_runner.py": "760962f5166e268afacef77df7171ba3270352402a02512fb5e86bea4b512f37",
+    "migrations/versions/catalog_delete_execution.py": "2351393a3a60ead25613e716f485d988b067ca04677ac94c424a57b3460951ef",
+    "migrations/versions/catalog_endpoint_proof.py": "b8514fed02e6b9e22b553228907cce2e38499353d977cbfa2fa131b44035e94d",
+    "migrations/versions/catalog_git_delivery.py": "647bafaad6d5e6ec8ea5795c6da432b074bd4c1d7120c21e319d81b9fbaea21f",
+    "migrations/versions/catalog_initial.py": "13b37afdaaabd3646ace2c48471e9ed88d237092300fb9e55d9a61280ac69b98",
+    "migrations/versions/catalog_lifecycle_requests.py": "12e8a5af59324efd4e647f63d292f89b4e412d3eb0596223467226bbb3c8be13",
+    "migrations/versions/catalog_operator_launches.py": "e289275f5dbdf301ca094251a11dc97612b92ab37d5b3796d5ad09e9b747f845",
+    "migrations/versions/catalog_release_execution.py": "81b1e0b1c154b2552214772566f94740e98d0c7d24ceaef8bcb3910f96b93fb7",
+    "migrations/versions/catalog_state_reservations.py": "3083c7413a460310275b131c1c4d398cc66b75ca218420360ffe2519d3675768",
+    "migrations/versions/catalog_workflows.py": "c56aecc083ea378d7b940f2cc4fcf518c495b111a3a7d6a9b374759414983a74",
+    "pyproject.toml": "79531d70b16cf63bf6bdace8c7522ddb62b372206ed0c88d94a1868b7bddd607",
+    "scripts/catalog_adoption.py": "50c57898bd26f296c28281b3bbf512d0bd22a4ec17d27835d6a693b93369b7d6",
+    "scripts/catalog_cutover.py": "3ec90b0a48c50e25e4ed05604fffeff4ceeda8ce652eedbe5d0eca0423ca08d5",
+    "scripts/retained_catalog_restore.py": "0809ce2e3e881eceeba870dd356fc8fa7ebe43e0c9dea7921b1e35c99ee8c134",
+    "src/platform_core/__init__.py": "04f1c0d280fd52e878ce69d69c6591d5ff619ca4dc7d02c143b0f824dbd346ad",
+    "src/platform_core/admin.py": "872caca99d62ae78c23d7a6c191c2d335068f29a65c2c9395cf9c16da82e565f",
+    "src/platform_core/application_delivery.py": "c9bccfe26abdd54b15834a6f95e5e12b5b288c3e67808006db613bb3458df060",
+    "src/platform_core/application_observer.py": "d97be2a4094006659fdfccda7a448d0b04f0f45f59a83eca639cda870ffa6546",
+    "src/platform_core/build_admission.py": "ee62894f3f549cc0c8d457bbfb77f0eaf15c58f51150d450685ae39e18080b26",
+    "src/platform_core/catalog.py": "08ca81b353059852ff6d6730d6dd65d1dbda5f1718e871673999e92672053f16",
+    "src/platform_core/catalog_maintenance.py": "5c8012f109da770242bbcf7f45a99f9a70b921ed15a3b416c0c9b34aecf66e33",
+    "src/platform_core/catalog_objects.py": "a0523c649d97e85f2e9a2eadbe9f0c5324eb8b9a374a22ecc60ebbdd5ca1ed8d",
+    "src/platform_core/catalog_snapshot.py": "f3ee9e9dc3358bfeb4885f3e41d893c10b2813cc5c3c718648b6e32415012040",
+    "src/platform_core/ci_contract.py": "1befd2327a1fa07daca449f40fc76d1ca3a0599094561fdf2ea74b0e1efd8617",
+    "src/platform_core/cloud_bootstrap.py": "c4dceb88477c6d88a06c244086f1be12ed7e39422fa1c2f9dbfcda590a7ef728",
+    "src/platform_core/cloud_delivery.py": "28a3849e552c2a9327bd4e72a7ce883b0cd966f24e6259aa1b9e8155872c302a",
+    "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a",
+    "src/platform_core/cloud_foundation_status.py": "8425e199f81b2ad6c2a7694844bf357b540d9ca34743c10d62b0d88d9141bfcd",
+    "src/platform_core/cloud_routing.py": "f5a5c8ff90c6eb0e8f454717cb3b9d5ae052fcc1c89b0d4ba0dee2f10850439d",
+    "src/platform_core/cloud_runner.py": "7eeccaf51b7083320e6887ff6b4ac6a4112b66180593e300c7da1e2fc2848576",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "src/platform_core/config.py": "79f088c565725d55633d32faa33e9ab8feda6c28824b758b3834443127a6e048",
+    "src/platform_core/delete_execution.py": "d6abebafb84ede3b454795c7eba859a05001a69110e4e109795b07f47927cd1b",
+    "src/platform_core/delete_guard.py": "3b024d6d4d066f776cb5c26ffd26bebc06f46fbd21e8e5208ecdfcd8a0e8176b",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/endpoint_verification.py": "6c7bbd0c9682e3d1cd6b2e9850f6cdaa6bc8239a2b8b32bab68fbe0a331e1b37",
+    "src/platform_core/git_delivery.py": "541662caf063d35619e44e864646755875ddf282c73fced3e5f1d7dc124f5389",
+    "src/platform_core/local_delivery.py": "d30124936ecc4d4f3e67405f9dfae251486558ade4c7c3e692230dac5146e541",
+    "src/platform_core/local_manifests.py": "417b07befa089b655e98194b2fc685428ca4cd600d4382b53d1decd0be9a4469",
+    "src/platform_core/operator_admission.py": "ce422e19a01c70880284881f5e566d57d136ade68018b52152997637536c03f8",
+    "src/platform_core/operator_process.py": "51859aa2450724b84af3b98fe6222283d4acb61cc0c75238270345a18213cc2b",
+    "src/platform_core/operator_terraform.py": "979147705b4e2bcdeea4f58dd118af185460056e821c9ebfa140759e8d838f0b",
+    "src/platform_core/publication.py": "795566f09334f724d15692c8fad048698c9d90771542d79850b3108237a0a480",
+    "src/platform_core/publication_closure.py": "c9cf461cc4320bc967f042b526e6504881aaa9925b10c0433e2c7116968267b2",
+    "src/platform_core/publication_fence.py": "17de319603f7acbeb44e0a68aca88a02618d481d4bb64503b16020571d3c791e",
+    "src/platform_core/release_execution.py": "92c7ecbd8689d2e5d0a84b337248b3acc22f2dfcfe70df187529eb42a5834ca3",
+    "src/platform_core/routing_contract.py": "7b306715efe9537720ab00899c2b43ea12e95b1ad9716abedd1dd9cd50af1358",
+    "src/platform_core/runner_association.py": "5cbca5028957f7dd6174b3f07647f8a31cb0cd7fae61b1e689ffde0f1c41662b",
+    "src/platform_core/runner_contract.py": "3460998ea696d0cb47346173dfd93de9f556568c8f0cda004459f4ecafe5677a",
+    "src/platform_core/runner_drain.py": "87fcca8856a7589047c98427e20378747376ac37e8b16f73baa87089baefdd49",
+    "src/platform_core/runner_fence.py": "7cdf3dd38d7ac5160f36766d7e93cc5760e47dda1961990520ac99bb9263fdca",
+    "src/platform_core/runner_image.py": "84343429a0a8bf3c9ef8fdd271ac7e3ff4077f706cef813d5f78adae632240a5",
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "src/platform_core/runner_kube.py": "9438c0195f5cd7cbc166d7fdd39d30fe826e2ba14b3b0e0fa012941683e24b8d",
+    "src/platform_core/shared_state_reservation.py": "d5a9bbc719d3fc3c5b7d84440f51f05d92f4847e536a5771e23750450e6c7318",
+    "src/platform_core/state_reservation.py": "cc2e97cbffe463f9f8552e5bcdf9fdd1d322d4bfe462059724d1f3db158e75ea",
+    "src/platform_core/telemetry.py": "b46452a427832f5f71ed8f02e1ae0d311af4d18aa9c881a97f02d602c980ee25",
+    "src/platform_core/web_identity.py": "23772f458e04f041ad09cb643f1020673b21b0fbc1abaa7b6fdaaaa3281cfed3",
+    "src/platform_core/workflow_catalog.py": "7a13ac66b8f1925c50700f5b1a386ff94af1c92fa5c16e98a45d60cd2bbe2761",
+    "src/platform_core/workflow_config.py": "d92461fa8289d59bec14b0aa9449359535d7f81f3614a0453aa53af7e5765839",
+    "src/platform_core/workflow_models.py": "3094e316126075d81cac7cc004d4366a7a9b48779cb53e854cb59ea2fd77a492",
+    "tests/test_catalog_adoption.py": "87482d903bd4fae3b42bceb89cc3f47ab406976660b311210be7de26539178d7",
+    "uv.lock": "5159f074fa530a4ea6dbc104d97e72dd4cbc9b518df16adba5c652b2310329c4"
+  },
+  "execution_steps_returned": 16,
+  "catalogs": {
+    "aws": {
+      "revision": "catalog_operator_launches",
+      "original_tables_preserved": 24,
+      "original_columns_preserved": 174,
+      "original_rows_preserved": 36,
+      "total_tables": 25,
+      "total_columns": 179,
+      "operator_journal_rows": 0,
+      "native_journal_rows": 0,
+      "admission_reopened": true,
+      "original_objects_preserved": true
+    },
+    "local": {
+      "revision": "catalog_operator_launches",
+      "original_tables_preserved": 24,
+      "original_columns_preserved": 174,
+      "original_rows_preserved": 5,
+      "total_tables": 25,
+      "total_columns": 179,
+      "operator_journal_rows": 0,
+      "native_journal_rows": 0,
+      "admission_reopened": true,
+      "original_objects_preserved": true
+    }
+  },
+  "runtime_checks": {
+    "aws": {
+      "cloud": {
+        "target_revision_accepted": true,
+        "intended_function_granted": true,
+        "operator_trigger_execute_denied": true,
+        "journal_select_denied": true,
+        "lock_context_denied": true,
+        "read_journal_denied": true,
+        "save_journal_denied": true,
+        "operator_select_denied": true,
+        "operator_key_denied": true,
+        "operator_save_denied": true
+      },
+      "release": {
+        "target_revision_accepted": true,
+        "intended_function_granted": true,
+        "operator_trigger_execute_denied": true,
+        "journal_select_denied": true,
+        "lock_context_denied": true,
+        "read_journal_denied": true,
+        "save_journal_denied": true,
+        "operator_select_denied": true,
+        "operator_key_denied": true,
+        "operator_save_denied": true
+      },
+      "delete": {
+        "target_revision_accepted": true,
+        "intended_function_granted": true,
+        "operator_trigger_execute_denied": true,
+        "journal_select_denied": true,
+        "lock_context_denied": true,
+        "read_journal_denied": true,
+        "save_journal_denied": true,
+        "operator_select_denied": true,
+        "operator_key_denied": true,
+        "operator_save_denied": true
+      }
+    },
+    "local": {
+      "cloud": {
+        "target_revision_accepted": true,
+        "intended_function_granted": true,
+        "operator_trigger_execute_denied": true,
+        "journal_select_denied": true,
+        "lock_context_denied": true,
+        "read_journal_denied": true,
+        "save_journal_denied": true,
+        "operator_select_denied": true,
+        "operator_key_denied": true,
+        "operator_save_denied": true
+      },
+      "release": {
+        "target_revision_accepted": true,
+        "intended_function_granted": true,
+        "operator_trigger_execute_denied": true,
+        "journal_select_denied": true,
+        "lock_context_denied": true,
+        "read_journal_denied": true,
+        "save_journal_denied": true,
+        "operator_select_denied": true,
+        "operator_key_denied": true,
+        "operator_save_denied": true
+      },
+      "delete": {
+        "target_revision_accepted": true,
+        "intended_function_granted": true,
+        "operator_trigger_execute_denied": true,
+        "journal_select_denied": true,
+        "lock_context_denied": true,
+        "read_journal_denied": true,
+        "save_journal_denied": true,
+        "operator_select_denied": true,
+        "operator_key_denied": true,
+        "operator_save_denied": true
+      }
+    }
+  },
+  "runtime_checks_passed": 60,
+  "workers": {
+    "cloud": {
+      "old_id": "b5d4e58fd5eb8c16eb6758040a51949e8b5921204916a6c8a5f2c13b35dcf44d",
+      "old_image": "sha256:680df25f9cb2f48c6780a03e7b4ca981cca7dda002920ddcb9aab952b6c1aada",
+      "old_stopped": true,
+      "old_exit_code": 130,
+      "stop_signal": "SIGINT",
+      "new_id": "52a49e540701a6b2b9ca403d7b1832fdab76de99944b1b72d5677f820584cf42",
+      "new_image": "sha256:3a8887b79e60d1ad1860d2c080bfe959cc862f034277f74c7d6a5684f9783320",
+      "started_at": "2026-10-18T13:03:21.703537345Z",
+      "runtime": {
+        "uid": 501,
+        "gid": 20,
+        "source_commit": "a38a84a81eccf4dbbe8949eb8f7eee5172e91090",
+        "catalog_revision": "catalog_operator_launches"
+      },
+      "original_mounts_and_namespace_queue_preserved": true,
+      "hardened_runtime": true
+    },
+    "release": {
+      "old_id": "ccd3d9ceb22db03291e3e56daaa92968d57eb321d0fb6cd10fbae9e6eea7b0a8",
+      "old_image": "sha256:d4e662914ca912662d9bd6d0ce19627c0aba52cdca12c5711d6cff3a372213eb",
+      "old_stopped": true,
+      "old_exit_code": 130,
+      "stop_signal": "SIGINT",
+      "new_id": "aec092619b16375507ef55ee7885258f0122b9ebcd9bccdb1ac3ade3803214cb",
+      "new_image": "sha256:b89abc78e0d07be6ec2d61984902007e925426d5fc6ddbcea8bfdfd5fece6894",
+      "started_at": "2026-10-18T13:03:23.473381638Z",
+      "runtime": {
+        "uid": 501,
+        "gid": 20,
+        "source_commit": "a38a84a81eccf4dbbe8949eb8f7eee5172e91090",
+        "catalog_revision": "catalog_operator_launches"
+      },
+      "original_mounts_and_namespace_queue_preserved": true,
+      "hardened_runtime": true
+    }
+  },
+  "fresh_pollers": {
+    "cloud": {
+      "1": {
+        "identity": "1@idp-adopted-cloud-fb567a64079b",
+        "last_access_at": "2026-10-18T13:03:22.828650+00:00",
+        "unique_new_worker": true
+      },
+      "2": {
+        "identity": "1@idp-adopted-cloud-fb567a64079b",
+        "last_access_at": "2026-10-18T13:03:22.824422+00:00",
+        "unique_new_worker": true
+      }
+    },
+    "release": {
+      "1": {
+        "identity": "1@idp-adopted-release-fb567a64079b",
+        "last_access_at": "2026-10-18T13:03:24.521500+00:00",
+        "unique_new_worker": true
+      },
+      "2": {
+        "identity": "1@idp-adopted-release-fb567a64079b",
+        "last_access_at": "2026-10-18T13:03:24.516466+00:00",
+        "unique_new_worker": true
+      }
+    }
+  },
+  "unrelated_original_running_containers_unchanged": 7,
+  "current_running_containers": 9,
+  "old_selected_containers_retained_stopped": 2,
+  "retained_delete_worker_started": false,
+  "prior_selector_bytes_preserved": true,
+  "prior_selector_value_preserved_by_controller": true,
+  "new_selector_receipt_matches": true,
+  "earlier_non_markdown_evidence_unchanged": 461,
+  "original_private_action_artifacts_unchanged": 38,
+  "historical_worker_selectors_unchanged": 3,
+  "capture_report_pairs_preserved": 40,
+  "held_capture_unchanged_unpublished": true,
+  "read_only_permission_probes_leave_catalogs_unchanged": true,
+  "aws_api_calls": 0,
+  "iam_policy_writes": false,
+  "registry_upload": false,
+  "new_lifecycle_request": false,
+  "native_lock_handoff": false,
+  "retained_resource_removal": false,
+  "shared_teardown": false,
+  "success": true,
+  "review_sha256": "4d8d9fc2bf4e30c8d357a50e426cdea47938bc826915f6adf10111b835dba8dc",
+  "maintenance_approval_received": true,
+  "maintenance_approval_consumed": true,
+  "execution_attempts": 1,
+  "automatic_retry": false,
+  "execution": {
+    "elapsed_seconds": 6.78,
+    "execution_attempts": 1,
+    "finished_at": "2026-10-18T13:03:25.124015+00:00",
+    "returncode": 0,
+    "shared_teardown": false,
+    "started_at": "2026-10-18T13:03:18.341992+00:00",
+    "window_id": "fb567a64079b"
+  },
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "returned"
+    },
+    {
+      "name": "fresh_backups",
+      "status": "returned"
+    },
+    {
+      "name": "stop_cloud",
+      "status": "returned"
+    },
+    {
+      "name": "stop_release",
+      "status": "returned"
+    },
+    {
+      "name": "close_local",
+      "status": "returned"
+    },
+    {
+      "name": "close_aws",
+      "status": "returned"
+    },
+    {
+      "name": "verify_both_closed_and_quiet",
+      "status": "returned"
+    },
+    {
+      "name": "migrate_local",
+      "status": "returned"
+    },
+    {
+      "name": "migrate_aws",
+      "status": "returned"
+    },
+    {
+      "name": "verify_both_upgraded",
+      "status": "returned"
+    },
+    {
+      "name": "open_local",
+      "status": "returned"
+    },
+    {
+      "name": "open_aws",
+      "status": "returned"
+    },
+    {
+      "name": "start_cloud",
+      "status": "returned"
+    },
+    {
+      "name": "start_release",
+      "status": "returned"
+    },
+    {
+      "name": "final_readback",
+      "status": "returned"
+    },
+    {
+      "name": "publish_current_selection",
+      "status": "returned"
+    }
+  ],
+  "fresh_archives": {
+    "aws": {
+      "bytes": 225901,
+      "sha256": "ab7b82eb03a1c71e90ec56da8c814d82716a96cede9b6f8a9625aa611a4a920a"
+    },
+    "local": {
+      "bytes": 218798,
+      "sha256": "537e8547e52a45a8584f20df0c69cf924ad6450a9c74bfd574d28191f9444aeb"
+    }
+  },
+  "canonical_catalog_selected_for_new_cooperating_launchers": true,
+  "canonical_catalog_name_published": false,
+  "existing_shell_or_operator_selection_changed": false,
+  "original_activated_journals_rebound": false,
+  "private_receipt_hashes": {
+    "review.json": "58dbd6b0e0ddc39c3e940707a63aff23066a85c1dadbc8b58f1c002b5636af15",
+    "execution.json": "bd647ad7af1865ee6ef14a1ed4721f510ce1fc082902db95107d7ba4e2c0d850",
+    "completed.json": "479f08e096f5ab19614286ec88f9b812409297037f582b3d7178876ad290686a",
+    "archives.json": "5224e1ff0e5c77a41ea67df857e90f8054e3c3e028f55d2cb2c0f533d36e8fa9",
+    "cloud-stopped.json": "05b37e2f4d8b439a98db57853e1fa5e813417860ed62b458e075a88c5a2d43de",
+    "release-stopped.json": "a3e4eb74ebc9bbdf1211773e1bf62c12fd51b8d6374f156d55877b275108d75d",
+    "previous-selection.json": "6f8b5752df7dcefbc6b3c24365c78dc2fb8a51c4ee9438e49474ee3579b298cc"
+  },
+  "independent_postcheck_sha256": "14d83eb3dc8bd631a9bfbd7af472fdc648e31cdd0047c00c14b67c26b6d98c76",
+  "exact_original_selector_copy_sha256": "7a23d66a54ebb5800ca0f31659fa15a104d3954cd8737918972b9d11c1355c41",
+  "private_current_selector_sha256": "d69545f4049618cfc2d5a7a804ceee5225822d3636ddd902c05f5ecfca6d5e3a",
+  "evidence_notes": "../README.md#approved-operator-admission-upgrade",
+  "limits": [
+    "Actual local catalog and worker update; no new real AWS create, release or deletion was requested.",
+    "Fresh archives were listed and hashed; the earlier matching archives were restored into copies. Fresh window archives were not restored again.",
+    "Sixty actual retained-schema read-only checks cover grants, denials and revision; they leave data and catalog objects unchanged.",
+    "Fresh workflow/activity pollers show queue attachment, not successful cloud activity or live credential validity.",
+    "Historical image selectors are obsolete and preserved; current replacements are selected only by the separate current selector.",
+    "The operator journal and native journal remain empty; this window performs no native lock handoff or physical cloud fencing.",
+    "The one execution interval excludes source development, CI, review and independent postcheck; it is not provisioning, deployment or recovery latency.",
+    "Active human effort, manual baseline and savings remain unmeasured. Actual AWS health and charges were not queried.",
+    "Forty original capture/report pairs remain intact; new manual screenshots are pending.",
+    "The earlier completed window and its preserved failures remain separate; neither consumed controller may be rerun.",
+    "Final shared teardown remains unapproved; old containers, images, data, archives and original records remain retained."
+  ]
+}

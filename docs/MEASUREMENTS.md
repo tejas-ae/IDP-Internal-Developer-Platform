@@ -131,3 +131,7 @@ The local 173-case unit group ran in 0.33 seconds. Sixteen PostgreSQL cases ran 
 ## Operator writer test interval
 
 The local 199-case group ran in 0.631 seconds, including 47 new cases and three actual owned Python observer/child faults. This is JUnit execution including fixture setup/release, not Terraform apply time, service-removal latency, active manual effort or a comparable baseline. Hosted 1301 cases include the local group; counts overlap. No Terraform apply, AWS performance sample or actual charge was measured. [Receipt hashes and limits](../evidence/service-deletions/operator-writer-check.json).
+
+## Approved local admission maintenance interval
+
+One actual controller execution took **6.780 seconds**, from `2026-10-18T13:03:18.341992+00:00` through `2026-10-18T13:03:25.124015+00:00` (monotonic elapsed). It includes fresh backups, two selected worker stops, temporary database admission closure, two additive migrations, reopening, compatible starts, poller/readback gates and selector publication. It excludes code preparation, CI, review and independent postcheck. Exact admission downtime, active human effort and a comparable manual baseline remain unmeasured. It is not service provisioning/deployment/recovery latency, savings or an AWS charge sample. [Bound receipt](../evidence/service-deletions/catalog-adoptions/fb567a64079b.json).

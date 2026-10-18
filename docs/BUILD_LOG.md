@@ -632,3 +632,11 @@ The [two original adoption preparation captures](../evidence/service-deletions/R
 
 
 Refresh the [retained adoption review](../evidence/service-deletions/adoption-reviews/2cf90c5d2bd1.json) after the original captures are published. Actual inventory and source/archive/image bindings match; all 69 code inputs remain identical to hosted 1,871/49/6. Private import and network-suffix comparison refusals are preserved separately; corrected read-only checks identify both expected worker connections. No client termination, database pause/migration, worker replacement, AWS call or teardown occurs. Prepare the exact new maintenance approval request because the previous one-time window is complete. All 40 captures and prior immutable evidence remain unchanged.
+
+## October 18, 2026 — Adopt operator admission on retained catalogs
+
+The newly approved window completed once at `820d666`, after correcting a blocking PID-1 shutdown mismatch before any retained stop. Four network-isolated image probes and 73 focused guard cases verified explicit SIGINT/expected exit 130 with refusal of forced kill/OOM/errors. Hosted run #64 passes 1,882/49/6 with digest-verified reports.
+
+Both catalogs preserve original data/objects and now use `catalog_operator_launches`. Two exact compatible workers have fresh workflow/activity pollers, sixty actual retained-schema read-only checks pass, and seven unrelated running containers remain unchanged. All sixteen execution steps returned in 6.780 seconds; both old workers and private fresh archives remain retained. Original 461 non-Markdown proofs, 38 private action artifacts, three historical selectors and forty capture/report pairs retain their bytes. The separate current selector is intentionally updated, with its exact previous bytes preserved.
+
+The one local authorization is consumed. Physical barriers, reviewed continuous native lock handoff and actual ordered service removal/recovery/absence remain next; optional scope keeps its position. No AWS/IAM change, removal or final teardown ran. Current status is summarized at the repository entry point; detailed preparation/failure history remains in this log and evidence. [Exact outcome and manual capture instructions](../evidence/service-deletions/README.md#approved-operator-admission-upgrade).
