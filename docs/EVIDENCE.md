@@ -254,3 +254,7 @@ The [two original adoption preparation captures](../evidence/service-deletions/R
 ## Saved retained writer review original
 
 [One reviewed original](../evidence/service-deletions/README.md#original-retained-writer-review-capture-reviewed) shows the complete saved 15/15 summary, original source/UTC times, catalog/image/role/publication counts, 37 AWS reads/zero writes, all six limitations and false fencing/reconciliation/teardown flags. Capture metadata binds report and exact-source renderer/entrypoint bytes. Fifty image/report pairs verify while all forty-nine earlier originals/records remain unchanged. Local username/hostname are visible; private responses, individual check details and hosted test logs are outside this view. This reopens saved evidence without a fresh query or timing sample; no repeat capture is needed.
+
+## CloudWatch cost-control review
+
+[Four actual read-only requests](../evidence/aws-foundations/cloudwatch-cost-review.json) observe the project EKS logging configuration, its exact log group and IncomingBytes metric. Operational bytes differ from the owner's email billing-usage report; neither establishes actual charges or credit balance. Twelve local foundation mock cases pass at the committed source. [The logging-only proposal](CLOUDWATCH_COSTS.md) is unexecuted after automatic approval rejection; future audit/diagnostic gaps require explicit approval. All 495 earlier non-Markdown proofs and 50 original image/report pairs stay unchanged. No screenshot is requested before approval.

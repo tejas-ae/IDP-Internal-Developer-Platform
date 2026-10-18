@@ -24,6 +24,8 @@ Next complete the existing physical-writer barriers, reviewed continuous native 
 
 [Build log](docs/BUILD_LOG.md), [evidence index](docs/EVIDENCE.md), [measurements](docs/MEASUREMENTS.md) and [learning repository](https://github.com/tejas-ae/internal-platform-learning) retain detailed historical checkpoints. [Three reviewed originals](evidence/service-deletions/README.md#original-completed-window-captures-reviewed) document run #64 and the replacement rows. Fifty original image/report pairs verify after adding the [saved retained writer review original](evidence/service-deletions/README.md#original-retained-writer-review-capture-reviewed); no repeat capture is needed.
 
+[CloudWatch cost control](docs/CLOUDWATCH_COSTS.md): optional EKS log export is disabled in source; the live change awaits explicit approval of the future audit-history gap. Existing logs and the running environment remain retained.
+
 ## Local setup
 
 Follow [the local setup guide](docs/LOCAL_SETUP.md), then run:
