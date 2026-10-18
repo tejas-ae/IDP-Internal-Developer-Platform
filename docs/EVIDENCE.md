@@ -203,3 +203,11 @@ The [two original captures](../evidence/service-deletions/README.md#original-ope
 
 
 The [two original compatibility verification captures](../evidence/service-deletions/README.md#original-compatibility-verification-captures-reviewed) are reviewed and published with filenames/case/bytes unchanged. Complementary views show successful run #62, 1,804 collected/passed tests, an 8m 34s job and 5m 17s Python step. The first includes the private repository header; neither contains an address bar or exact source. Saved run/job/attempt/workflow/JUnit bindings supply fields outside the pixels. Visible 313.63 seconds and JUnit 313.598 seconds remain distinct. Thirty-eight pairs verify, preserving all thirty-six earlier originals and records. Local worker/restore/replay evidence remains separate. No repeat capture, retained rollout, cloud operation or new maintenance approval is established. Final shared teardown remains unapproved.
+
+
+## New retained adoption window preparation
+
+[Evidence](../evidence/service-deletions/README.md#new-retained-adoption-window-preparation) separates 104 final targeted local cases, earlier failed/corrected selections, actual disposable SQL gates, an actual read-only review/recollection and hosted exact-source verification. Original failed diagnostics stay hashed privately. The short-lived review binds 49 original local writer records and 282 files, not remote-writer absence. All 454 prior non-Markdown evidence files and 38 original capture/report pairs remain unchanged. Retained admission/schema/workers stay unchanged; the review grants no execution or teardown authority. [Capture instructions](../evidence/service-deletions/README.md#new-retained-adoption-window-preparation).
+
+
+Exact-source hosted run #63 passes **1,871 Python / 49 Terraform mock / six application-image checks**, including all six local fixed-port exclusions. Archive/source/repository/job/attempt/JUnit bindings verify; raw artifacts remain private. Push publishing identity is skipped and no AWS role/deployment action runs. [Receipts and capture instructions](../evidence/service-deletions/README.md#new-retained-adoption-window-preparation).
