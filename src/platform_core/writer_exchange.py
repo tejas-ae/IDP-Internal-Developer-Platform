@@ -282,6 +282,31 @@ class TlsObservationSender:
             self.socket.close()
 
 
+def _client_endpoint(endpoint, ca_pem):
+    require(
+        isinstance(endpoint, dict)
+        and set(endpoint) == {"address", "port", "server_name", "certificate_sha256"}
+        and type(endpoint["port"]) is int
+        and 0 < endpoint["port"] <= 65535
+        and isinstance(endpoint["server_name"], str)
+        and 0 < len(endpoint["server_name"]) <= 253
+        and all(32 < ord(c) < 127 for c in endpoint["server_name"])
+        and _hash(endpoint["certificate_sha256"])
+        and isinstance(ca_pem, str)
+        and 0 < len(ca_pem) <= 65536,
+        "holder_client_endpoint",
+    )
+    address = ipaddress.ip_address(endpoint["address"])
+    require(not address.is_unspecified and not address.is_multicast, "holder_client_address")
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    context.set_alpn_protocols([PROTOCOL])
+    context.verify_flags |= ssl.VERIFY_X509_STRICT
+    context.load_verify_locations(cadata=ca_pem)
+    _context(context, ssl.PROTOCOL_TLS_CLIENT)
+    return address, context
+
+
 class HolderTlsClient:
     """Connect once to an explicit IP, verified hostname, private CA and leaf pin.
 
@@ -294,29 +319,9 @@ class HolderTlsClient:
             isinstance(executor, HolderSessionExecutor) and callable(token_provider),
             "holder_client_components",
         )
-        require(
-            isinstance(endpoint, dict)
-            and set(endpoint) == {"address", "port", "server_name", "certificate_sha256"}
-            and type(endpoint["port"]) is int
-            and 0 < endpoint["port"] <= 65535
-            and isinstance(endpoint["server_name"], str)
-            and 0 < len(endpoint["server_name"]) <= 253
-            and all(32 < ord(c) < 127 for c in endpoint["server_name"])
-            and _hash(endpoint["certificate_sha256"])
-            and isinstance(ca_pem, str)
-            and 0 < len(ca_pem) <= 65536,
-            "holder_client_endpoint",
-        )
-        self.address = ipaddress.ip_address(endpoint["address"])
-        require(not self.address.is_unspecified and not self.address.is_multicast, "holder_client_address")
+        self.address, self.context = _client_endpoint(endpoint, ca_pem)
         self.endpoint, self.executor = deepcopy(endpoint), executor
         self.tokens = token_provider
-        self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        self.context.minimum_version = ssl.TLSVersion.TLSv1_3
-        self.context.set_alpn_protocols([PROTOCOL])
-        self.context.verify_flags |= ssl.VERIFY_X509_STRICT
-        self.context.load_verify_locations(cadata=ca_pem)
-        _context(self.context, ssl.PROTOCOL_TLS_CLIENT)
         self.monotonic, self.used = monotonic or time.monotonic, False
 
     def run(self):

@@ -15,6 +15,7 @@ from uuid import uuid4
 from platform_core.delete_guard import canonical_uuid, fresh, validate_binding
 from platform_core.deletion_inventory import checksum, require
 from platform_core.publication_fence import durable_save
+from platform_core.runner_contract import Rejected
 from platform_core.writer_acquisition import WriterAcquisitions
 from platform_core.writer_auth import HolderTokenVerifier
 from platform_core.writer_exchange import HolderSessionExecutor, _canonical
@@ -482,6 +483,7 @@ class HeldWriterAcquisitions:
         self.collector, self.clock = collector, clock or (lambda: datetime.now(UTC))
         self.held, self.receipts, self.poisoned = {}, {}, False
         self.executors = {}
+        self.intents, self.envelopes, self.confirmed = {}, {}, {}
         self.lock = threading.Lock()
 
     def collect(self, raw, begin):
@@ -587,6 +589,7 @@ class HeldWriterAcquisitions:
             raw = _canonical(body)
             require(len(raw) <= LIMIT, "remote_acquisition_body_size")
             self.held[e["sample"]], self.receipts[e["sample"]] = session, deepcopy(body)
+            self.intents[e["sample"]], self.envelopes[e["sample"]] = deepcopy(original_intent), deepcopy(e)
             self.poisoned = False
             return raw
         finally:
@@ -596,6 +599,49 @@ class HeldWriterAcquisitions:
         require(self.lock.acquire(blocking=False), "remote_holder_busy")
         try:
             return self._executor(sample, acquisition)
+        finally:
+            self.lock.release()
+
+    def confirm(self, sample, raw):
+        """Accept the authenticated operator's exact persisted acquisition metadata.
+
+        This is a transport acknowledgement, not an independent storage proof or
+        permission-denial observation. It neither issues nor rebuilds a session.
+        """
+        require(self.lock.acquire(blocking=False), "remote_holder_busy")
+        try:
+            require(
+                not self.poisoned and sample in self.intents and sample not in self.confirmed,
+                "remote_holder_completion_required",
+            )
+            value = _body(raw)
+            require(
+                isinstance(value, dict)
+                and set(value) == {"schema", "request_sha256", "acquisition", "receipt_sha256"}
+                and type(value["schema"]) is int
+                and value["schema"] == 1
+                and value["request_sha256"] == self.receipts[sample]["request_sha256"]
+                and _hash(value["receipt_sha256"]),
+                "remote_holder_completion_binding",
+            )
+            e, r = self.envelopes[sample], self.receipts[sample]
+            now = _window(e, self.clock)
+            _session(r["session"], e, now)
+            if r["previous"] is not None:
+                _session(r["previous"], e, now)
+            expected = {
+                "state": "observed",
+                "intent": self.intents[sample],
+                "intent_sha256": r["intent_sha256"],
+                "session": {k: r["session"][k] for k in SESSION | {"observed_at"}},
+            }
+            require(value["acquisition"] == expected, "remote_holder_original_observed_acquisition")
+            executor = self._executor(sample, value["acquisition"])
+            self.confirmed[sample] = deepcopy(value)
+            return executor
+        except Exception:
+            self.poisoned = True
+            raise Rejected("remote_holder_completion_unresolved_no_retry") from None
         finally:
             self.lock.release()
 
