@@ -159,6 +159,6 @@ For that path, the holder constructs the maintained collector's exact intent. Th
 
 [Both run #77 originals](../evidence/service-deletions/README.md#original-tls-exchange-captures-reviewed) are reviewed and published unchanged. They show successful title/number and 2,474 collected/passed tests across complementary views. Later Terraform validation/image results remain in separate reports. No repeat capture is needed; actual endpoint/bootstrap/token-provider integration remains open.
 
-## Capture current provider verification
+## Original provider verification captures
 
-Open **GitHub → Actions → Read purpose tokens inside their original holders #78 → Tests and container**. Capture successful title/number and **2,560 collected**, followed by **2,560 passed** if it is outside the first view. Keep job success visible. Save unchanged originals under `evidence/service-deletions/screenshots/` and wait for review before publication. Do not capture tokens, private terminal output or AWS account details. No AWS screenshot or CloudWatch query is needed.
+[Both run #78 originals](../evidence/service-deletions/README.md#original-purpose-token-captures-reviewed) are reviewed and published unchanged. They show successful title/number and 2,560 collected/passed tests across complementary views, with collapsed Terraform/image success in the second. Detailed conditions remain in the reports. No repeat capture is needed; remote acquisition/bootstrap and actual endpoint/profile integration remain open.

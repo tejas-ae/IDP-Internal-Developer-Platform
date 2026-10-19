@@ -748,3 +748,7 @@ Publish two unchanged run #77 originals: 2,474 collected/passed, job 8m 35s and 
 ## Read purpose tokens inside their original holders
 
 Add original-action GitHub execution/check-run filtering and dedicated Pod projection reads to the existing TLS client. Bound responses, isolate proxy/root-bundle/key-log environment settings and refuse failure retries. Final local 580 includes 86 new cases and exact-source hosted run #78 passes 2,560/49/6. Preserve the initial 15 failures/two errors from fixture permissions/setup order; only the test fixture changed, and both 224-file input snapshots remain private. Remote acquisition still requires durable begin before issuance without transferring credential objects. All 538 prior proofs and 64 original capture/report pairs remain unchanged. [Evidence and limits](../evidence/service-deletions/README.md#holder-purpose-token-providers).
+
+## Review the purpose-token verification captures
+
+Publish two unchanged run #78 originals: 2,560 collected/passed, job 8m 36s and Python step 5m 38s. The second shows collapsed Terraform/image success in 2m 19s / 8s. Saved source/run/job/attempt associations verify; visible Python 333.44 seconds stays separate from JUnit 333.403 seconds. Sixty-six pairs verify, preserving all sixty-four earlier originals/records. [Review and limits](../evidence/service-deletions/README.md#original-purpose-token-captures-reviewed). This adds no execution or cloud operation.
