@@ -732,3 +732,7 @@ Publish two unchanged run #75 originals: 2,358 collected/passed, job 7m 30s and 
 ## Keep holder observations from being resent
 
 Add a bounded original-action journal for the fixed already-acquired-session observation command. Share acquisition locking, persist exact challenge/request/barrier state before sending, authenticate bounded replies and refuse duplicate/uncertain dispatch across restart. Real file/directory sync and process contention checks pass. Final local 412 includes 64 new cases; the earlier overlapping 406 also passes. Exact-source run #76 passes 2,422/49/6 with simulated external responses. Reviewed TLS sender, holder execution and remote acquisition integration remain open. [Evidence](../evidence/service-deletions/README.md#one-shot-holder-session-observations).
+
+## Review the one-shot observation verification captures
+
+Publish two unchanged run #76 originals: 2,422 collected/passed, job 8m 24s and Python step 5m 18s. The second shows collapsed Terraform/image success in 2m 25s / 9s. Saved source/run/job/attempt associations verify; visible Python 313.91 seconds stays separate from JUnit 313.869 seconds. Sixty-two pairs verify, preserving all sixty earlier originals/records. [Review and limits](../evidence/service-deletions/README.md#original-one-shot-observation-captures-reviewed). This adds no execution or cloud operation.
