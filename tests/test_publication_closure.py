@@ -381,9 +381,11 @@ def test_production_github_adapter_uses_get_only_and_drops_aws_environment(closu
     binding, snapshot, reader, _ = closure
     wire = []
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test-only-not-a-key")
+    monkeypatch.setenv("GH_HOST", "foreign.invalid")
 
     def command(args, **kwargs):
         assert args[:4] == ["gh", "api", "--method", "GET"]
+        assert args[5:] == ["--hostname", "github.com"]
         assert not any(k.startswith(("AWS_", "TF_")) for k in kwargs["env"])
         prefix = "repos/tejas-ae/IDP-Internal-Developer-Platform/"
         assert args[4].startswith(prefix)

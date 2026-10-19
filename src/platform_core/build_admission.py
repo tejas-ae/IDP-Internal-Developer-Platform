@@ -43,7 +43,15 @@ class GithubReader:
             raise Rejected("unexpected_github_read_path")
         env = {k: v for k, v in os.environ.items() if not k.startswith(("AWS_", "TF_"))}
         response = subprocess.run(
-            ["gh", "api", "--method", "GET", "repos/" + self.repository + "/" + path],
+            [
+                "gh",
+                "api",
+                "--method",
+                "GET",
+                "repos/" + self.repository + "/" + path,
+                "--hostname",
+                "github.com",
+            ],
             capture_output=True,
             timeout=60,
             env=env,
