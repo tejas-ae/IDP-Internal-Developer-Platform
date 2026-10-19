@@ -135,6 +135,6 @@ Local tests use generated certificates, real loopback TLS sockets, generated Git
 
 Next complete the authenticated remote acquisition/bootstrap handoff without serializing credentials, select the actual endpoint/certificate distribution, implement the purpose-token providers and review concrete workflow/Pod/projected-token/RBAC scope. No live listener, holding profile, certificate, token projection, issuer call, role change, retained catalog operation or removal is installed by this source addition. Final shared teardown remains separately unapproved.
 
-## Capture verification after it passes
+## Original verification captures
 
-Open **GitHub → Actions → Keep holder messages on a verified TLS connection #77 → Tests and container**. Capture the successful run title/number and **2,474 collected** line, then the final **2,474 passed** summary if it is outside the first view. Include the workflow/job result; use unchanged original filenames and save under `evidence/service-deletions/screenshots/`. Avoid account details, raw credentials and private terminal output. Wait for review before publication. No new AWS screenshot, credential issuance or CloudWatch query is needed for these local/source checks.
+[Both run #77 originals](../evidence/service-deletions/README.md#original-tls-exchange-captures-reviewed) are reviewed and published unchanged. They show successful title/number and 2,474 collected/passed tests across complementary views. Later Terraform validation/image results remain in separate reports. No repeat capture is needed; actual endpoint/bootstrap/token-provider integration remains open.

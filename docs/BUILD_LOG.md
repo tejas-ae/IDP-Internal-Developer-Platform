@@ -740,3 +740,7 @@ Publish two unchanged run #76 originals: 2,422 collected/passed, job 8m 24s and 
 ## Keep holder messages on a verified TLS connection
 
 Connect the original journal's sender seam to a holder-initiated TLS 1.3 exchange with explicit operator CA/hostname/leaf pin and dedicated protocol. Authenticate before releasing the fixed command, then observe the actual held session object and reauthenticate the reply. Bound frames and total deadlines; refuse replay, concurrency and uncertain retries. Final focused verification passes 494 including 52 new cases; source-bound hosted run #77 passes 2,474/49/6. Real local TLS stays distinct from simulated cloud/context responses. Live endpoint/bootstrap/token providers and holding profiles remain open. All 532 prior proofs and 62 original image/report pairs remain unchanged. [Evidence and capture instructions](../evidence/service-deletions/README.md#verified-local-holder-tls-exchange).
+
+## Review the TLS exchange verification captures
+
+Publish two unchanged run #77 originals: 2,474 collected/passed, job 8m 35s and Python step 5m 26s. Neither view shows later Terraform validation/image results; successful setup alone is narrower. Saved source/run/job/attempt associations verify; visible Python 322.72 seconds stays separate from JUnit 322.685 seconds. Sixty-four pairs verify, preserving all sixty-two earlier originals/records. [Review and limits](../evidence/service-deletions/README.md#original-tls-exchange-captures-reviewed). This adds no execution or cloud operation.
