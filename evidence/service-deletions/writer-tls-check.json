@@ -1,0 +1,66 @@
+{
+  "classification": "Local real loopback TLS and held-session execution checks; external authorization/cloud responses simulated",
+  "source_commit": "941f1f50bc5bfaf4e824d3bf06457b2a4cd074db",
+  "observed_at": "2026-10-19T04:47:24.020815+00:00",
+  "input_checksums": {
+    "src/platform_core/writer_exchange.py": "314435b73b7c9ea1488193c655c23732516b85b2b1fb53f05354befaec2ae339",
+    "src/platform_core/writer_messages.py": "14d5b6219aff58b54189f887e6f6090d4049573036aab5762d08a10517282e66",
+    "tests/test_writer_exchange.py": "28374c16494610a17627512e69ce8e255b450b9af16a8f28ce9e0f67636d1884",
+    "docs/WRITER_PROBES.md": "5ad7d6aecf8cf3bfc4514d8328f89bfa7fa0c4fc1a2ff3e9de1d239af1f2085b"
+  },
+  "local_tests": {
+    "passed": 494,
+    "new_cases": 52,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 3.96,
+    "junit_sha256": "50e193f130dbcc280cd8764989196e29c404a82b67551ca1037bb1dc7927d407",
+    "groups_overlap_prior_checks": true
+  },
+  "private_source_snapshot": {
+    "files": 222,
+    "archive_sha256": "a671bce813c12262f9f10c122ae9b4d7662e81335f279818b9512db6815920fb",
+    "all_inputs_match_source_commit": true
+  },
+  "real_local_checks": [
+    "Generated CA and server certificate; certificate-chain, hostname and exact leaf pin checks",
+    "Actual loopback TCP/TLS 1.3 and dedicated ALPN for both holder kinds",
+    "Original fixture journals and held WriterSession objects; no credential serialization",
+    "Holder authentication before command; journal authenticates reply again",
+    "Wrong operator CA/hostname/pin sends no purpose token",
+    "Policy change during initial authentication refuses before holder read",
+    "Lost reply preserves unresolved original dispatch and refuses resend after journal reopen",
+    "Logical/identifier/challenge replay and concurrent holder execution refuse",
+    "Bounded length-prefixed frames and decreasing total time budget",
+    "Environment proxy and TLS session-key logging isolation"
+  ],
+  "simulated": [
+    "GitHub issuer/current-context responses",
+    "Kubernetes TokenReview and current bound-object reads",
+    "AWS issuer and session identity responses",
+    "Original action/catalog and policy fixtures"
+  ],
+  "actual_aws_requests": 0,
+  "actual_issuer_credentials_obtained": false,
+  "actual_tokenreviews": 0,
+  "live_listener_installed": false,
+  "holding_profiles_installed": false,
+  "remote_acquisition_adapter_connected": false,
+  "credentials_serialized": false,
+  "retained_mutations": false,
+  "iam_changes": false,
+  "resource_removal": false,
+  "success": true,
+  "limits": [
+    "Transport source is exercised locally; no production endpoint or remote-holder custody is established.",
+    "The caller must retain and dispatch through the original operator journal; no standalone retry or unknown-outcome clearing exists.",
+    "Holder replay history is memory only, bounded to sixteen; restart loses original credential objects.",
+    "A socket deadline cannot cancel an already accepted external request or forcibly interrupt a blocking custom callback.",
+    "Returning from holder send does not acknowledge operator persistence.",
+    "The existing receipt keeps transport verification, independent cloud observation and permission-denial flags false.",
+    "Actual endpoint/certificate distribution, purpose-token providers, remote acquisition/bootstrap and workflow/Pod/projected-token/RBAC scope remain open.",
+    "Local focused groups overlap prior checks and the later full hosted suite.",
+    "Final shared teardown remains separately unapproved."
+  ]
+}
