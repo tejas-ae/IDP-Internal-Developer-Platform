@@ -59,6 +59,41 @@ def _key(envelope):
     return checksum({k: envelope[k] for k in ("kind", "sample", "acquisition_sha256", "policy_sha256")})
 
 
+def observation_envelope(e, binding_sha256, holder_scope):
+    require(
+        isinstance(e, dict)
+        and set(e) == ENVELOPE
+        and type(e["schema"]) is int
+        and e["schema"] == 1
+        and e["command"] == "observe_session"
+        and canonical_uuid(e["command_id"])
+        and _hash(e["challenge"])
+        and e["kind"] in {"publisher", "runner"}
+        and e["sample"] in {"old", "later"}
+        and e["binding_sha256"] == binding_sha256
+        and e["holder_selection_sha256"] == holder_scope
+        and _hash(e["acquisition_sha256"])
+        and _hash(e["policy_sha256"]),
+        "holder_message_envelope",
+    )
+    s = e["session"]
+    require(
+        isinstance(s, dict)
+        and set(s) == SESSION
+        and s["kind"] == e["kind"]
+        and type(s["session_binding_version"]) is int
+        and s["session_binding_version"] == 2
+        and _hash(s["role_sha256"])
+        and _hash(s["session_sha256"]),
+        "holder_message_session",
+    )
+    require(
+        _stamp(e["expires_at"]) - _stamp(e["created_at"]) == timedelta(seconds=30)
+        and _stamp(s["expires_at"]) > _stamp(e["expires_at"]),
+        "holder_message_envelope_time",
+    )
+
+
 class HolderObservationJournal:
     """Serialize observations with the original acquisition lock and catalog guard.
 
@@ -125,38 +160,7 @@ class HolderObservationJournal:
         return now
 
     def _envelope(self, e):
-        require(
-            isinstance(e, dict)
-            and set(e) == ENVELOPE
-            and type(e["schema"]) is int
-            and e["schema"] == 1
-            and e["command"] == "observe_session"
-            and canonical_uuid(e["command_id"])
-            and _hash(e["challenge"])
-            and e["kind"] in {"publisher", "runner"}
-            and e["sample"] in {"old", "later"}
-            and e["binding_sha256"] == checksum(self.binding)
-            and e["holder_selection_sha256"] == self.holder_scope
-            and _hash(e["acquisition_sha256"])
-            and _hash(e["policy_sha256"]),
-            "holder_message_envelope",
-        )
-        s = e["session"]
-        require(
-            isinstance(s, dict)
-            and set(s) == SESSION
-            and s["kind"] == e["kind"]
-            and type(s["session_binding_version"]) is int
-            and s["session_binding_version"] == 2
-            and _hash(s["role_sha256"])
-            and _hash(s["session_sha256"]),
-            "holder_message_session",
-        )
-        require(
-            _stamp(e["expires_at"]) - _stamp(e["created_at"]) == timedelta(seconds=30)
-            and _stamp(s["expires_at"]) > _stamp(e["expires_at"]),
-            "holder_message_envelope_time",
-        )
+        observation_envelope(e, checksum(self.binding), self.holder_scope)
 
     def _load(self):
         try:
