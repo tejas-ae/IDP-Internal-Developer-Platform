@@ -21,6 +21,27 @@ CREDENTIAL_KEYS = ("AccessKeyId", "SecretAccessKey", "SessionToken", "Expiration
 ENDPOINT = "https://sts.us-east-1.amazonaws.com"
 
 
+def writer_role(service_id, account, kind, role):
+    """Validate the original operator-selected incarnation before any issuance."""
+    require(
+        canonical_uuid(service_id)
+        and isinstance(account, str)
+        and re.fullmatch(r"[0-9]{12}", account)
+        and kind in {"publisher", "runner"},
+        "writer_session_scope",
+    )
+    name = ("idp-publish-" if kind == "publisher" else "idp-run-") + service_id.replace("-", "")
+    require(
+        isinstance(role, dict)
+        and role.get("name") == name
+        and role.get("arn") == f"arn:aws:iam::{account}:role/{name}"
+        and isinstance(role.get("id"), str)
+        and re.fullmatch(r"AROA[A-Z0-9]{17}", role["id"]),
+        "writer_session_original_role",
+    )
+    return {k: role[k] for k in ("name", "arn", "id")}
+
+
 def _identity(environment):
     try:
         result = subprocess.run(
@@ -64,30 +85,23 @@ class WriterSession:
     raw identity response are saved. Call verify again after each later probe.
     """
 
-    def __init__(self, service_id, account, kind, role, credentials, *, clock=None, reader=None):
+    def __init__(
+        self, service_id, account, kind, role, credentials, *, clock=None, reader=None, session_name=None
+    ):
+        self._role = writer_role(service_id, account, kind, role)
         require(
-            canonical_uuid(service_id)
-            and isinstance(account, str)
-            and re.fullmatch(r"[0-9]{12}", account)
-            and kind in {"publisher", "runner"},
-            "writer_session_scope",
+            session_name is None
+            or isinstance(session_name, str)
+            and re.fullmatch(r"[A-Za-z0-9_+=,.@-]{2,64}", session_name),
+            "writer_session_expected_name",
         )
-        name = ("idp-publish-" if kind == "publisher" else "idp-run-") + service_id.replace("-", "")
-        require(
-            isinstance(role, dict)
-            and role.get("name") == name
-            and role.get("arn") == f"arn:aws:iam::{account}:role/{name}"
-            and isinstance(role.get("id"), str)
-            and re.fullmatch(r"AROA[A-Z0-9]{17}", role["id"]),
-            "writer_session_original_role",
-        )
+        self._session_name = session_name
         require(
             isinstance(credentials, dict)
             and all(isinstance(credentials.get(k), str) and credentials[k] for k in CREDENTIAL_KEYS),
             "writer_session_temporary_credentials_required",
         )
         self._credentials = {k: credentials[k] for k in CREDENTIAL_KEYS}
-        self._role = {k: role[k] for k in ("name", "arn", "id")}
         self._account, self._kind = account, kind
         self._clock, self._reader = clock or (lambda: datetime.now(UTC)), reader or _identity
         try:
@@ -138,6 +152,7 @@ class WriterSession:
             len(parts) == 2
             and parts[0] == self._role["id"]
             and re.fullmatch(r"[A-Za-z0-9_+=,.@-]{2,64}", parts[1])
+            and (self._session_name is None or parts[1] == self._session_name)
             and actual.get("Account") == self._account
             and actual.get("Arn")
             == f"arn:aws:sts::{self._account}:assumed-role/{self._role['name']}/{parts[1]}",
@@ -147,13 +162,13 @@ class WriterSession:
             {
                 "classification": "Supplied original role/session identity and lifetime observation; no denial proof",
                 "kind": self._kind,
+                "session_binding_version": 2,
                 "role_sha256": checksum(self._role),
                 "session_sha256": checksum(
                     {
                         "role": self._role,
                         "user_id": user,
                         "access_key_id": self._credentials["AccessKeyId"],
-                        "expires_at": self._credentials["Expiration"],
                     }
                 ),
                 "started_at": started.isoformat(),

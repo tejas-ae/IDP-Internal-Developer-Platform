@@ -294,3 +294,38 @@ def test_naive_operator_clock_refuses_before_identity_request():
             clock=lambda: NOW.replace(tzinfo=None),
             reader=lambda env: pytest.fail("no request permitted"),
         )
+
+
+@pytest.mark.parametrize("name", ["x", "bad/name", "a" * 65])
+def test_invalid_planned_session_name_refuses_before_identity_read(name):
+    _, role, credentials, _ = fixture()
+    with pytest.raises(Rejected, match="expected_name"):
+        WriterSession(SID, ACCOUNT, "publisher", role, credentials, clock=lambda: NOW, session_name=name)
+
+
+def test_coherent_identity_for_an_unplanned_session_name_is_refused():
+    _, role, credentials, actor = fixture()
+    session = WriterSession(
+        SID,
+        ACCOUNT,
+        "publisher",
+        role,
+        credentials,
+        clock=lambda: NOW,
+        reader=lambda env: actor,
+        session_name="planned-different-session",
+    )
+    with pytest.raises(Rejected, match="identity_mismatch"):
+        session.verify()
+
+
+def test_expiry_format_or_metadata_change_cannot_make_credentials_fresh():
+    a, role, credentials, actor = fixture()
+    original = a.verify()["session_sha256"]
+    for expiry in [credentials["Expiration"].replace("+00:00", "Z"), (NOW + timedelta(hours=1)).isoformat()]:
+        credentials["Expiration"] = expiry
+        b = WriterSession(
+            SID, ACCOUNT, "publisher", role, credentials, clock=lambda: NOW, reader=lambda env: actor
+        )
+        assert b.verify()["session_sha256"] == original
+        assert b.verify()["session_binding_version"] == 2
