@@ -744,3 +744,7 @@ Connect the original journal's sender seam to a holder-initiated TLS 1.3 exchang
 ## Review the TLS exchange verification captures
 
 Publish two unchanged run #77 originals: 2,474 collected/passed, job 8m 35s and Python step 5m 26s. Neither view shows later Terraform validation/image results; successful setup alone is narrower. Saved source/run/job/attempt associations verify; visible Python 322.72 seconds stays separate from JUnit 322.685 seconds. Sixty-four pairs verify, preserving all sixty-two earlier originals/records. [Review and limits](../evidence/service-deletions/README.md#original-tls-exchange-captures-reviewed). This adds no execution or cloud operation.
+
+## Read purpose tokens inside their original holders
+
+Add original-action GitHub execution/check-run filtering and dedicated Pod projection reads to the existing TLS client. Bound responses, isolate proxy/root-bundle/key-log environment settings and refuse failure retries. Final local 580 includes 86 new cases and exact-source hosted run #78 passes 2,560/49/6. Preserve the initial 15 failures/two errors from fixture permissions/setup order; only the test fixture changed, and both 224-file input snapshots remain private. Remote acquisition still requires durable begin before issuance without transferring credential objects. All 538 prior proofs and 64 original capture/report pairs remain unchanged. [Evidence and limits](../evidence/service-deletions/README.md#holder-purpose-token-providers).

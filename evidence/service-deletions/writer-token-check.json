@@ -1,0 +1,70 @@
+{
+  "classification": "Local holder purpose-token provider checks with real token files and loopback TLS; issuer and external authorization responses simulated",
+  "source_commit": "f5d14ade60d1ba82e7970f93c1612557f2efab74",
+  "observed_at": "2026-10-19T05:20:52.506729+00:00",
+  "input_checksums": {
+    "src/platform_core/writer_tokens.py": "8be0b74725528b3b30ec6a0fa769aeb096ea72d2ada9ae91915de66dbd26bf30",
+    "tests/test_writer_tokens.py": "1d5556d6b497a5b59101a0f1ae6d6443b68c6d84cf64e7327c6ac3737058aa32",
+    "pyproject.toml": "0b4d95079b5b0fd8ddf1d492a532e7de48144c1449f4372916e7a56af19714da",
+    "uv.lock": "6864520c064717fce00459af092ed92895c1929ce059bf34239fe2143b87908b",
+    "docs/WRITER_PROBES.md": "10548e218b266704c2364bef0ae60b97c3be3c0974ba9f18b52493a0cccb8e3b"
+  },
+  "local_tests": {
+    "passed": 580,
+    "new_cases": 86,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 5.465,
+    "junit_sha256": "1b9793e74c494dfb7ca380747d84a44958690f2052f16c94ba3be869637714a9",
+    "groups_overlap": true
+  },
+  "earlier_attempt": {
+    "tests": 325,
+    "passed": 308,
+    "failed": 15,
+    "errors": 2,
+    "junit_sha256": "a37c5bf43da1cdfda1a1be456fa825d26a56335840749918fe7f599c9dc28d4d",
+    "failure_classification": "Test fixture tried overwriting read-only projections and initialized issuer mocks in the wrong order",
+    "only_changed_input_before_final": "tests/test_writer_tokens.py",
+    "production_provider_source_unchanged": true
+  },
+  "private_snapshots": {
+    "input_files_each": 224,
+    "first_archive_sha256": "3328b68fddd79f6143697055f6bd4fd02ec716cee19e0da410eb09295a34124d",
+    "final_archive_sha256": "ee5d4a1a0c7c00ceebcfefea95bee769bb8b5df8ca540724c1dd0c600baee1a1",
+    "final_inputs_match_source_commit": true
+  },
+  "checks": [
+    "Both sources integrate into the real local TLS client and original fixture journal",
+    "Original-action audience and reviewed execution/check-run or Pod/SA identity filters",
+    "Fresh GitHub GET per call; fresh projected-file read including atomic symlink rotation",
+    "Endpoint/query, response encoding/length/JSON and token size/time refusal",
+    "Dedicated projection only; regular single-link private file with stable read metadata",
+    "Wrong signature or refused TokenReview still fails operator authentication after local filtering",
+    "Environment proxy/root-bundle/key-log isolation",
+    "Failure poisons the instance; overlapping requests and automatic retries refused"
+  ],
+  "actual_aws_requests": 0,
+  "actual_github_oidc_requests": 0,
+  "actual_tokenrequests_or_tokenreviews": 0,
+  "live_listener_installed": false,
+  "holding_profiles_or_projections_installed": false,
+  "remote_acquisition_bootstrap_connected": false,
+  "aws_credentials_serialized": false,
+  "retained_mutations": false,
+  "iam_or_rbac_changes": false,
+  "resource_removal": false,
+  "success": true,
+  "limits": [
+    "Generated JWTs and simulated GitHub issuer/current-context, TokenReview, cloud and catalog responses are not live holder authentication.",
+    "Local JWT parsing filters claims; the original operator signature/TokenReview and current-object checks remain mandatory.",
+    "Provider tokens are not AWS credential snapshots; a repeated GET does not establish fresh AWS issuance.",
+    "HTTP network timeouts and elapsed-time refusal are not guaranteed cancellation of a blocking resolver or already accepted work.",
+    "Remote acquisition/bootstrap still needs operator durable begin before holder issuance and a receipt without serializing credentials.",
+    "No real workflow, Pod, projection, endpoint or live issuer call is installed by this source addition.",
+    "Original conservative transport/independent-denial flags remain false.",
+    "Focused groups and hosted full verification overlap; independent learning exercises remain unanswered.",
+    "Final shared teardown remains separately unapproved."
+  ]
+}
