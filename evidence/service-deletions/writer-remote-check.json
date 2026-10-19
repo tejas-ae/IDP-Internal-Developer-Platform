@@ -1,0 +1,121 @@
+{
+  "classification": "Local remote-acquisition protocol core with real private files, maintained collectors and held objects; acquisition transport and external responses simulated",
+  "source_commit": "a700071acd291c874ad712ba8b78d13c376ff899",
+  "observed_at": "2026-10-19T05:48:55.260679+00:00",
+  "input_checksums": {
+    "src/platform_core/writer_remote.py": "00012f934797ee432aef8400c211388102d7cba2517358e4cb426a15ebf83000",
+    "src/platform_core/writer_acquisition.py": "9ee1f1a3e4fb7defd2082c8091670477567a114f6f11622c49b87a672c11c01d",
+    "src/platform_core/writer_messages.py": "f8d8f7b0bc6b4f200435ebcd2c2ee84219db63b3ceba2325732952d978c63f4c",
+    "tests/test_writer_remote.py": "e21778e4964e0cb386b2c29e51dc8788fdb1f80bda522ea003deffc62c4df059",
+    "docs/WRITER_PROBES.md": "f1f1a20637a34afac036a8d539715eab39b8f21cd382b3eaad8eddb1cea3acbd"
+  },
+  "local_tests": {
+    "passed": 623,
+    "new_cases": 73,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 6.879,
+    "junit_sha256": "ad3f48a1ea03006f6b078a85893cab18ad7c19a99f080cef9c03adc9c3c5ca94",
+    "groups_overlap": true
+  },
+  "earlier_attempts": [
+    {
+      "label": "first",
+      "tests": 50,
+      "passed": 24,
+      "failed": 26,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 1.752,
+      "junit_sha256": "28682e6148850913d1b34aaf4ed9ba9afc3878c096b7e577e64bc1d789100f03",
+      "input_archive_sha256": "5e2cb556d68a72882b1b2a9cc213a72051a0e0ff24427def7b1d21de56e077a0"
+    },
+    {
+      "label": "second",
+      "tests": 50,
+      "passed": 50,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 1.046,
+      "junit_sha256": "c2c5ba00c98c45665a55f3ef8ab406a5564d1d09104f44fedafa07162ce53238",
+      "input_archive_sha256": "49a93bd597b1a58227427e777cbe29273ce04ff89b0f8e67a1209f1d0e307cd4"
+    },
+    {
+      "label": "sandbox",
+      "tests": 623,
+      "passed": 609,
+      "failed": 14,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 6.152,
+      "junit_sha256": "013acf85dcd4919f73ea13d2eb6b679791ede9e8ef115d7d79a6b9be0645ae69",
+      "input_archive_sha256": "cbbf23d2e1bcf62326026067d22766e5bce95cd987d13537193c37914675bd6c"
+    }
+  ],
+  "earlier_attempt_explanations": [
+    "Initial 26 failures arose because the authentication fixture replaced the issuer HTTP mock; route both simulated endpoints through their original handlers.",
+    "The corrected initial 50-case group passed before further protocol hardening and 23 additional cases.",
+    "The sandbox group had 13 loopback socket permission failures and one over-specific expected error assertion; the scope reader correctly refused stale metadata before the later deadline check.",
+    "The final expanded group passed with loopback sockets permitted; sandbox-to-final input changes are limited to that test assertion."
+  ],
+  "private_snapshots": {
+    "input_files_each": 226,
+    "archives": [
+      {
+        "label": "first",
+        "input_archive_sha256": "5e2cb556d68a72882b1b2a9cc213a72051a0e0ff24427def7b1d21de56e077a0"
+      },
+      {
+        "label": "second",
+        "input_archive_sha256": "49a93bd597b1a58227427e777cbe29273ce04ff89b0f8e67a1209f1d0e307cd4"
+      },
+      {
+        "label": "sandbox",
+        "input_archive_sha256": "cbbf23d2e1bcf62326026067d22766e5bce95cd987d13537193c37914675bd6c"
+      },
+      {
+        "label": "final",
+        "input_archive_sha256": "0bcffa00173eb4d305431de90d5871d4b2f98a165d5c46c040f6e642fe2b85d1"
+      }
+    ],
+    "final_inputs_match_source_commit": true
+  },
+  "checks": [
+    "Both holder types use maintained collectors; actual old/later WriterSession objects remain in holder memory, while operator-held map stays empty",
+    "Original three-barrier ordering and distinct later snapshots; cached runner snapshot and restarted holder refused",
+    "Original intent plus request-bound acknowledgement saved, file/directory synced and read back before issuer I/O",
+    "Fresh generated-signature or simulated TokenReview authentication before begin and again before result admission",
+    "Original schema retained; sidecar and original observed rows must match before existing observation journal can proceed",
+    "Fixed 30-second window and session/token reserve across scope reads and final persistence",
+    "Malformed, oversized, duplicate/non-finite JSON, foreign scope, extra credential fields and overclaims refused",
+    "Lost begin, issuer, reply and file-save acknowledgements retain dispatch without retry, import, reset or uncertainty clearing",
+    "Existing local collect refuses mixed remote mode; missing, changed, shared, symlinked or public journal paths refuse",
+    "Original actual held object connects to existing HolderSessionExecutor; cached executor preserves its in-memory duplicate history"
+  ],
+  "actual_aws_requests": 0,
+  "actual_github_oidc_requests": 0,
+  "actual_tokenrequests_or_tokenreviews": 0,
+  "acquisition_tls_adapter_connected": false,
+  "live_listener_installed": false,
+  "holding_profiles_or_projections_installed": false,
+  "aws_credentials_serialized": false,
+  "original_acquisition_schema_changed": false,
+  "retained_mutations": false,
+  "iam_or_rbac_changes": false,
+  "resource_removal": false,
+  "success": true,
+  "limits": [
+    "Acquisition protocol is driven by a trusted in-process transport callback in these tests; the dedicated multi-message TLS acquisition adapter remains open.",
+    "Bearer-token authentication alone does not bind arbitrary submitted messages; reviewed authenticated TLS is mandatory before live use.",
+    "Real local files, generated signatures, held objects and loopback observation TLS stay distinct from simulated GitHub/issuer/TokenReview/cloud/catalog responses.",
+    "Two durable files do not form an atomic transaction; partial completion blocks observation and is not automatically reconciled.",
+    "In-memory credentials and receiver duplicate history cannot be reconstructed after holder restart; no durable receiver exactly-once claim.",
+    "Local file locking coordinates cooperating processes on one retained path, not a distributed lease or protection against administrative rollback.",
+    "Elapsed checks refuse late callbacks but cannot forcibly cancel blocking callbacks or already accepted requests.",
+    "Conservative transport, independent-cloud-observation, permission-denial and after-barrier-issuance proof flags remain false.",
+    "Exact live endpoint/certificate distribution and workflow/Pod/projection/RBAC review remain open; no live holder installed.",
+    "Focused and hosted groups overlap; independent learning exercises remain unanswered; final shared teardown remains separately unapproved."
+  ]
+}

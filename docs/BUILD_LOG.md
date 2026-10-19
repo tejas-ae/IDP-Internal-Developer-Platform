@@ -752,3 +752,13 @@ Add original-action GitHub execution/check-run filtering and dedicated Pod proje
 ## Review the purpose-token verification captures
 
 Publish two unchanged run #78 originals: 2,560 collected/passed, job 8m 36s and Python step 5m 38s. The second shows collapsed Terraform/image success in 2m 19s / 8s. Saved source/run/job/attempt associations verify; visible Python 333.44 seconds stays separate from JUnit 333.403 seconds. Sixty-six pairs verify, preserving all sixty-four earlier originals/records. [Review and limits](../evidence/service-deletions/README.md#original-purpose-token-captures-reviewed). This adds no execution or cloud operation.
+
+
+## Keep acquired credentials in their holders
+
+Add the fixed remote acquisition protocol alongside the original local coordinator. Save the operator request, exact original begin intent and matching acknowledgement before holder issuance. Keep real old/later objects in the holder; accept only bounded authenticated metadata and retain original acquisition schema. Paired incomplete histories block observations, and mixed local collection refuses. Reuse the same observation executor per held sample so its duplicate memory survives lookups.
+
+Final focused checks pass 623 including 73 new cases. Preserve the initial fixture-routing failures, corrected 50-case subset, sandbox socket restrictions and the over-specific assertion, plus all four private 226-file input snapshots. Generated signatures, actual collectors/objects, private files and loopback observation TLS are local checks; acquisition transport and external APIs remain simulated. Dedicated acquisition TLS wiring and exact endpoint/profile review are next. No live holder/issuer, AWS/IAM/catalog mutation, removal or shared teardown occurs. [Selected local receipt](../evidence/service-deletions/writer-remote-check.json).
+
+
+Exact-source [run #79](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39206395348) passes 2,633 Python/49 Terraform mock/six image checks with digest-verified artifacts. The push publishing-identity job is correctly skipped. This verifies source and disposable CI fixtures; it runs no live holder or AWS release. Later evidence/documentation commits are outside that source revision. [Hosted receipt](../evidence/service-deletions/writer-remote-source-run.json).
