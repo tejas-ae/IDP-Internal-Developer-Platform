@@ -762,3 +762,7 @@ Final focused checks pass 623 including 73 new cases. Preserve the initial fixtu
 
 
 Exact-source [run #79](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39206395348) passes 2,633 Python/49 Terraform mock/six image checks with digest-verified artifacts. The push publishing-identity job is correctly skipped. This verifies source and disposable CI fixtures; it runs no live holder or AWS release. Later evidence/documentation commits are outside that source revision. [Hosted receipt](../evidence/service-deletions/writer-remote-source-run.json).
+
+## Review the remote acquisition verification captures
+
+Publish two unchanged run #79 originals: 2,633 collected/passed, job 7m 0s and Python step 4m 21s. The second shows collapsed Terraform/image success in 1m 47s / 10s. Saved source/run/job/attempt associations verify; visible Python 257.55 seconds stays separate from JUnit 257.523 seconds. Sixty-eight pairs verify, preserving all sixty-six earlier originals/records. [Review and limits](../evidence/service-deletions/README.md#original-remote-acquisition-captures-reviewed). This adds no execution or cloud operation.
