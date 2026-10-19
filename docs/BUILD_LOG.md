@@ -712,3 +712,7 @@ Add the in-process acquisition coordinator with original publisher/runner/catalo
 ## Review the acquisition coordinator verification captures
 
 Two unchanged originals show successful run #73 with 2,171 collected/passed tests. Saved source/run/job/attempt/report/workflow associations verify. Visible Python 341.32 seconds remains distinct from JUnit 341.275 seconds. Neither view shows the later Terraform/image steps. Fifty-six image/report pairs verify while all fifty-four earlier originals/records remain unchanged. Separate local file/process/sync checks and simulated remote responses remain distinct from live holding/issuer/denial evidence. No new experiment, runtime query or cloud change runs. [Originals and review](../evidence/service-deletions/README.md#original-acquisition-coordinator-captures-reviewed).
+
+## Read the original credential holding contexts
+
+Connect concrete GitHub and Kubernetes GET readers to the acquisition coordinator. Pin the original action, exact running holding job and namespace/service-account/Pod; compare endpoint-local observations and the running container/image. Fix the GitHub CLI host so a local override cannot redirect reads. One focused execution passes 344 cases including 64 new cases; exact-source run #74 passes 2,235/49/6. Metadata transports are simulated and signature fixtures use generated keys. The authenticated message channel and actual holding profiles remain open; no live holding or AWS call runs. [Evidence and capture](../evidence/service-deletions/README.md#concrete-writer-holding-context-readers).
