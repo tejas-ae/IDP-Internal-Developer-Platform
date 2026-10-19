@@ -222,7 +222,10 @@ class HolderObservationJournal:
         require(self._load() == journal, "holder_message_persistence_readback")
 
     def _current(self, kind, sample):
+        from platform_core.writer_remote import remote_ready
+
         self._components()
+        remote_ready(self.coordinator)
         role, publisher, runner = self.coordinator._current(kind)
         acquisitions = self.coordinator._load()
         row = acquisitions["slots"].get(kind + ":" + sample, {})

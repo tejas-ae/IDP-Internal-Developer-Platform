@@ -151,7 +151,7 @@ Tests connect both providers to real local TLS, generated JWTs, original fixture
 
 ## Finish the remote acquisition handoff
 
-The existing `WriterAcquisitions.collect` callback still returns an actual local `WriterSession`; the operator verifies it locally and holds the old object for later comparisons. `HolderSessionExecutor` starts after an original acquisition row is already observed. Passing a serialized credential or disguising hashes as a session object cannot connect these boundaries. The remote acquisition path remains unimplemented; retain the working local path and original journal identities while adding it.
+The existing `WriterAcquisitions.collect` callback still returns an actual local `WriterSession`; the operator verifies it locally and holds the old object for later comparisons. `HolderSessionExecutor` starts after an original acquisition row is already observed. Passing a serialized credential or disguising hashes as a session object cannot connect these boundaries. The remote protocol core below adds a separate path; its authenticated TLS acquisition adapter and actual hosting remain open. Retain the working local path and original journal identities.
 
 For that path, the holder constructs the maintained collector's exact intent. The operator must authenticate the selected holder, check the original action/context/barrier, and durably save that intent before acknowledging it. Only a matching acknowledgement allows the holder to call its existing issuer once. Credentials stay in that process; a bounded original receipt returns through the authenticated connection. Recheck original action, holder, policy, times and response binding before saving an observed acquisition. Later observations use the same held old objects. Lost begin/exchange/save acknowledgements stay unresolved; do not retry, import legacy journals or reconstruct credentials from fingerprints. This is the required integration order, not an installed command or live authorization.
 
@@ -162,3 +162,24 @@ For that path, the holder constructs the maintained collector's exact intent. Th
 ## Original provider verification captures
 
 [Both run #78 originals](../evidence/service-deletions/README.md#original-purpose-token-captures-reviewed) are reviewed and published unchanged. They show successful title/number and 2,560 collected/passed tests across complementary views, with collapsed Terraform/image success in the second. Detailed conditions remain in the reports. No repeat capture is needed; remote acquisition/bootstrap and actual endpoint/profile integration remain open.
+
+
+## Coordinate acquisition without moving credentials
+
+`RemoteWriterAcquisitions` and `HeldWriterAcquisitions` in `platform_core.writer_remote` implement the acquisition protocol core. The operator owns the original `acquisitions.json` and an adjacent `remote-acquisitions.json`; the selected holder owns the actual old/later `WriterSession` objects. This is an internal trusted callback boundary. The existing observation TLS sender cannot carry this multi-message acquisition exchange; its dedicated TLS adapter remains next. No listener or live holding profile is installed.
+
+Create remote mode once on an empty original acquisition journal, under the same private directory and nonblocking file lock. Existing local acquisition history cannot be imported. Once the remote journal exists, local `collect` refuses; the local path otherwise retains its contract. Missing/foreign/shared/publicly readable journals refuse rather than being recreated.
+
+| Order | Operator | Holder |
+| --- | --- | --- |
+| Request | Save and sync one original action/holder/barrier request with random ID/challenge and a thirty-second expiry | Check action, holder selection, sample and deadline |
+| Begin | Freshly authenticate the purpose token; validate the maintained collector's exact intent | Construct the intent inside the maintained collector; send no AWS keys |
+| Acknowledge | Save/sync/read back the original dispatched intent and its request-bound acknowledgement; recheck current scope | Require the exact acknowledgement before allowing issuer I/O |
+| Collect | Await one bounded response | Use the existing issuer once; retain the real objects locally, verify old/new identities and return only whitelisted hashes/times/provenance |
+| Observe | Authenticate the reply again, compare request/intent/old snapshot, current scope and lifetime, then save the paired original result and remote receipt | Keep the objects for the existing observation executor; sending is not operator persistence acknowledgement |
+
+Messages are canonical JSON, bounded to 16 KiB, with duplicate keys, non-finite values, unexpected fields and overclaims refused. The original acquisition schema is unchanged. The sidecar retains authentication hashes/times and reply/acquisition digests, never tokens or credential fields. Old/later samples retain the existing three-barrier order. Later collection must compare the actual old object inside the holder; restarting cannot reconstruct it from fingerprints. Reuse the same holder executor per sample so its in-memory duplicate history survives repeated lookups.
+
+Persisting two files is not one atomic transaction. Failure between them deliberately leaves an unresolved pair; existing observation preparation checks that both histories match and are complete. A lost begin, issuer, reply or save acknowledgement grants no retry/reset/import. Inspect the same original histories after restart. A completed saved receipt is historical, not renewed freshness. File locking only coordinates cooperating processes on this retained path; it is not a distributed lease or administrator rollback protection.
+
+The callback must protect request, intent, acknowledgement and reply on one reviewed authenticated TLS connection before live use. A valid bearer token alone does not bind arbitrary submitted bytes. Local tests deliberately simulate that transport and external issuer/GitHub/TokenReview/cloud responses while exercising real collectors, held objects, files and synchronization. Transport, independent cloud observation, denial and after-barrier issuance-proof flags remain false. Thirty-second elapsed checks refuse overrun but cannot cancel a blocking callback or already accepted issuer request. Actual endpoint/certificate distribution, acquisition TLS wiring and workflow/Pod/projection/RBAC review remain open. No AWS/IAM/catalog mutation, removal or shared teardown is authorized here.

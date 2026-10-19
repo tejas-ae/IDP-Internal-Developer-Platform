@@ -314,6 +314,10 @@ class WriterAcquisitions:
         self.poisoned = True
         with self._lock():
             journal = self._load()
+            require(
+                not os.path.lexists(self.directory / "remote-acquisitions.json"),
+                "writer_acquisition_remote_mode_requires_remote_path",
+            )
             slot = kind + ":" + sample
             require(slot not in journal["slots"], "writer_acquisition_replay_refused")
             require(
