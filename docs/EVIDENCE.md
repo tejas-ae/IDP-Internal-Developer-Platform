@@ -258,3 +258,7 @@ The [two original adoption preparation captures](../evidence/service-deletions/R
 ## Development telemetry
 
 [The development logging profile](CLOUDWATCH_COSTS.md) matches the completed logging-only EKS update. Its exact source passes all twelve local foundation mock cases and hosted run #70. Detailed execution readbacks remain private. Existing log retention and all prior evidence stay intact; no new public execution report or screenshot is added. Local logs do not replace future control-plane audit history.
+
+## Original writer-session verification
+
+[Local/hosted receipt](../evidence/service-deletions/writer-session-check.json) distinguishes 249 focused cases, 42 new simulated transport cases and exact-source hosted 2,052/49/6. Run/repository/source/job/attempt/archive/JUnit bindings verify; groups overlap. The helper establishes supplied role/session identity and lifetime only. Trusted issuers, effective denial, accepted-work closure and continuous native exclusion remain separate. All 496 earlier non-Markdown proofs and 50 original capture/report pairs remain unchanged. [Exact manual capture instructions](../evidence/service-deletions/README.md#original-role-and-frozen-session-checks) request run #71 identity and the 2,052 passed line; no new AWS/runtime query is needed.

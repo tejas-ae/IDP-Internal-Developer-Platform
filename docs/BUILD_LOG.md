@@ -688,3 +688,7 @@ One original terminal screenshot is reviewed and published unchanged. It shows t
 ## Limit continuous development log export
 
 Disable optional EKS control-plane log export to reduce ongoing telemetry overhead in the learning environment. The source passes twelve existing local foundation mock cases and exact-source hosted run #70. The logging-only update completes successfully, with the original cluster/access/network settings and seven-day log group retained. Future control-plane audit/diagnostic collection has a gap. Detailed readbacks remain private; no general Terraform apply or teardown runs. [Current profile](CLOUDWATCH_COSTS.md).
+
+## Bind probe credentials to the original service role
+
+Keep each temporary session fixed in memory, validate original RoleId/account/ARN/session name with regional identity reads, and check actual expiry before/after later probes. Remove inherited provider/endpoint overrides and reject replaced roles, expired/slow observations and unsafe raw errors. Forty-two new simulated-transport cases are included in 249 focused cases. Exact-source run #71 passes 2,052/49/6 with digest-verified artifacts. No live credential or denial probe runs; trusted issuer collection, valid ECR request orchestration and accepted-work reconciliation remain open. All 496 earlier proofs and 50 original capture/report pairs are unchanged. [Evidence and manual capture](../evidence/service-deletions/README.md#original-role-and-frozen-session-checks).
