@@ -724,3 +724,7 @@ Publish two unchanged run #74 originals: 2,235 collected/passed, job 8m 20s and 
 ## Verify the original holder tokens
 
 Add an original-action audience, fixed GitHub key/signature and exact job/check-run validation, plus current audience-specific Pod TokenReview/bound-identity checks. Bracket these with concrete holder/catalog readbacks and return bounded receipts without command authority. Final 348 includes 123 new cases; the earlier six failures are preserved test-helper assertions. Exact-source run #75 passes 2,358/49/6. External responses remain simulated. TLS transport, message binding and durable replay handling remain open. [Evidence](../evidence/service-deletions/README.md#original-holder-token-verification).
+
+## Review the holder token verification captures
+
+Publish two unchanged run #75 originals: 2,358 collected/passed, job 7m 30s and Python step 4m 29s. The second shows collapsed Terraform/image success in 2m 13s / 8s. Saved source/run/job/attempt associations verify; visible Python 266.18 seconds stays separate from JUnit 266.152 seconds. Sixty image/report pairs verify, preserving all fifty-eight earlier originals/records. [Review and limits](../evidence/service-deletions/README.md#original-holder-token-captures-reviewed). This adds no execution or cloud operation.
