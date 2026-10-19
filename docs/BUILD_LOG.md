@@ -716,3 +716,7 @@ Two unchanged originals show successful run #73 with 2,171 collected/passed test
 ## Read the original credential holding contexts
 
 Connect concrete GitHub and Kubernetes GET readers to the acquisition coordinator. Pin the original action, exact running holding job and namespace/service-account/Pod; compare endpoint-local observations and the running container/image. Fix the GitHub CLI host so a local override cannot redirect reads. One focused execution passes 344 cases including 64 new cases; exact-source run #74 passes 2,235/49/6. Metadata transports are simulated and signature fixtures use generated keys. The authenticated message channel and actual holding profiles remain open; no live holding or AWS call runs. [Evidence and capture](../evidence/service-deletions/README.md#concrete-writer-holding-context-readers).
+
+## Review the holding context verification captures
+
+Publish two unchanged run #74 originals: 2,235 collected/passed, job 8m 20s and Python step 5m 15s. The second shows collapsed Terraform/image success in 2m 19s / 10s. Saved source/run/job/attempt associations verify; visible Python 311.88 seconds stays separate from JUnit 311.843 seconds. Fifty-eight image/report pairs verify while preserving all fifty-six earlier originals/records. [Review and limits](../evidence/service-deletions/README.md#original-holding-context-captures-reviewed). No new runtime or cloud operation runs.
