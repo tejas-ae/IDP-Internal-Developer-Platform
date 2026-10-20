@@ -1,0 +1,105 @@
+{
+  "classification": "Local acquisition protocol connected over real loopback TLS with original durable journals and actual held objects; all external issuer and authorization responses simulated",
+  "source_commit": "366b166cb779c44221bd4fc145622e3142cfdbd9",
+  "observed_at": "2026-10-19T12:51:26.155535+00:00",
+  "input_checksums": {
+    "src/platform_core/writer_acquisition_tls.py": "e1a739c7788cd81199ab4ff4d70da8a8fa70d0f85c60ad52868c6d93e7a9a8b4",
+    "src/platform_core/writer_exchange.py": "257e8a6b99245f84578d4dadc982d76df9ea1f4641e8a365413072185295e92e",
+    "src/platform_core/writer_remote.py": "4735cf3ba7de7515af4cb125802101c7b73bc7006616247b73306680a44cbce3",
+    "tests/test_writer_acquisition_tls.py": "97f2e76e9b6f8594f730bcf8718e6f4df7d1852448a829e2ecc3af96d1ce543a",
+    "docs/WRITER_PROBES.md": "1047f17eb96dfd5c35a04bad66309383efc626e9ba3b92372a3bd7ad0345ce57"
+  },
+  "local_tests": {
+    "passed": 666,
+    "new_cases": 43,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "execution_seconds": 7.071,
+    "junit_sha256": "bb6b7e9e3ffee6cdffe8248243bf288e66d4618e7c9404bba330796aaa656951",
+    "groups_overlap": true
+  },
+  "earlier_attempts": [
+    {
+      "label": "first",
+      "tests": 154,
+      "passed": 154,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 2.808,
+      "junit_sha256": "d540ad6fbec1506879ed6b60f624209811c2f3ea63144ac3516594ad16628f3b",
+      "input_archive_sha256": "7b81ac2a8d2b27c54aadc1947474b8eb9df1cf8dc7caa5b84ed0152c7ffc4717"
+    },
+    {
+      "label": "expanded",
+      "tests": 666,
+      "passed": 665,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 7.114,
+      "junit_sha256": "5652d718cf1a66da2b9f491a025c144576c0b6af45f2b638562f70c5c16ac0c8",
+      "input_archive_sha256": "803def855ba3a8d286fd44d9fa7c9fd336d0a3646754f8c35d39bf585ebc24bc"
+    }
+  ],
+  "earlier_attempt_explanations": [
+    "The first 154-case group includes 29 new acquisition TLS cases and passed.",
+    "The expanded 666-case group had one purpose-provider mock failure: the response was already read before iter_raw; return an unread ByteStream fixture. Production source remained unchanged.",
+    "The corrected final group passes 666 including 43 new cases; only tests/test_writer_acquisition_tls.py differs across the three snapshots."
+  ],
+  "private_snapshots": {
+    "input_files_each": 228,
+    "archives": [
+      {
+        "label": "first",
+        "archive_sha256": "7b81ac2a8d2b27c54aadc1947474b8eb9df1cf8dc7caa5b84ed0152c7ffc4717"
+      },
+      {
+        "label": "expanded",
+        "archive_sha256": "803def855ba3a8d286fd44d9fa7c9fd336d0a3646754f8c35d39bf585ebc24bc"
+      },
+      {
+        "label": "final",
+        "archive_sha256": "2387c4a6b49c2d25e38ad1f26d5b6de985ef50d49e927e7c4dae0775d8cc4bbd"
+      }
+    ],
+    "production_inputs_unchanged_between_attempts": true,
+    "final_inputs_match_source_commit": true
+  },
+  "checks": [
+    "Real local TLS1.3 and dedicated ALPN; chain/hostname/exact leaf pin checked before purpose tokens",
+    "Fresh purpose authentication before request release, at durable begin and at result admission; original action and barriers rechecked",
+    "Single protected request, intent, exact durable begin acknowledgement, result and paired-file completion exchange",
+    "Actual publisher/runner old and later objects retained inside holder across all three original barriers",
+    "Both maintained purpose providers supply three tokens through the real local acquisition TLS client",
+    "Final metadata exactly matches original held intent/session; cached observation executor exposed only after completion",
+    "Bad certificates, tokens, canonical messages, frame sizes, scope drift and changed completion refused",
+    "Lost begin acknowledgement prevents issuer I/O; lost completion preserves historical observed files but poisons holder and exposes no client executor",
+    "Save failure, total monotonic budget, reversed clock, lifetime, concurrent/repeated socket use and endpoint validation refusal",
+    "Existing observation TLS checks pass after extracting common endpoint validation; environment proxy/root/key-log overrides do not affect new client"
+  ],
+  "acquisition_tls_connected_locally": true,
+  "paired_persistence_completion_connected_locally": true,
+  "actual_aws_requests": 0,
+  "actual_github_oidc_requests": 0,
+  "actual_tokenrequests_or_tokenreviews": 0,
+  "live_listener_installed": false,
+  "holding_profiles_or_projections_installed": false,
+  "aws_credentials_serialized": false,
+  "retained_mutations": false,
+  "iam_or_rbac_changes": false,
+  "resource_removal": false,
+  "success": true,
+  "limits": [
+    "Real local sockets, certificates, journals, maintained collectors and actual objects use simulated issuer/GitHub/cluster/TokenReview/cloud/catalog responses; no live remote custody established.",
+    "The caller still supplies the already accepted operator socket and concrete original bootstrap; no runnable listener, endpoint, certificate or holding profile is installed.",
+    "The final message is the authenticated operator confirmation of matching metadata, not independent storage durability, a lease or cloud denial proof.",
+    "A lost completion may leave observed historical journals while the holder is poisoned; no automatic retry, reset, reissuance or uncertainty clearing.",
+    "Credential objects and receiver duplicate history remain in memory; restarting cannot reconstruct old sessions.",
+    "The shared 30-second wall/monotonic budget refuses late results but cannot forcibly cancel a trusted blocking callback or already accepted issuer work.",
+    "Original transport, independent-cloud-observation, permission-denial and issuance-after-barrier proof flags stay false.",
+    "Actual hosting, reachable endpoint/CA distribution, pinned workflow/image, Pod projection and least-privilege RBAC need concrete integration/review before live use.",
+    "Focused and hosted groups overlap; independent learner exercises remain unanswered; final shared teardown remains separately unapproved."
+  ]
+}
