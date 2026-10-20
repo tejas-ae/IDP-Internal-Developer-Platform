@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-10-20T04:19:34.106394+00:00",
+  "reviewed_at": "2026-10-20T04:33:20.457901+00:00",
   "method": "Original pixels visually reviewed; PNG structure/CRC, dimensions, file metadata and SHA-256 checked. Names, case and bytes preserved.",
   "captures": [
     {
@@ -78,6 +78,126 @@
         "The reference source and its passing reports are separate evidence. Exact rendered source and capture time are not independently verified from the images.",
         "The signed-in developer Overview and reader Services captures remain pending. Reopen the existing local record; do not submit another request for a screenshot.",
         "No runtime, identity, database, worker, AWS, infrastructure or teardown action was performed during this capture review."
+      ]
+    },
+    {
+      "file": "Screenshot 2026-10-20 at 12.30.29 AM.png",
+      "sha256": "b02d511afb4db5415157f5eccc91edf12bcf42e0ac595a17562ce1bb19aef87c",
+      "bytes": 872457,
+      "dimensions": [
+        3600,
+        2086
+      ],
+      "file_modified_at": "2026-10-20T04:30:36.390931+00:00",
+      "capture_time_independently_verified": false,
+      "png_crc_checks_passed": true,
+      "classification": "Owner-supplied original signed-in local Overview rendering; accepted request projection only",
+      "reviewed_at": "2026-10-20T04:33:20.457901+00:00",
+      "report_file": "live-overview-capture-review.json",
+      "report_sha256": "6ecbfc7255e904743e7e8e9d0877845f3d086b731ca9bbb74f45e8db5496f4ad",
+      "reference_source_commit": "1414cca09ce2ae7248f044c2e5e60220cf3cd1fa",
+      "exact_rendered_source_independently_verified": false,
+      "visible": {
+        "workspace": "Development / Live",
+        "signed_in_badge_visible": true,
+        "page": "Overview",
+        "service": "portal-connection-api",
+        "request_kind": "create",
+        "generation": 1,
+        "request_label": "Accepted",
+        "selected_step": "Request accepted",
+        "inspector_tab": "Overview",
+        "new_service_appearance": "disabled",
+        "account_identity_independently_verified": false,
+        "role_independently_verified": false,
+        "last_list_observation_displayed": "Oct 20, 12:30 AM",
+        "request_timestamp_visible": false,
+        "reader_services_controls_visible": false,
+        "visible_states": {
+          "request_accepted": "Recorded",
+          "coordinate_work": "Waiting",
+          "provision_infrastructure": "Not established",
+          "publish_and_promote": "Not established",
+          "reconcile_workload": "Not established",
+          "verify_outcome": "Not established",
+          "live_workload_health": "Unavailable; no global health endpoint"
+        },
+        "counts": {
+          "services_on_page": 1,
+          "awaiting_operator_among_loaded": 0,
+          "needs_attention_among_loaded": 0
+        }
+      },
+      "method": "Original pixels, PNG CRC/metadata, dimensions and SHA-256 reviewed; names, case and bytes preserved. Saved original-request identity compared without starting or querying runtime services.",
+      "sensitive_content_review": "Selected local service name and UUID are visible. No password, token, email, cloud account identifier or unrelated private row is shown. PNG metadata contains image properties and a Screenshot comment; no author/location tag.",
+      "limits": [
+        "These original images show the signed-in live local catalog UI and a current accepted-request projection. They are visual evidence, not a fresh browser/API permission experiment.",
+        "Both captures are Overview. Neither shows the reader Services page, disabled release/delete controls, Read-only team access notice or the request timeline below the fold.",
+        "The displayed Developer persona does not identify the actual account or its team role. The first New service button appears disabled and the second appears enabled; interactive control behavior and identity are not independently established from pixels.",
+        "The visible 12:30 AM and 12:31 AM values are last-list observations, not request acceptance timestamps, deployment durations or health observations.",
+        "The first address-bar service UUID matches the original retained local request. This review reuses the saved record and performs no new API, database, identity, worker or cloud action.",
+        "Reference source and earlier integration results are separate evidence. Exact rendered revision and capture time remain independently unverified.",
+        "No AWS deployment, service removal, resource absence, current workload health, recovery result or performance improvement is established."
+      ]
+    },
+    {
+      "file": "Screenshot 2026-10-20 at 12.31.40 AM.png",
+      "sha256": "a511d0c909993b1d6fef6dc094b83590fbd71968b5be2d525066ba9f9e31af22",
+      "bytes": 857721,
+      "dimensions": [
+        3600,
+        2068
+      ],
+      "file_modified_at": "2026-10-20T04:31:46.107963+00:00",
+      "capture_time_independently_verified": false,
+      "png_crc_checks_passed": true,
+      "classification": "Owner-supplied original signed-in local Overview rendering; accepted request projection only",
+      "reviewed_at": "2026-10-20T04:33:20.457901+00:00",
+      "report_file": "live-overview-capture-review.json",
+      "report_sha256": "6ecbfc7255e904743e7e8e9d0877845f3d086b731ca9bbb74f45e8db5496f4ad",
+      "reference_source_commit": "1414cca09ce2ae7248f044c2e5e60220cf3cd1fa",
+      "exact_rendered_source_independently_verified": false,
+      "visible": {
+        "workspace": "Development / Live",
+        "signed_in_badge_visible": true,
+        "page": "Overview",
+        "service": "portal-connection-api",
+        "request_kind": "create",
+        "generation": 1,
+        "request_label": "Accepted",
+        "selected_step": "Request accepted",
+        "inspector_tab": "Overview",
+        "new_service_appearance": "enabled",
+        "account_identity_independently_verified": false,
+        "role_independently_verified": false,
+        "last_list_observation_displayed": "Oct 20, 12:31 AM",
+        "request_timestamp_visible": false,
+        "reader_services_controls_visible": false,
+        "visible_states": {
+          "request_accepted": "Recorded",
+          "coordinate_work": "Waiting",
+          "provision_infrastructure": "Not established",
+          "publish_and_promote": "Not established",
+          "reconcile_workload": "Not established",
+          "verify_outcome": "Not established",
+          "live_workload_health": "Unavailable; no global health endpoint"
+        },
+        "counts": {
+          "services_on_page": 1,
+          "awaiting_operator_among_loaded": 0,
+          "needs_attention_among_loaded": 0
+        }
+      },
+      "method": "Original pixels, PNG CRC/metadata, dimensions and SHA-256 reviewed; names, case and bytes preserved. Saved original-request identity compared without starting or querying runtime services.",
+      "sensitive_content_review": "Selected local service name and UUID are visible. No password, token, email, cloud account identifier or unrelated private row is shown. PNG metadata contains image properties and a Screenshot comment; no author/location tag.",
+      "limits": [
+        "These original images show the signed-in live local catalog UI and a current accepted-request projection. They are visual evidence, not a fresh browser/API permission experiment.",
+        "Both captures are Overview. Neither shows the reader Services page, disabled release/delete controls, Read-only team access notice or the request timeline below the fold.",
+        "The displayed Developer persona does not identify the actual account or its team role. The first New service button appears disabled and the second appears enabled; interactive control behavior and identity are not independently established from pixels.",
+        "The visible 12:30 AM and 12:31 AM values are last-list observations, not request acceptance timestamps, deployment durations or health observations.",
+        "The first address-bar service UUID matches the original retained local request. This review reuses the saved record and performs no new API, database, identity, worker or cloud action.",
+        "Reference source and earlier integration results are separate evidence. Exact rendered revision and capture time remain independently unverified.",
+        "No AWS deployment, service removal, resource absence, current workload health, recovery result or performance improvement is established."
       ]
     }
   ]

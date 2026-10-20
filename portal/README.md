@@ -73,9 +73,9 @@ Screenshots establish rendered UI only. They do not prove live login, deployment
 
 ## Capture connected workspace evidence
 
-Use the same `evidence/developer-portal/screenshots/` destination and preserve original names/bytes. The [two reviewed demo images](../evidence/developer-portal/README.md#original-demo-workspace-captures) are useful visual evidence; these two authenticated views are still needed. Before capturing, change **Demo workspace** to the live workspace and complete sign-in. A demo **Developer** persona does not establish a signed-in account.
+Use the same `evidence/developer-portal/screenshots/` destination and preserve original names/bytes. The [demo images](../evidence/developer-portal/README.md#original-demo-workspace-captures) and [signed-in local Overview images](../evidence/developer-portal/README.md#original-live-overview-captures) are reviewed. The live Overview does not need repeating. Reader Services controls and the request timeline remain outside the current images. Use the live workspace; the shared Developer persona does not identify an account or team role.
 
 1. Reader proof: sign in as the existing `reader`, open **Services**, and capture **Signed in**, `portal-connection-api`, its disabled release/delete controls and **Read-only team access**. Never include the password form or credential file.
-2. Request proof: sign in as the existing `developer`, open **Overview**, select `portal-connection-api`, click **Request accepted**, and capture the live label, accepted request, timestamped timeline and inspector. Health must remain **unknown / No observation**; do not call this a deployment screenshot.
+2. Timeline complement: as the existing `developer`, open **Overview**, select `portal-connection-api` and scroll below the journey to **Request timeline**. Capture the accepted-request row and its timestamp. The banner's Last list observation time is a different observation. The top-of-page accepted request and inspector already have reviewed originals. Health remains **unknown / No observation**; do not call this a deployment screenshot.
 
 Do not submit another request just to reproduce a screenshot. Reopen the retained generation-one record. Current access proves only this local catalog connection; no new AWS observation is established.

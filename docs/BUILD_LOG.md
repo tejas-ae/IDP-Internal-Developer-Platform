@@ -798,3 +798,9 @@ The automated click-to-visible-acceptance observation is 277ms. A separate HTTP 
 Review two owner-supplied originals: the `inventory-api` creation journey with Request accepted selected, and the `notifications` held-removal example. Both visibly show Demo workspace. Preserve the original filenames and bytes, and record SHA-256 values, dimensions and the visible fixture states. The Developer persona establishes no signed-in identity; removal and resource absence are not established. Exact rendered source and capture time remain unverified. [Capture review](../evidence/developer-portal/README.md#original-demo-workspace-captures).
 
 Seventy earlier image/report pairs and previous proof files remain unchanged; the total is now 72 pairs. Authenticated developer Overview and reader Services captures remain pending. No source behavior, runtime, identity, catalog, cloud resource or teardown changes run.
+
+## Record the signed-in local request views
+
+Review two further unchanged owner originals showing Development / Live, Signed in and the accepted `portal-connection-api` generation-one request. New service appears disabled in one and enabled in the other. Both are Overview; account roles, reader Services controls and the request timeline are outside these views. The visible list-observation time is separate from request acceptance and workload health. The first service UUID matches the original saved request. [Review and limits](../evidence/developer-portal/README.md#original-live-overview-captures).
+
+Preserve all 72 earlier original image/report pairs and capture records. Extend only the portal manifest; the other 563 earlier non-Markdown proof files remain unchanged. The collection now contains 74 pairs. No new runtime, login, database, identity, worker, cloud or teardown action runs.
