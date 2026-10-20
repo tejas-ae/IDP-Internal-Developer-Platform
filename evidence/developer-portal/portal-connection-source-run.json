@@ -1,0 +1,32 @@
+{
+  "classification": "Exact-source hosted portal verification; no deployment",
+  "source_commit": "1414cca09ce2ae7248f044c2e5e60220cf3cd1fa",
+  "run_id": 39367141765,
+  "run_number": 2,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39367141765",
+  "job_id": 118446446693,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39367141765/job/118446446693",
+  "conclusion": "success",
+  "checks": {
+    "locked_install": "passed",
+    "format": "passed",
+    "request_auth_permission_projection_tests": {
+      "tests": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "typescript_and_production_build": "passed"
+  },
+  "artifact_id": 12239448958,
+  "artifact_archive_sha256": "db8c82d3f0d271bc7c704fa7f6f3f63c27827b88835fbeef1154b583499418ee",
+  "junit_sha256": "8cf398eaf5c2569583689db29503db7512bdb944395bfc2f912985fa91183de2",
+  "workflow_file": ".github/workflows/portal.yml",
+  "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736",
+  "limits": [
+    "Hosted tests mock the browser SDK and HTTP requests; actual local integration is recorded separately.",
+    "No AWS role, site hosting, live identity configuration or catalog mutation runs in this CI job.",
+    "Later evidence/documentation commits are outside this source revision."
+  ]
+}
