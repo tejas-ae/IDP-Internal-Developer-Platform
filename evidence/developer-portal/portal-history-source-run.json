@@ -1,0 +1,119 @@
+{
+  "classification": "Exact-source portal and backend hosted verification; no AWS deployment",
+  "source_commit": "106abc08b2ecfba58affb26f3703fe859eb1a8c4",
+  "portal": {
+    "classification": "Exact-source hosted verification; external cloud behavior remains simulated",
+    "source_commit": "106abc08b2ecfba58affb26f3703fe859eb1a8c4",
+    "run_id": 39372269066,
+    "run_number": 5,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39372269066",
+    "job_id": 118462548922,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39372269066/job/118462548922",
+    "conclusion": "success",
+    "tests": {
+      "tests": 57,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12241628741,
+    "artifact_archive_sha256": "0acfb25f932d89a4a163e60f3964252771632b36f1043452bb6ec676631db001",
+    "junit_sha256": "a7e702719372525931db0fa58c786baa71f6b5f9a07133d01db7bd24772c9bd3",
+    "workflow_file": ".github/workflows/portal.yml",
+    "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736",
+    "steps": {
+      "Set up job": "success",
+      "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803": "success",
+      "Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38": "success",
+      "Install locked dependencies": "success",
+      "Check formatting": "success",
+      "Verify request and observation contracts": "success",
+      "Build the portal": "success",
+      "Retain the test report": "success",
+      "Post Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38": "success",
+      "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803": "success",
+      "Complete job": "success"
+    },
+    "limits": [
+      "This hosted run performs no AWS deployment or live identity configuration.",
+      "Local PKCE/browser/catalog observations are recorded separately.",
+      "Later documentation/evidence commits are outside this exact source claim."
+    ]
+  },
+  "platform": {
+    "classification": "Exact-source hosted verification; external cloud behavior remains simulated",
+    "source_commit": "106abc08b2ecfba58affb26f3703fe859eb1a8c4",
+    "run_id": 39372269090,
+    "run_number": 82,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39372269090",
+    "job_id": 118462548765,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39372269090/job/118462548765",
+    "conclusion": "success",
+    "tests": {
+      "tests": 2690,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12241872222,
+    "artifact_archive_sha256": "1a83f0fe24fceefb7d47a1a855753a4b5f69b417a312a3685cffd10dc31272a9",
+    "junit_sha256": "eed288953c1261e33d9785d2e98af2ca28014d358c0697138cab99096c1e57a8",
+    "workflow_file": ".github/workflows/verify.yml",
+    "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+    "steps": {
+      "Set up job": "success",
+      "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803": "success",
+      "Run astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884": "success",
+      "Install locked dependencies and local credentials": "success",
+      "Check source": "success",
+      "Install the pinned Kubernetes rendering tool": "success",
+      "Start disposable catalog": "success",
+      "Run unit and PostgreSQL integration tests": "success",
+      "Run hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e": "success",
+      "Validate Terraform and run mock tests": "success",
+      "Build and check the restricted application image": "success",
+      "Preserve only verification reports": "success",
+      "Stop disposable catalog": "success",
+      "Post Run astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884": "success",
+      "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803": "success",
+      "Complete job": "success"
+    },
+    "limits": [
+      "This hosted run performs no AWS deployment or live identity configuration.",
+      "Local PKCE/browser/catalog observations are recorded separately.",
+      "Later documentation/evidence commits are outside this exact source claim."
+    ],
+    "terraform_mock_checks": {
+      "passed": 49,
+      "failed": 0,
+      "report_sha256": "381e63bdd6e8e60d225472d0ffdfd0e88d8fa736336cd1d2e7b7dafa5b5050fc",
+      "aws_resources_created": 0,
+      "live_aws_permissions_verified": false
+    },
+    "image_checks": {
+      "passed": 6,
+      "checks": {
+        "linux_amd64_nonroot_image": true,
+        "restricted_runtime": true,
+        "actual_nonroot_process": true,
+        "endpoint_identity_matches": true,
+        "baked_version_matches_source": true,
+        "owned_container_removed": true
+      },
+      "report_sha256": "1d6e782ee9ff384d82d83e830cb60b0ca89c92b6d325815ad5662a51ff1c23ae",
+      "classification": "Real Linux application image build and isolated local-container verification",
+      "aws_resources_created": 0,
+      "registry_upload_performed": false,
+      "application_deployment_verified": false
+    }
+  },
+  "artifact_acquisition": "GitHub connector returned each original ZIP after direct storage DNS failures; downloaded files match the original GitHub artifact SHA-256 digests. Diagnostics remain private.",
+  "limits": [
+    "Hosted cloud responses use mocks; Terraform performs no AWS resource creation or live permission verification.",
+    "The image check creates and removes only its owned hosted test container.",
+    "Actual normal local PKCE/API/browser checks and their one pending request are recorded separately.",
+    "Later evidence/documentation heads are outside this exact source revision."
+  ]
+}

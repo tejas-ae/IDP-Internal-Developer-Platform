@@ -1,0 +1,116 @@
+{
+  "classification": "Local operation history and allowlisted catalog evidence verification; no cloud execution",
+  "source_commit": "106abc08b2ecfba58affb26f3703fe859eb1a8c4",
+  "recorded_at": "2026-10-20T12:33:46.909012+00:00",
+  "local_portal_tests": {
+    "totals": {
+      "tests": 57,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "junit_sha256": "165394382fe182682e6cb550495bb8b3795ad628765cc905145627eae5eb8877"
+  },
+  "focused_backend_tests": {
+    "totals": {
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "new_read_model_cases": 14,
+    "junit_sha256": "2014fc112c0eae3b53bb9fd43191050e081e57f69177ce42dbd3bc18c7b6f32d"
+  },
+  "format_typecheck_build": "passed",
+  "live_read_conditions": {
+    "classification": "Actual normal local PKCE login and read-only restricted API verification; no request accepted or worker started",
+    "observed_at": "2026-10-20T04:51:58.133375+00:00",
+    "checks": {
+      "api_ready": true,
+      "developer_actual_pkce_login": true,
+      "reader_actual_pkce_login": true,
+      "outsider_actual_pkce_login": true,
+      "developer_original_operation_history": true,
+      "reader_original_operation_history": true,
+      "history_no_raw_results_or_request_credentials": true,
+      "developer_catalog_acceptance_evidence": true,
+      "reader_catalog_acceptance_evidence": true,
+      "outsider_history_not_found": true,
+      "outsider_evidence_not_found": true,
+      "unauthenticated_history_refused": true,
+      "unauthenticated_evidence_refused": true,
+      "authorized_empty_history_page": true,
+      "oversized_page_refused": true,
+      "invalid_cursor_refused": true,
+      "request_still_accepted_no_finish_or_health": true,
+      "test_session_logout_0": true,
+      "test_session_logout_1": true,
+      "test_session_logout_2": true,
+      "all_original_catalog_rows_unchanged": true
+    },
+    "passed": 21,
+    "failed": 0,
+    "original_local_service": "portal-connection-api",
+    "request_state": "accepted",
+    "original_catalog_rows_unchanged": true,
+    "new_aws_calls": 0
+  },
+  "browser_conditions": {
+    "passed": 12,
+    "checks": {
+      "writer_history_visible": true,
+      "writer_acceptance_evidence_visible": true,
+      "request_row_opens_same_journey": true,
+      "logout_clears_history_and_timeline": true,
+      "reader_normal_login_exercised": true,
+      "reader_history_visible": true,
+      "reader_create_release_delete_disabled": true,
+      "reader_read_only_notice_visible": true,
+      "explicit_refresh_updates_history_observation": true,
+      "live_unknown_health_and_pending_request_preserved": true,
+      "current_history_row_uses_service_generation": true,
+      "desktop_history_layout_inspected": true
+    }
+  },
+  "verified_input_sha256": {
+    "README.md": "cd61c082ec9a93f5aa1eda4c96d16a7e1e8349bc597e02834cf3c9a7cd53ec10",
+    "docs/DEVELOPER_PORTAL.md": "496ea90d398e465a705d2c545ff6cb239bf410ee512232f6ac6791061aef8b96",
+    "portal/README.md": "aef6323b9088e04eb3ed61bb8cddfedf11a180f55533527d491270fcb2b8800a",
+    "portal/src/App.tsx": "82edca14b134755bd831395bd374124535e3adb7bf3060182e016e83b5d0702b",
+    "portal/src/api.ts": "e3f24242e7fd061a9d234a80ad4294ee1a059f0799d2845744dc9d863db8bb8c",
+    "portal/src/auth.test.ts": "311e7f1c4c81cf552c8dcfce518e6216f2aa68478cb49010ddde3706e5cd64e4",
+    "portal/src/auth.ts": "18717c2491ec782c856bcef6b823fd9e372ed008d61868202b391d2b33c96201",
+    "portal/src/style.css": "9af53497007f4fbc249f6e884b133b937959326f46ade5ac3821f74c126755ff",
+    "src/platform_api/app.py": "b51af01ad280fb2104dab581ccff0f8efe05d84c4991f699f6cc7086e3fbbecc",
+    "src/platform_core/catalog.py": "eceb0d55f4961f8ed3f5f2425000f1b107a804a0ab94a672a94ce489294e9667",
+    "docs/PORTAL_HISTORY.md": "788c5b952b7fa3470d6fce6ff7d8e5f4e8c8a50378e1b3ca6f67bd1d6e294765",
+    "portal/src/OperationHistory.tsx": "539826d95a1f2e19daf293d0361a9ddd698c6f540edd13717281f6aa05070901",
+    "portal/src/history.test.ts": "510047f2366e003f86fe7488325aeb0094fa6cb160c13499b1c4314682dbb950",
+    "portal/src/history.ts": "9ce94849fb961e25ecc43c3f693423cf340aead167f0066f80984c27b1c47b20",
+    "portal/src/useOperationRecords.ts": "1d2e5a587db85a3785224e0229034956ae08c315eb8ca8e89bf3e8569120d0d8",
+    "src/platform_core/operation_evidence.py": "cfcdb6452ded01b5713e407d5ddf9e87a9b0ad916d0a91a16fe93786e52b6815",
+    "tests/test_portal_reads.py": "751620c5d23b19966ae94629d771c21f6ffbb97dcd68b75c67bc4e95f0438978"
+  },
+  "preservation": {
+    "earlier_non_markdown_proofs_unchanged": 567,
+    "original_capture_report_pairs_unchanged": 74,
+    "new_owner_captures": 0,
+    "existing_catalog_rows_unchanged": true,
+    "retained_workers_and_runtime_selectors_unchanged": true
+  },
+  "runtime_changes": [
+    "Only the dedicated loopback portal API was restarted to load read-only routes. Existing restricted identity and default catalog were reused.",
+    "Normal existing browser and headless PKCE sessions were exercised. Only newly created headless sessions were logged out; browser logout was explicitly tested."
+  ],
+  "limitations": [
+    "The retained live local catalog has one accepted generation-one operation. Pagination and cursor stability across newer insertions are verified in disposable PostgreSQL fixtures with synthetic histories.",
+    "Earlier-generation browser interaction was not separately exercised against a populated live catalog. Historical inspection and disabled lifecycle controls are implemented; client validation is unit-tested.",
+    "No complete intermediate workflow event stream, real recovery playback, external proof artifacts or retained AWS catalog presentation is supplied.",
+    "The evidence response contains catalog timestamps and validated references. A code link identifies source; it does not prove execution or current health.",
+    "Writer/browser checks occurred during implementation; final reader refresh/layout and final source/build checks use the frozen inputs. No independent byte-level attestation of every earlier browser render is claimed.",
+    "Initial pre-reload HMR requested routes absent from the old API; reloading only the dedicated API resolved this. A CSS specificity issue was corrected before the final preview.",
+    "Direct artifact downloads failed storage DNS resolution. Original diagnostics were retained; GitHub connector downloads match both original artifact digests.",
+    "No new service request, shared-catalog migration/grant, worker startup, AWS/IAM call or retained-resource removal ran. Disposable test database/container cleanup is separate from final shared teardown.",
+    "Current AWS health, bills, production hosting, cloud deletion/recovery, video and independent learner proficiency remain unverified."
+  ]
+}
