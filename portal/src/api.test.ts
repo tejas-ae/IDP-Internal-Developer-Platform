@@ -1,0 +1,134 @@
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+vi.mock("./auth", () => ({
+  accessToken: vi.fn().mockResolvedValue("memory-only-token"),
+}));
+import {
+  ApiError,
+  pendingFor,
+  request,
+  savePending,
+  validMutation,
+} from "./api";
+const id = "00000000-0000-0000-0000-000000000001";
+const p = {
+  owner: "issuer/realm/user",
+  key: "same-request-identity",
+  label: "example-api",
+  method: "POST",
+  path: "/v1/services",
+  body: {
+    team: "platform",
+    name: "example-api",
+    template: "python-http",
+    environment: "dev",
+  },
+};
+let stored = new Map<string, string>();
+beforeEach(() => {
+  stored = new Map();
+  vi.stubGlobal("sessionStorage", {
+    getItem: (k: string) => stored.get(k) ?? null,
+    setItem: (k: string, v: string) => stored.set(k, v),
+    removeItem: (k: string) => stored.delete(k),
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+describe("Request boundary", () => {
+  it("retains the same request after a network failure", async () => {
+    const fetcher = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("network"))
+      .mockResolvedValueOnce(new Response("{}", { status: 202 }));
+    vi.stubGlobal("fetch", fetcher);
+    savePending(p);
+    await expect(
+      request(p.path, new AbortController().signal, p.method, p.body, p.key),
+    ).rejects.toThrow();
+    const retry = pendingFor(p.owner)!;
+    await request(
+      retry.path,
+      new AbortController().signal,
+      retry.method,
+      retry.body,
+      retry.key,
+    );
+    expect(fetcher.mock.calls[0][1].body).toBe(fetcher.mock.calls[1][1].body);
+    expect(fetcher.mock.calls[1][1].headers["Idempotency-Key"]).toBe(p.key);
+  });
+  it("never offers another identity a saved request", () => {
+    savePending(p);
+    expect(pendingFor("different-user")).toBeNull();
+  });
+  it.each([
+    "/v1/services/../../admin",
+    "/v1/services-extra",
+    "https://example.invalid",
+  ])("rejects tampered pending destination %s", (path) => {
+    savePending({ ...p, path });
+    expect(pendingFor(p.owner)).toBeNull();
+  });
+  it("accepts only generation checked release/delete requests", () => {
+    expect(
+      validMutation({
+        method: "POST",
+        path: `/v1/services/${id}/releases`,
+        body: { expected_generation: 2, source_commit: "a".repeat(40) },
+      }),
+    ).toBe(true);
+    expect(
+      validMutation({
+        method: "DELETE",
+        path: `/v1/services/${id}?expected_generation=2`,
+      }),
+    ).toBe(true);
+    expect(
+      validMutation({ method: "DELETE", path: `/v1/services/${id}` }),
+    ).toBe(false);
+  });
+  it("refuses arbitrary mutation fields before sending", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    await expect(
+      request(
+        p.path,
+        new AbortController().signal,
+        "POST",
+        { ...p.body, activate: true },
+        p.key,
+      ),
+    ).rejects.toThrow("Unsupported mutation");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("returns a safe conflict message without reflecting server secrets", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(new Response("secret diagnostic", { status: 409 })),
+    );
+    try {
+      await request(
+        p.path,
+        new AbortController().signal,
+        p.method,
+        p.body,
+        p.key,
+      );
+      throw Error("missing failure");
+    } catch (e) {
+      expect(e).toBeInstanceOf(ApiError);
+      expect(String(e)).not.toContain("secret");
+    }
+  });
+  it("does not use cookies or permit redirected bearer requests", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response("[]"));
+    vi.stubGlobal("fetch", fetcher);
+    await request("/v1/teams", new AbortController().signal);
+    expect(fetcher.mock.calls[0][1]).toMatchObject({
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+    });
+    expect([...stored.values()].join("")).not.toContain("memory-only-token");
+  });
+});

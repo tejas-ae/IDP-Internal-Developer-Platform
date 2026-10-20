@@ -1,0 +1,157 @@
+import { accessToken } from "./auth";
+import {
+  normalizeOperation,
+  normalizeService,
+  validCommit,
+  validName,
+} from "./domain";
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export async function request(
+  path: string,
+  signal: AbortSignal,
+  method = "GET",
+  body?: unknown,
+  key?: string,
+) {
+  if (method !== "GET" && !validMutation({ method, path, body }))
+    throw Error("Unsupported mutation request");
+  const token = await accessToken();
+  const response = await fetch("/api" + path, {
+    method,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(key ? { "Idempotency-Key": key } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  if (!response.ok) {
+    const messages: Record<number, string> = {
+      401: "Your session expired. Sign in again.",
+      403: "This action requires team write permission.",
+      404: "This record is unavailable to your account.",
+      409: "The request conflicts with current state. Inspect the service before making a new request.",
+      422: "Check the request fields.",
+      503: "The catalog is temporarily unavailable. Keep the same request key.",
+    };
+    throw new ApiError(
+      response.status,
+      messages[response.status] ??
+        "The API request failed. Keep the same request key.",
+    );
+  }
+  return response.json();
+}
+export const api = {
+  services: async (signal: AbortSignal, offset = 0) => {
+    const data = await request(
+      `/v1/services?limit=50&offset=${offset}`,
+      signal,
+    );
+    if (!Array.isArray(data)) throw Error("Unsupported service list");
+    return data.map(normalizeService);
+  },
+  teams: async (signal: AbortSignal) => {
+    const data = await request("/v1/teams", signal);
+    if (!Array.isArray(data)) throw Error("Unsupported team list");
+    return data.filter(
+      (x) =>
+        x &&
+        typeof x.slug === "string" &&
+        ["reader", "writer"].includes(x.role),
+    ) as { slug: string; role: string }[];
+  },
+  service: async (id: string, signal: AbortSignal) =>
+    normalizeService(
+      await request(`/v1/services/${encodeURIComponent(id)}`, signal),
+    ),
+  operation: async (id: string, signal: AbortSignal) =>
+    normalizeOperation(
+      await request(`/v1/operations/${encodeURIComponent(id)}`, signal),
+    ),
+};
+export type PendingRequest = {
+  owner: string;
+  key: string;
+  path: string;
+  method: string;
+  body?: unknown;
+  label: string;
+};
+const pendingKey = "idp.portal.pending-request";
+const servicePath =
+  "/v1/services/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
+export function validMutation(x: {
+  method: string;
+  path: string;
+  body?: unknown;
+}): boolean {
+  const b = x.body as Record<string, unknown> | undefined;
+  const exact = (keys: string[]) =>
+    !!b &&
+    typeof b === "object" &&
+    Object.keys(b).sort().join(",") === keys.sort().join(",");
+  if (x.method === "POST" && x.path === "/v1/services")
+    return (
+      exact(["name", "team", "template", "environment"]) &&
+      typeof b!.name === "string" &&
+      validName(b!.name) &&
+      typeof b!.team === "string" &&
+      !!b!.team &&
+      b!.template === "python-http" &&
+      b!.environment === "dev"
+    );
+  if (
+    x.method === "POST" &&
+    new RegExp("^" + servicePath + "/releases$").test(x.path)
+  )
+    return (
+      exact(["source_commit", "expected_generation"]) &&
+      typeof b!.source_commit === "string" &&
+      validCommit(b!.source_commit) &&
+      Number.isSafeInteger(b!.expected_generation) &&
+      Number(b!.expected_generation) > 0
+    );
+  return (
+    x.method === "DELETE" &&
+    new RegExp("^" + servicePath + "\\?expected_generation=[1-9][0-9]*$").test(
+      x.path,
+    ) &&
+    Number.isSafeInteger(Number(x.path.split("=")[1])) &&
+    x.body === undefined
+  );
+}
+export function pendingFor(owner: string): PendingRequest | null {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(pendingKey) || "null");
+    return x?.owner === owner &&
+      typeof x.key === "string" &&
+      x.key.length >= 8 &&
+      x.key.length <= 128 &&
+      typeof x.label === "string" &&
+      typeof x.path === "string" &&
+      validMutation(x)
+      ? x
+      : null;
+  } catch {
+    return null;
+  }
+}
+export function savePending(p: PendingRequest) {
+  sessionStorage.setItem(pendingKey, JSON.stringify(p));
+}
+export function clearPending() {
+  sessionStorage.removeItem(pendingKey);
+}

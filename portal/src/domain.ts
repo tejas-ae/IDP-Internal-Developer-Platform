@@ -1,0 +1,274 @@
+export type Service = {
+  id: string;
+  name: string;
+  team: string;
+  template: string;
+  environment: string;
+  generation: number;
+  desired_state: string;
+  observed_health: string | null;
+  observed_at: string | null;
+  created_at: string;
+  operation_id?: string;
+  operation_kind?: string;
+  operation_state?: string;
+  operation_step?: string;
+};
+export type Operation = {
+  id: string;
+  service_id: string;
+  kind: string;
+  generation: number;
+  state: string;
+  accepted_at: string;
+  finished_at: string | null;
+  execution_step: string;
+  delivery_status: string;
+  dispatch_state: string;
+  delivery_attempts: number;
+  delivery_error: string | null;
+  workflow_id: string | null;
+  workflow_run_id: string | null;
+  requested_source_commit: string | null;
+};
+export type Status = "complete" | "active" | "waiting" | "failed" | "unknown";
+export type JourneyEvent = {
+  id: string;
+  time: string;
+  title: string;
+  detail: string;
+  node: number;
+  status: Status;
+  source: "demo" | "catalog";
+};
+export const stages = [
+  {
+    title: "Request accepted",
+    system: "Platform API",
+    icon: "shield",
+    description:
+      "Authenticate the request, check team membership and save its identity.",
+    condition: "The API returned an operation ID for this exact request.",
+  },
+  {
+    title: "Coordinate work",
+    system: "Temporal",
+    icon: "workflow",
+    description:
+      "Hand the durable request to its workflow and recover interrupted work.",
+    condition: "The original workflow is bound to the accepted operation.",
+  },
+  {
+    title: "Provision infrastructure",
+    system: "Terraform · AWS",
+    icon: "cloud",
+    description: "Review the exact plan, then run the scoped provisioning job.",
+    condition: "Approved infrastructure work has a verified result.",
+  },
+  {
+    title: "Publish & promote",
+    system: "GitHub Actions · ECR",
+    icon: "git",
+    description:
+      "Build the selected source, verify its result and publish the desired version.",
+    condition: "A trusted build and the exact desired revision are admitted.",
+  },
+  {
+    title: "Reconcile workload",
+    system: "Argo CD · Kubernetes",
+    icon: "box",
+    description:
+      "Let the deployment controller reconcile the desired application.",
+    condition: "The intended workload and its ownership have been observed.",
+  },
+  {
+    title: "Verify outcome",
+    system: "Endpoint · Catalog",
+    icon: "check",
+    description: "Verify the requested outcome before recording completion.",
+    condition: "The workflow has an admitted result for this generation.",
+  },
+];
+export function operationStatus(o: Operation): { label: string; tone: Status } {
+  if (["succeeded", "failed", "cancelled"].includes(o.state))
+    return o.state === "succeeded"
+      ? { label: "Completed", tone: "complete" }
+      : o.state === "failed"
+        ? { label: "Failed", tone: "failed" }
+        : { label: "Cancelled", tone: "unknown" };
+  if (o.delivery_status === "held" || o.dispatch_state === "held")
+    return { label: "Awaiting operator", tone: "waiting" };
+  if (o.delivery_status === "quarantined")
+    return { label: "Needs reconciliation", tone: "waiting" };
+  if (o.execution_step === "reconciliation_required")
+    return { label: "Needs reconciliation", tone: "waiting" };
+  return (
+    (
+      {
+        succeeded: { label: "Completed", tone: "complete" },
+        failed: { label: "Failed", tone: "failed" },
+        running: { label: "Running", tone: "active" },
+        accepted: { label: "Accepted", tone: "waiting" },
+        cancelled: { label: "Cancelled", tone: "unknown" },
+      } as Record<string, { label: string; tone: Status }>
+    )[o.state] ?? { label: "Unknown", tone: "unknown" }
+  );
+}
+export function nodeFor(o: Operation): number | null {
+  if (o.kind === "delete")
+    return o.execution_step === "complete"
+      ? 5
+      : o.execution_step === "accepted"
+        ? 0
+        : null;
+  return (
+    (
+      {
+        accepted: 0,
+        preparing: 1,
+        waiting_runner_approval: 2,
+        provisioning: 2,
+        waiting_deployment: 4,
+        verifying_endpoint: 5,
+        complete: 5,
+      } as Record<string, number>
+    )[o.execution_step] ?? null
+  );
+}
+export function project(o: Operation | null): Status[] {
+  const result: Status[] = stages.map(() => "unknown");
+  if (!o) return result;
+  if (o.accepted_at) result[0] = "complete";
+  const index = nodeFor(o);
+  if (index !== null && index !== 0) result[index] = operationStatus(o).tone;
+  if (index === 0 && o.state === "accepted")
+    result[o.kind === "delete" ? 2 : 1] = "waiting";
+  return result;
+}
+export function snapshotEvents(o: Operation): JourneyEvent[] {
+  const events: JourneyEvent[] = [
+    {
+      id: o.id + ":accepted",
+      time: o.accepted_at,
+      title: "Request accepted",
+      detail:
+        "Recorded acceptance. This does not establish deployment or removal.",
+      node: 0,
+      status: "complete",
+      source: "catalog",
+    },
+  ];
+  if (o.finished_at)
+    events.push({
+      id: o.id + ":finished",
+      time: o.finished_at,
+      title: operationStatus(o).label,
+      detail: "Recorded terminal outcome. Current service health is separate.",
+      node: 5,
+      status: operationStatus(o).tone,
+      source: "catalog",
+    });
+  return events;
+}
+export function validName(name: string) {
+  return /^[a-z][a-z0-9-]{1,39}$/.test(name);
+}
+export function validCommit(value: string) {
+  return /^[a-f0-9]{40}$/.test(value);
+}
+export function dateLabel(value: string | null) {
+  return value && !Number.isNaN(Date.parse(value))
+    ? new Date(value).toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "Not observed";
+}
+export function duration(o: Operation) {
+  if (!o.finished_at) return "Not recorded";
+  const seconds = Math.round(
+    (Date.parse(o.finished_at) - Date.parse(o.accepted_at)) / 1000,
+  );
+  return Number.isFinite(seconds) && seconds >= 0
+    ? `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+    : "Unavailable";
+}
+export function normalizeService(v: unknown): Service {
+  if (!v || typeof v !== "object") throw Error("Invalid service response");
+  const x = v as Record<string, unknown>;
+  if (
+    ![
+      "id",
+      "name",
+      "team",
+      "template",
+      "environment",
+      "desired_state",
+      "created_at",
+    ].every((k) => typeof x[k] === "string") ||
+    !Number.isSafeInteger(x.generation) ||
+    Number(x.generation) < 1
+  )
+    throw Error("Unsupported service response");
+  return {
+    id: x.id as string,
+    name: x.name as string,
+    team: x.team as string,
+    template: x.template as string,
+    environment: x.environment as string,
+    desired_state: x.desired_state as string,
+    generation: x.generation as number,
+    observed_health:
+      typeof x.observed_health === "string" ? x.observed_health : null,
+    observed_at: typeof x.observed_at === "string" ? x.observed_at : null,
+    created_at: x.created_at as string,
+    ...Object.fromEntries(
+      ["operation_id", "operation_kind", "operation_state", "operation_step"]
+        .filter((k) => typeof x[k] === "string")
+        .map((k) => [k, x[k]]),
+    ),
+  };
+}
+export function normalizeOperation(v: unknown): Operation {
+  if (!v || typeof v !== "object") throw Error("Invalid operation response");
+  const x = v as Record<string, unknown>;
+  if (
+    ![
+      "id",
+      "service_id",
+      "kind",
+      "state",
+      "accepted_at",
+      "execution_step",
+    ].every((k) => typeof x[k] === "string") ||
+    !Number.isSafeInteger(x.generation) ||
+    Number(x.generation) < 1
+  )
+    throw Error("Unsupported operation response");
+  return {
+    id: x.id as string,
+    service_id: x.service_id as string,
+    kind: x.kind as string,
+    state: x.state as string,
+    accepted_at: x.accepted_at as string,
+    execution_step: x.execution_step as string,
+    generation: x.generation as number,
+    dispatch_state:
+      typeof x.dispatch_state === "string" ? x.dispatch_state : "unknown",
+    delivery_status:
+      typeof x.delivery_status === "string" ? x.delivery_status : "unknown",
+    delivery_attempts:
+      typeof x.delivery_attempts === "number" ? x.delivery_attempts : 0,
+    ...Object.fromEntries(
+      [
+        "finished_at",
+        "delivery_error",
+        "workflow_id",
+        "workflow_run_id",
+        "requested_source_commit",
+      ].map((k) => [k, typeof x[k] === "string" ? x[k] : null]),
+    ),
+  } as Operation;
+}
