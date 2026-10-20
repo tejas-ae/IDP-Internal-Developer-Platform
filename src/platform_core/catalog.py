@@ -1,6 +1,7 @@
 """Persist acceptance and the workflow handoff in the same transaction."""
 
 import json
+from datetime import UTC, datetime
 from hashlib import sha256
 from uuid import UUID, uuid4
 
@@ -184,3 +185,41 @@ class Catalog:
             if row is None:
                 raise NotFound()
             return row
+
+    def service_operations(
+        self, issuer: str, subject: str, service_id: UUID, limit: int, before_generation: int | None
+    ) -> dict:
+        with self.pool.connection() as connection:
+            # One statement preserves the visibility check even for an empty page.
+            rows = connection.execute(
+                """SELECT history.* FROM catalog.services s
+                   JOIN catalog.memberships m ON m.team_id = s.team_id
+                   LEFT JOIN LATERAL (
+                     SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
+                            o.finished_at, o.workflow_id, o.workflow_run_id, o.execution_step,
+                            b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
+                            b.dispatch_state, o.request->>'source_commit' AS requested_source_commit,
+                            CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
+                                 WHEN b.dispatch_state = 'held' THEN 'held'
+                                 WHEN b.delivered_at IS NOT NULL THEN 'delivered'
+                                 ELSE 'pending' END AS delivery_status
+                     FROM catalog.operations o JOIN catalog.outbox b ON b.operation_id = o.id
+                     WHERE o.service_id = s.id AND o.team_id = s.team_id
+                       AND (%s::bigint IS NULL OR o.generation < %s)
+                     ORDER BY o.generation DESC LIMIT %s
+                   ) history ON true
+                   WHERE s.id = %s AND m.issuer = %s AND m.subject = %s
+                   ORDER BY history.generation DESC""",
+                (before_generation, before_generation, limit + 1, service_id, issuer, subject),
+            ).fetchall()
+            if not rows:
+                raise NotFound()
+            rows = [row for row in rows if row["id"] is not None]
+            items = rows[:limit]
+            return {
+                "service_id": str(service_id),
+                "items": items,
+                "next_before_generation": items[-1]["generation"] if len(rows) > limit else None,
+                "observed_at": datetime.now(UTC),
+                "coverage": "operation_snapshots",
+            }

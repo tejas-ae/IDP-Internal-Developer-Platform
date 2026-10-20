@@ -1,0 +1,179 @@
+"""The new read models use an isolated catalog, never a retained service."""
+
+import json
+from uuid import uuid4
+
+import psycopg
+import pytest
+from conftest import DEVELOPER, OUTSIDER, READER
+
+from platform_core.operation_evidence import operation_evidence
+
+
+def test_evidence_never_returns_raw_results_or_untrusted_links():
+    operation = {
+        "id": uuid4(),
+        "service_id": uuid4(),
+        "generation": 2,
+        "accepted_at": "2026-10-20T00:00:00Z",
+        "finished_at": "2026-10-20T00:01:00Z",
+        "state": "succeeded",
+        "requested_source_commit": "a" * 40,
+        "result": {
+            "source_commit": "b" * 40,
+            "git_commit": "c" * 40,
+            "image_digest": "sha256:" + "d" * 64,
+            "token": "private-token",
+            "url": "https://untrusted.invalid/secret",
+        },
+    }
+    evidence = operation_evidence(operation)
+    assert len(evidence["records"]) == 6
+    links = [r["href"] for r in evidence["records"] if r["href"]]
+    assert links == ["https://github.com/tejas-ae/IDP-Internal-Developer-Platform/commit/" + "b" * 40]
+    assert "private-token" not in str(evidence) and "untrusted.invalid" not in str(evidence)
+    assert evidence["coverage"] == "catalog_summary"
+
+
+@pytest.mark.parametrize("value", [None, {}, ["private"], "https://untrusted.invalid", "A" * 40])
+def test_evidence_ignores_malformed_source_values(value):
+    evidence = operation_evidence(
+        {
+            "id": uuid4(),
+            "service_id": uuid4(),
+            "generation": 1,
+            "accepted_at": "recorded",
+            "finished_at": None,
+            "state": "accepted",
+            "result": {"source_commit": value},
+        }
+    )
+    assert len(evidence["records"]) == 1
+    assert evidence["records"][0]["recorded_at"] == "recorded"
+
+
+@pytest.mark.integration
+def test_history_is_bounded_ordered_and_safe_across_new_generations(client, catalog_settings, headers):
+    accepted = client.post(
+        "/v1/services", json={"name": "history-" + uuid4().hex[:12], "team": "demo-team"}, headers=headers
+    ).json()
+    service_id = accepted["service_id"]
+
+    def append_generation(generation):
+        with psycopg.connect(catalog_settings.conninfo("owner")) as c:
+            # Synthetic history fixtures: no workflow or external execution is claimed.
+            c.execute(
+                "UPDATE catalog.operations SET state='running' WHERE service_id=%s AND state='accepted'",
+                (service_id,),
+            )
+            c.execute(
+                "UPDATE catalog.operations SET state='succeeded', finished_at=clock_timestamp() WHERE service_id=%s AND state='running'",
+                (service_id,),
+            )
+            operation_id = uuid4()
+            c.execute(
+                """INSERT INTO catalog.operations
+                (id,service_id,team_id,issuer,subject,idempotency_key,request_hash,request,workflow_id,kind,generation)
+                SELECT %s,s.id,s.team_id,%s,%s,%s,%s,'{}',%s,'release',%s
+                FROM catalog.services s WHERE s.id=%s""",
+                (
+                    operation_id,
+                    catalog_settings.issuer,
+                    DEVELOPER,
+                    str(uuid4()),
+                    "a" * 64,
+                    "test-history-" + uuid4().hex,
+                    generation,
+                    service_id,
+                ),
+            )
+            c.execute("INSERT INTO catalog.outbox(operation_id) VALUES (%s)", (operation_id,))
+            c.execute("UPDATE catalog.services SET generation=%s WHERE id=%s", (generation, service_id))
+
+    append_generation(2)
+    append_generation(3)
+    path = f"/v1/services/{service_id}/operations"
+    first = client.get(path, params={"limit": 2}, headers=headers).json()
+    assert [o["generation"] for o in first["items"]] == [3, 2]
+    assert first["next_before_generation"] == 2
+    assert all(
+        not {"result", "request", "issuer", "subject", "idempotency_key"} & row.keys()
+        for row in first["items"]
+    )
+    append_generation(4)
+    older = client.get(path, params={"limit": 2, "before_generation": 2}, headers=headers).json()
+    assert [o["generation"] for o in older["items"]] == [1]
+    assert older["next_before_generation"] is None
+    empty = client.get(path, params={"before_generation": 1}, headers=headers)
+    assert empty.status_code == 200 and empty.json()["items"] == []
+
+
+@pytest.mark.integration
+def test_read_models_enforce_membership_scopes_and_revocation(client, catalog_settings, headers, token):
+    accepted = client.post(
+        "/v1/services", json={"name": "reads-" + uuid4().hex[:12], "team": "demo-team"}, headers=headers
+    ).json()
+    paths = [
+        f"/v1/services/{accepted['service_id']}/operations",
+        f"/v1/operations/{accepted['operation_id']}/evidence",
+    ]
+    for path in paths:
+        assert client.get(path, headers={"Authorization": f"Bearer {token(sub=READER)}"}).status_code == 200
+        assert (
+            client.get(
+                path, headers={"Authorization": f"Bearer {token(sub=OUTSIDER, teams=['demo-team'])}"}
+            ).status_code
+            == 404
+        )
+        assert client.get(path).status_code == 401
+        assert (
+            client.get(path, headers={"Authorization": f"Bearer {token(scope='platform:write')}"}).status_code
+            == 403
+        )
+    with psycopg.connect(catalog_settings.conninfo("owner")) as c:
+        c.execute("DELETE FROM catalog.memberships WHERE subject=%s", (READER,))
+    try:
+        for path in paths:
+            assert (
+                client.get(path, headers={"Authorization": f"Bearer {token(sub=READER)}"}).status_code == 404
+            )
+    finally:
+        with psycopg.connect(catalog_settings.conninfo("owner")) as c:
+            c.execute(
+                "INSERT INTO catalog.memberships(team_id,issuer,subject,role) SELECT id,%s,%s,'reader' FROM catalog.teams WHERE slug='demo-team'",
+                (catalog_settings.issuer, READER),
+            )
+
+
+@pytest.mark.integration
+def test_evidence_route_projects_only_recorded_safe_fields(client, catalog_settings, headers):
+    accepted = client.post(
+        "/v1/services", json={"name": "proof-" + uuid4().hex[:12], "team": "demo-team"}, headers=headers
+    ).json()
+    with psycopg.connect(catalog_settings.conninfo("owner")) as c:
+        c.execute(
+            "UPDATE catalog.operations SET result=%s::jsonb WHERE id=%s",
+            (json.dumps({"source_commit": "b" * 40, "token": "private-token"}), accepted["operation_id"]),
+        )
+    response = client.get(f"/v1/operations/{accepted['operation_id']}/evidence", headers=headers)
+    assert response.status_code == 200 and "private-token" not in response.text
+    assert [r["label"] for r in response.json()["records"]] == [
+        "Request acceptance",
+        "Recorded executor source",
+    ]
+    assert not any(r["label"] == "Recorded outcome" for r in response.json()["records"])
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "query",
+    [
+        "limit=0",
+        "limit=101",
+        "before_generation=0",
+        "before_generation=no",
+        "before_generation=9223372036854775808",
+    ],
+)
+def test_history_rejects_unbounded_or_invalid_pages(client, headers, query):
+    assert client.get(f"/v1/services/{uuid4()}/operations?{query}", headers=headers).status_code == 422

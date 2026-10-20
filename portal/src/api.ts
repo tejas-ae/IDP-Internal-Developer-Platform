@@ -1,4 +1,6 @@
 import { accessToken, expireSession } from "./auth";
+import { normalizeEvidence, normalizeHistory } from "./history";
+import type { Operation } from "./domain";
 import {
   normalizeOperation,
   normalizeService,
@@ -81,6 +83,27 @@ export const api = {
   operation: async (id: string, signal: AbortSignal) =>
     normalizeOperation(
       await request(`/v1/operations/${encodeURIComponent(id)}`, signal),
+    ),
+  history: async (id: string, signal: AbortSignal, before?: number) => {
+    if (before !== undefined && (!Number.isSafeInteger(before) || before < 1))
+      throw Error("Invalid history cursor");
+    const query = before === undefined ? "" : `&before_generation=${before}`;
+    return normalizeHistory(
+      await request(
+        `/v1/services/${encodeURIComponent(id)}/operations?limit=25${query}`,
+        signal,
+      ),
+      id,
+      before,
+    );
+  },
+  evidence: async (operation: Operation, signal: AbortSignal) =>
+    normalizeEvidence(
+      await request(
+        `/v1/operations/${encodeURIComponent(operation.id)}/evidence`,
+        signal,
+      ),
+      operation,
     ),
 };
 export type PendingRequest = {

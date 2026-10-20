@@ -1,0 +1,58 @@
+"""Project catalog references without serving raw worker results or arbitrary links."""
+
+import re
+from datetime import UTC, datetime
+
+SOURCE_REPOSITORY = "https://github.com/tejas-ae/IDP-Internal-Developer-Platform"
+
+
+def operation_evidence(operation: dict) -> dict:
+    operation_id = str(operation["id"])
+    records = []
+
+    def record(key, label, value, kind, node=None, recorded_at=None, href=None):
+        records.append(
+            {
+                "id": f"{operation_id}:{key}",
+                "label": label,
+                "value": value,
+                "kind": kind,
+                "node": node,
+                "recorded_at": recorded_at,
+                "href": href,
+            }
+        )
+
+    record("acceptance", "Request acceptance", "accepted", "catalog", 0, operation["accepted_at"])
+    if operation["finished_at"] and operation["state"] in {"succeeded", "failed", "cancelled"}:
+        record("outcome", "Recorded outcome", operation["state"], "catalog", 5, operation["finished_at"])
+
+    result = operation.get("result")
+    result = result if isinstance(result, dict) else {}
+    for key, label, value in [
+        ("requested_source", "Requested application revision", operation.get("requested_source_commit")),
+        ("executor_source", "Recorded executor source", result.get("source_commit")),
+        ("application_revision", "Recorded application revision", result.get("git_commit")),
+        ("image_digest", "Recorded image digest", result.get("image_digest")),
+    ]:
+        pattern = r"sha256:[a-f0-9]{64}" if key == "image_digest" else r"[a-f0-9]{40}"
+        length = 71 if key == "image_digest" else 40
+        if not isinstance(value, str) or len(value) != length or not re.fullmatch(pattern, value):
+            continue
+        # Only the executor revision belongs to this repository. Application source may not.
+        href = f"{SOURCE_REPOSITORY}/commit/{value}" if key == "executor_source" else None
+        record(key, label, value, "source" if href else "reference", href=href)
+
+    return {
+        "operation_id": operation_id,
+        "service_id": str(operation["service_id"]),
+        "generation": operation["generation"],
+        "observed_at": datetime.now(UTC),
+        "coverage": "catalog_summary",
+        "records": records,
+        "limitations": [
+            "Catalog timestamps and recorded references only; intermediate step history is unavailable.",
+            "A source link identifies code, not execution or current workload health.",
+            "Raw worker results, private logs and external proof artifacts are not served here.",
+        ],
+    }

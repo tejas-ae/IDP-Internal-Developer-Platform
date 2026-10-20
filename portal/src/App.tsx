@@ -51,6 +51,7 @@ import {
 import type { PendingRequest } from "./api";
 import { mayWrite, requestTeam } from "./permissions";
 import {
+  accountLabel,
   authenticate,
   configured,
   identity,
@@ -69,6 +70,8 @@ import {
   validName,
 } from "./domain";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
+import { OperationHistory } from "./OperationHistory";
+import { useOperationEvidence, useServiceHistory } from "./useOperationRecords";
 import {
   demoEvents,
   demoOperations,
@@ -181,6 +184,7 @@ export default function App() {
   const [selected, setSelected] = useState(
     mode === "demo" ? demoServices[0].id : "",
   );
+  const [selectedOperation, setSelectedOperation] = useState("");
   const [teams, setTeams] = useState<{ slug: string; role: string }[]>(
     mode === "demo" ? [{ slug: "platform", role: "writer" }] : [],
   );
@@ -215,13 +219,28 @@ export default function App() {
     null,
   );
   const service = services.find((x) => x.id === selected) ?? services[0];
-  const operation =
-    operations.find((x) => x.service_id === service?.id) ?? null;
   const demo = mode === "demo";
+  const history = useServiceHistory(service?.id, !demo && connected);
+  const currentOperation =
+    operations.find(
+      (x) =>
+        x.service_id === service?.id && x.generation === service?.generation,
+    ) ??
+    history.page?.items.find((o) => o.generation === service?.generation) ??
+    null;
+  const operation =
+    (selectedOperation && selectedOperation !== currentOperation?.id
+      ? history.page?.items.find((o) => o.id === selectedOperation)
+      : currentOperation) ?? currentOperation;
+  const historical =
+    !!operation &&
+    operation.generation < (service?.generation ?? operation.generation);
+  const evidence = useOperationEvidence(operation, !demo && connected);
   const mayCreate =
     demo || (connected && teams.some((t) => t.role === "writer"));
   const mayChange =
-    demo || (connected && !!service && mayWrite(service.team, teams));
+    demo ||
+    (connected && !historical && !!service && mayWrite(service.team, teams));
   const maySubmit =
     demo ||
     (connected &&
@@ -327,6 +346,9 @@ export default function App() {
     const hash = location.hash.match(/^#service=([a-f0-9-]+)$/);
     if (hash) setSelected(hash[1]);
   }, []);
+  useEffect(() => {
+    setSelectedOperation("");
+  }, [selected, mode, connected]);
   useEffect(() => {
     if (demo) {
       setServices(demoServices);
@@ -502,6 +524,7 @@ export default function App() {
     setMobile(false);
   }
   function select(s: Service) {
+    setSelectedOperation("");
     setSelected(s.id);
     location.hash = "service=" + s.id;
     setNode(0);
@@ -656,6 +679,8 @@ export default function App() {
       return;
     }
     clearPending();
+    setSelectedOperation("");
+    history.refresh();
     setPending(null);
     setModal(null);
     setPage("Overview");
@@ -682,6 +707,28 @@ export default function App() {
     select(s);
     go("Overview");
   };
+  const renderHistory = () => (
+    <OperationHistory
+      services={services}
+      service={service}
+      page={history.page}
+      selectedId={operation?.id}
+      loading={history.loading}
+      error={history.error}
+      onService={select}
+      onSelect={(o) => {
+        setSelectedOperation(o.id);
+        setNode(0);
+        setTab("Overview");
+        go("Overview");
+      }}
+      onRefresh={() => {
+        setSelectedOperation("");
+        history.refresh();
+      }}
+      onOlder={history.older}
+    />
+  );
   const renderTimeline = () => (
     <section className="panel timeline-panel">
       <div className="panel-head">
@@ -788,7 +835,9 @@ export default function App() {
           </thead>
           <tbody>
             {services.map((s) => {
-              const o = operations.find((x) => x.service_id === s.id);
+              const o = operations.find(
+                (x) => x.service_id === s.id && x.generation === s.generation,
+              );
               const st = o
                 ? operationStatus(o)
                 : { label: "Select to inspect", tone: "unknown" as Status };
@@ -1002,7 +1051,9 @@ export default function App() {
           <button className="profile" onClick={() => setModal("connect")}>
             <span className="profile-avatar">DV</span>
             <span>
-              <strong>Developer</strong>
+              <strong>
+                {demo ? "Developer" : connected ? accountLabel() : "Guest"}
+              </strong>
               <small>
                 {demo
                   ? "Exploring the platform"
@@ -1237,6 +1288,20 @@ export default function App() {
                   </span>
                   <Badge tone={status.tone}>{status.label}</Badge>
                 </div>
+                {historical && (
+                  <p className="history-context" role="status">
+                    Viewing generation {operation?.generation}. Current service
+                    intent and health belong to generation {service?.generation}
+                    . Release and removal controls are disabled while inspecting
+                    earlier operations.
+                    <button
+                      className="link"
+                      onClick={() => setSelectedOperation("")}
+                    >
+                      Return to current operation
+                    </button>
+                  </p>
+                )}
                 <div
                   className="graph-viewport"
                   aria-label="Interactive request journey"
@@ -1584,8 +1649,55 @@ export default function App() {
                       <p>
                         {demo
                           ? "Demo events are synthetic illustrations. They are not AWS proof."
-                          : "The current operation API does not supply step-level proof links. No evidence is inferred."}
+                          : "Catalog timestamps and operation references only. Intermediate step artifacts and current workload health are not established here."}
                       </p>
+                      {!demo && evidence.loading && (
+                        <p role="status">Loading recorded evidence…</p>
+                      )}
+                      {!demo && evidence.error && (
+                        <p role="alert">{evidence.error}</p>
+                      )}
+                      {!demo && evidence.value && (
+                        <>
+                          <small className="block muted">
+                            Observed {dateLabel(evidence.value.observed_at)} ·
+                            Catalog summary
+                          </small>
+                          {evidence.value.records
+                            .filter((r) => r.node === null || r.node === node)
+                            .map((r) => (
+                              <div className="evidence-record" key={r.id}>
+                                <strong>{r.label}</strong>
+                                {r.recorded_at && (
+                                  <time>{dateLabel(r.recorded_at)}</time>
+                                )}
+                                <code>{r.value}</code>
+                                {r.href && (
+                                  <a
+                                    className="link"
+                                    href={r.href}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    Inspect recorded source{" "}
+                                    <ExternalLink size={13} />
+                                  </a>
+                                )}
+                              </div>
+                            ))}
+                          {!evidence.value.records.some(
+                            (r) => r.node === null || r.node === node,
+                          ) && (
+                            <p>
+                              No evidence reference is recorded for this step.
+                            </p>
+                          )}
+                          <p className="small muted">
+                            Source links identify code. They do not
+                            independently prove that a step ran.
+                          </p>
+                        </>
+                      )}
                       <a
                         className="link"
                         href={repo + "/tree/main/evidence"}
@@ -1604,6 +1716,7 @@ export default function App() {
               </aside>
             </div>
           )}
+          {!demo && ["Overview", "Requests"].includes(page) && renderHistory()}
           {page === "Overview" && (
             <div className="lower-grid">
               {renderTimeline()}
@@ -1661,7 +1774,7 @@ export default function App() {
           )}
           {["Overview", "Services"].includes(page) && renderServices()}
           {page === "Activity" && renderTimeline()}
-          {page === "Requests" && (
+          {page === "Requests" && demo && (
             <section className="panel">
               <div className="panel-head">
                 <h2>{demo ? "Demo requests" : "Loaded service operations"}</h2>

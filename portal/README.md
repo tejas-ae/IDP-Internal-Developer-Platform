@@ -46,20 +46,23 @@ The SDK keeps tokens in memory. No CLI session file is read, and no token is sto
 | Experience | Current implementation |
 | --- | --- |
 | Catalog | Team-scoped list, 50 records per page; detail on selection |
-| Current request | Selected operation snapshot; unknown states remain unknown |
+| Current request | Selected current or historical operation snapshot; unknown states remain unknown |
+| Operation history | Per-service stored requests, 25 per page, up to 200 loaded; explicit refresh and generation cursor |
 | Journey | Conceptual dependencies; intermediate completion is never inferred from a later step |
 | Timeline | Available acceptance/completion timestamps; no invented live event feed |
-| Replay | Explicit illustrative demo events only; real replay needs a history API |
+| Replay | Explicit illustrative demo events only; real replay needs a recorded event stream |
 | Create | Maintained `python-http`, `dev`, writer team; service name validated |
 | Release | Exact lowercase 40-character commit and expected generation |
 | Delete | Named service confirmation and expected generation; request acceptance proves no removal |
 | Retry | Owner-bound saved immutable inputs/key in session storage; never mint another key after an unknown reply |
 | Health | Last observed service health and timestamp; no global uptime or invented costs |
-| Evidence | Link to historical repository records, clearly separate from the selected request |
+| Evidence | Catalog acceptance/terminal timestamps and validated source/image references; historical repository records remain separate |
 
 An unresolved request is retained before sending. A timeout, unknown reply, conflict or catalog error does not clear it. Reopening a request dialog offers the same saved request regardless of the dialog's title. Inspect its displayed label and current catalog state; do not create another key or clear the saved record to work around uncertainty. A successful acceptance clears it before a separate refresh, so a failed refresh is reported as accepted with stale observation. This browser record is not a durable cross-device operations journal.
 
 Live polling is bounded, pauses in hidden tabs and aborts navigation requests; failures retain stale observations with a notice. Current requests cannot activate held executors, reconcile an uncertain cloud write, or tear down the shared environment. Permission enforcement stays in the API. One real local create request was accepted and retained as `portal-connection-api`; its local workflow remains undelivered with unknown health. No cloud deployment, service removal or shared teardown ran. This is separate from the retained AWS experiment catalogs.
+
+[History and evidence contracts](../docs/PORTAL_HISTORY.md) describe the new read-only routes, cursor/permission boundaries and explicit history gaps. Earlier operations disable release/removal controls. The [new capture guide](../docs/PORTAL_HISTORY.md#capture-the-new-views) covers Requests and the selected operation's Evidence tab without submitting another request.
 
 ## Capture the first portal evidence
 

@@ -26,6 +26,15 @@ export function identity() {
     ? `${session.authServerUrl}/realms/${session.realm}:${session.tokenParsed?.sub}`
     : null;
 }
+export function accountLabel() {
+  const username = session?.tokenParsed?.preferred_username;
+  return session?.authenticated &&
+    typeof username === "string" &&
+    username.length > 0 &&
+    username.length <= 80
+    ? username
+    : "Signed-in user";
+}
 export async function authenticate(login = false): Promise<boolean> {
   if (!configured())
     throw Error(

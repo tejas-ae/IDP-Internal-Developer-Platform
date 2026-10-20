@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from platform_api.auth import Principal, TokenVerifier
 from platform_core.catalog import Catalog, Conflict, Forbidden, NotFound
 from platform_core.config import CATALOG_REVISION, Settings
+from platform_core.operation_evidence import operation_evidence
 from platform_core.telemetry import configure_logging, event
 
 
@@ -200,5 +201,18 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
     @app.get("/v1/operations/{operation_id}")
     def operation(operation_id: UUID, user: Annotated[Principal, Depends(reader)]):
         return catalog.operation(user.issuer, user.subject, operation_id)
+
+    @app.get("/v1/services/{service_id}/operations")
+    def service_operations(
+        service_id: UUID,
+        user: Annotated[Principal, Depends(reader)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 25,
+        before_generation: Annotated[int | None, Query(ge=1, le=9223372036854775807)] = None,
+    ):
+        return catalog.service_operations(user.issuer, user.subject, service_id, limit, before_generation)
+
+    @app.get("/v1/operations/{operation_id}/evidence")
+    def evidence(operation_id: UUID, user: Annotated[Principal, Depends(reader)]):
+        return operation_evidence(catalog.operation(user.issuer, user.subject, operation_id))
 
     return app

@@ -1,0 +1,132 @@
+import { useEffect, useRef, useState } from "react";
+import { api } from "./api";
+import type { Operation } from "./domain";
+import { appendHistory } from "./history";
+import type { OperationEvidence, OperationPage } from "./history";
+
+export function useServiceHistory(
+  serviceId: string | undefined,
+  active: boolean,
+) {
+  const [page, setPage] = useState<OperationPage | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const controller = useRef<AbortController | null>(null);
+  const pending = useRef(false);
+  useEffect(() => {
+    controller.current?.abort();
+    setPage(null);
+    setError("");
+    pending.current = false;
+    setLoading(false);
+    if (!active || !serviceId) return;
+    const request = new AbortController();
+    controller.current = request;
+    pending.current = true;
+    setLoading(true);
+    api
+      .history(serviceId, request.signal)
+      .then((value) => {
+        if (!request.signal.aborted) setPage(value);
+      })
+      .catch((e) => {
+        if (!request.signal.aborted)
+          setError(e instanceof Error ? e.message : "History unavailable.");
+      })
+      .finally(() => {
+        if (!request.signal.aborted) {
+          pending.current = false;
+          setLoading(false);
+        }
+      });
+    return () => request.abort();
+  }, [serviceId, active, revision]);
+
+  async function older() {
+    if (
+      !active ||
+      !serviceId ||
+      !page ||
+      page.service_id !== serviceId ||
+      page.next_before_generation === null ||
+      page.items.length >= 200 ||
+      pending.current
+    )
+      return;
+    const request = new AbortController();
+    controller.current = request;
+    pending.current = true;
+    setLoading(true);
+    setError("");
+    try {
+      const next = await api.history(
+        serviceId,
+        request.signal,
+        page.next_before_generation,
+      );
+      if (!request.signal.aborted) setPage(appendHistory(page, next));
+    } catch (e) {
+      if (!request.signal.aborted)
+        setError(e instanceof Error ? e.message : "Older history unavailable.");
+    } finally {
+      if (!request.signal.aborted) {
+        pending.current = false;
+        setLoading(false);
+      }
+    }
+  }
+  // The cleanup must also cancel a later pagination request, not just the initial page.
+  useEffect(
+    () => () => controller.current?.abort(),
+    [serviceId, active, revision],
+  );
+  return {
+    page: active && page?.service_id === serviceId ? page : null,
+    error: active ? error : "",
+    loading: active && loading,
+    older,
+    refresh: () => {
+      controller.current?.abort();
+      setRevision((r) => r + 1);
+    },
+  };
+}
+
+export function useOperationEvidence(
+  operation: Operation | null,
+  active: boolean,
+) {
+  const [value, setValue] = useState<OperationEvidence | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const id = operation?.id,
+    state = operation?.state,
+    finished = operation?.finished_at;
+  useEffect(() => {
+    setValue(null);
+    setError("");
+    setLoading(false);
+    if (!active || !operation) return;
+    const request = new AbortController();
+    setLoading(true);
+    api
+      .evidence(operation, request.signal)
+      .then((value) => {
+        if (!request.signal.aborted) setValue(value);
+      })
+      .catch((e) => {
+        if (!request.signal.aborted)
+          setError(e instanceof Error ? e.message : "Evidence unavailable.");
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setLoading(false);
+      });
+    return () => request.abort();
+  }, [id, state, finished, active]);
+  return {
+    value: active && value?.operation_id === id ? value : null,
+    error: active ? error : "",
+    loading: active && loading,
+  };
+}

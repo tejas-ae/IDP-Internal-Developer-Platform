@@ -4,7 +4,10 @@ const sdk = vi.hoisted(() => ({
     authenticated: false,
     authServerUrl: "http://127.0.0.1:58080",
     realm: "idp",
-    tokenParsed: { sub: "local-user" },
+    tokenParsed: { sub: "local-user" } as {
+      sub: string;
+      preferred_username?: string;
+    },
     token: undefined as string | undefined,
     init: vi.fn(),
     login: vi.fn(),
@@ -41,6 +44,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("Browser identity lifecycle", () => {
+  it("shows the authenticated account name without treating it as permission", async () => {
+    const auth = await import("./auth");
+    await auth.authenticate();
+    expect(auth.accountLabel()).toBe("Signed-in user");
+    sdk.client.authenticated = true;
+    sdk.client.tokenParsed.preferred_username = "reader";
+    expect(auth.accountLabel()).toBe("reader");
+    sdk.client.authenticated = false;
+    expect(auth.accountLabel()).toBe("Signed-in user");
+  });
   it("refuses remote plaintext identity endpoints", async () => {
     vi.stubEnv("VITE_OIDC_URL", "http://remote.example.test");
     const auth = await import("./auth");
