@@ -7,6 +7,7 @@ import type { OperationEvidence, OperationPage } from "./history";
 export function useServiceHistory(
   serviceId: string | undefined,
   active: boolean,
+  client: typeof api = api,
 ) {
   const [page, setPage] = useState<OperationPage | null>(null);
   const [error, setError] = useState("");
@@ -25,7 +26,7 @@ export function useServiceHistory(
     controller.current = request;
     pending.current = true;
     setLoading(true);
-    api
+    client
       .history(serviceId, request.signal)
       .then((value) => {
         if (!request.signal.aborted) setPage(value);
@@ -41,7 +42,7 @@ export function useServiceHistory(
         }
       });
     return () => request.abort();
-  }, [serviceId, active, revision]);
+  }, [serviceId, active, revision, client]);
 
   async function older() {
     if (
@@ -60,7 +61,7 @@ export function useServiceHistory(
     setLoading(true);
     setError("");
     try {
-      const next = await api.history(
+      const next = await client.history(
         serviceId,
         request.signal,
         page.next_before_generation,
@@ -79,7 +80,7 @@ export function useServiceHistory(
   // The cleanup must also cancel a later pagination request, not just the initial page.
   useEffect(
     () => () => controller.current?.abort(),
-    [serviceId, active, revision],
+    [serviceId, active, revision, client],
   );
   return {
     page: active && page?.service_id === serviceId ? page : null,
@@ -96,6 +97,7 @@ export function useServiceHistory(
 export function useOperationEvidence(
   operation: Operation | null,
   active: boolean,
+  client: typeof api = api,
 ) {
   const [value, setValue] = useState<OperationEvidence | null>(null);
   const [error, setError] = useState("");
@@ -110,7 +112,7 @@ export function useOperationEvidence(
     if (!active || !operation) return;
     const request = new AbortController();
     setLoading(true);
-    api
+    client
       .evidence(operation, request.signal)
       .then((value) => {
         if (!request.signal.aborted) setValue(value);
@@ -123,7 +125,7 @@ export function useOperationEvidence(
         if (!request.signal.aborted) setLoading(false);
       });
     return () => request.abort();
-  }, [id, state, finished, active]);
+  }, [id, state, finished, active, client]);
   return {
     value: active && value?.operation_id === id ? value : null,
     error: active ? error : "",

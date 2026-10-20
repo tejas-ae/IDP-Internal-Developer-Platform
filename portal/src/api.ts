@@ -57,55 +57,71 @@ export async function request(
   }
   return response.json();
 }
-export const api = {
-  services: async (signal: AbortSignal, offset = 0) => {
-    const data = await request(
-      `/v1/services?limit=50&offset=${offset}`,
-      signal,
-    );
-    if (!Array.isArray(data)) throw Error("Unsupported service list");
-    return data.map(normalizeService);
-  },
-  teams: async (signal: AbortSignal) => {
-    const data = await request("/v1/teams", signal);
-    if (!Array.isArray(data)) throw Error("Unsupported team list");
-    return data.filter(
-      (x) =>
-        x &&
-        typeof x.slug === "string" &&
-        ["reader", "writer"].includes(x.role),
-    ) as { slug: string; role: string }[];
-  },
-  service: async (id: string, signal: AbortSignal) =>
-    normalizeService(
-      await request(`/v1/services/${encodeURIComponent(id)}`, signal),
-    ),
-  operation: async (id: string, signal: AbortSignal) =>
-    normalizeOperation(
-      await request(`/v1/operations/${encodeURIComponent(id)}`, signal),
-    ),
-  history: async (id: string, signal: AbortSignal, before?: number) => {
-    if (before !== undefined && (!Number.isSafeInteger(before) || before < 1))
-      throw Error("Invalid history cursor");
-    const query = before === undefined ? "" : `&before_generation=${before}`;
-    return normalizeHistory(
-      await request(
-        `/v1/services/${encodeURIComponent(id)}/operations?limit=25${query}`,
+export type Workspace = "local" | "aws";
+export async function workspaces(signal: AbortSignal): Promise<Workspace[]> {
+  const data = await request("/v1/workspaces", signal);
+  if (
+    !Array.isArray(data) ||
+    !data.some((x) => x?.id === "local" && x.read_only === false)
+  )
+    throw Error("Unsupported workspace list");
+  return data.some((x) => x?.id === "aws" && x.read_only === true)
+    ? ["local", "aws"]
+    : ["local"];
+}
+export function apiFor(workspace: Workspace) {
+  const prefix = workspace === "aws" ? "/v1/workspaces/aws" : "/v1";
+  return {
+    services: async (signal: AbortSignal, offset = 0) => {
+      const data = await request(
+        `${prefix}/services?limit=50&offset=${offset}`,
         signal,
+      );
+      if (!Array.isArray(data)) throw Error("Unsupported service list");
+      return data.map(normalizeService);
+    },
+    teams: async (signal: AbortSignal) => {
+      const data = await request(`${prefix}/teams`, signal);
+      if (!Array.isArray(data)) throw Error("Unsupported team list");
+      return data.filter(
+        (x) =>
+          x &&
+          typeof x.slug === "string" &&
+          ["reader", "writer"].includes(x.role),
+      ) as { slug: string; role: string }[];
+    },
+    service: async (id: string, signal: AbortSignal) =>
+      normalizeService(
+        await request(`${prefix}/services/${encodeURIComponent(id)}`, signal),
       ),
-      id,
-      before,
-    );
-  },
-  evidence: async (operation: Operation, signal: AbortSignal) =>
-    normalizeEvidence(
-      await request(
-        `/v1/operations/${encodeURIComponent(operation.id)}/evidence`,
-        signal,
+    operation: async (id: string, signal: AbortSignal) =>
+      normalizeOperation(
+        await request(`${prefix}/operations/${encodeURIComponent(id)}`, signal),
       ),
-      operation,
-    ),
-};
+    history: async (id: string, signal: AbortSignal, before?: number) => {
+      if (before !== undefined && (!Number.isSafeInteger(before) || before < 1))
+        throw Error("Invalid history cursor");
+      const query = before === undefined ? "" : `&before_generation=${before}`;
+      return normalizeHistory(
+        await request(
+          `${prefix}/services/${encodeURIComponent(id)}/operations?limit=25${query}`,
+          signal,
+        ),
+        id,
+        before,
+      );
+    },
+    evidence: async (operation: Operation, signal: AbortSignal) =>
+      normalizeEvidence(
+        await request(
+          `${prefix}/operations/${encodeURIComponent(operation.id)}/evidence`,
+          signal,
+        ),
+        operation,
+      ),
+  };
+}
+export const api = apiFor("local");
 export type PendingRequest = {
   owner: string;
   key: string;

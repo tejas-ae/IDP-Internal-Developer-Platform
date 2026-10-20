@@ -41,14 +41,15 @@ import {
   ZoomOut,
 } from "lucide-react";
 import {
-  api,
+  apiFor,
+  workspaces,
   ApiError,
   clearPending,
   pendingFor,
   request,
   savePending,
 } from "./api";
-import type { PendingRequest } from "./api";
+import type { PendingRequest, Workspace } from "./api";
 import { mayWrite, requestTeam } from "./permissions";
 import {
   accountLabel,
@@ -166,6 +167,25 @@ function Modal({
 }
 
 export default function App() {
+  const [workspace, setWorkspace] = useState<Workspace>("local");
+  return (
+    <WorkspaceApp
+      key={workspace}
+      workspace={workspace}
+      onWorkspaceChange={setWorkspace}
+    />
+  );
+}
+function WorkspaceApp({
+  workspace,
+  onWorkspaceChange,
+}: {
+  workspace: Workspace;
+  onWorkspaceChange: (workspace: Workspace) => void;
+}) {
+  const [api] = useState(() => apiFor(workspace));
+  const [available, setAvailable] = useState<Workspace[]>(["local"]);
+  const recorded = workspace === "aws";
   const [page, setPage] = useState("Overview");
   const [mode, setMode] = useState<"demo" | "live">(
     localStorage.getItem("idp.portal.mode") === "live" ? "live" : "demo",
@@ -193,7 +213,7 @@ export default function App() {
   const [connected, setConnected] = useState(false);
   const [observed, setObserved] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
-  const [node, setNode] = useState(2);
+  const [selectedNode, setNode] = useState(2);
   const [tab, setTab] = useState("Overview");
   const [query, setQuery] = useState("");
   const [commandQuery, setCommandQuery] = useState("");
@@ -220,7 +240,7 @@ export default function App() {
   );
   const service = services.find((x) => x.id === selected) ?? services[0];
   const demo = mode === "demo";
-  const history = useServiceHistory(service?.id, !demo && connected);
+  const history = useServiceHistory(service?.id, !demo && connected, api);
   const currentOperation =
     operations.find(
       (x) =>
@@ -235,15 +255,20 @@ export default function App() {
   const historical =
     !!operation &&
     operation.generation < (service?.generation ?? operation.generation);
-  const evidence = useOperationEvidence(operation, !demo && connected);
+  const evidence = useOperationEvidence(operation, !demo && connected, api);
   const mayCreate =
-    demo || (connected && teams.some((t) => t.role === "writer"));
+    demo || (!recorded && connected && teams.some((t) => t.role === "writer"));
   const mayChange =
     demo ||
-    (connected && !historical && !!service && mayWrite(service.team, teams));
+    (!recorded &&
+      connected &&
+      !historical &&
+      !!service &&
+      mayWrite(service.team, teams));
   const maySubmit =
     demo ||
-    (connected &&
+    (!recorded &&
+      connected &&
       (pending
         ? mayWrite(requestTeam(pending, services), teams)
         : modal === "new"
@@ -286,6 +311,7 @@ export default function App() {
       : operation?.kind === "release"
         ? [0, 1, 3, 4, 5]
         : [0, 1, 2, 3, 4, 5];
+  const node = visibleNodes.includes(selectedNode) ? selectedNode : 0;
   const states =
     demo && service?.id === demoServices[0].id
       ? demoProjection(replay ? cursor : demoEvents.length - 1)
@@ -413,6 +439,19 @@ export default function App() {
     [demo],
   );
   useEffect(() => {
+    setAvailable(["local"]);
+    if (demo || !connected) return;
+    const controller = new AbortController();
+    workspaces(controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) setAvailable(items);
+      })
+      .catch(() => {
+        /* The local workspace remains reachable during discovery failure. */
+      });
+    return () => controller.abort();
+  }, [demo, connected]);
+  useEffect(() => {
     if (demo || !connected) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -532,7 +571,12 @@ export default function App() {
     setPlaying(false);
   }
   function switchMode(next: "demo" | "live") {
-    if (next === mode) return;
+    if (busy || next === mode) return;
+    if (next === "demo" && recorded) {
+      localStorage.setItem("idp.portal.mode", "demo");
+      onWorkspaceChange("local");
+      return;
+    }
     setMode(next);
     localStorage.setItem("idp.portal.mode", next);
     setModal(null);
@@ -828,7 +872,7 @@ export default function App() {
               <th>Service</th>
               <th>Environment</th>
               <th>Latest request</th>
-              <th>Observed health</th>
+              <th>{recorded ? "Recorded health" : "Observed health"}</th>
               <th>Generation</th>
               <th />
             </tr>
@@ -865,7 +909,7 @@ export default function App() {
                   <td>
                     <span className="environment">
                       <span />
-                      Development
+                      {recorded ? "AWS (recorded)" : "Development"}
                     </span>
                   </td>
                   <td>
@@ -993,8 +1037,14 @@ export default function App() {
         >
           <span className="workspace-avatar">D</span>
           <span>
-            <strong>Development</strong>
-            <small>{demo ? "Demo workspace" : "Team workspace"}</small>
+            <strong>{recorded ? "Retained AWS" : "Development"}</strong>
+            <small>
+              {demo
+                ? "Demo workspace"
+                : recorded
+                  ? "Read only"
+                  : "Team workspace"}
+            </small>
           </span>
           <ChevronDown size={15} />
         </button>
@@ -1119,7 +1169,9 @@ export default function App() {
           <div className="page-heading">
             <div>
               <div className="eyebrow">
-                DEVELOPMENT / {demo ? "DEMO" : "LIVE"}
+                {recorded
+                  ? "AWS / RECORDED"
+                  : `DEVELOPMENT / ${demo ? "DEMO" : "LIVE"}`}
               </div>
               <h1>{page === "Overview" ? "Your developer workspace" : page}</h1>
               <p>
@@ -1163,12 +1215,15 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <strong>Live catalog.</strong>{" "}
+                  <strong>
+                    {recorded ? "Recorded AWS catalog." : "Live catalog."}
+                  </strong>{" "}
                   {loading
                     ? "Refreshing…"
                     : `Last list observation: ${dateLabel(observed)}.`}{" "}
-                  Catalog connectivity does not establish current workload
-                  health.
+                  {recorded
+                    ? "Read only. Health and outcomes retain their recorded dates; current AWS health has not been checked."
+                    : "Catalog connectivity does not establish current workload health."}
                 </>
               )}
             </span>
@@ -1888,9 +1943,11 @@ export default function App() {
                 </button>
               </div>
               <p className="muted small">
-                {!mayChange && "Read-only team access. "}These submit
-                generation-checked requests. They cannot activate held executors
-                or remove shared project infrastructure.
+                {recorded
+                  ? "Recorded AWS workspace is read only, including for team writers. "
+                  : !mayChange && "Read-only team access. "}
+                These submit generation-checked requests. They cannot activate
+                held executors or remove shared project infrastructure.
               </p>
             </section>
           )}
@@ -2019,6 +2076,31 @@ export default function App() {
             Access and refresh tokens stay in SDK memory. No CLI session file is
             used.
           </p>
+          {connected && (
+            <div className="workspace-choices" aria-label="Catalog workspace">
+              {available.map((choice) => (
+                <button
+                  key={choice}
+                  className={workspace === choice ? "chosen" : ""}
+                  disabled={busy || workspace === choice}
+                  onClick={() => {
+                    if (!busy) {
+                      location.hash = "";
+                      onWorkspaceChange(choice);
+                    }
+                  }}
+                >
+                  {choice === "aws"
+                    ? "Retained AWS · Read only"
+                    : "Local development"}
+                </button>
+              ))}
+              <p className="small muted">
+                Switching clears the displayed catalog, history and evidence.
+                Saved local request identities are retained.
+              </p>
+            </div>
+          )}
           {connected && (
             <p className="small muted">
               {teams.length

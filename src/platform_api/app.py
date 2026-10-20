@@ -1,5 +1,6 @@
 """Team-scoped catalog endpoints. Acceptance does not imply deployment."""
 
+import os
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from uuid import UUID
@@ -13,6 +14,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from platform_api.auth import Principal, TokenVerifier
+from platform_api.retained import RetainedBinding, RetainedCatalog, RetainedUnavailable, safe_operation
 from platform_core.catalog import Catalog, Conflict, Forbidden, NotFound
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.operation_evidence import operation_evidence
@@ -52,6 +54,8 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
         check=ConnectionPool.check_connection,
     )
     catalog = Catalog(pool)
+    binding_path = os.environ.get("PORTAL_AWS_BINDING")
+    retained = RetainedCatalog(RetainedBinding.load(settings, binding_path)) if binding_path else None
 
     @asynccontextmanager
     async def lifespan(app):
@@ -62,8 +66,14 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
                 revision = connection.execute("SELECT version_num FROM catalog.alembic_version").fetchone()
                 if revision is None or revision["version_num"] != CATALOG_REVISION:
                     raise RuntimeError("Run catalog migrations before starting the API")
+            if retained:
+                retained.pool.open()
+                retained.pool.wait(timeout=10)
+                retained.check()
             yield
         finally:
+            if retained:
+                retained.pool.close()
             pool.close()
 
     app = FastAPI(title="Internal Developer Platform", version="0.1.0", lifespan=lifespan)
@@ -103,6 +113,69 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
 
     app.add_exception_handler(DatabaseError, unavailable)
     app.add_exception_handler(PoolTimeout, unavailable)
+
+    @app.exception_handler(RetainedUnavailable)
+    async def retained_unavailable(_, error):
+        return JSONResponse({"detail": "Recorded AWS catalog unavailable"}, status_code=503)
+
+    def aws_reader(user: Annotated[Principal, Depends(reader)]) -> Catalog:
+        if retained is None:
+            raise HTTPException(404, "Workspace not configured")
+        return retained.check()
+
+    @app.get("/v1/workspaces")
+    def workspaces(user: Annotated[Principal, Depends(reader)]):
+        items = [{"id": "local", "read_only": False}]
+        if retained and retained.check().teams(user.issuer, user.subject):
+            items.append({"id": "aws", "read_only": True})
+        return items
+
+    @app.get("/v1/workspaces/aws/teams")
+    def aws_teams(user: Annotated[Principal, Depends(reader)], view: Annotated[Catalog, Depends(aws_reader)]):
+        return view.teams(user.issuer, user.subject)
+
+    @app.get("/v1/workspaces/aws/services")
+    def aws_services(
+        user: Annotated[Principal, Depends(reader)],
+        view: Annotated[Catalog, Depends(aws_reader)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 50,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ):
+        return view.services(user.issuer, user.subject, limit, offset)
+
+    @app.get("/v1/workspaces/aws/services/{service_id}")
+    def aws_service(
+        service_id: UUID,
+        user: Annotated[Principal, Depends(reader)],
+        view: Annotated[Catalog, Depends(aws_reader)],
+    ):
+        return view.service(user.issuer, user.subject, service_id)
+
+    @app.get("/v1/workspaces/aws/services/{service_id}/operations")
+    def aws_history(
+        service_id: UUID,
+        user: Annotated[Principal, Depends(reader)],
+        view: Annotated[Catalog, Depends(aws_reader)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 25,
+        before_generation: Annotated[int | None, Query(ge=1, le=9223372036854775807)] = None,
+    ):
+        return view.service_operations(user.issuer, user.subject, service_id, limit, before_generation)
+
+    @app.get("/v1/workspaces/aws/operations/{operation_id}")
+    def aws_operation(
+        operation_id: UUID,
+        user: Annotated[Principal, Depends(reader)],
+        view: Annotated[Catalog, Depends(aws_reader)],
+    ):
+        return safe_operation(view.operation(user.issuer, user.subject, operation_id))
+
+    @app.get("/v1/workspaces/aws/operations/{operation_id}/evidence")
+    def aws_evidence(
+        operation_id: UUID,
+        user: Annotated[Principal, Depends(reader)],
+        view: Annotated[Catalog, Depends(aws_reader)],
+    ):
+        return operation_evidence(view.operation(user.issuer, user.subject, operation_id))
 
     @app.get("/health/live")
     def live():

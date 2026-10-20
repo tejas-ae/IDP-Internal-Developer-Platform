@@ -6,10 +6,12 @@ vi.mock("./auth", () => ({
 import { expireSession } from "./auth";
 import {
   ApiError,
+  apiFor,
   pendingFor,
   request,
   savePending,
   validMutation,
+  workspaces,
 } from "./api";
 const id = "00000000-0000-0000-0000-000000000001";
 const p = {
@@ -37,6 +39,59 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 describe("Request boundary", () => {
+  it("captures each workspace prefix while requests overlap", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response("[]"));
+    vi.stubGlobal("fetch", fetcher);
+    const local = apiFor("local"),
+      aws = apiFor("aws");
+    // A new response object is needed for each concurrent body read.
+    fetcher.mockImplementation(async () => new Response("[]"));
+    await Promise.all([
+      aws.teams(new AbortController().signal),
+      local.teams(new AbortController().signal),
+    ]);
+    expect(fetcher.mock.calls.map((call) => call[0])).toEqual([
+      "/api/v1/workspaces/aws/teams",
+      "/api/v1/teams",
+    ]);
+  });
+  it.each(["POST", "DELETE", "PUT", "PATCH"])(
+    "rejects %s in the recorded workspace before sending",
+    async (method) => {
+      const fetcher = vi.fn();
+      vi.stubGlobal("fetch", fetcher);
+      await expect(
+        request(
+          "/v1/workspaces/aws/services",
+          new AbortController().signal,
+          method,
+          p.body,
+          p.key,
+        ),
+      ).rejects.toThrow("Unsupported mutation");
+      expect(fetcher).not.toHaveBeenCalled();
+    },
+  );
+  it("offers AWS only when the API marks it read only", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          '[{"id":"local","read_only":false},{"id":"aws","read_only":false}]',
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          '[{"id":"local","read_only":false},{"id":"aws","read_only":true}]',
+        ),
+      );
+    vi.stubGlobal("fetch", fetcher);
+    expect(await workspaces(new AbortController().signal)).toEqual(["local"]);
+    expect(await workspaces(new AbortController().signal)).toEqual([
+      "local",
+      "aws",
+    ]);
+  });
   it("retains the same request after a network failure", async () => {
     const fetcher = vi
       .fn()
