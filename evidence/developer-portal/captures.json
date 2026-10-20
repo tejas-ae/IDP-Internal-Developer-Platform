@@ -1,0 +1,84 @@
+{
+  "reviewed_at": "2026-10-20T04:19:34.106394+00:00",
+  "method": "Original pixels visually reviewed; PNG structure/CRC, dimensions, file metadata and SHA-256 checked. Names, case and bytes preserved.",
+  "captures": [
+    {
+      "file": "Screenshot 2026-10-20 at 12.16.36 AM.png",
+      "sha256": "6f5130fd65166cc80251d226a06183e1244743bd3ae40d654869d3294d85981b",
+      "bytes": 909413,
+      "dimensions": [
+        3600,
+        2086
+      ],
+      "file_modified_at": "2026-10-20T04:16:42.005482+00:00",
+      "capture_time_independently_verified": false,
+      "png_crc_checks_passed": true,
+      "classification": "Owner-supplied original portal demo-rendering evidence; no authenticated or cloud execution proof",
+      "reviewed_at": "2026-10-20T04:19:34.106394+00:00",
+      "report_file": "demo-capture-review.json",
+      "report_sha256": "cf69e80a4fe57b0501f30953d07a0076c1822b9325fa570ee5de697aa76ef1b8",
+      "reference_source_commit": "1414cca09ce2ae7248f044c2e5e60220cf3cd1fa",
+      "exact_rendered_source_independently_verified": false,
+      "visible": {
+        "workspace": "Demo workspace",
+        "page": "Overview",
+        "service": "inventory-api",
+        "kind": "create",
+        "generation": 1,
+        "request_label": "Running",
+        "selected_step": "Request accepted",
+        "inspector_tab": "Overview",
+        "observed": "Six-node journey: accepted and coordination recorded, provisioning in progress, later nodes waiting. Inspector identifies the example and demo playback. Demo service count four, awaiting operator two, needs attention one; live workload health unavailable."
+      },
+      "method": "Original pixels visually reviewed; PNG structure/CRC, dimensions, file metadata and SHA-256 checked. Names, case and bytes preserved.",
+      "sensitive_content_review": "Pixels show loopback address and demo fixture identifiers. No account identifier, email, password, token or private catalog record is visible. PNG metadata contains image properties and a screenshot comment; no author or location tag.",
+      "limits": [
+        "Both original screenshots show Demo workspace and illustrative fixtures. The Developer persona label is not evidence of a signed-in identity.",
+        "No live catalog, team permission denial, accepted local request, worker execution, AWS deployment, service removal or current workload health is established by these images.",
+        "Illustrative timeline values are fixture values, not new request or performance measurements.",
+        "The reference source and its passing reports are separate evidence. Exact rendered source and capture time are not independently verified from the images.",
+        "The signed-in developer Overview and reader Services captures remain pending. Reopen the existing local record; do not submit another request for a screenshot.",
+        "No runtime, identity, database, worker, AWS, infrastructure or teardown action was performed during this capture review."
+      ]
+    },
+    {
+      "file": "Screenshot 2026-10-20 at 12.17.36 AM.png",
+      "sha256": "a9c6c101991073558f56f6dbd12f0e1a716742b707a253dfd00519da4ebccaf0",
+      "bytes": 844007,
+      "dimensions": [
+        3600,
+        2088
+      ],
+      "file_modified_at": "2026-10-20T04:17:41.867180+00:00",
+      "capture_time_independently_verified": false,
+      "png_crc_checks_passed": true,
+      "classification": "Owner-supplied original portal demo-rendering evidence; no authenticated or cloud execution proof",
+      "reviewed_at": "2026-10-20T04:19:34.106394+00:00",
+      "report_file": "demo-capture-review.json",
+      "report_sha256": "cf69e80a4fe57b0501f30953d07a0076c1822b9325fa570ee5de697aa76ef1b8",
+      "reference_source_commit": "1414cca09ce2ae7248f044c2e5e60220cf3cd1fa",
+      "exact_rendered_source_independently_verified": false,
+      "visible": {
+        "workspace": "Demo workspace",
+        "page": "Overview",
+        "service": "notifications",
+        "kind": "delete",
+        "generation": 1,
+        "request_label": "Awaiting operator",
+        "selected_step": "Ordered service removal",
+        "inspector_tab": "Overview",
+        "observed": "Accepted is recorded, ordered removal is waiting and Verify resource absence is Not established. Inspector identifies an illustrative example. A single illustrative Request accepted timeline row is visible. No deletion or verified absence is shown."
+      },
+      "method": "Original pixels visually reviewed; PNG structure/CRC, dimensions, file metadata and SHA-256 checked. Names, case and bytes preserved.",
+      "sensitive_content_review": "Pixels show loopback address and demo fixture identifiers. No account identifier, email, password, token or private catalog record is visible. PNG metadata contains image properties and a screenshot comment; no author or location tag.",
+      "limits": [
+        "Both original screenshots show Demo workspace and illustrative fixtures. The Developer persona label is not evidence of a signed-in identity.",
+        "No live catalog, team permission denial, accepted local request, worker execution, AWS deployment, service removal or current workload health is established by these images.",
+        "Illustrative timeline values are fixture values, not new request or performance measurements.",
+        "The reference source and its passing reports are separate evidence. Exact rendered source and capture time are not independently verified from the images.",
+        "The signed-in developer Overview and reader Services captures remain pending. Reopen the existing local record; do not submit another request for a screenshot.",
+        "No runtime, identity, database, worker, AWS, infrastructure or teardown action was performed during this capture review."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "classification": "Owner-supplied original portal demo-rendering evidence; no authenticated or cloud execution proof",
+  "reviewed_at": "2026-10-20T04:19:34.106394+00:00",
+  "method": "Original pixels visually reviewed; PNG structure/CRC, dimensions, file metadata and SHA-256 checked. Names, case and bytes preserved.",
+  "reference_source_commit": "1414cca09ce2ae7248f044c2e5e60220cf3cd1fa",
+  "reference_source_sha256": {
+    "portal/src/demo.ts": "a70448f7f3d3e88438e27126b6e4dc5dba5c1e96440e41b99ea2ef6a108ec077",
+    "portal/src/domain.ts": "b7c6a03d6de9180c0008d3525414d49c9239e92b2813f53334469a4ac70b029b",
+    "portal/src/App.tsx": "73fc95f6fc4144b7055e561f0d8bdc624350938aae1eefacd5b948f66487036d",
+    "portal/src/style.css": "26fd92ec824543c796c0a99022b8d7eddae6046a9daba18b878eba79bbfdb5b7"
+  },
+  "exact_rendered_source_independently_verified": false,
+  "captures": [
+    {
+      "file": "Screenshot 2026-10-20 at 12.16.36 AM.png",
+      "sha256": "6f5130fd65166cc80251d226a06183e1244743bd3ae40d654869d3294d85981b",
+      "bytes": 909413,
+      "dimensions": [
+        3600,
+        2086
+      ],
+      "visible": {
+        "workspace": "Demo workspace",
+        "page": "Overview",
+        "service": "inventory-api",
+        "kind": "create",
+        "generation": 1,
+        "request_label": "Running",
+        "selected_step": "Request accepted",
+        "inspector_tab": "Overview",
+        "observed": "Six-node journey: accepted and coordination recorded, provisioning in progress, later nodes waiting. Inspector identifies the example and demo playback. Demo service count four, awaiting operator two, needs attention one; live workload health unavailable."
+      }
+    },
+    {
+      "file": "Screenshot 2026-10-20 at 12.17.36 AM.png",
+      "sha256": "a9c6c101991073558f56f6dbd12f0e1a716742b707a253dfd00519da4ebccaf0",
+      "bytes": 844007,
+      "dimensions": [
+        3600,
+        2088
+      ],
+      "visible": {
+        "workspace": "Demo workspace",
+        "page": "Overview",
+        "service": "notifications",
+        "kind": "delete",
+        "generation": 1,
+        "request_label": "Awaiting operator",
+        "selected_step": "Ordered service removal",
+        "inspector_tab": "Overview",
+        "observed": "Accepted is recorded, ordered removal is waiting and Verify resource absence is Not established. Inspector identifies an illustrative example. A single illustrative Request accepted timeline row is visible. No deletion or verified absence is shown."
+      }
+    }
+  ],
+  "limits": [
+    "Both original screenshots show Demo workspace and illustrative fixtures. The Developer persona label is not evidence of a signed-in identity.",
+    "No live catalog, team permission denial, accepted local request, worker execution, AWS deployment, service removal or current workload health is established by these images.",
+    "Illustrative timeline values are fixture values, not new request or performance measurements.",
+    "The reference source and its passing reports are separate evidence. Exact rendered source and capture time are not independently verified from the images.",
+    "The signed-in developer Overview and reader Services captures remain pending. Reopen the existing local record; do not submit another request for a screenshot.",
+    "No runtime, identity, database, worker, AWS, infrastructure or teardown action was performed during this capture review."
+  ]
+}

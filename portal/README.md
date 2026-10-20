@@ -73,7 +73,7 @@ Screenshots establish rendered UI only. They do not prove live login, deployment
 
 ## Capture connected workspace evidence
 
-Use the same `evidence/developer-portal/screenshots/` destination and preserve original names/bytes.
+Use the same `evidence/developer-portal/screenshots/` destination and preserve original names/bytes. The [two reviewed demo images](../evidence/developer-portal/README.md#original-demo-workspace-captures) are useful visual evidence; these two authenticated views are still needed. Before capturing, change **Demo workspace** to the live workspace and complete sign-in. A demo **Developer** persona does not establish a signed-in account.
 
 1. Reader proof: sign in as the existing `reader`, open **Services**, and capture **Signed in**, `portal-connection-api`, its disabled release/delete controls and **Read-only team access**. Never include the password form or credential file.
 2. Request proof: sign in as the existing `developer`, open **Overview**, select `portal-connection-api`, click **Request accepted**, and capture the live label, accepted request, timestamped timeline and inspector. Health must remain **unknown / No observation**; do not call this a deployment screenshot.
