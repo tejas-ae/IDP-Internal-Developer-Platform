@@ -1,0 +1,77 @@
+{
+  "classification": "Local portal source and browser verification; live identity/API integration not exercised",
+  "source_commit": "a3d235c7002d075ed93a0c6bd8f9501a08af4721",
+  "recorded_at": "2026-10-20T00:49:03.104605+00:00",
+  "node": "22.12.0",
+  "npm": "10.9.0",
+  "python_backend_changed": false,
+  "unit_tests": {
+    "passed": 25,
+    "failed": 0,
+    "junit_sha256": "f101b205673833d2f53cc57714b92dd5012571a76905133d3548f2b6eab51c9f"
+  },
+  "format_check": "passed",
+  "typescript_check": "passed",
+  "production_build": "passed",
+  "browser_checks": [
+    {
+      "viewport": [
+        1440,
+        1000
+      ],
+      "checks": [
+        "journey and inspector render",
+        "demo create wizard review and browser-only acceptance",
+        "demo replay returns to one timestamp event",
+        "inspector keyboard arrow navigation",
+        "light/dark theme inspection"
+      ]
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "checks": [
+        "mobile navigation",
+        "inspector visible below map",
+        "document width equals viewport; horizontal graph scrolling is local"
+      ]
+    },
+    {
+      "checks": [
+        "unconfigured live mode shows no fixture services or selected operation",
+        "live mutation buttons disabled without connection",
+        "returning to demo restores illustrative fixtures"
+      ]
+    }
+  ],
+  "limits": [
+    "Browser checks exercised only local demo/disconnected live states.",
+    "SDK authentication, reader/writer/cross-team authorization and live mutations need the dedicated reviewed client/API.",
+    "No live replay/history or per-step proof API is available.",
+    "No cloud queries, IAM changes, resource removal, retained catalog/runtime updates or shared teardown ran.",
+    "Screenshot capture remains owner-operated; no portal evidence screenshot is claimed."
+  ],
+  "input_sha256": {
+    ".github/workflows/portal.yml": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736",
+    "portal/.env.example": "5c9b5227a577fe897bf1252eba3445df54aeda1f27209ef18778f36b498bfc66",
+    "portal/.gitignore": "02af0eeb1042396ec7ddbe236e3e7866fcff1ba091b28a3cd9ed3fe6e0dffa75",
+    "portal/README.md": "795e73fc76b0f98dd940b2e85773bf3443ad3522a5a1b650c082dc32e573d716",
+    "portal/identity/platform-portal.example.json": "c5d40e8aad88c4cf6df515d70e0cf1f4cf20e73214eb4556a1846fb5871d516e",
+    "portal/index.html": "7e85b134d9370575bc945fee88670a82ef6f371ab4f775fdc5d07d1103731e26",
+    "portal/package-lock.json": "eaaa54a6b9e7437660f87c990ac79eb7808df702c1345f9b64528d92f5ce95a4",
+    "portal/package.json": "c3a2c9d9dee2eaf86032ea1859be0488a6f7ec456f2a4ec8987fb600b57a2a1f",
+    "portal/src/App.tsx": "f9e1e0bad44a9c10c23e9504f57a90fa289e8bac6684942a6c287a6e53ba07ca",
+    "portal/src/api.test.ts": "9605054deac9ff71d0660f5180c00670b4f27479c88feaf3dc19223b07a73e34",
+    "portal/src/api.ts": "79aec0c6483ca37c562fc873f980594fe7147daa4582618bf05f3af4285fbb47",
+    "portal/src/auth.ts": "37170e1281f43b2dec9ea1700518b7b3b955f0e51b68b8b196b33553e9fd02f9",
+    "portal/src/demo.ts": "a70448f7f3d3e88438e27126b6e4dc5dba5c1e96440e41b99ea2ef6a108ec077",
+    "portal/src/domain.test.ts": "7d747436c46e31027a1c1152959b999dfdf99eed3fa24933a1d2969f3409b0df",
+    "portal/src/domain.ts": "b7c6a03d6de9180c0008d3525414d49c9239e92b2813f53334469a4ac70b029b",
+    "portal/src/main.tsx": "66b13a05278f63bed198dea75bb54b40da58be51ddd3b04e412d91ce464e6555",
+    "portal/src/style.css": "26fd92ec824543c796c0a99022b8d7eddae6046a9daba18b878eba79bbfdb5b7",
+    "portal/tsconfig.json": "46edd95338e811a13bda7fdc843332c1981a16b83dc4e4428668475d654daa55",
+    "portal/vite.config.ts": "783d37f0cb533b07486d4c8f504c478978d00463cd71a5d75b8912cc9d50dac7"
+  }
+}

@@ -2,7 +2,7 @@
 
 A learning project for a controlled service lifecycle: request a Python service, follow provisioning, release changes through Git, and remove its environment when finished.
 
-The target is one AWS account and region, one shared EKS cluster, one development environment, and one maintained Python template. The first AWS lifecycle is database-free. PostgreSQL and a small portal follow after that lifecycle is verified.
+The target is one AWS account and region, one shared EKS cluster, one development environment, and one maintained Python template. The first AWS lifecycle is database-free. Optional PostgreSQL follows that lifecycle. The local developer portal has started under the current project priority.
 
 ## Current status
 
@@ -32,9 +32,11 @@ A [fresh read-only retained-writer review](evidence/service-deletions/README.md#
 
 [Holder purpose-token providers](evidence/service-deletions/README.md#holder-purpose-token-providers) now connect GitHub runtime requests and the runner's dedicated projected token to the existing local TLS client. Focused 580 includes 86 new cases; exact-source run #78 passes **2,560/49/6**. Real file rotation and TLS checks use simulated external responses. Remote acquisition/bootstrap and actual endpoint/profile installation remain open; no live token request or AWS change ran.
 
-Next complete the existing physical-writer barriers, reviewed continuous native lock handoff, and actual ordered service removal/recovery/absence verification. Deletion is currently verified locally with synthetic external absence; no live removal adapter is connected. Optional application database, operational visibility, broader recovery and the developer portal keep their [roadmap order](docs/ROADMAP.md). The dashboard has not started. Hosting/token rotation, TLS, admission details, actual billing evidence, demonstration video and independent learner reproduction remain open. The environment stays retained until explicit final teardown approval.
+The [developer portal](portal/README.md) now runs locally at **http://127.0.0.1:5173/** after startup. Its interactive journey, timeline, service controls, search, themes and demo replay pass 25 local checks and desktop/mobile inspection. Demo examples are clearly illustrative. Live identity/API configuration and authenticated testing remain next; no live request or cloud action was sent. [Portal evidence](evidence/developer-portal/README.md).
 
-[Build log](docs/BUILD_LOG.md), [evidence index](docs/EVIDENCE.md), [measurements](docs/MEASUREMENTS.md) and [learning repository](https://github.com/tejas-ae/internal-platform-learning) retain detailed historical checkpoints. [Three reviewed originals](evidence/service-deletions/README.md#original-completed-window-captures-reviewed) document run #64 and the replacement rows. Sixty-eight original image/report pairs verify after adding the [remote acquisition verification originals](evidence/service-deletions/README.md#original-remote-acquisition-captures-reviewed); no repeat capture is needed.
+The owner's October 19 priority brings this local UI work forward from the earlier roadmap restriction. Complete the existing physical-writer barriers, accepted-work reconciliation, reviewed continuous native lock handoff and actual ordered service removal/recovery/absence. Deletion remains verified locally with synthetic external absence; no live removal adapter is connected. Application database, broader visibility/recovery, hosting/token rotation, actual billing, video and independent learner reproduction remain open. Keep the environment until explicit final teardown approval.
+
+[Build log](docs/BUILD_LOG.md), [evidence index](docs/EVIDENCE.md), [measurements](docs/MEASUREMENTS.md) and [learning repository](https://github.com/tejas-ae/internal-platform-learning) retain detailed historical checkpoints. [Three reviewed originals](evidence/service-deletions/README.md#original-completed-window-captures-reviewed) document run #64 and the replacement rows. Seventy original image/report pairs verify after adding the [acquisition TLS verification originals](evidence/service-deletions/README.md#original-acquisition-tls-captures-reviewed); no repeat backend capture is needed.
 
 [Development telemetry](docs/CLOUDWATCH_COSTS.md): optional EKS control-plane log export is disabled to reduce continuous logging overhead. Existing logs keep seven-day retention; future control-plane audit history has a collection gap.
 

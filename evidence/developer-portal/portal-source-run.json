@@ -1,0 +1,32 @@
+{
+  "classification": "Exact-source hosted developer portal verification; no deployment or live identity/API exercise",
+  "source_commit": "a3d235c7002d075ed93a0c6bd8f9501a08af4721",
+  "workflow_file": ".github/workflows/portal.yml",
+  "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736",
+  "run_id": 39349786718,
+  "run_number": 1,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39349786718",
+  "job_id": 118391001089,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39349786718/job/118391001089",
+  "conclusion": "success",
+  "checks": {
+    "locked_install": "passed",
+    "format": "passed",
+    "request_projection_tests": {
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "typescript_and_production_build": "passed"
+  },
+  "artifact_id": 12232448259,
+  "artifact_archive_sha256": "691b2524467a61a8cfa768f8dacef5eb061f480f2526a580fd470515aa43f40d",
+  "junit_sha256": "1609e37a6f9fba5ff39350a0e361f3d6ac5b23a16c4ed26df781388fce704621",
+  "limits": [
+    "This workflow verifies only portal source and its request/projection tests.",
+    "No AWS role assumption, hosting, identity change, live API mutation, resource removal or shared teardown.",
+    "Later documentation/evidence commits are outside this exact source revision."
+  ]
+}

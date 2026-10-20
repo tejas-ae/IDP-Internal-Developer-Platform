@@ -1,6 +1,8 @@
 # Roadmap
 
-The first complete AWS service lifecycle is the main milestone. Optional features follow after creation, release, and deletion work together. Build the permission and recovery controls alongside the features they protect.
+The first complete AWS service lifecycle remains a milestone. On October 19 the owner prioritized starting the local developer portal alongside the remaining lifecycle work. This supersedes the earlier portal deferral in historical checkpoints below; the table and outstanding backend obligations retain their existing order. Build permission and recovery controls alongside the features they protect.
+
+The [first local portal](../portal/README.md) is now implemented and verified in demo/disconnected-live mode. Next connect the dedicated browser identity to a separate compatible local API and verify team-scoped read/write behavior, then enrich real timeline/evidence support. Backend live writer barriers, accepted-work reconciliation, continuous native handoff and actual ordered service removal/recovery/absence remain unfinished. No final shared teardown is approved.
 
 | Capability | Outcome | Completion check |
 | --- | --- | --- |
@@ -24,7 +26,7 @@ Measure provisioning, manual effort, deployment speed, and recovery outcomes fro
 
 Introduce failure experiments with every component, then broaden the accumulated experiments as the lifecycle comes together.
 
-Implement the security, logging, reconciliation, and recovery needed for the database-free AWS lifecycle before expanding scope. Additional database options, runtimes, environments, and portal features wait for that milestone.
+Implement the security, logging, reconciliation, and recovery needed for the database-free AWS lifecycle before expanding scope. Additional database options, runtimes and environments wait for that milestone. The owner has separately brought the local portal forward; no broader cloud expansion follows from that change.
 
 Update the build log after meaningful changes with the reason, verification, problems, evidence, and remaining work. Distinguish planned, implemented, and verified behavior.
 

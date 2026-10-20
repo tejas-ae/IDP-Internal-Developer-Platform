@@ -1,6 +1,10 @@
 # Interactive developer portal plan
 
-Status: planned scope, recorded October 16, 2026. Expand the existing Developer portal item in the [roadmap](ROADMAP.md); preserve every capability's existing position and dependencies. Developer deletion remains the next implementation task. This addition starts no frontend development, backend change, cloud deployment or new paid service.
+Status: the first local implementation is available October 19, 2026. The owner's latest priority starts portal work now, superseding the earlier deletion-first restriction for this local UI slice. The existing roadmap entries and backend deletion/recovery obligations remain in place. No cloud hosting, identity change or retained runtime migration is included.
+
+[Run the portal](../portal/README.md) · [verified capabilities and limits](../portal/README.md#supported-contracts-and-limits) · [evidence](../evidence/developer-portal/README.md).
+
+Implemented: responsive React/TypeScript workspace, interactive Journey/inspector, selected request timeline, service catalog, create/release/delete request forms, search, themes and labeled demo replay. Twenty-five local checks and a production build pass; browser checks cover desktop/mobile, demo actions and disconnected live mode. The live client uses existing routes, generation/retry guards and a dedicated PKCE identity configuration; that client/API configuration and authenticated tests remain next. Real history/replay, step proof links, continuous recovery/hosting, video and independent learning exercises remain open.
 
 Deliver a functioning application that runs locally and integrates with supported platform capabilities. The signature experience is an interactive, evidence-backed view of the service lifecycle: orchestration, infrastructure, build, deployment, reconciliation and recovery. Visual polish supports understanding and diagnosis. A static mockup or disconnected dashboard does not meet this plan.
 
@@ -8,7 +12,7 @@ Deliver a functioning application that runs locally and integrates with supporte
 
 Re-audit the repository when portal work begins: architecture, roadmap, build log, API/authentication, catalog queries and migrations, CLI, dispatcher/Temporal workers, cloud execution, publication, release/deletion, tests and original evidence. Record a capability matrix distinguishing implemented, experimentally verified, operator-mediated, held and planned behavior.
 
-The current baseline already includes an actual AWS create and subsequent generation-two release, with the original service ownership preserved and worker recovery verified. Release acceptance initially holds delivery until owner activation; this is not an unattended developer release pipeline. Developer deletion acceptance exists, but its executor remains pending. The older requirement summary describing all release execution as missing is superseded by [the verified release record](../evidence/service-releases/README.md#actual-subsequent-aws-release-verified). Recheck deletion and all other capabilities at implementation time.
+The current baseline already includes an actual AWS create and subsequent generation-two release, with the original service ownership preserved and worker recovery verified. Release acceptance initially holds delivery until owner activation; this is not an unattended developer release pipeline. Developer deletion acceptance and a local executor with synthetic external absence are verified; actual ordered cloud removal remains pending. The older requirement summary describing all release execution as missing is superseded by [the verified release record](../evidence/service-releases/README.md#actual-subsequent-aws-release-verified). Recheck deletion and all other capabilities at implementation time.
 
 Existing V1 workflow definitions, authorization, generation/idempotency checks, unresolved-writer gates and immutable evidence remain authoritative. UI work adds no direct unhold, arbitrary workflow retry or infrastructure-management shortcut.
 
