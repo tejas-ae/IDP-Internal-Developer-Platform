@@ -1,0 +1,92 @@
+{
+  "classification": "Local portal view of recorded AWS catalog; no fresh AWS observation or execution",
+  "source_commit": "40a3a23070578bed491e2d42cb0e53c8faf43119",
+  "local_portal_tests": 63,
+  "focused_backend_tests": 40,
+  "actual_local_pkce_http_conditions": {
+    "passed": 39,
+    "failed": 0
+  },
+  "actual_browser_observations": {
+    "passed": 18,
+    "failed": 0,
+    "checks": [
+      "developer_local_writer_membership",
+      "aws_workspace_advertised_read_only",
+      "writer_new_service_disabled_in_aws",
+      "two_recorded_generations_visible",
+      "earlier_create_selection_and_generation_notice",
+      "historical_acceptance_has_original_date",
+      "safe_recorded_source_link_and_limit",
+      "return_to_current_release",
+      "writer_release_and_delete_disabled_in_aws",
+      "recorded_health_has_original_observation_date",
+      "switch_to_local_clears_aws_history_and_evidence",
+      "original_local_request_still_accepted_in_browser",
+      "logout_clears_services_history_and_evidence",
+      "reader_local_new_service_disabled",
+      "reader_membership_confirmed",
+      "reader_aws_create_and_release_visible",
+      "release_inspector_uses_visible_step",
+      "requests_view_has_recorded_coverage_note"
+    ]
+  },
+  "local_reports_sha256": {
+    "portal": "9720b078b58e985fa985d387dd4c2b130e0a537953f9bfc91c214c258717a124",
+    "backend": "bd09cadf7c7d93987e9e313fb924342ebbb9bfcbca81d3d8a6d3c8791fa9be19"
+  },
+  "retained_catalogs": {
+    "count": 2,
+    "database_identity_unchanged": true,
+    "row_sets_unchanged": [
+      "teams",
+      "memberships",
+      "services",
+      "operations",
+      "outbox"
+    ],
+    "aws_services": 1,
+    "aws_recorded_operations": 2,
+    "recorded_generations": [
+      {
+        "generation": 1,
+        "kind": "create",
+        "state": "succeeded"
+      },
+      {
+        "generation": 2,
+        "kind": "release",
+        "state": "succeeded"
+      }
+    ],
+    "local_request_still_accepted": true
+  },
+  "preservation": {
+    "earlier_non_markdown_proofs_unchanged": 569,
+    "original_capture_report_pairs_unchanged": 74,
+    "protected_private_records_and_selectors_unchanged": true,
+    "held_capture_unpublished": true,
+    "new_owner_captures": 0,
+    "both_catalog_identities_and_five_table_row_sets_unchanged": true
+  },
+  "new_service_requests": 0,
+  "new_aws_calls": 0,
+  "identity_changes": false,
+  "database_grants_or_migrations": false,
+  "worker_replacements": false,
+  "shared_teardown": false,
+  "scope": [
+    "Fixed optional AWS read routes reuse existing read scope and live membership.",
+    "A separate read-only pool verifies pinned files, database OID, owner and schema revision.",
+    "Workspace switching remounts display state and preserves local pending request identities.",
+    "All AWS mutation controls are disabled, including for writers."
+  ],
+  "limits": [
+    "Counters overlap in scope and are not additive end-to-end scenarios.",
+    "Recorded create/release and health are historical; present AWS health and billing were not checked.",
+    "No slow-response race was injected in the browser; cancellation and captured-prefix guarantees were reviewed in source and client tests.",
+    "Detailed event collection, proof artifact retrieval and recovery playback remain unavailable.",
+    "Internal previews are not owner-supplied screenshot evidence; no new owner capture was published.",
+    "Independent exercises, original cloud deletion/recovery obligations and the final video remain open."
+  ]
+}

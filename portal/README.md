@@ -82,3 +82,6 @@ Use the same `evidence/developer-portal/screenshots/` destination and preserve o
 2. Timeline complement: as the existing `developer`, open **Overview**, select `portal-connection-api` and scroll below the journey to **Request timeline**. Capture the accepted-request row and its timestamp. The banner's Last list observation time is a different observation. The top-of-page accepted request and inspector already have reviewed originals. Health remains **unknown / No observation**; do not call this a deployment screenshot.
 
 Do not submit another request just to reproduce a screenshot. Reopen the retained generation-one record. Current access proves only this local catalog connection; no new AWS observation is established.
+## Inspect recorded AWS work
+
+Open the sidebar workspace selector after sign-in and choose **Retained AWS · Read only** when the server advertises it. This separate view reads existing records, including the original create and release. All lifecycle controls are disabled. Health uses its original observation date; refreshing the catalog does not check AWS. The [workspace guide](../docs/PORTAL_WORKSPACES.md) covers optional private server binding, read-only enforcement, switching and exact owner captures.
