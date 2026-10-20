@@ -8,8 +8,12 @@
   "implicitFlowEnabled": false,
   "directAccessGrantsEnabled": false,
   "serviceAccountsEnabled": false,
-  "redirectUris": ["http://127.0.0.1:5173/"],
-  "webOrigins": ["http://127.0.0.1:5173"],
+  "redirectUris": [
+    "http://127.0.0.1:5173/"
+  ],
+  "webOrigins": [
+    "http://127.0.0.1:5173"
+  ],
   "attributes": {
     "pkce.code.challenge.method": "S256",
     "post.logout.redirect.uris": "http://127.0.0.1:5173/"
@@ -25,5 +29,12 @@
         "id.token.claim": "false"
       }
     }
-  ]
+  ],
+  "defaultClientScopes": [
+    "basic",
+    "platform:read",
+    "platform:write"
+  ],
+  "optionalClientScopes": [],
+  "fullScopeAllowed": false
 }

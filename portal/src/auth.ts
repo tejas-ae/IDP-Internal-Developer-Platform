@@ -1,6 +1,17 @@
 import Keycloak from "keycloak-js";
 let session: Keycloak | null = null;
 let init: Promise<boolean> | null = null;
+const sessionListeners = new Set<() => void>();
+export function onSessionLost(listener: () => void) {
+  sessionListeners.add(listener);
+  return () => {
+    sessionListeners.delete(listener);
+  };
+}
+export function expireSession() {
+  session?.clearToken();
+  sessionListeners.forEach((listener) => listener());
+}
 export function configured() {
   return !!(
     import.meta.env.VITE_OIDC_URL &&
@@ -9,7 +20,9 @@ export function configured() {
   );
 }
 export function identity() {
-  return session?.authenticated
+  return session?.authenticated &&
+    typeof session.tokenParsed?.sub === "string" &&
+    session.tokenParsed.sub.length > 0
     ? `${session.authServerUrl}/realms/${session.realm}:${session.tokenParsed?.sub}`
     : null;
 }
@@ -37,13 +50,21 @@ export async function authenticate(login = false): Promise<boolean> {
       realm: import.meta.env.VITE_OIDC_REALM,
       clientId: import.meta.env.VITE_OIDC_CLIENT_ID,
     });
-    init = session.init({
-      pkceMethod: "S256",
-      flow: "standard",
-      responseMode: "query",
-      checkLoginIframe: false,
-      scope: "openid platform:read platform:write",
-    });
+    session.onAuthLogout = () =>
+      sessionListeners.forEach((listener) => listener());
+    init = session
+      .init({
+        pkceMethod: "S256",
+        flow: "standard",
+        responseMode: "query",
+        checkLoginIframe: false,
+        scope: "openid platform:read platform:write",
+      })
+      .catch((error) => {
+        session = null;
+        init = null;
+        throw error;
+      });
   }
   const ok = await init;
   if (!ok && login) await session.login({ redirectUri: location.origin + "/" });
@@ -55,7 +76,7 @@ export async function accessToken() {
   try {
     await session.updateToken(30);
   } catch {
-    session.clearToken();
+    expireSession();
     throw Error("Session expired. Sign in again.");
   }
   if (!session.token) throw Error("Sign in again.");

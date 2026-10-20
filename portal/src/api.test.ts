@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 vi.mock("./auth", () => ({
   accessToken: vi.fn().mockResolvedValue("memory-only-token"),
+  expireSession: vi.fn(),
 }));
+import { expireSession } from "./auth";
 import {
   ApiError,
   pendingFor,
@@ -25,6 +27,7 @@ const p = {
 };
 let stored = new Map<string, string>();
 beforeEach(() => {
+  vi.clearAllMocks();
   stored = new Map();
   vi.stubGlobal("sessionStorage", {
     getItem: (k: string) => stored.get(k) ?? null,
@@ -119,6 +122,16 @@ describe("Request boundary", () => {
       expect(e).toBeInstanceOf(ApiError);
       expect(String(e)).not.toContain("secret");
     }
+  });
+  it("ends the browser session when the API rejects its credentials", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response("{}", { status: 401 })),
+    );
+    await expect(
+      request("/v1/teams", new AbortController().signal),
+    ).rejects.toThrow("session expired");
+    expect(expireSession).toHaveBeenCalledOnce();
   });
   it("does not use cookies or permit redirected bearer requests", async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response("[]"));

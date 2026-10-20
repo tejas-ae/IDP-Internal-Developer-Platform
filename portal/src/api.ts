@@ -1,4 +1,4 @@
-import { accessToken } from "./auth";
+import { accessToken, expireSession } from "./auth";
 import {
   normalizeOperation,
   normalizeService,
@@ -38,6 +38,7 @@ export async function request(
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) {
+    if (response.status === 401) expireSession();
     const messages: Record<number, string> = {
       401: "Your session expired. Sign in again.",
       403: "This action requires team write permission.",

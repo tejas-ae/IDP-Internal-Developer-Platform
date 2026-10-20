@@ -23,13 +23,21 @@ The [portal workflow](../.github/workflows/portal.yml) installs the lockfile, ch
 
 ## Connect a live catalog
 
-This wiring is prepared; live authentication has not yet been exercised. Keep the existing CLI identity and retained runtime unchanged until the dedicated browser configuration is reviewed.
+The dedicated client and local connection are now exercised. [Connection details and the recorded setup limitation](../docs/PORTAL_CONNECTION.md) preserve the additive update, temporary-account removal, permission checks and the unchanged CLI boundary.
 
-1. Review [the example public client](identity/platform-portal.example.json) in the existing local `idp` realm. It enables authorization code with PKCE S256, one exact loopback redirect/origin, and the `platform-api` access-token audience. It enables no password, implicit or service-account grant. Do not import or overwrite the retained realm wholesale.
-2. Confirm the realm's existing `platform:read` and `platform:write` client scopes, team claims and audience mapping for this client. Verify reader/writer and cross-team denials with designated test users. The example does not grant membership or access by itself.
-3. Prepare a separate loopback API on **127.0.0.1:58001**, using the existing restricted API database identity and `OIDC_CLIENT_ID=platform-portal`. Keep issuer/audience verification enabled. The existing API requires an exact authorized-party client ID; the default CLI instance therefore cannot be used unchanged. Do not broaden it to arbitrary clients, migrate a retained catalog, or copy owner credentials into the browser.
-4. Copy `.env.example` to `.env.local` in this directory. These are public identity coordinates, never secrets. Restart the portal server, choose **Demo workspace → Sign in to workspace**, and complete the normal browser login.
-5. Verify `/api/v1/teams`, a bounded service page and the selected service/operation. Vite proxies only `/api` to the fixed loopback API. The signed-in badge proves browser authentication only; a successful list refresh separately establishes catalog connectivity. Neither proves deployment health.
+1. Start the existing local database and identity server using the project's setup guide. Keep their persisted volumes and existing realm. Do not re-import or reset the realm for portal startup.
+2. From the repository root, start the separate portal API:
+
+   ```sh
+   OIDC_CLIENT_ID=platform-portal .venv/bin/uvicorn platform_api.app:create_app --factory --host 127.0.0.1 --port 58001 --no-access-log
+   ```
+
+   It uses the existing restricted API database identity and the default local catalog, without migration or worker startup. The CLI's `platform-cli` configuration remains unchanged.
+3. Copy `.env.example` to ignored `.env.local` in this portal directory, then run `npm run dev`. These are public identity coordinates, never secrets.
+4. Choose the live workspace and **Sign in to workspace**. Use the existing local developer account and its private local password. Readers can inspect their own team; their create/release/delete controls are disabled. An outsider sees only their own team. No new membership is granted by the client.
+5. Confirm the authenticated team listing and real catalog. An empty catalog is valid. Vite proxies only `/api` to the fixed loopback API. The signed-in badge proves browser authentication; a successful refresh separately establishes catalog connectivity. Neither proves deployment health.
+
+For a fresh installation, [the public client example](identity/platform-portal.example.json) can be added as one client through an authorized Keycloak administrator. Confirm its exact redirect/origin, PKCE S256, `platform-api` audience and existing `basic`, `platform:read`, `platform:write` default scopes. Do not overwrite the realm or reuse CLI session files. The example grants no team membership. Existing setup has no retained administrator account; any future privileged change needs its own reviewed recovery path.
 
 The SDK keeps tokens in memory. No CLI session file is read, and no token is stored in local/session storage. A reload requires the normal identity flow. Requests omit cookies and refuse redirects. Do not put credentials in any `VITE_` variable: these values become public bundle content. Production hosting needs a reviewed HTTPS origin, API gateway/session design and headers; the local proxy is not a production ingress.
 
@@ -51,7 +59,7 @@ The SDK keeps tokens in memory. No CLI session file is read, and no token is sto
 
 An unresolved request is retained before sending. A timeout, unknown reply, conflict or catalog error does not clear it. Reopening a request dialog offers the same saved request regardless of the dialog's title. Inspect its displayed label and current catalog state; do not create another key or clear the saved record to work around uncertainty. A successful acceptance clears it before a separate refresh, so a failed refresh is reported as accepted with stale observation. This browser record is not a durable cross-device operations journal.
 
-Live polling is bounded, pauses in hidden tabs and aborts navigation requests; failures retain stale observations with a notice. Current requests cannot activate held executors, reconcile an uncertain cloud write, or tear down the shared environment. Permission enforcement stays in the API. No live mutation was sent while building this slice.
+Live polling is bounded, pauses in hidden tabs and aborts navigation requests; failures retain stale observations with a notice. Current requests cannot activate held executors, reconcile an uncertain cloud write, or tear down the shared environment. Permission enforcement stays in the API. One real local create request was accepted and retained as `portal-connection-api`; its local workflow remains undelivered with unknown health. No cloud deployment, service removal or shared teardown ran. This is separate from the retained AWS experiment catalogs.
 
 ## Capture the first portal evidence
 
@@ -62,3 +70,12 @@ Use your own original screenshots; keep filename, case and bytes. Destination: *
 3. Optional responsive proof: use a narrow browser, open **Architecture**, choose a step and capture its visible inspector below the map. Optional replay proof: **Explore demo replay**, scrub to an early event and capture the labeled event position.
 
 Screenshots establish rendered UI only. They do not prove live login, deployment, removal, costs or learner proficiency. Await review before staging originals. The final demonstration video and live end-to-end evidence remain open.
+
+## Capture connected workspace evidence
+
+Use the same `evidence/developer-portal/screenshots/` destination and preserve original names/bytes.
+
+1. Reader proof: sign in as the existing `reader`, open **Services**, and capture **Signed in**, `portal-connection-api`, its disabled release/delete controls and **Read-only team access**. Never include the password form or credential file.
+2. Request proof: sign in as the existing `developer`, open **Overview**, select `portal-connection-api`, click **Request accepted**, and capture the live label, accepted request, timestamped timeline and inspector. Health must remain **unknown / No observation**; do not call this a deployment screenshot.
+
+Do not submit another request just to reproduce a screenshot. Reopen the retained generation-one record. Current access proves only this local catalog connection; no new AWS observation is established.

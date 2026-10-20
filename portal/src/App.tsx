@@ -49,7 +49,14 @@ import {
   savePending,
 } from "./api";
 import type { PendingRequest } from "./api";
-import { authenticate, configured, identity, signOut } from "./auth";
+import { mayWrite, requestTeam } from "./permissions";
+import {
+  authenticate,
+  configured,
+  identity,
+  onSessionLost,
+  signOut,
+} from "./auth";
 import {
   dateLabel,
   duration,
@@ -211,6 +218,18 @@ export default function App() {
   const operation =
     operations.find((x) => x.service_id === service?.id) ?? null;
   const demo = mode === "demo";
+  const mayCreate =
+    demo || (connected && teams.some((t) => t.role === "writer"));
+  const mayChange =
+    demo || (connected && !!service && mayWrite(service.team, teams));
+  const maySubmit =
+    demo ||
+    (connected &&
+      (pending
+        ? mayWrite(requestTeam(pending, services), teams)
+        : modal === "new"
+          ? mayWrite(team, teams)
+          : mayChange));
   const status = operation
     ? operationStatus(operation)
     : { label: "No operation selected", tone: "unknown" as Status };
@@ -324,28 +343,53 @@ export default function App() {
     }
     setServices([]);
     setOperations([]);
+    setTeams([]);
+    setTeam("");
+    setObserved(null);
     setConnected(false);
     setSelected("");
     setError("");
     setPlaying(false);
     setReplay(false);
     setPending(null);
+    let cancelled = false;
     if (configured())
       authenticate()
         .then((ok) => {
+          if (cancelled) return;
           setConnected(ok);
           if (!ok) setError("Sign in to load your team workspace.");
         })
-        .catch(() =>
-          setError(
-            "Sign-in could not be completed. Check the portal client configuration.",
-          ),
-        );
+        .catch(() => {
+          if (!cancelled)
+            setError(
+              "Sign-in could not be completed. Check the portal client configuration.",
+            );
+        });
     else
       setError(
         "Live connection needs the dedicated browser client. Your demo data is not shown in live mode.",
       );
+    return () => {
+      cancelled = true;
+    };
   }, [mode]);
+  useEffect(
+    () =>
+      onSessionLost(() => {
+        latestController.current?.abort();
+        setConnected(false);
+        setServices([]);
+        setOperations([]);
+        setTeams([]);
+        setSelected("");
+        setObserved(null);
+        setPending(null);
+        if (!demo)
+          setError("Your session ended. Sign in again to load your workspace.");
+      }),
+    [demo],
+  );
   useEffect(() => {
     if (demo || !connected) return;
     let cancelled = false;
@@ -474,6 +518,10 @@ export default function App() {
     setPending(null);
   }
   function openForm(kind: "new" | "release" | "delete") {
+    if (!demo && !(kind === "new" ? mayCreate : mayChange)) {
+      setToast("Team write permission is required for this action.");
+      return;
+    }
     setModal(kind);
     setFormStep(0);
     setName("");
@@ -490,7 +538,8 @@ export default function App() {
       .catch(() => setToast("Clipboard unavailable"));
   }
   async function submit() {
-    if (!modal || !["new", "release", "delete"].includes(modal)) return;
+    if (!modal || !["new", "release", "delete"].includes(modal) || !maySubmit)
+      return;
     setBusy(true);
     setFormError("");
     if (demo) {
@@ -717,7 +766,11 @@ export default function App() {
             Services <span className="count">{services.length}</span>
           </h2>
         </div>
-        <button className="text-btn" onClick={() => openForm("new")}>
+        <button
+          className="text-btn"
+          disabled={!mayCreate}
+          onClick={() => openForm("new")}
+        >
           Create service <Plus size={14} />
         </button>
       </div>
@@ -812,19 +865,33 @@ export default function App() {
           <h3>
             {demo
               ? "Your services will appear here"
-              : "Connect your team workspace"}
+              : connected
+                ? "No services yet"
+                : "Connect your team workspace"}
           </h3>
           <p>
             {error ||
               "Create your first service using the maintained Python template."}
           </p>
-          <button
-            className="primary"
-            onClick={() => (demo ? openForm("new") : setModal("connect"))}
-          >
-            {demo ? "Create a demo service" : "Connect workspace"}
-            <ArrowRight size={15} />
-          </button>
+          {!connected || mayCreate ? (
+            <button
+              className="primary"
+              onClick={() =>
+                demo || connected ? openForm("new") : setModal("connect")
+              }
+            >
+              {demo
+                ? "Create a demo service"
+                : connected
+                  ? "Create your first service"
+                  : "Connect workspace"}
+              <ArrowRight size={15} />
+            </button>
+          ) : (
+            <p className="small muted">
+              Read-only access. A team writer can submit a service request.
+            </p>
+          )}
         </div>
       )}
       {!demo && (
@@ -1021,7 +1088,7 @@ export default function App() {
             <button
               className="primary"
               onClick={() => openForm("new")}
-              disabled={!demo && !connected}
+              disabled={!mayCreate}
             >
               <Plus size={16} />
               New service
@@ -1080,7 +1147,9 @@ export default function App() {
                 </span>
                 <strong>
                   {operations
-                    .filter((o) => operationStatus(o).tone === "waiting")
+                    .filter(
+                      (o) => operationStatus(o).label === "Awaiting operator",
+                    )
                     .length.toString()
                     .padStart(2, "0")}
                 </strong>
@@ -1692,7 +1761,7 @@ export default function App() {
               <div className="actions">
                 <button
                   onClick={() => openForm("release")}
-                  disabled={!demo && !connected}
+                  disabled={!mayChange}
                 >
                   <GitBranch size={15} />
                   Request release
@@ -1700,14 +1769,15 @@ export default function App() {
                 <button
                   className="danger"
                   onClick={() => openForm("delete")}
-                  disabled={!demo && !connected}
+                  disabled={!mayChange}
                 >
                   Request service deletion
                 </button>
               </div>
               <p className="muted small">
-                These submit generation-checked requests. They cannot activate
-                held executors or remove shared project infrastructure.
+                {!mayChange && "Read-only team access. "}These submit
+                generation-checked requests. They cannot activate held executors
+                or remove shared project infrastructure.
               </p>
             </section>
           )}
@@ -1836,6 +1906,13 @@ export default function App() {
             Access and refresh tokens stay in SDK memory. No CLI session file is
             used.
           </p>
+          {connected && (
+            <p className="small muted">
+              {teams.length
+                ? teams.map((t) => `${t.slug}: ${t.role}`).join(" · ")
+                : "Team permissions are loading."}
+            </p>
+          )}
           {connected && (
             <button
               className="text-btn"
@@ -2066,7 +2143,7 @@ export default function App() {
                   (!pending &&
                     modal === "delete" &&
                     confirmName !== service?.name) ||
-                  (!demo && !connected)
+                  !maySubmit
                 }
                 onClick={submit}
               >
