@@ -8,6 +8,8 @@ Implemented: responsive React/TypeScript workspace, interactive Journey/inspecto
 
 The next implemented increment adds [per-service operation snapshots and catalog evidence references](PORTAL_HISTORY.md): 57 portal unit cases, 30 focused backend cases and 21 actual local read conditions pass. Selecting earlier operations preserves current service intent/health and disables lifecycle controls. This is stored operation history, not a complete workflow-event stream or external artifact explorer; those capabilities remain open.
 
+The October 20 increment adds a separate [retained AWS read-only workspace](PORTAL_WORKSPACES.md) using the existing canonical catalog and memberships. The original successful create/release, historical selection, dated health and safe evidence are now visible. Local verification passes 63 portal cases, 40 focused backend cases, 39 actual local PKCE/HTTP conditions and eighteen browser observations; source-bound hosted checks pass 63 portal and 2,700 Python / 49 Terraform mock / six image checks. Counters overlap. No new cloud observation, request, migration, grant or worker replacement occurs. The broader event/artifact/replay, deletion/recovery, video and independent exercise work remains open.
+
 Deliver a functioning application that runs locally and integrates with supported platform capabilities. The signature experience is an interactive, evidence-backed view of the service lifecycle: orchestration, infrastructure, build, deployment, reconciliation and recovery. Visual polish supports understanding and diagnosis. A static mockup or disconnected dashboard does not meet this plan.
 
 ## Starting point and dependency checks
@@ -106,7 +108,7 @@ Demo mode uses deterministic, visibly labeled local fixtures isolated from live 
 6. Add recorded Time Machine replay, architecture/resource/trust graphs, comparisons, command palette, deep links and measured insights; identify unsupported history explicitly.
 7. Verify rendered pages and real interactions, fix defects, document startup/integration/limits, and capture reviewed evidence.
 
-These steps describe the portal's internal work, not a reorder of the overall project. Do not start this work ahead of developer deletion or move earlier optional capabilities from their existing positions.
+These steps describe the portal's internal work. The owner's current priority brings local portal work forward, as recorded above; the overall roadmap entries and unfinished developer deletion/recovery obligations remain in place. Earlier optional capabilities retain their existing positions.
 
 ## Verification and completion
 
