@@ -49,8 +49,8 @@ The SDK keeps tokens in memory. No CLI session file is read, and no token is sto
 | Current request | Selected current or historical operation snapshot; unknown states remain unknown |
 | Operation history | Per-service stored requests, 25 per page, up to 200 loaded; explicit refresh and generation cursor |
 | Journey | Conceptual dependencies; intermediate completion is never inferred from a later step |
-| Timeline | Available acceptance/completion timestamps; no invented live event feed |
-| Replay | Explicit illustrative demo events only; real replay needs a recorded event stream |
+| Timeline | Catalog snapshots plus bounded reviewed saved workflow events when configured; each source is labeled |
+| Replay | Illustrative demo playback only; saved workflow events are inspectable but recorded playback is not implemented |
 | Create | Maintained `python-http`, `dev`, writer team; service name validated |
 | Release | Exact lowercase 40-character commit and expected generation |
 | Delete | Named service confirmation and expected generation; request acceptance proves no removal |
@@ -65,6 +65,8 @@ Live polling is bounded, pauses in hidden tabs and aborts navigation requests; f
 [History and evidence contracts](../docs/PORTAL_HISTORY.md) describe the new read-only routes, cursor/permission boundaries and explicit history gaps. Earlier operations disable release/removal controls. The [new capture guide](../docs/PORTAL_HISTORY.md#capture-the-new-views) covers Requests and the selected operation's Evidence tab without submitting another request.
 
 ## Capture the first portal evidence
+
+Capture timing: portal screenshots are deferred until the final walkthrough. The following instructions and later capture guides are a checklist for the explicitly announced final capture session. No interim screenshots are requested.
 
 Use your own original screenshots; keep filename, case and bytes. Destination: **`evidence/developer-portal/screenshots/`** in the main repository. Do not include identity tokens, credentials, private catalog rows or unrelated windows.
 
@@ -85,3 +87,5 @@ Do not submit another request just to reproduce a screenshot. Reopen the retaine
 ## Inspect recorded AWS work
 
 Open the sidebar workspace selector after sign-in and choose **Retained AWS · Read only** when the server advertises it. This separate view reads existing records, including the original create and release. All lifecycle controls are disabled. Health uses its original observation date; refreshing the catalog does not check AWS. The [workspace guide](../docs/PORTAL_WORKSPACES.md) covers optional private server binding, read-only enforcement, switching and exact owner captures.
+
+The [saved-event guide](../docs/PORTAL_EVENTS.md) adds the optional private history manifest, source labels, event omissions, recorded attempts and safe timeline/inspector behavior. It reads original exports without contacting Temporal or AWS. Raw payloads and artifact files are not exposed.

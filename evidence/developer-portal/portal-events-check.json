@@ -1,0 +1,97 @@
+{
+  "classification": "Actual local view of original saved AWS workflow histories; no current cloud observation or new execution",
+  "source_binding": {
+    "backend_source": "862ac90f11dfe41f213ee6e9f2557b7fcd6b0e13",
+    "frontend_source": "76f9ee1ae1a6f2a9a06b721d00bbd210f3f173e6",
+    "changed_files": [
+      "portal/src/App.tsx",
+      "portal/src/OperationHistory.tsx"
+    ],
+    "backend_and_test_blobs_unchanged": true
+  },
+  "local_portal_cases": 81,
+  "focused_backend_cases": 68,
+  "actual_local_pkce_http_conditions": {
+    "passed": 63,
+    "failed": 0
+  },
+  "browser_observations": {
+    "passed": 19,
+    "failed": 0,
+    "checks": [
+      "reader_sign_in_existing_browser_client",
+      "local_pending_request_has_catalog_snapshots_only",
+      "aws_release_has_fifteen_saved_events_and_two_catalog_snapshots",
+      "catalog_and_saved_workflow_rows_labeled",
+      "release_attempt_two_has_original_timestamp",
+      "catalog_completion_precedes_workflow_completion_without_rewriting",
+      "search_filters_recorded_attempt_two",
+      "mapped_event_opens_verify_outcome_activity_inspector",
+      "inspector_labels_catalog_and_workflow_sources",
+      "journey_intermediate_steps_stay_unknown",
+      "create_selection_has_eighteen_saved_events_and_two_catalog_snapshots",
+      "repeated_provisioning_schedules_not_collapsed",
+      "create_omissions_twenty_six_of_forty_four_explicit",
+      "failed_filter_does_not_invent_failure_events",
+      "switch_to_local_clears_saved_aws_events",
+      "logout_clears_service_operation_and_saved_events",
+      "reader_session_restored_without_new_request",
+      "final_release_filter_displays_scheduled_started_completed",
+      "aws_mutation_controls_remain_disabled"
+    ]
+  },
+  "local_reports_sha256": {
+    "portal": "7996c9cf0de23d0931cc19315772d51fb4d55beccc565e7229eedec4eacb13fa",
+    "backend": "d8f689e3be4bbf7423c44a0a917cbf395de7828df7a1eb000c49536896697496"
+  },
+  "saved_histories": {
+    "create": {
+      "raw_events": 44,
+      "safe_events": 18,
+      "omitted_events": 26,
+      "sha256": "821b002b5ae1edd5438f996280d0e7a1c65a895a23ec05f859c58b2056e37a73"
+    },
+    "release": {
+      "raw_events": 33,
+      "safe_events": 15,
+      "omitted_events": 18,
+      "sha256": "9cdf9a95a7a16101966ba034b88cf7cba92c01a4ab15cbd26587ad7aca9a2ec9",
+      "recorded_verification_start_attempt": 2
+    }
+  },
+  "preservation": {
+    "earlier_non_markdown_proofs_unchanged": 571,
+    "original_capture_report_pairs_unchanged": 74,
+    "protected_private_records_and_selectors_unchanged": true,
+    "held_capture_unpublished": true,
+    "new_owner_captures": 0,
+    "both_catalog_identities_and_five_table_row_sets_unchanged": true
+  },
+  "both_catalogs_unchanged": true,
+  "new_service_requests": 0,
+  "new_aws_calls": 0,
+  "temporal_calls": 0,
+  "cloudwatch_calls": 0,
+  "identity_config_changes": false,
+  "catalog_migrations_or_grants": false,
+  "worker_replacements": false,
+  "shared_teardown": false,
+  "initial_typecheck_failures_preserved_and_corrected": true,
+  "owner_screenshots": {
+    "deferred_until_final_portal_walkthrough": true,
+    "explicit_reminder_required": true,
+    "new_original_captures": 0,
+    "internal_preview_is_owner_evidence": false
+  },
+  "limits": [
+    "Counters overlap and cannot be added as unique end-to-end scenarios.",
+    "Trusted reviewed local files are pinned by digest and execution identity; this is not an independently signed history.",
+    "Displayed event IDs can have gaps due to explicit omission; raw IDs must be contiguous.",
+    "Attempt two does not provide every individual event or cause from attempt one.",
+    "Activity completion, signal receipt and historical success do not prove present resource health.",
+    "Private payloads, worker identities, raw errors and source files are not served.",
+    "Detailed proof-artifact retrieval, new event collection and recorded playback are not part of this increment.",
+    "No slow-response browser race was injected.",
+    "Owner screenshots, video, original cloud deletion/recovery obligations and independent exercises remain open."
+  ]
+}

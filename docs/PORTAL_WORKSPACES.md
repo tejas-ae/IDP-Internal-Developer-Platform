@@ -36,6 +36,8 @@ The browser separately verifies writer sign-in, scoped switching, two real recor
 
 ## Owner screenshots
 
+The owner has deferred portal captures until the final walkthrough. Keep this checklist for the explicitly announced final capture session; no interim recapture is needed. The later [saved-event timeline](PORTAL_EVENTS.md) belongs in that final checklist too.
+
 Save the original files, with their original names and bytes, in `evidence/developer-portal/screenshots/`. Do not include credentials, identity login pages, address bars with authorization codes or private configuration.
 
 1. **Retained AWS → Services:** include **AWS / RECORDED**, the dated health record and the control center with disabled release/deletion buttons.
