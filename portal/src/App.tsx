@@ -1681,7 +1681,14 @@ function WorkspaceApp({
                           <div className="detail-event" key={e.id}>
                             <strong>{e.title}</strong>
                             <p>{e.detail}</p>
-                            <small>{dateLabel(e.time)}</small>
+                            <small>
+                              {e.source === "saved_history"
+                                ? "Saved workflow"
+                                : demo
+                                  ? "Demo"
+                                  : "Catalog"}{" "}
+                              · {dateLabel(e.time)}
+                            </small>
                           </div>
                         ))}
                       {!activeEvents.some((e) => e.node === node) && (

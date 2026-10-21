@@ -129,9 +129,10 @@ export function OperationHistory({
         </div>
       )}
       <p className="panel-foot">
-        Stored operation snapshots, up to 200 per viewing window. Intermediate
-        workflow events and recovery playback are unavailable. Selecting an
-        earlier operation does not change the service.
+        Stored operation snapshots, up to 200 per viewing window. Reviewed
+        workflow events appear separately in the timeline when available.
+        Recovery playback is unavailable. Selecting an earlier operation does
+        not change the service.
       </p>
     </section>
   );
