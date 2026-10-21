@@ -1,0 +1,81 @@
+{
+  "classification": "Local request-comparison source checks and actual browser observations",
+  "source_commit": "1173cd51931143354b0c29d2a71c0042e79ec037",
+  "local_portal_cases": 217,
+  "new_comparison_model_cases": 32,
+  "production_build_and_format_check_passed": true,
+  "local_junit_sha256": "56de1f2f2e176debed163abbd226a02fdb94c022ddc3dcd90ac8ae0afd39b104",
+  "browser_observations": {
+    "checks": [
+      "existing_readonly_retained_session_remains_connected",
+      "comparison_starts_closed_and_native_enter_opens_it",
+      "pair_contains_only_original_create_and_release_for_same_service",
+      "original_full_catalog_timestamp_strings_remain_visible",
+      "recorded_intervals_keep_waiting_and_different_kind_limits",
+      "catalog_delivery_counts_remain_separate_from_workflow_attempts",
+      "missing_create_requested_source_is_comparison_unavailable",
+      "original_executor_application_and_image_values_match_the_two_operations",
+      "only_two_executor_values_link_to_fixed_platform_repository",
+      "swap_reverses_operation_identity_and_reference_columns",
+      "same_request_pair_hides_table_and_disables_swap",
+      "valid_pair_can_be_restored_after_invalid_selection",
+      "inspect_older_request_keeps_current_g2_intent_separate",
+      "leaving_requests_unmounts_comparison_and_return_starts_closed",
+      "native_keyboard_reaches_selectors_and_focusable_semantic_table",
+      "one_local_pending_request_has_explicit_two_generation_empty_state",
+      "demo_clears_real_values_and_has_no_invented_comparison",
+      "returning_to_retained_restores_original_pair_and_current_inspection",
+      "both_themes_readable_at_actual_1087_pixel_width_without_page_overflow",
+      "retained_new_service_control_remains_disabled"
+    ],
+    "passed": 20,
+    "failed_unresolved": 0,
+    "observed_viewport_widths": [
+      1087
+    ]
+  },
+  "source_binding": {
+    "frontend_source": "1173cd51931143354b0c29d2a71c0042e79ec037",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "preservation": {
+    "earlier_non_markdown_proofs_unchanged": 581,
+    "original_capture_report_pairs_unchanged": 74,
+    "protected_private_records_and_selectors_unchanged": true,
+    "held_capture_unpublished": true,
+    "new_owner_captures": 0,
+    "both_catalog_identities_and_five_table_row_sets_unchanged": true
+  },
+  "new_service_requests": 0,
+  "new_aws_temporal_cloudwatch_calls": 0,
+  "identity_configuration_changes": false,
+  "catalog_migrations_or_grants": false,
+  "worker_replacements": false,
+  "portal_api_or_preview_restarted": false,
+  "initial_build_preview_and_selector_diagnostics_preserved": true,
+  "owner_screenshots": {
+    "deferred_until_final_walkthrough": true,
+    "explicit_reminder_required": true,
+    "new_original_captures": 0,
+    "internal_preview_is_owner_evidence": false
+  },
+  "shared_teardown": false,
+  "limits": [
+    "Counters overlap; unit cases and browser observations cannot be added as unique end-to-end scenarios.",
+    "Only two different loaded generations of one service can form a comparison. Loaded history is bounded, not a global feed.",
+    "The real create/release pair differs in responsibilities and waiting conditions; its intervals establish no like-for-like speedup or reliability trend.",
+    "Catalog delivery attempts are not workflow activity attempts or retry/recovery rates.",
+    "Requested source and admitted executor/application/image references have distinct meanings. Missing values are not treated as equal or different.",
+    "Result references are operation-wide; they do not establish current health, live image, file contents or effective policies.",
+    "No fresh narrow/tablet or screen-reader/reduced-motion scenario ran in this increment.",
+    "No slow-response race, reference endpoint failure, forced logout or token-expiry scenario was injected.",
+    "Only one create and one release exist for the same retained service; repeated-release and multi-page browser comparison scenarios remain open, with identity/reference and pagination model tests recorded separately.",
+    "Missing comparison references during loading are not confirmed absence.",
+    "Initial build failed from helper/component filename case collision; model rename fixed compilation. A stale preview resolver then retained the old App after an import error, causing one comparison-control wait timeout. A distinct component basename restored hot reload without restarting any runtime. Initial source copies and diagnostics are preserved.",
+    "Backend verification remains bound to its earlier exact source; no fresh backend or cloud run is claimed.",
+    "Command palette/deep links, remaining supported insights, final checks/captures/video, original backend obligations and independent exercises stay open."
+  ]
+}
