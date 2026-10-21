@@ -948,6 +948,100 @@ main {
   white-space: nowrap;
   color: var(--muted);
 }
+.replay-intro {
+  padding: 0 20px 18px;
+}
+.replay-intro p {
+  line-height: 1.6;
+}
+.recorded-playback {
+  border-top: 1px solid var(--line);
+  padding: 18px 20px 0;
+}
+.recorded-replay-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.recorded-replay-controls label {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.recorded-replay-controls select {
+  background: var(--panel-raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+}
+.recorded-replay-position {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 12px;
+}
+.recorded-replay-position input {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--purple);
+}
+.replay-pace-note {
+  line-height: 1.6;
+}
+.replay-current {
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-raised);
+}
+.replay-current h3 {
+  margin: 12px 0;
+}
+.replay-current p {
+  line-height: 1.6;
+}
+.replay-current time,
+.replay-prefix time {
+  display: block;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+.replay-prefix summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-size: 12px;
+}
+.replay-prefix ol {
+  padding: 0;
+  margin: 10px 0;
+  list-style: none;
+  max-height: 280px;
+  overflow: auto;
+}
+.replay-prefix button {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text);
+  background: transparent;
+}
+.replay-prefix button[aria-current="step"] {
+  background: var(--panel-raised);
+  border-color: var(--line);
+}
+.recorded-replay :is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 3px;
+}
 .inspector {
   padding: 20px 18px;
   box-shadow: none;

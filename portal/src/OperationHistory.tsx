@@ -131,8 +131,8 @@ export function OperationHistory({
       <p className="panel-foot">
         Stored operation snapshots, up to 200 per viewing window. Reviewed
         workflow events appear separately in the timeline when available.
-        Recovery playback is unavailable. Selecting an earlier operation does
-        not change the service.
+        Recorded replay is available only for reviewed saved workflow events.
+        Selecting an earlier operation does not change the service.
       </p>
     </section>
   );

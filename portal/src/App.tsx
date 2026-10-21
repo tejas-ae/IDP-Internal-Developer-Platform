@@ -73,6 +73,7 @@ import {
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import { OperationHistory } from "./OperationHistory";
 import { OperationArtifacts } from "./OperationArtifacts";
+import { RecordedReplay } from "./RecordedReplay";
 import {
   useOperationEvents,
   useOperationArtifacts,
@@ -874,8 +875,8 @@ function WorkspaceApp({
             ? `${workflowEvents.value.events.length} of ${workflowEvents.value.raw_event_count} saved events shown; ${workflowEvents.value.omitted_event_count} internal or unsupported events omitted. Read at ${dateLabel(workflowEvents.value.observed_at)}. `
             : "Catalog acceptance and outcome snapshots only. No reviewed saved workflow export is available in this view. "}
           Event colors describe individual records. Activity completion and
-          signal receipt do not prove resource health. This is dated history; no
-          live stream or recovery playback runs.
+          signal receipt do not prove resource health. This full dated timeline
+          is separate from the recorded replay cursor. No live stream runs.
         </p>
       )}
     </section>
@@ -1817,6 +1818,16 @@ function WorkspaceApp({
               </aside>
             </div>
           )}
+          {!demo &&
+            connected &&
+            ["Overview", "Requests", "Activity"].includes(page) && (
+              <RecordedReplay
+                operation={operation}
+                history={workflowEvents.value}
+                loading={workflowEvents.loading}
+                error={workflowEvents.error}
+              />
+            )}
           {!demo && ["Overview", "Requests"].includes(page) && renderHistory()}
           {page === "Overview" && (
             <div className="lower-grid">
