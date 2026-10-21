@@ -1,0 +1,85 @@
+{
+  "classification": "Local portal source and actual browser verification of read-only recorded-event playback",
+  "source_commit": "60ae1d95eca7185987fccf13e859c381088b6ff9",
+  "local_portal_cases": 128,
+  "new_cursor_cases": 21,
+  "production_build_and_format_check_passed": true,
+  "local_junit_sha256": "7355a44fea8cd88e561de023d3b31623a327aa3507c9c1c637b5ce1c17f405ab",
+  "browser_observations": {
+    "checks": [
+      "existing_reader_session_restored_through_configured_browser_client",
+      "local_pending_operation_has_explicit_unavailable_replay",
+      "release_has_fifteen_of_thirty_three_events_and_starts_at_first",
+      "keyboard_end_selects_original_terminal_33_with_eighteen_omissions",
+      "backwards_seek_retains_original_28_nanosecond_time_and_attempt_two",
+      "prefix_contains_thirteen_records_and_excludes_later_workflow_completion",
+      "first_control_resets_and_play_pause_advances_to_original_event_five",
+      "four_times_reading_pace_reaches_terminal_and_stops",
+      "close_and_reopen_returns_to_first_record",
+      "operation_change_discards_release_cursor_and_selects_create_bundle",
+      "create_end_has_original_44_with_twenty_six_omissions",
+      "light_and_dark_replay_controls_readable_and_dark_restored",
+      "leaving_for_services_unmounts_cursor_and_return_opens_fresh",
+      "workspace_change_clears_aws_cursor_and_local_remains_unavailable",
+      "current_reviewed_viewport_has_no_horizontal_overflow"
+    ],
+    "passed": 15,
+    "failed_unresolved": 0
+  },
+  "source_binding": {
+    "frontend_source": "60ae1d95eca7185987fccf13e859c381088b6ff9",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "original_event_coverage": {
+    "create": {
+      "included": 18,
+      "original": 44,
+      "omitted": 26
+    },
+    "release": {
+      "included": 15,
+      "original": 33,
+      "omitted": 18
+    }
+  },
+  "preservation": {
+    "earlier_non_markdown_proofs_unchanged": 575,
+    "original_capture_report_pairs_unchanged": 74,
+    "protected_private_records_and_selectors_unchanged": true,
+    "held_capture_unpublished": true,
+    "new_owner_captures": 0,
+    "both_catalog_identities_and_five_table_row_sets_unchanged": true
+  },
+  "both_original_saved_history_exports_unchanged": true,
+  "new_service_requests": 0,
+  "new_aws_temporal_cloudwatch_calls": 0,
+  "identity_configuration_changes": false,
+  "catalog_migrations_or_grants": false,
+  "worker_replacements": false,
+  "portal_api_restarted": false,
+  "dedicated_loopback_preview_restarted": true,
+  "initial_failed_build_and_source_copies_preserved": true,
+  "owner_screenshots": {
+    "deferred_until_final_walkthrough": true,
+    "explicit_reminder_required": true,
+    "new_original_captures": 0,
+    "internal_preview_is_owner_evidence": false
+  },
+  "shared_teardown": false,
+  "limits": [
+    "Counters overlap; source tests and browser observations cannot be added as unique end-to-end scenarios.",
+    "This is browser history browsing, separate from Temporal code replay or actual workflow recovery.",
+    "Reading pace skips recorded gaps and does not establish deployment speed or an objective.",
+    "The replay prefix excludes later records; current catalog, full timeline and final reports remain separately labeled outside it.",
+    "Activity completion, signals and historical success do not establish present workload health.",
+    "No new phone, reduced-motion, forced-visibility or logout browser scenario ran.",
+    "No slow-response browser race was injected.",
+    "One automatic-playback wait hit its tool deadline; the following observation confirmed the terminal event and paused control.",
+    "The first filename collision caused a failed build and stale preview import; correction and dedicated preview restart are retained privately.",
+    "Backend verification belongs to its previous exact source; this increment does not rerun or extend its cloud claims.",
+    "Remaining portal scope, final captures/video, original backend deletion/recovery obligations and independent exercises remain open."
+  ]
+}

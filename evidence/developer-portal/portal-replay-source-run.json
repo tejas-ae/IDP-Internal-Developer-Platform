@@ -1,0 +1,41 @@
+{
+  "classification": "Exact-source hosted portal verification; unchanged backend evidence referenced separately",
+  "frontend_source": "60ae1d95eca7185987fccf13e859c381088b6ff9",
+  "portal": {
+    "source_commit": "60ae1d95eca7185987fccf13e859c381088b6ff9",
+    "run_id": 39540952517,
+    "run_number": 13,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39540952517",
+    "job_id": 119028312603,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39540952517/job/119028312603",
+    "conclusion": "success",
+    "tests": {
+      "tests": 128,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12319542089,
+    "artifact_archive_sha256": "d33d81986a2b635c487993a1e82e67493a8ba8f80e9116631fbf5468e96ff467",
+    "junit_sha256": "fe399bb1b21a8f8b50e6e7788bbd8ad08157f3506acc95a79e85e537419e8998",
+    "workflow_file": ".github/workflows/portal.yml",
+    "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736"
+  },
+  "all_required_portal_job_steps_succeeded": true,
+  "backend_source_binding": {
+    "frontend_source": "60ae1d95eca7185987fccf13e859c381088b6ff9",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "retrieval": "Original archive fetched through authenticated GitHub CLI and verified against the GitHub SHA-256 digest.",
+  "limits": [
+    "This hosted run verifies frontend source only; no new backend run is claimed.",
+    "Backend/config/workflow blobs match source d9b05b7; its 2762 Python / 49 Terraform mock / 6 image checks remain in their original receipt.",
+    "Local browser/catalog observations are separate.",
+    "No cloud deployment, identity change or teardown runs.",
+    "Later documentation/evidence commits are outside this exact frontend source claim."
+  ]
+}

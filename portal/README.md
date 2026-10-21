@@ -50,7 +50,7 @@ The SDK keeps tokens in memory. No CLI session file is read, and no token is sto
 | Operation history | Per-service stored requests, 25 per page, up to 200 loaded; explicit refresh and generation cursor |
 | Journey | Conceptual dependencies; intermediate completion is never inferred from a later step |
 | Timeline | Catalog snapshots plus bounded reviewed saved workflow events when configured; each source is labeled |
-| Replay | Illustrative demo playback only; saved workflow events are inspectable but recorded playback is not implemented |
+| Replay | Separate illustrative demo replay and read-only recorded workflow playback with original IDs, timestamps, attempts and explicit omissions |
 | Create | Maintained `python-http`, `dev`, writer team; service name validated |
 | Release | Exact lowercase 40-character commit and expected generation |
 | Delete | Named service confirmation and expected generation; request acceptance proves no removal |
@@ -91,3 +91,5 @@ Open the sidebar workspace selector after sign-in and choose **Retained AWS · R
 The [saved-event guide](../docs/PORTAL_EVENTS.md) adds the optional private history manifest, source labels, event omissions, recorded attempts and safe timeline/inspector behavior. It reads original exports without contacting Temporal or AWS. Raw payloads and artifact files are not exposed.
 
 The [operation-report guide](../docs/PORTAL_ARTIFACTS.md) adds the optional private report manifest. In **Overview → Evidence**, expand **Recorded verification reports** for the selected operation. The original create retains two stops, an earlier readback and final verification; the release has its own twelve-check report and one recorded recovery interval. Fixed links open committed originals through separate GitHub access. Raw private files are not served, and these historical reports do not establish current health. Owner captures remain deferred until the final walkthrough.
+
+The [recorded-replay guide](../docs/PORTAL_REPLAY.md) covers **Recorded replay** on Overview, Requests and Activity. Open a reviewed operation, then play, pause, step or scrub through included workflow events. Reading pace skips recorded time gaps. The prefix retains original IDs/timestamps/attempts and omissions; current catalog, health, full timeline and final reports remain separate. This sends no execution or retry request. Changing operation/workspace or leaving replay pages clears the cursor. The local pending request has no saved history and explicitly has no replay. Final owner captures remain deferred.
