@@ -536,7 +536,7 @@ main {
   gap: 15px;
   margin-bottom: 26px;
 }
-.metrics > div {
+.metrics > :is(div, button) {
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 17px 18px;
@@ -547,7 +547,7 @@ main {
   );
   position: relative;
 }
-.metrics > div > span {
+.metrics > :is(div, button) > span {
   font-size: 10px;
   display: flex;
   align-items: center;
@@ -566,13 +566,13 @@ main {
   font-size: 9px;
   color: var(--muted);
 }
-.metrics > div:first-child > span > svg {
+.metrics > :is(div, button):first-child > span > svg {
   color: var(--purple);
 }
-.metrics > div:nth-child(2) > span > svg {
+.metrics > :is(div, button):nth-child(2) > span > svg {
   color: var(--amber);
 }
-.metrics > div:nth-child(3) > span > svg {
+.metrics > :is(div, button):nth-child(3) > span > svg {
   color: var(--red);
 }
 .panel {
@@ -1411,6 +1411,87 @@ td small {
   font-size: 12px;
   margin: 13px 0;
 }
+.metrics > button {
+  display: block;
+  text-align: left;
+  min-width: 0;
+}
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.control-grid h3 {
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+.control-grid p {
+  line-height: 1.6;
+}
+.control-facts {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.7fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+  font-size: 12px;
+}
+.control-facts dt,
+.control-references dt {
+  color: var(--muted);
+}
+.control-facts dd,
+.control-references dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.control-boundary {
+  border-left: 2px solid var(--purple);
+  padding-left: 12px;
+  line-height: 1.6;
+}
+.control-references {
+  font-size: 11px;
+}
+.control-references > div {
+  margin-top: 14px;
+}
+.control-references dd {
+  margin-top: 6px;
+}
+.control-references .link {
+  display: flex;
+  margin-top: 8px;
+}
+.control-identities {
+  margin: 8px 0 22px;
+  font-size: 12px;
+}
+.control-identities summary {
+  cursor: pointer;
+  margin-bottom: 14px;
+}
+.service-control .panel-head {
+  padding: 0 0 8px;
+  flex-wrap: wrap;
+}
+.service-control select {
+  max-width: 100%;
+}
+.observed-requests .panel-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.observed-requests select {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .control-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .actions {
   display: flex;
   gap: 12px;
@@ -1931,7 +2012,7 @@ td small {
   .metrics {
     gap: 10px;
   }
-  .metrics > div {
+  .metrics > :is(div, button) {
     padding: 15px;
   }
   .context-banner {
@@ -2001,7 +2082,7 @@ td small {
     border-radius: 10px;
     overflow: hidden;
   }
-  .metrics > div > span {
+  .metrics > :is(div, button) > span {
     font-size: 9px;
     gap: 5px;
   }
@@ -2092,7 +2173,7 @@ td small {
     gap: 10px;
     margin-bottom: 18px;
   }
-  .metrics > div {
+  .metrics > :is(div, button) {
     padding: 14px 15px;
   }
   .metrics strong {
@@ -2102,7 +2183,7 @@ td small {
   .metrics small {
     font-size: 9px;
   }
-  .metrics > div > span {
+  .metrics > :is(div, button) > span {
     font-size: 10px;
   }
   .journey-layout {
@@ -2273,6 +2354,13 @@ td small {
 @media (max-width: 400px) {
   .breadcrumb {
     font-size: 9px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .breadcrumb strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .global-search {
     width: 28px;
@@ -2294,6 +2382,7 @@ td small {
 }
 .skip {
   top: 0;
+  left: 10px;
   transform: translateY(-200%);
 }
 .skip:focus {

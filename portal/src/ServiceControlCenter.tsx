@@ -1,0 +1,228 @@
+import { ArrowUpRight, GitBranch } from "lucide-react";
+import { dateLabel, duration, operationStatus } from "./domain";
+import type { Operation, Service } from "./domain";
+import type { OperationEvidence } from "./history";
+import {
+  currentReferences,
+  currentRequest,
+  observationAge,
+} from "./controlCenter";
+
+export function ServiceControlCenter({
+  service,
+  services,
+  operation,
+  evidence,
+  loading,
+  error,
+  canChange,
+  restriction,
+  demo,
+  onService,
+  onRequest,
+  onEvidence,
+  onRelease,
+  onDelete,
+}: {
+  service: Service;
+  services: Service[];
+  operation: Operation | null;
+  evidence: OperationEvidence | null;
+  loading: boolean;
+  error: string;
+  canChange: boolean;
+  restriction: string;
+  demo: boolean;
+  onService: (service: Service) => void;
+  onRequest: () => void;
+  onEvidence: () => void;
+  onRelease: () => void;
+  onDelete: () => void;
+}) {
+  const current = currentRequest(service, operation);
+  const references = currentReferences(service, operation, evidence);
+  return (
+    <section
+      className="panel service-control"
+      aria-label="Service control center"
+    >
+      <div className="panel-head">
+        <div>
+          <span className="eyebrow">SELECTED SERVICE</span>
+          <h2>{service.name} · Control center</h2>
+        </div>
+        <select
+          aria-label="Control center service"
+          value={service.id}
+          onChange={(e) => {
+            const next = services.find((s) => s.id === e.target.value);
+            if (next) onService(next);
+          }}
+        >
+          {services.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="muted small">
+        {demo
+          ? "Illustrative demo snapshot."
+          : "Current service catalog snapshot."}{" "}
+        Inspecting an older request does not replace these current service
+        facts.
+      </p>
+      <div className="control-grid">
+        <div>
+          <h3>Intent and ownership</h3>
+          <dl className="control-facts">
+            <dt>Owner team</dt>
+            <dd>{service.team}</dd>
+            <dt>Environment</dt>
+            <dd>{service.environment}</dd>
+            <dt>Template</dt>
+            <dd>{service.template}</dd>
+            <dt>Desired presence</dt>
+            <dd>{service.desired_state}</dd>
+            <dt>Desired generation</dt>
+            <dd>g{service.generation}</dd>
+            <dt>Catalog created</dt>
+            <dd>{dateLabel(service.created_at)}</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Last observation</h3>
+          <dl className="control-facts">
+            <dt>Recorded health</dt>
+            <dd>{service.observed_health ?? "Unknown"}</dd>
+            <dt>Recorded at</dt>
+            <dd>{dateLabel(service.observed_at)}</dd>
+            <dt>Observation age</dt>
+            <dd>{observationAge(service.observed_at)}</dd>
+            <dt>Resource presence</dt>
+            <dd>Not supplied by this API</dd>
+            <dt>Verified generation</dt>
+            <dd>Not supplied by this API</dd>
+            <dt>Resource inventory</dt>
+            <dd>Not supplied by this API</dd>
+          </dl>
+        </div>
+      </div>
+      <p className="control-boundary">
+        A recorded healthy value is dated evidence. It does not establish
+        current health, observed presence or a verified generation. Desired
+        absence is a request, not removal proof.
+      </p>
+      <div className="control-grid">
+        <div>
+          <h3>Latest request · current generation</h3>
+          {current ? (
+            <>
+              <dl className="control-facts">
+                <dt>Request</dt>
+                <dd>
+                  {current.kind} · g{current.generation}
+                </dd>
+                <dt>Recorded status</dt>
+                <dd>{operationStatus(current).label}</dd>
+                <dt>Accepted</dt>
+                <dd>{dateLabel(current.accepted_at)}</dd>
+                <dt>Finished</dt>
+                <dd>
+                  {current.finished_at
+                    ? dateLabel(current.finished_at)
+                    : "Not recorded"}
+                </dd>
+                <dt>Recorded interval</dt>
+                <dd>{duration(current)}</dd>
+              </dl>
+              <div className="actions">
+                <button onClick={onRequest}>
+                  Inspect latest request <ArrowUpRight size={14} />
+                </button>
+                <button onClick={onEvidence}>Inspect proof</button>
+              </div>
+            </>
+          ) : (
+            <p className="muted small">
+              Current request details have not been loaded. Older generations
+              are not substituted.
+            </p>
+          )}
+        </div>
+        <div>
+          <h3>Recorded source and image</h3>
+          <p className="muted small">
+            References belong to the current request result. They are not a
+            fresh workload readback.
+          </p>
+          {references.length ? (
+            <dl className="control-references">
+              {references.map((r) => (
+                <div key={r.id}>
+                  <dt>{r.label}</dt>
+                  <dd>
+                    <code>{r.value}</code>
+                    {r.href && (
+                      <a
+                        className="link"
+                        href={r.href}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Inspect executor source <ArrowUpRight size={12} />
+                      </a>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="muted small">
+              {loading
+                ? "Loading recorded references…"
+                : error
+                  ? "Recorded references unavailable."
+                  : "No recorded source or image references for this request."}
+            </p>
+          )}
+        </div>
+      </div>
+      <details className="control-identities">
+        <summary>Catalog and workflow identities</summary>
+        <dl className="control-facts">
+          <dt>Service</dt>
+          <dd>
+            <code>{service.id}</code>
+          </dd>
+          <dt>Current operation</dt>
+          <dd>
+            <code>{current?.id ?? "Not loaded"}</code>
+          </dd>
+          <dt>Workflow</dt>
+          <dd>
+            <code>{current?.workflow_id ?? "Not recorded"}</code>
+          </dd>
+          <dt>Original run</dt>
+          <dd>
+            <code>{current?.workflow_run_id ?? "Not recorded"}</code>
+          </dd>
+        </dl>
+      </details>
+      <div className="actions">
+        <button onClick={onRelease} disabled={!canChange}>
+          <GitBranch size={15} />
+          Request release
+        </button>
+        <button className="danger" onClick={onDelete} disabled={!canChange}>
+          Request service deletion
+        </button>
+      </div>
+      <p className="muted small">
+        {restriction} These submit generation-checked requests. They cannot
+        activate held executors or remove shared project infrastructure.
+      </p>
+    </section>
+  );
+}

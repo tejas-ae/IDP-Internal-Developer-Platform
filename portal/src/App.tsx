@@ -74,6 +74,10 @@ import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import { OperationHistory } from "./OperationHistory";
 import { OperationArtifacts } from "./OperationArtifacts";
 import { RecordedReplay } from "./RecordedReplay";
+import { ServiceControlCenter } from "./ServiceControlCenter";
+import { ObservedRequests } from "./ObservedRequests";
+import { loadedRequests, matchesRequest } from "./controlCenter";
+import type { RequestFilter } from "./controlCenter";
 import {
   useOperationEvents,
   useOperationArtifacts,
@@ -225,6 +229,7 @@ function WorkspaceApp({
   const [query, setQuery] = useState("");
   const [commandQuery, setCommandQuery] = useState("");
   const [timelineFilter, setTimelineFilter] = useState("All events");
+  const [requestFilter, setRequestFilter] = useState<RequestFilter>("all");
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [replay, setReplay] = useState(false);
@@ -263,6 +268,12 @@ function WorkspaceApp({
     !!operation &&
     operation.generation < (service?.generation ?? operation.generation);
   const evidence = useOperationEvidence(operation, !demo && connected, api);
+  const currentEvidence = useOperationEvidence(
+    currentOperation,
+    !demo && connected && page === "Services",
+    api,
+  );
+  const observedRequests = loadedRequests(services, operations);
   const workflowEvents = useOperationEvents(operation, !demo && connected, api);
   const artifacts = useOperationArtifacts(
     operation,
@@ -1267,7 +1278,7 @@ function WorkspaceApp({
           </div>
           {page === "Overview" && (
             <div className="metrics">
-              <div>
+              <button onClick={() => go("Services")}>
                 <span>
                   <Server size={15} />
                   {demo ? "Demo services" : "Services on this page"}
@@ -1278,17 +1289,20 @@ function WorkspaceApp({
                     ? "Deterministic workspace examples"
                     : "A bounded catalog page"}
                 </small>
-              </div>
-              <div>
+              </button>
+              <button
+                onClick={() => {
+                  setRequestFilter("operator");
+                  go("Requests");
+                }}
+              >
                 <span>
                   <Workflow size={15} />
                   Awaiting operator
                 </span>
                 <strong>
-                  {operations
-                    .filter(
-                      (o) => operationStatus(o).label === "Awaiting operator",
-                    )
+                  {observedRequests
+                    .filter((o) => matchesRequest(o, "operator"))
                     .length.toString()
                     .padStart(2, "0")}
                 </strong>
@@ -1297,15 +1311,20 @@ function WorkspaceApp({
                     ? "Accepted, with delivery held"
                     : "Among loaded operations"}
                 </small>
-              </div>
-              <div>
+              </button>
+              <button
+                onClick={() => {
+                  setRequestFilter("attention");
+                  go("Requests");
+                }}
+              >
                 <span>
                   <Activity size={15} />
                   Needs attention
                 </span>
                 <strong>
-                  {operations
-                    .filter((o) => o.state === "failed")
+                  {observedRequests
+                    .filter((o) => matchesRequest(o, "attention"))
                     .length.toString()
                     .padStart(2, "0")}
                 </strong>
@@ -1314,8 +1333,8 @@ function WorkspaceApp({
                     ? "Inspect the failure example"
                     : "Among loaded operations"}
                 </small>
-              </div>
-              <div>
+              </button>
+              <button onClick={() => go("Services")}>
                 <span>
                   <Radio size={15} />
                   Live workload health
@@ -1326,7 +1345,7 @@ function WorkspaceApp({
                     ? "Connect to inspect observations"
                     : "No global health endpoint"}
                 </small>
-              </div>
+              </button>
             </div>
           )}
           {["Overview", "Architecture"].includes(page) && (
@@ -1818,6 +1837,16 @@ function WorkspaceApp({
               </aside>
             </div>
           )}
+          {page === "Requests" && (
+            <ObservedRequests
+              services={services}
+              operations={operations}
+              filter={requestFilter}
+              onFilter={setRequestFilter}
+              onSelect={openJourney}
+              demo={demo}
+            />
+          )}
           {!demo &&
             connected &&
             ["Overview", "Requests", "Activity"].includes(page) && (
@@ -1886,50 +1915,6 @@ function WorkspaceApp({
           )}
           {["Overview", "Services"].includes(page) && renderServices()}
           {page === "Activity" && renderTimeline()}
-          {page === "Requests" && demo && (
-            <section className="panel">
-              <div className="panel-head">
-                <h2>{demo ? "Demo requests" : "Loaded service operations"}</h2>
-                <span className="muted small">
-                  No global operation feed is available
-                </span>
-              </div>
-              {operations.map((o) => {
-                const s = services.find((x) => x.id === o.service_id);
-                return (
-                  <button
-                    className="event"
-                    key={o.id}
-                    onClick={() => {
-                      if (s) select(s);
-                      go("Overview");
-                    }}
-                  >
-                    <Workflow size={18} />
-                    <span>
-                      <strong>
-                        {s?.name ?? "Service"} · {o.kind}
-                      </strong>
-                      <span>
-                        Generation {o.generation} · {dateLabel(o.accepted_at)} ·
-                        duration: {duration(o)}
-                      </span>
-                    </span>
-                    <Badge tone={operationStatus(o).tone}>
-                      {operationStatus(o).label}
-                    </Badge>
-                    <ChevronRight size={15} />
-                  </button>
-                );
-              })}
-              {!operations.length && (
-                <div className="empty">
-                  Select a service to load its current operation. Previous
-                  operations need a scoped history API.
-                </div>
-              )}
-            </section>
-          )}
           {page === "Documentation" && (
             <div className="docs-grid">
               {[
@@ -1976,37 +1961,40 @@ function WorkspaceApp({
             </div>
           )}
           {service && page === "Services" && (
-            <section className="panel service-control">
-              <h2>{service.name} · Control center</h2>
-              <p>
-                Desired state: <strong>{service.desired_state}</strong> · last
-                health: <strong>{service.observed_health ?? "unknown"}</strong>{" "}
-                · observation: {dateLabel(service.observed_at)}
-              </p>
-              <div className="actions">
-                <button
-                  onClick={() => openForm("release")}
-                  disabled={!mayChange}
-                >
-                  <GitBranch size={15} />
-                  Request release
-                </button>
-                <button
-                  className="danger"
-                  onClick={() => openForm("delete")}
-                  disabled={!mayChange}
-                >
-                  Request service deletion
-                </button>
-              </div>
-              <p className="muted small">
-                {recorded
-                  ? "Recorded AWS workspace is read only, including for team writers. "
-                  : !mayChange && "Read-only team access. "}
-                These submit generation-checked requests. They cannot activate
-                held executors or remove shared project infrastructure.
-              </p>
-            </section>
+            <ServiceControlCenter
+              service={service}
+              services={services}
+              operation={currentOperation}
+              evidence={currentEvidence.value}
+              loading={currentEvidence.loading}
+              error={currentEvidence.error}
+              canChange={mayChange}
+              demo={demo}
+              restriction={
+                recorded
+                  ? "Recorded AWS workspace is read only, including for team writers."
+                  : historical
+                    ? "Return to the current request before making changes."
+                    : !mayChange
+                      ? "Read-only team access."
+                      : ""
+              }
+              onService={select}
+              onRequest={() => {
+                setSelectedOperation("");
+                setNode(0);
+                setTab("Overview");
+                go("Overview");
+              }}
+              onEvidence={() => {
+                setSelectedOperation("");
+                setNode(0);
+                setTab("Evidence");
+                go("Overview");
+              }}
+              onRelease={() => openForm("release")}
+              onDelete={() => openForm("delete")}
+            />
           )}
           <footer className="workspace-footer">
             <span>
