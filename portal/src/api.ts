@@ -1,6 +1,7 @@
 import { accessToken, expireSession } from "./auth";
 import { normalizeEvidence, normalizeHistory } from "./history";
 import { normalizeWorkflowEvents } from "./workflowEvents";
+import { normalizeArtifacts } from "./reportArtifacts";
 import type { Operation } from "./domain";
 import {
   normalizeOperation,
@@ -73,6 +74,14 @@ export async function workspaces(signal: AbortSignal): Promise<Workspace[]> {
 export function apiFor(workspace: Workspace) {
   const prefix = workspace === "aws" ? "/v1/workspaces/aws" : "/v1";
   return {
+    artifacts: async (operation: Operation, signal: AbortSignal) =>
+      normalizeArtifacts(
+        await request(
+          `${prefix}/operations/${encodeURIComponent(operation.id)}/artifacts`,
+          signal,
+        ),
+        operation,
+      ),
     events: async (operation: Operation, signal: AbortSignal) =>
       normalizeWorkflowEvents(
         await request(

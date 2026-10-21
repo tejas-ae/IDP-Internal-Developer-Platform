@@ -4,6 +4,46 @@ import type { Operation } from "./domain";
 import { appendHistory } from "./history";
 import type { OperationEvidence, OperationPage } from "./history";
 import type { WorkflowEvents } from "./workflowEvents";
+import type { ArtifactView } from "./reportArtifacts";
+
+export function useOperationArtifacts(
+  operation: Operation | null,
+  active: boolean,
+  client: typeof api = api,
+) {
+  const [value, setValue] = useState<ArtifactView | null>(null),
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(false);
+  const id = operation?.id,
+    state = operation?.state,
+    run = operation?.workflow_run_id;
+  useEffect(() => {
+    setValue(null);
+    setError("");
+    setLoading(false);
+    if (!active || !operation) return;
+    const controller = new AbortController();
+    setLoading(true);
+    client
+      .artifacts(operation, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setValue(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError("Reviewed reports unavailable.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [id, state, run, active, client]);
+  return {
+    value: active && value?.operation_id === id ? value : null,
+    error: active ? error : "",
+    loading: active && loading,
+  };
+}
 
 export function useOperationEvents(
   operation: Operation | null,

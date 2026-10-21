@@ -72,8 +72,10 @@ import {
 } from "./domain";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import { OperationHistory } from "./OperationHistory";
+import { OperationArtifacts } from "./OperationArtifacts";
 import {
   useOperationEvents,
+  useOperationArtifacts,
   useOperationEvidence,
   useServiceHistory,
 } from "./useOperationRecords";
@@ -261,6 +263,11 @@ function WorkspaceApp({
     operation.generation < (service?.generation ?? operation.generation);
   const evidence = useOperationEvidence(operation, !demo && connected, api);
   const workflowEvents = useOperationEvents(operation, !demo && connected, api);
+  const artifacts = useOperationArtifacts(
+    operation,
+    !demo && connected && tab === "Evidence",
+    api,
+  );
   const mayCreate =
     demo || (!recorded && connected && teams.some((t) => t.role === "writer"));
   const mayChange =
@@ -1784,6 +1791,13 @@ function WorkspaceApp({
                             independently prove that a step ran.
                           </p>
                         </>
+                      )}
+                      {!demo && (
+                        <OperationArtifacts
+                          value={artifacts.value}
+                          loading={artifacts.loading}
+                          error={artifacts.error}
+                        />
                       )}
                       <a
                         className="link"
