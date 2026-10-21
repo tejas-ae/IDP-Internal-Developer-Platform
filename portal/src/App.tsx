@@ -77,6 +77,7 @@ import { RecordedReplay } from "./RecordedReplay";
 import { ServiceControlCenter } from "./ServiceControlCenter";
 import { ObservedRequests } from "./ObservedRequests";
 import { ArchitectureExplorer } from "./ArchitectureExplorer";
+import { OperationComparison } from "./OperationComparison";
 import { loadedRequests, matchesRequest } from "./controlCenter";
 import type { RequestFilter } from "./controlCenter";
 import {
@@ -1882,6 +1883,24 @@ function WorkspaceApp({
               />
             )}
           {!demo && ["Overview", "Requests"].includes(page) && renderHistory()}
+          {page === "Requests" && (
+            <OperationComparison
+              key={`${mode}:${service?.id ?? "none"}`}
+              service={service}
+              page={demo ? null : history.page}
+              loading={history.loading}
+              error={history.error}
+              active={!demo && connected}
+              demo={demo}
+              client={api}
+              onInspect={(o) => {
+                setSelectedOperation(o.id);
+                setNode(0);
+                setTab("Overview");
+                go("Overview");
+              }}
+            />
+          )}
           {page === "Overview" && (
             <div className="lower-grid">
               {renderTimeline()}

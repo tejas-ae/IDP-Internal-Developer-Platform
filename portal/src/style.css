@@ -2796,3 +2796,94 @@ td small {
     flex-shrink: 0;
   }
 }
+.request-comparison {
+  margin-top: 22px;
+  min-width: 0;
+}
+.request-comparison > details > summary {
+  padding: 22px;
+  cursor: pointer;
+}
+.request-comparison > details > summary strong {
+  display: inline-block;
+  margin: 6px 12px 0 0;
+}
+.request-comparison > details > summary .eyebrow {
+  margin-right: 12px;
+}
+.comparison-body {
+  padding: 0 22px 22px;
+  min-width: 0;
+}
+.comparison-selectors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+  margin: 20px 0;
+}
+.comparison-selectors label {
+  display: grid;
+  flex: 1 1 190px;
+  min-width: 0;
+  gap: 8px;
+  font-size: 12px;
+}
+.comparison-selectors select {
+  width: 100%;
+  min-width: 0;
+}
+.comparison-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.comparison-table-wrap table {
+  width: 100%;
+  min-width: 610px;
+  table-layout: fixed;
+}
+.comparison-table-wrap caption {
+  text-align: left;
+  padding: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.comparison-table-wrap th,
+.comparison-table-wrap td {
+  padding: 13px;
+  vertical-align: top;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.comparison-table-wrap th:first-child {
+  width: 30%;
+}
+.comparison-table-wrap th small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-weight: normal;
+  font-size: 10px;
+}
+.comparison-reference {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.comparison-notice {
+  padding: 13px 15px;
+  margin: 18px 0;
+  border-left: 2px solid var(--purple);
+  background: var(--panel-raised);
+  line-height: 1.7;
+  font-size: 12px;
+}
+.comparison-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
