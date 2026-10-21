@@ -1,0 +1,41 @@
+{
+  "classification": "Exact-source hosted portal verification; unchanged backend source referenced separately",
+  "frontend_source": "7b6664e996c8046b4eb69229bb8009bee2a9bece",
+  "portal": {
+    "source_commit": "7b6664e996c8046b4eb69229bb8009bee2a9bece",
+    "run_id": 39678131629,
+    "run_number": 17,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39678131629",
+    "job_id": 119493244456,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39678131629/job/119493244456",
+    "conclusion": "success",
+    "tests": {
+      "tests": 185,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12383285012,
+    "artifact_archive_sha256": "201faae0e4931aa9695aaea0df4b968d8547139bf7c94825ff670754f89f668f",
+    "junit_sha256": "32d06e496be7cb8d08d1f8c1c71ea19e3d34436ec1aa528c3bd4ad648a370317",
+    "workflow_file": ".github/workflows/portal.yml",
+    "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736"
+  },
+  "all_required_portal_job_steps_succeeded": true,
+  "backend_source_binding": {
+    "frontend_source": "7b6664e996c8046b4eb69229bb8009bee2a9bece",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "retrieval": "Original archive fetched through authenticated GitHub CLI and verified against the GitHub SHA-256 digest.",
+  "limits": [
+    "This hosted run verifies frontend source only; no fresh backend run is claimed.",
+    "All 329 backend/configuration/workflow blobs match d9b05b7; its earlier checks retain their original receipt.",
+    "Local catalog/browser and illustrative demo observations remain separate.",
+    "No cloud deployment, identity update, resource probe or teardown runs.",
+    "Later documentation/evidence commits are outside this exact frontend source claim."
+  ]
+}

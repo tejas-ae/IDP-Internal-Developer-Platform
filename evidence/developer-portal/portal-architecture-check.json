@@ -1,0 +1,89 @@
+{
+  "classification": "Local architecture source checks and actual browser observations",
+  "source_commit": "7b6664e996c8046b4eb69229bb8009bee2a9bece",
+  "local_portal_cases": 185,
+  "new_architecture_model_cases": 29,
+  "production_build_and_format_check_passed": true,
+  "fixed_component_guide_paths_verified": 11,
+  "local_junit_sha256": "1cc2e9cdbef813abbc7f185ffd34cfb7773fd01ebde1fda18a3813f32634a29b",
+  "browser_observations": {
+    "checks": [
+      "existing_reader_sign_in_restored_without_identity_change",
+      "local_pending_request_and_current_intent_remain_separate",
+      "systems_has_nine_selectable_design_roles",
+      "keyboard_activation_focuses_inspector_even_for_already_selected_node",
+      "local_missing_history_does_not_claim_no_activity",
+      "resource_scope_has_nine_categories_without_synthesized_identifiers",
+      "local_repository_ownership_and_presence_explicitly_unverified",
+      "trust_perspective_describes_design_not_effective_permissions",
+      "relationship_selection_focuses_destination_and_labels_design_relation",
+      "retained_workspace_clears_local_selection_and_restores_current_release",
+      "release_system_relationship_count_seven_without_provisioning_edge",
+      "workflow_inspector_shows_four_original_records_and_three_more",
+      "outcome_inspector_retains_attempt_two_and_nanosecond_timestamp",
+      "operation_wide_references_keep_original_source_application_and_digest",
+      "completed_release_does_not_establish_native_role_ownership_or_presence",
+      "historical_create_g1_inspection_keeps_current_catalog_g2_intent",
+      "historical_evidence_navigation_keeps_create_references_and_reports",
+      "full_timeline_navigation_clears_old_query_and_status_filters",
+      "demo_is_explicitly_illustrative_without_saved_workflow_records",
+      "changing_demo_service_resets_inspector_to_platform_api",
+      "return_to_live_and_retained_clears_demo_context",
+      "light_and_dark_desktop_graph_readable_at_actual_1087_pixels",
+      "narrow_component_list_and_inspector_checked_at_actual_319_pixels",
+      "no_page_horizontal_overflow_at_observed_widths",
+      "final_dark_retained_release_view_restored"
+    ],
+    "passed": 25,
+    "failed_unresolved": 0,
+    "observed_viewport_widths": [
+      319,
+      1087
+    ]
+  },
+  "source_binding": {
+    "frontend_source": "7b6664e996c8046b4eb69229bb8009bee2a9bece",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "preservation": {
+    "earlier_non_markdown_proofs_unchanged": 579,
+    "original_capture_report_pairs_unchanged": 74,
+    "protected_private_records_and_selectors_unchanged": true,
+    "held_capture_unpublished": true,
+    "new_owner_captures": 0,
+    "both_catalog_identities_and_five_table_row_sets_unchanged": true
+  },
+  "new_service_requests": 0,
+  "new_aws_temporal_cloudwatch_calls": 0,
+  "identity_configuration_changes": false,
+  "catalog_migrations_or_grants": false,
+  "worker_replacements": false,
+  "portal_api_or_preview_restarted": false,
+  "initial_selector_wait_and_session_observation_preserved": true,
+  "owner_screenshots": {
+    "deferred_until_final_walkthrough": true,
+    "explicit_reminder_required": true,
+    "new_original_captures": 0,
+    "internal_preview_is_owner_evidence": false
+  },
+  "shared_teardown": false,
+  "limits": [
+    "Counters overlap; unit cases and browser observations cannot be added as unique end-to-end scenarios.",
+    "Graph relationships describe maintained design, not live connections, execution order or effective policies.",
+    "Expected resource scope supplies no native identifiers, incarnations, ownership bindings or observed presence.",
+    "Related saved records map to conceptual steps; they do not independently prove every named system executed.",
+    "Operation-wide source/image references are not selected-component current-state attestations.",
+    "Delete relationships are a partial separately gated design, not the full ordered removal protocol.",
+    "Observed actual 319-pixel and 1087-pixel views; no separate full-width side-by-side inspector or tablet scenario was injected.",
+    "The desktop map has contained horizontal scrolling; the page itself does not overflow.",
+    "No screen-reader session, reduced-motion preference, slow-response race, forced logout or expired-token test was injected.",
+    "No actual deletion request was made; delete relationships are covered by model tests and remain a partial separately gated design.",
+    "Saved workflow records are mapped to conceptual roles, not independent proof that every named system ran.",
+    "An initial trust-control wait timed out; subsequent inspection found unauthenticated Overview. Normal existing reader sign-in restored access; the reason for session loss was not established. No forced logout/expiry scenario is claimed.",
+    "Backend verification belongs to its earlier exact source; no fresh backend or cloud run is claimed.",
+    "Remaining portal exploration/comparison work, final checks/captures/video, original backend deletion/recovery obligations and independent exercises remain open."
+  ]
+}
