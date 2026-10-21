@@ -2522,3 +2522,277 @@ td small {
   outline: 2px solid var(--purple);
   outline-offset: 4px;
 }
+
+.architecture-context {
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.architecture-context .panel-head {
+  padding: 0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.architecture-context p {
+  margin-top: 14px;
+  line-height: 1.6;
+  font-size: 12px;
+}
+.architecture-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0;
+}
+.architecture-toolbar label {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.architecture-toolbar select {
+  max-width: 100%;
+  min-width: 0;
+}
+.architecture-perspectives {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.architecture-perspectives button {
+  font-size: 12px;
+}
+.architecture-perspectives button[aria-pressed="true"] {
+  border-color: var(--purple);
+  color: var(--purple);
+}
+.architecture-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 350px);
+  gap: 20px;
+  align-items: start;
+}
+.architecture-map {
+  min-width: 0;
+  overflow: hidden;
+}
+.architecture-map .panel-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.architecture-map-viewport {
+  overflow: auto;
+}
+.architecture-canvas {
+  position: relative;
+  width: 900px;
+  height: 540px;
+}
+.architecture-canvas svg {
+  width: 900px;
+  height: 540px;
+  position: absolute;
+  inset: 0;
+}
+.architecture-canvas marker path {
+  fill: var(--muted);
+}
+.architecture-edge {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.architecture-edge.related {
+  stroke: var(--purple);
+}
+.architecture-map[data-mode="resources"] .architecture-edge {
+  stroke-dasharray: 5 6;
+}
+.architecture-map[data-mode="trust"] .architecture-edge {
+  stroke-dasharray: 9 4;
+}
+.architecture-node {
+  position: absolute;
+  width: 224px;
+  height: 118px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  text-align: left;
+  background: var(--panel-raised);
+}
+.architecture-node:active {
+  transform: translate(-50%, -50%);
+}
+.architecture-node small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.architecture-node strong {
+  font-size: 13px;
+}
+.architecture-node span {
+  font-size: 10px;
+  color: var(--muted);
+}
+.architecture-node.selected {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--purple) 15%, transparent);
+}
+.architecture-node-list {
+  display: none;
+}
+.architecture-relations {
+  padding: 0 20px 18px;
+  font-size: 12px;
+}
+.architecture-relations summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.architecture-relations ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.architecture-relations button {
+  width: 100%;
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.architecture-relations button span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.architecture-relations button[aria-pressed="true"] {
+  border-color: var(--purple);
+}
+.architecture-inspector {
+  padding: 20px;
+  min-width: 0;
+}
+.architecture-inspector h2 {
+  margin: 10px 0 18px;
+}
+.architecture-inspector h2:focus {
+  outline: 2px solid var(--purple);
+  outline-offset: 4px;
+}
+.architecture-inspector h3 {
+  font-size: 13px;
+  margin: 20px 0 10px;
+}
+.architecture-inspector p {
+  font-size: 12px;
+  line-height: 1.65;
+  margin-bottom: 14px;
+}
+.architecture-warning {
+  border-left: 2px solid var(--purple);
+  padding-left: 12px;
+  margin-top: 16px;
+}
+.architecture-warning svg {
+  flex-shrink: 0;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.architecture-inspector .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.architecture-inspector .actions {
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.architecture-record {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.architecture-record strong {
+  font-size: 12px;
+}
+.architecture-record time {
+  display: block;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.architecture-record p {
+  font-size: 11px;
+  margin: 0;
+}
+.architecture-references {
+  margin-top: 20px;
+  font-size: 12px;
+}
+.architecture-references summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.architecture-references > div {
+  margin: 12px 0;
+}
+.architecture-references small {
+  color: var(--muted);
+}
+.architecture-references code {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+}
+@media (max-width: 1250px) {
+  .architecture-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .architecture-map-viewport {
+    display: none;
+  }
+  .architecture-node-list {
+    display: grid;
+    gap: 8px;
+    padding: 0 20px 16px;
+  }
+  .architecture-node-list button {
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+    gap: 10px;
+  }
+  .architecture-node-list button > span {
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+  }
+  .architecture-node-list button small {
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .architecture-node-list button strong {
+    font-size: 12px;
+  }
+  .architecture-node-list button[aria-pressed="true"] {
+    border-color: var(--purple);
+  }
+  .architecture-node-list svg {
+    flex-shrink: 0;
+  }
+}

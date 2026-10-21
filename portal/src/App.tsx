@@ -76,6 +76,7 @@ import { OperationArtifacts } from "./OperationArtifacts";
 import { RecordedReplay } from "./RecordedReplay";
 import { ServiceControlCenter } from "./ServiceControlCenter";
 import { ObservedRequests } from "./ObservedRequests";
+import { ArchitectureExplorer } from "./ArchitectureExplorer";
 import { loadedRequests, matchesRequest } from "./controlCenter";
 import type { RequestFilter } from "./controlCenter";
 import {
@@ -1348,7 +1349,30 @@ function WorkspaceApp({
               </button>
             </div>
           )}
-          {["Overview", "Architecture"].includes(page) && (
+          {page === "Architecture" && (
+            <ArchitectureExplorer
+              key={`${mode}:${service?.id ?? ""}:${operation?.id ?? ""}`}
+              services={services}
+              service={service}
+              operation={operation}
+              evidence={evidence.value}
+              history={workflowEvents.value}
+              demo={demo}
+              onService={select}
+              onHistory={() => go("Requests")}
+              onEvidence={() => {
+                setNode(0);
+                setTab("Evidence");
+                go("Overview");
+              }}
+              onTimeline={() => {
+                setQuery("");
+                setTimelineFilter("All events");
+                go("Activity");
+              }}
+            />
+          )}
+          {page === "Overview" && (
             <div className="journey-layout">
               <section className="panel journey-panel">
                 <div className="panel-head">
