@@ -46,6 +46,8 @@ The SDK keeps tokens in memory. No CLI session file is read, and no token is sto
 | Experience | Current implementation |
 | --- | --- |
 | Catalog | Team-scoped list, 50 records per page; detail on selection |
+| Dashboard cards | Open Services or filtered loaded current requests; counts do not imply a global feed |
+| Service control center | Current intent/ownership, dated health and age, current request/source/image references, proof navigation and explicit missing observation fields |
 | Current request | Selected current or historical operation snapshot; unknown states remain unknown |
 | Operation history | Per-service stored requests, 25 per page, up to 200 loaded; explicit refresh and generation cursor |
 | Journey | Conceptual dependencies; intermediate completion is never inferred from a later step |
@@ -93,3 +95,5 @@ The [saved-event guide](../docs/PORTAL_EVENTS.md) adds the optional private hist
 The [operation-report guide](../docs/PORTAL_ARTIFACTS.md) adds the optional private report manifest. In **Overview → Evidence**, expand **Recorded verification reports** for the selected operation. The original create retains two stops, an earlier readback and final verification; the release has its own twelve-check report and one recorded recovery interval. Fixed links open committed originals through separate GitHub access. Raw private files are not served, and these historical reports do not establish current health. Owner captures remain deferred until the final walkthrough.
 
 The [recorded-replay guide](../docs/PORTAL_REPLAY.md) covers **Recorded replay** on Overview, Requests and Activity. Open a reviewed operation, then play, pause, step or scrub through included workflow events. Reading pace skips recorded time gaps. The prefix retains original IDs/timestamps/attempts and omissions; current catalog, health, full timeline and final reports remain separate. This sends no execution or retry request. Changing operation/workspace or leaving replay pages clears the cursor. The local pending request has no saved history and explicitly has no replay. Final owner captures remain deferred.
+
+The [control-center guide](../docs/PORTAL_CONTROL_CENTER.md) explains dashboard drilldowns and current service details. **Services** keeps desired presence/generation separate from dated health, approximate age and missing presence/verified-generation/inventory data. Source/image references bind to the current request, even while the Journey inspects an older generation. **Inspect proof** opens current Evidence. Request filters show only loaded current snapshots and their coverage. Existing team, historical-selection and read-only AWS restrictions remain in force.

@@ -1,0 +1,41 @@
+{
+  "classification": "Exact-source hosted portal verification; unchanged backend source referenced separately",
+  "frontend_source": "b9129c4e9048f45d074f8984ed84f06bf8ddeaf9",
+  "portal": {
+    "source_commit": "b9129c4e9048f45d074f8984ed84f06bf8ddeaf9",
+    "run_id": 39633549232,
+    "run_number": 15,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39633549232",
+    "job_id": 119337844038,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39633549232/job/119337844038",
+    "conclusion": "success",
+    "tests": {
+      "tests": 156,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12361070356,
+    "artifact_archive_sha256": "3dad3e39fc5fd384b39b20bdf6d0b96032d7548ac08f580a3cbb588aab6a75a6",
+    "junit_sha256": "b4d14f7c6a9abd91549d0b46a73478c0be64b63be11a56e3c8452b800434d563",
+    "workflow_file": ".github/workflows/portal.yml",
+    "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736"
+  },
+  "all_required_portal_job_steps_succeeded": true,
+  "backend_source_binding": {
+    "frontend_source": "b9129c4e9048f45d074f8984ed84f06bf8ddeaf9",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "retrieval": "Original archive fetched through authenticated GitHub CLI and verified against the GitHub SHA-256 digest.",
+  "limits": [
+    "This run verifies frontend source only; no fresh backend run is claimed.",
+    "The 329 backend/configuration/workflow blobs match d9b05b7; its previous checks remain in their original receipt.",
+    "Local catalog/browser and demo observations remain separate evidence.",
+    "No cloud deployment, identity update or teardown runs.",
+    "Later documentation/evidence commits are outside this exact frontend source claim."
+  ]
+}
