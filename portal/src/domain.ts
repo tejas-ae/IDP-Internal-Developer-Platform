@@ -37,9 +37,9 @@ export type JourneyEvent = {
   time: string;
   title: string;
   detail: string;
-  node: number;
+  node: number | null;
   status: Status;
-  source: "demo" | "catalog";
+  source: "demo" | "catalog" | "saved_history";
 };
 export const stages = [
   {

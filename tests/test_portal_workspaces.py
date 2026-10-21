@@ -186,6 +186,7 @@ def test_workspace_routes_isolate_catalogs_and_enforce_read_only(
             "/services/" + str(aws["service_id"]) + "/operations",
             "/operations/" + str(aws["operation_id"]),
             "/operations/" + str(aws["operation_id"]) + "/evidence",
+            "/operations/" + str(aws["operation_id"]) + "/events",
         ]
         for path in paths:
             assert client.get(prefix + path, headers=headers).status_code == 200

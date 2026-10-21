@@ -3,6 +3,48 @@ import { api } from "./api";
 import type { Operation } from "./domain";
 import { appendHistory } from "./history";
 import type { OperationEvidence, OperationPage } from "./history";
+import type { WorkflowEvents } from "./workflowEvents";
+
+export function useOperationEvents(
+  operation: Operation | null,
+  active: boolean,
+  client: typeof api = api,
+) {
+  const [value, setValue] = useState<WorkflowEvents | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const id = operation?.id,
+    state = operation?.state,
+    run = operation?.workflow_run_id;
+  useEffect(() => {
+    setValue(null);
+    setError("");
+    setLoading(false);
+    if (!active || !operation) return;
+    const controller = new AbortController();
+    setLoading(true);
+    client
+      .events(operation, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setValue(result);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted)
+          setError(
+            e instanceof Error ? e.message : "Workflow history unavailable.",
+          );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [id, state, run, active, client]);
+  return {
+    value: active && value?.operation_id === id ? value : null,
+    error: active ? error : "",
+    loading: active && loading,
+  };
+}
 
 export function useServiceHistory(
   serviceId: string | undefined,

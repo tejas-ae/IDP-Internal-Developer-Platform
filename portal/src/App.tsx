@@ -72,7 +72,11 @@ import {
 } from "./domain";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import { OperationHistory } from "./OperationHistory";
-import { useOperationEvidence, useServiceHistory } from "./useOperationRecords";
+import {
+  useOperationEvents,
+  useOperationEvidence,
+  useServiceHistory,
+} from "./useOperationRecords";
 import {
   demoEvents,
   demoOperations,
@@ -256,6 +260,7 @@ function WorkspaceApp({
     !!operation &&
     operation.generation < (service?.generation ?? operation.generation);
   const evidence = useOperationEvidence(operation, !demo && connected, api);
+  const workflowEvents = useOperationEvents(operation, !demo && connected, api);
   const mayCreate =
     demo || (!recorded && connected && teams.some((t) => t.role === "writer"));
   const mayChange =
@@ -320,10 +325,13 @@ function WorkspaceApp({
     demo && service?.id === demoServices[0].id
       ? demoEvents.slice(0, replay ? cursor + 1 : demoEvents.length)
       : operation
-        ? snapshotEvents(operation).map((e) => ({
-            ...e,
-            source: demo ? "demo" : "catalog",
-          }))
+        ? [
+            ...snapshotEvents(operation).map((e): JourneyEvent => ({
+              ...e,
+              source: demo ? "demo" : "catalog",
+            })),
+            ...(!demo ? (workflowEvents.value?.events ?? []) : []),
+          ].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
         : [];
   const events = activeEvents.filter(
     (e) =>
@@ -784,7 +792,11 @@ function WorkspaceApp({
           </h2>
         </div>
         <span className="muted small">
-          {demo ? "Illustrative events" : "Recorded timestamps only"}
+          {demo
+            ? "Illustrative events"
+            : workflowEvents.value?.coverage === "saved_workflow_history"
+              ? "Catalog + saved workflow"
+              : "Catalog snapshots"}
         </span>
       </div>
       <div className="timeline-tools">
@@ -814,14 +826,21 @@ function WorkspaceApp({
           <button
             className="event"
             key={e.id}
+            disabled={e.node === null}
             onClick={() => {
-              setNode(e.node);
+              if (e.node !== null) setNode(e.node);
               setTab("Activity");
+              if (page === "Activity") setPage("Overview");
             }}
           >
             <span className={"event-dot " + e.status} />
             <span>
               <strong>{e.title}</strong>
+              {!demo && (
+                <small>
+                  {e.source === "saved_history" ? "Saved workflow" : "Catalog"}
+                </small>
+              )}
               <span>{e.detail}</span>
             </span>
             <time>
@@ -835,15 +854,21 @@ function WorkspaceApp({
           </button>
         ))}
         {!events.length && (
-          <div className="empty">
-            No matching events. The API does not provide a full event history.
-          </div>
+          <div className="empty">No matching recorded events.</div>
         )}
       </div>
       {!demo && (
         <p className="panel-foot">
-          Acceptance and completion snapshots are available. Intermediate
-          history and recovery playback are not exposed by the current API.
+          {workflowEvents.loading ? "Loading saved workflow events… " : ""}
+          {workflowEvents.error
+            ? `Saved workflow history could not be loaded. ${workflowEvents.error} `
+            : ""}
+          {workflowEvents.value?.coverage === "saved_workflow_history"
+            ? `${workflowEvents.value.events.length} of ${workflowEvents.value.raw_event_count} saved events shown; ${workflowEvents.value.omitted_event_count} internal or unsupported events omitted. Read at ${dateLabel(workflowEvents.value.observed_at)}. `
+            : "Catalog acceptance and outcome snapshots only. No reviewed saved workflow export is available in this view. "}
+          Event colors describe individual records. Activity completion and
+          signal receipt do not prove resource health. This is dated history; no
+          live stream or recovery playback runs.
         </p>
       )}
     </section>

@@ -84,6 +84,7 @@ export const demoEvents: JourneyEvent[] = [
 ];
 export function demoProjection(index: number): Status[] {
   const values: Status[] = Array(6).fill("waiting");
-  for (const e of demoEvents.slice(0, index + 1)) values[e.node] = e.status;
+  for (const e of demoEvents.slice(0, index + 1))
+    if (e.node !== null) values[e.node] = e.status;
   return values;
 }

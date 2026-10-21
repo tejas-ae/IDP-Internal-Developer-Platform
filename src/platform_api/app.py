@@ -15,10 +15,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from platform_api.auth import Principal, TokenVerifier
 from platform_api.retained import RetainedBinding, RetainedCatalog, RetainedUnavailable, safe_operation
+from platform_api.saved_history import SavedHistories
 from platform_core.catalog import Catalog, Conflict, Forbidden, NotFound
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.operation_evidence import operation_evidence
 from platform_core.telemetry import configure_logging, event
+from platform_core.workflow_events import unavailable_events
 
 
 class CreateService(BaseModel):
@@ -56,6 +58,10 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
     catalog = Catalog(pool)
     binding_path = os.environ.get("PORTAL_AWS_BINDING")
     retained = RetainedCatalog(RetainedBinding.load(settings, binding_path)) if binding_path else None
+    history_path = os.environ.get("PORTAL_HISTORY_MANIFEST")
+    if history_path and retained is None:
+        raise RuntimeError("Saved AWS histories require the fixed retained catalog")
+    histories = SavedHistories(settings.root, history_path, retained.binding) if history_path else None
 
     @asynccontextmanager
     async def lifespan(app):
@@ -176,6 +182,19 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
         view: Annotated[Catalog, Depends(aws_reader)],
     ):
         return operation_evidence(view.operation(user.issuer, user.subject, operation_id))
+
+    @app.get("/v1/workspaces/aws/operations/{operation_id}/events")
+    def aws_events(
+        operation_id: UUID,
+        user: Annotated[Principal, Depends(reader)],
+        view: Annotated[Catalog, Depends(aws_reader)],
+    ):
+        operation = view.operation(user.issuer, user.subject, operation_id)
+        return histories.read(operation) if histories else unavailable_events(operation)
+
+    @app.get("/v1/operations/{operation_id}/events")
+    def events(operation_id: UUID, user: Annotated[Principal, Depends(reader)]):
+        return unavailable_events(catalog.operation(user.issuer, user.subject, operation_id))
 
     @app.get("/health/live")
     def live():
