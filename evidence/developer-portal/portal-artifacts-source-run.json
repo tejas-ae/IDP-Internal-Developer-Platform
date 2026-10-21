@@ -1,0 +1,82 @@
+{
+  "classification": "Exact-source hosted verification for reviewed operation-report summaries",
+  "source_commit": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+  "portal": {
+    "source_commit": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "run_id": 39538985981,
+    "run_number": 11,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39538985981",
+    "job_id": 119022124355,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39538985981/job/119022124355",
+    "conclusion": "success",
+    "tests": {
+      "tests": 107,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12317559452,
+    "artifact_archive_sha256": "5c150c800890eee61cb440ef1f530de5913251da4d63d3532df6830be84abaf7",
+    "junit_sha256": "d58a6bb05349543e57531dc855944f464e52167b47210e0e0f988bdcbb6569b3",
+    "workflow_file": ".github/workflows/portal.yml",
+    "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736",
+    "all_required_job_steps_succeeded": true
+  },
+  "platform": {
+    "source_commit": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "run_id": 39538985898,
+    "run_number": 85,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39538985898",
+    "job_id": 119022124031,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39538985898/job/119022124031",
+    "conclusion": "success",
+    "tests": {
+      "tests": 2762,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12319640444,
+    "artifact_archive_sha256": "f5ada3608a999b4b750e6befb7295c31a958e8f22b4c8cc5f8bf4635c32d95ec",
+    "junit_sha256": "2a7923db4d6bfd1a605f68606ef7970387f3cb5dbe9fbbb0a5b30c07dacc41f2",
+    "workflow_file": ".github/workflows/verify.yml",
+    "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+    "all_required_job_steps_succeeded": true,
+    "terraform": {
+      "report_sha256": "8923c09fae703506f91a21db42bc3c985f12957e21d39e42e73530682fc2acd3",
+      "source_commit": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+      "passed": 49,
+      "failed": 0,
+      "success": true,
+      "aws_resources_created": 0,
+      "live_aws_permissions_verified": false
+    },
+    "image": {
+      "report_sha256": "5ba0eec3844db766371f6658ce3e467270607706af4cecf5d5645bf5402a450b",
+      "source_commit": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+      "passed": 6,
+      "failed": 0,
+      "success": true,
+      "checks": {
+        "linux_amd64_nonroot_image": true,
+        "restricted_runtime": true,
+        "actual_nonroot_process": true,
+        "endpoint_identity_matches": true,
+        "baked_version_matches_source": true,
+        "owned_container_removed": true
+      },
+      "aws_resources_created": 0,
+      "registry_upload_performed": false,
+      "application_deployment_verified": false
+    }
+  },
+  "retrieval": "Both original archives fetched through authenticated GitHub CLI, matched to workflow/source/artifact identity, and verified against GitHub SHA-256 digests.",
+  "limits": [
+    "Counters overlap with local checks and cannot be added as unique end-to-end scenarios.",
+    "Hosted checks exercise source and disposable fixtures, without live AWS deployment or identity configuration.",
+    "Actual local PKCE/catalog/browser observations are separate evidence.",
+    "Later documentation/evidence commits are outside this exact source claim."
+  ]
+}

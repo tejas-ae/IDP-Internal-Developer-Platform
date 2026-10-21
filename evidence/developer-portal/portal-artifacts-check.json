@@ -1,0 +1,120 @@
+{
+  "classification": "Actual local view of reviewed original operation reports; no current cloud observation or new execution",
+  "source_commit": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+  "local_portal_cases": 107,
+  "focused_backend_cases": 102,
+  "actual_local_pkce_http_conditions": {
+    "passed": 101,
+    "failed": 0
+  },
+  "browser_observations": {
+    "passed": 20,
+    "failed": 0,
+    "checks": [
+      "existing_reader_browser_session",
+      "local_pending_request_explicit_report_unavailability",
+      "aws_workspace_remains_read_only",
+      "release_has_only_its_own_reviewed_report",
+      "release_direct_identity_and_result_correspondence",
+      "release_twelve_recorded_passes",
+      "release_single_recovery_interval_with_limits",
+      "original_links_use_fixed_reviewed_commit",
+      "operation_change_resets_inspector_and_clears_reports",
+      "create_complete_four_report_bundle",
+      "two_original_stops_keep_stopped_labels",
+      "initial_stop_zero_recorded_and_five_unrecorded",
+      "historical_readback_keeps_absence_and_sampling_limits",
+      "final_create_five_recorded_passes",
+      "keyboard_disclosure_operates",
+      "create_links_and_viewport_have_no_horizontal_overflow",
+      "light_theme_report_cards_readable",
+      "dark_theme_restored_and_release_cards_readable",
+      "workspace_switch_clears_aws_reports_and_shows_local_unavailable",
+      "return_to_aws_restores_only_selected_release_report"
+    ]
+  },
+  "local_reports": {
+    "portal": {
+      "counts": {
+        "tests": 107,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "bcdcbd44b0d479d5dfe04b865e75b2d285242d32e6a88df8a3cc15d4d28c6c62"
+    },
+    "backend": {
+      "counts": {
+        "tests": 102,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "2e47b72d2fecadbf69e2b089c5386e2901543d32ee37abc4216b2c7f6cba811b"
+    }
+  },
+  "reviewed_report_repository_commit": "d259596e138bb2d1217af308313cab8982dbb920",
+  "operation_report_bundles": {
+    "create": [
+      "create_initial",
+      "create_retry",
+      "create_readback",
+      "create_result"
+    ],
+    "release": [
+      "release_result"
+    ]
+  },
+  "report_correspondence": {
+    "complete_reports_match_operation_and_saved_result": true,
+    "earlier_stops_linked_by_original_digest": true,
+    "readback_digest_and_original_facts_match": true,
+    "filenames_and_fixture_alone_insufficient": true,
+    "complete_bundle_hashes_verified": true
+  },
+  "recorded_recovery_interval": {
+    "name": "replacement_to_result",
+    "seconds": 15.892703541991068,
+    "samples": 1,
+    "new_measurement": false,
+    "objective_or_speedup_established": false
+  },
+  "preservation": {
+    "earlier_non_markdown_proofs_unchanged": 573,
+    "original_capture_report_pairs_unchanged": 74,
+    "protected_private_records_and_selectors_unchanged": true,
+    "held_capture_unpublished": true,
+    "new_owner_captures": 0,
+    "both_catalog_identities_and_five_table_row_sets_unchanged": true
+  },
+  "new_service_requests": 0,
+  "new_aws_calls": 0,
+  "temporal_calls": 0,
+  "cloudwatch_calls": 0,
+  "identity_config_changes": false,
+  "catalog_migrations_or_grants": false,
+  "worker_replacements": false,
+  "shared_teardown": false,
+  "owner_screenshots": {
+    "deferred_until_final_portal_walkthrough": true,
+    "explicit_reminder_required": true,
+    "new_original_captures": 0,
+    "internal_preview_is_owner_evidence": false
+  },
+  "limits": [
+    "Counters overlap and cannot be added as unique end-to-end scenarios.",
+    "The reviewed host, original report collection and manifest pins remain trusted; hashes do not independently authenticate authors or report claims.",
+    "Stopped checkpoints have zero recorded checks and five unrecorded checks; they remain stopped.",
+    "Earlier absence is historical, individual readback sampling times remain unknown, and current health or completed deletion is not established.",
+    "Report summaries describe whole operations and do not prove every selected graph step.",
+    "Raw private files, arbitrary report prose, paths and destinations are not served.",
+    "Original published report links use the viewer's separate repository access; the platform token is not sent.",
+    "Recorded playback, new event collection and arbitrary private artifact downloads are outside this increment.",
+    "No new phone viewport or reduced-motion inspection in this increment.",
+    "No slow-response browser race injected.",
+    "An initial wait for a create report timed out because operation selection intentionally reset the inspector to Overview; opening Evidence resolved the wait without a source change.",
+    "No logout browser scenario repeated in this increment; actual HTTP tests and earlier browser logout evidence remain separate.",
+    "No original-report link opened under a new GitHub session.",
+    "Owner screenshots, video, original cloud deletion/recovery obligations and independent exercises remain open."
+  ]
+}

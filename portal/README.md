@@ -56,7 +56,7 @@ The SDK keeps tokens in memory. No CLI session file is read, and no token is sto
 | Delete | Named service confirmation and expected generation; request acceptance proves no removal |
 | Retry | Owner-bound saved immutable inputs/key in session storage; never mint another key after an unknown reply |
 | Health | Last observed service health and timestamp; no global uptime or invented costs |
-| Evidence | Catalog acceptance/terminal timestamps and validated source/image references; historical repository records remain separate |
+| Evidence | Catalog timestamps/source references plus reviewed operation-report summaries when configured; historical outcomes remain separate from current health |
 
 An unresolved request is retained before sending. A timeout, unknown reply, conflict or catalog error does not clear it. Reopening a request dialog offers the same saved request regardless of the dialog's title. Inspect its displayed label and current catalog state; do not create another key or clear the saved record to work around uncertainty. A successful acceptance clears it before a separate refresh, so a failed refresh is reported as accepted with stale observation. This browser record is not a durable cross-device operations journal.
 
@@ -89,3 +89,5 @@ Do not submit another request just to reproduce a screenshot. Reopen the retaine
 Open the sidebar workspace selector after sign-in and choose **Retained AWS · Read only** when the server advertises it. This separate view reads existing records, including the original create and release. All lifecycle controls are disabled. Health uses its original observation date; refreshing the catalog does not check AWS. The [workspace guide](../docs/PORTAL_WORKSPACES.md) covers optional private server binding, read-only enforcement, switching and exact owner captures.
 
 The [saved-event guide](../docs/PORTAL_EVENTS.md) adds the optional private history manifest, source labels, event omissions, recorded attempts and safe timeline/inspector behavior. It reads original exports without contacting Temporal or AWS. Raw payloads and artifact files are not exposed.
+
+The [operation-report guide](../docs/PORTAL_ARTIFACTS.md) adds the optional private report manifest. In **Overview → Evidence**, expand **Recorded verification reports** for the selected operation. The original create retains two stops, an earlier readback and final verification; the release has its own twelve-check report and one recorded recovery interval. Fixed links open committed originals through separate GitHub access. Raw private files are not served, and these historical reports do not establish current health. Owner captures remain deferred until the final walkthrough.
