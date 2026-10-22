@@ -111,3 +111,5 @@ History refresh retains the last successful window and observation time only for
 The [screenshot/video route](../docs/PORTAL_WALKTHROUGH.md) is prepared, with planned offsets rather than actual recording chapters. Owner captures remain deferred until the explicit reminder after remaining phone/tablet, motion and accessibility checks. A script is not a published recording or proof of independent mastery.
 
 Explicit sign-in checks the SDK’s current authenticated state after initialization, so a previously successful initialization cannot suppress login after a session ends. Passive authentication checks do not redirect. The reproduced regression, normal-login follow-up and actual expiry-test limits are retained in the review evidence.
+
+The final screenshot session is now explicitly announced after scoped responsive/reduced-motion review; the owner keeps VoiceOver pending. Begin with Retained AWS Services and preserve original filenames/bytes using the [capture route](../docs/PORTAL_WALKTHROUGH.md). [Whole-project status](../docs/PROJECT_STATUS.md) separates this local portal from unfinished live deletion/recovery and independent reproduction.

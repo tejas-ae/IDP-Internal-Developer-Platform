@@ -1,0 +1,39 @@
+{
+  "classification": "Exact-source hosted portal tests and production build; actual frame/motion observations recorded separately",
+  "frontend_source": "e23d7cf914a5e2c1cf9086877cccb5b214d6d752",
+  "portal": {
+    "source_commit": "e23d7cf914a5e2c1cf9086877cccb5b214d6d752",
+    "run_id": 39764785990,
+    "run_number": 26,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39764785990",
+    "job_id": 119777435702,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39764785990/job/119777435702",
+    "conclusion": "success",
+    "tests": {
+      "tests": 271,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12419257926,
+    "artifact_archive_sha256": "1def4aa64f32c32483e127a7bf33efa48429662f28f7f52640374e0d3cd61a56",
+    "junit_sha256": "da6b60d16a6c774ab5a95980d04edf2614d5fc1991a758a40bf1a8530be0f753",
+    "workflow_file": ".github/workflows/portal.yml",
+    "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736"
+  },
+  "all_required_portal_job_steps_succeeded": true,
+  "backend_source_binding": {
+    "frontend_source": "e23d7cf914a5e2c1cf9086877cccb5b214d6d752",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "retrieval": "Original authenticated GitHub archive and JUnit SHA-256 verified against artifact metadata.",
+  "limits": [
+    "Hosted tests verify 271 source cases and build/types, not the native interactive frame checks.",
+    "Original backend checks remain separately source-bound; no fresh backend/cloud run.",
+    "Later documentation/evidence commits are outside this exact frontend-source claim."
+  ]
+}

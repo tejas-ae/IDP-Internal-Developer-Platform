@@ -1,0 +1,1077 @@
+{
+  "classification": "Actual responsive demo frames, native keyboard focus and owner-enabled motion preference; separate from physical-device/signed-in mobile evidence",
+  "source_commit": "e23d7cf914a5e2c1cf9086877cccb5b214d6d752",
+  "local_portal_cases": 271,
+  "new_unit_cases": 0,
+  "production_build_and_format_check_passed": true,
+  "local_junit_sha256": "ad6ab685369a61068379df5c59317f5eaa6f368924b363c92c0c5493e68b1535",
+  "browser_result_sha256": "e84e131a7e1efa0ab35038a5a9f374daf65aa464d098d088b9e79fe5d3415009",
+  "browser": {
+    "classification": "Actual responsive demo frames and actual owner-enabled reduced-motion preference; no physical-device or signed-in mobile claim",
+    "initial_dark_layout_pass": [
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Your developer workspace",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Overview"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Services",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Services"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Requests",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Requests"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Activity",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Activity"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Architecture",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Architecture"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Documentation",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Documentation"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Your developer workspace",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Overview"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Services",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Services"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Requests",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Requests"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Activity",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Activity"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Architecture",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Architecture"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Documentation",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Documentation"
+      }
+    ],
+    "final_light_reduced_motion_layout_pass": [
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Your developer workspace",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".edges .signal",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          },
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          },
+          {
+            "selector": ".journey-node",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Overview"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Services",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Services"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Requests",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Requests"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Activity",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Activity"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Architecture",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          },
+          {
+            "selector": ".architecture-node",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Architecture"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Documentation",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Documentation"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Your developer workspace",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".edges .signal",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          },
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          },
+          {
+            "selector": ".journey-node",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Overview"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Services",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Services"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Requests",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Requests"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Activity",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Activity"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Architecture",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          },
+          {
+            "selector": ".architecture-node",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Architecture"
+      },
+      {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Documentation",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true,
+        "requested_page": "Documentation"
+      }
+    ],
+    "drawer_checks": [
+      {
+        "check": "closed_sidebar_removed_from_accessibility_tree_and_shift_tab_reaches_skip_link",
+        "passed": true
+      },
+      {
+        "check": "opening_focuses_visible_close_control_and_sets_expanded_state",
+        "passed": true
+      },
+      {
+        "check": "escape_closes_drawer_and_returns_focus_to_toggle",
+        "passed": true
+      },
+      {
+        "check": "visible_close_button_returns_focus_to_toggle",
+        "passed": true
+      },
+      {
+        "check": "choosing_services_closes_drawer_and_focuses_page_heading",
+        "passed": true
+      }
+    ],
+    "corrected_modal_focus_checks": [
+      {
+        "check": "escape_dismissal_restores_original_search_control",
+        "passed": true
+      },
+      {
+        "check": "close_button_dismissal_restores_original_search_control",
+        "passed": true
+      },
+      {
+        "check": "enter_navigation_keeps_destination_heading_focus",
+        "passed": true
+      }
+    ],
+    "other_initial_observations": {
+      "comparison_empty_state": {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Requests",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true
+      },
+      "resource_scope": {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Architecture",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true
+      },
+      "dark_palette": {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Architecture",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": {
+          "left": 19,
+          "right": 371,
+          "width": 352,
+          "inside_viewport": true
+        },
+        "demo_label_present": true
+      },
+      "keyboard_request_destination": {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Your developer workspace",
+        "theme": "dark",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true
+      },
+      "light_services_with_horizontal_table_scroll": {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Services",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true
+      },
+      "tablet_sidebar": {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 768,
+        "client_width": 768,
+        "height": 780,
+        "document_scroll_width": 768,
+        "page_horizontal_overflow": false,
+        "heading": "Services",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "visible"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": false,
+        "dialog": null,
+        "demo_label_present": true
+      }
+    },
+    "motion": {
+      "main_portal_reduced_preference_observed": true,
+      "final_frame_samples_all_reduced": true,
+      "final_frame_samples_all_zero_running_animations": true,
+      "overview_signal_style": [
+        {
+          "selector": ".edges .signal",
+          "animation_name": "none",
+          "animation_duration": "0s",
+          "transition_duration": "0s",
+          "scroll_behavior": "auto"
+        },
+        {
+          "selector": ".sidebar",
+          "animation_name": "none",
+          "animation_duration": "0s",
+          "transition_duration": "0s",
+          "scroll_behavior": "auto"
+        },
+        {
+          "selector": ".journey-node",
+          "animation_name": "none",
+          "animation_duration": "0s",
+          "transition_duration": "0s",
+          "scroll_behavior": "auto"
+        }
+      ],
+      "inspector": {
+        "classification": "Actual frame layout; illustrative demo records",
+        "inner_width": 390,
+        "client_width": 390,
+        "height": 780,
+        "document_scroll_width": 390,
+        "page_horizontal_overflow": false,
+        "heading": "Architecture",
+        "theme": "light",
+        "sidebar": {
+          "open": false,
+          "visibility": "hidden"
+        },
+        "focused": {
+          "tag": "BODY",
+          "label": null,
+          "role": null,
+          "inside_horizontal_viewport": true
+        },
+        "reduced_motion": true,
+        "running_document_animations": 0,
+        "computed_motion": [
+          {
+            "selector": ".sidebar",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          },
+          {
+            "selector": ".architecture-node",
+            "animation_name": "none",
+            "animation_duration": "0s",
+            "transition_duration": "0s",
+            "scroll_behavior": "auto"
+          }
+        ],
+        "dialog": null,
+        "demo_label_present": true
+      },
+      "selected_inspector_heading_focused": true,
+      "scroll_timing_instrumented": false,
+      "source_scroll_branch": "Architecture selection chooses instant scrolling when the actual reduce preference matches; focus and reached inspector observed, not a sampled scroll-duration measurement"
+    },
+    "initial_issues_corrected": [
+      "closed narrow sidebar remained focusable and open drawer lacked explicit close/Escape dismissal",
+      "palette Escape dismissal lost opener focus"
+    ],
+    "failed_unresolved_in_scoped_checks": 0,
+    "limits": [
+      "Frame viewports are 390/768 actual CSS pixels; outer browser and physical-device touch/zoom are separate.",
+      "Demo records are illustrative; demo comparison has no two-generation table. Signed-in narrow create/release comparison remains a manual check.",
+      "A screen-reader session is not yet recorded.",
+      "The earlier drawer/dark-layout observations precede the later modal cleanup correction; drawer/styles are unchanged and final light/reduced layouts plus modal focus were rechecked.",
+      "No identity configuration, token mutation, API/cloud experiment, real lifecycle request or teardown.",
+      "Owner enabled Reduce Motion; only the observed browser preference and rendered CSS/focus facts are claimed. No OS-setting change was performed by the review tools.",
+      "Internal previews are QA, not owner-original screenshots or a video."
+    ]
+  },
+  "preservation": {
+    "earlier_non_markdown_proofs_unchanged": 587,
+    "original_capture_report_pairs_unchanged": 74,
+    "protected_private_records_and_selectors_unchanged": true,
+    "held_capture_unpublished": true,
+    "new_owner_captures": 0,
+    "both_catalog_identities_and_five_table_row_sets_unchanged": true
+  },
+  "source_binding": {
+    "frontend_source": "e23d7cf914a5e2c1cf9086877cccb5b214d6d752",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "initial_diagnostics_preserved": {
+    "initial_App_and_stylesheet": true,
+    "original_failed_browser_result_sha256": "9419ac9251a1c314625f7bf6335405b185929b1320709a08152d7cce95088644",
+    "diagnostic_record_sha256": "9c608a974bd2499bb6560b78efcc5e9f8a6503824d6c2bcfad886198cc8b5e0a",
+    "issues": [
+      "offscreen closed-drawer controls received keyboard focus",
+      "open drawer lacked explicit Close/Escape dismissal",
+      "palette Escape dismissal lost opener focus"
+    ],
+    "initial_internal_previews_preserved": true
+  },
+  "runtime": {
+    "new_isolated_check_server_started_then_stopped": true,
+    "temporary_check_tab_closed": true,
+    "product_api_or_preview_restart": false,
+    "workers_replaced": false
+  },
+  "new_service_requests": 0,
+  "new_aws_temporal_cloudwatch_calls": 0,
+  "identity_configuration_changes": false,
+  "catalog_migration_or_grants": false,
+  "final_shared_teardown": false,
+  "owner_capture_session": {
+    "owner_chose_voiceover_pending_and_begin_screenshots": true,
+    "explicit_capture_reminder_given": true,
+    "first_state": "Retained AWS / Services: generation two, original October 16 health date, unavailable resource presence/verified generation/inventory and read-only controls",
+    "original_destination": "evidence/developer-portal/screenshots/",
+    "preserve_original_filenames_and_bytes": true,
+    "new_owner_originals_reviewed": 0,
+    "new_video_or_transcript_exists": false,
+    "internal_previews_are_owner_evidence": false
+  },
+  "limits": [
+    "Unit cases, page/theme passes and focus observations overlap; do not add them as independent end-to-end deployments.",
+    "The final light/reduced-motion pass and corrected modal focus checks use final source. Earlier dark/drawer observations preceded the modal cleanup change; drawer logic and stylesheet remain unchanged.",
+    "Actual CSS viewport widths are 390 and 768; physical-device touch, zoom and signed-in narrow comparison remain unverified.",
+    "Screen-reader review remains pending by owner choice; keyboard/accessibility-tree checks are not VoiceOver announcements.",
+    "The owner changed the actual Reduce Motion setting. Computed styles and running-animation counts are observed; no scroll-duration instrumentation or forced media response is used.",
+    "Both catalogs are freshly compared through read-only transactions. No current AWS health/billing or new cloud experiment is claimed.",
+    "All 329 backend/configuration/workflow blobs match the earlier exact verified source; no fresh backend run.",
+    "Original live holder/denial/reconciliation/native-handoff/removal/recovery obligations and independent exercises remain open. Shared teardown requires fresh explicit approval."
+  ]
+}

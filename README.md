@@ -2,9 +2,13 @@
 
 A learning project for a controlled service lifecycle: request a Python service, follow provisioning, release changes through Git, and remove its environment when finished.
 
-The target is one AWS account and region, one shared EKS cluster, one development environment, and one maintained Python template. The first AWS lifecycle is database-free. Optional PostgreSQL follows that lifecycle. The local developer portal has started under the current project priority.
+The target is one AWS account and region, one shared EKS cluster, one development environment, and one maintained Python template. The first AWS lifecycle is database-free. Optional PostgreSQL follows that lifecycle. The local developer portal now supports authenticated local catalog work and separate read-only AWS records under the current project priority.
 
 ## Current status
+
+[The current whole-project checkpoint](docs/PROJECT_STATUS.md) separates completed work from remaining obligations. Original AWS create/release and the local interactive portal are demonstrated. Latest portal verification passes 271 cases/build; scoped 390/768 demo-frame and actual reduced-motion checks are recorded. Final screenshot capture is announced, while VoiceOver stays pending by owner choice. Live deletion writer/denial/native-handoff/removal/recovery, actual video and independent reproduction remain unfinished. Current AWS health/billing are not refreshed, and final shared teardown is unapproved.
+
+### Earlier checkpoints
 
 The platform is an operator-assisted learning prototype. Real AWS service creation and a subsequent release were verified on October 16; current AWS health and billing have not been refreshed. Local Kubernetes delivery, authenticated requests, durable workflows, reviewed Terraform Jobs, scoped GitHub publication and AWS GitOps/public routing have recorded evidence. [Create result](docs/ENDPOINT_COMPLETION.md#recorded-aws-create-result) and [release result](evidence/service-releases/aws-release-check.json).
 
