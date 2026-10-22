@@ -1,6 +1,6 @@
 # Portal screenshot and video walkthrough
 
-Status: prepared capture plan. New owner screenshots, the recording and remaining manual responsive/motion/accessibility checks are pending. Wait for the explicit capture reminder after the stable workflow review. Do not submit another real request, trigger a release/removal or tear down shared resources to make a recording.
+Status: the final screenshot session may begin after the explicit chat reminder. Responsive demo-frame and actual reduced-motion checks are recorded; the owner chose to keep VoiceOver review pending. New owner originals, recording and actual transcript are still pending. Signed-in physical-mobile behavior is not established by demo frames. Do not submit another real request, trigger a release/removal or tear down shared resources to make a recording.
 
 ## Preserve originals
 

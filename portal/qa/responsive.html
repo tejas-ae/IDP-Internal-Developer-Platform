@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Portal responsive layout review</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #16191f;
+        color: #f2f4f8;
+      }
+      body {
+        margin: 0;
+        padding: 20px;
+      }
+      h1 {
+        font-size: 21px;
+        margin: 0 0 8px;
+      }
+      p {
+        max-width: 850px;
+        line-height: 1.5;
+      }
+      .controls {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 16px 0;
+      }
+      button,
+      select {
+        font: inherit;
+        padding: 8px 12px;
+        border: 1px solid #677185;
+        background: #252b35;
+        color: inherit;
+        border-radius: 5px;
+      }
+      button[aria-pressed="true"] {
+        outline: 2px solid #b5a4ee;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #c4bbff;
+        outline-offset: 3px;
+      }
+      .frame-scroll {
+        overflow: auto;
+        border: 1px solid #677185;
+        width: fit-content;
+        max-width: 100%;
+      }
+      iframe {
+        display: block;
+        border: 0;
+        width: 390px;
+        height: 780px;
+        background: #111217;
+      }
+      pre {
+        white-space: pre-wrap;
+        font-size: 13px;
+      }
+      .limit {
+        color: #c9ced9;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Responsive layout review · Demo</h1>
+    <p class="limit">
+      Actual portal source inside a fixed-width frame, with illustrative
+      records. No API proxy or identity configuration is supplied by this check
+      server. This checks CSS layout, not a physical device, signed-in mobile
+      flow, screen reader or reduced-motion preference.
+    </p>
+    <div class="controls">
+      <button type="button" data-width="390" aria-pressed="true">
+        390px frame</button
+      ><button type="button" data-width="768" aria-pressed="false">
+        768px frame</button
+      ><label
+        >Page
+        <select id="page"></select></label
+      ><button id="measure" type="button">Read rendered layout</button>
+    </div>
+    <p id="status" role="status">Loading illustrative portal.</p>
+    <div class="frame-scroll">
+      <iframe
+        id="portal-frame"
+        title="Illustrative portal responsive review"
+        referrerpolicy="no-referrer"
+      ></iframe>
+    </div>
+    <pre id="report" aria-label="Rendered layout observation">
+No observation recorded yet.</pre>
+    <script type="module" src="/responsive.ts"></script>
+  </body>
+</html>

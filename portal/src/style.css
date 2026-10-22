@@ -2096,14 +2096,29 @@ td small {
     display: none;
   }
 }
+.mobile-navigation-close {
+  display: none;
+}
 @media (max-width: 760px) {
+  .mobile-navigation-close {
+    display: flex;
+    position: absolute;
+    top: 14px;
+    right: 12px;
+  }
+  .sidebar .brand {
+    padding-right: 30px;
+  }
   .sidebar {
+    visibility: hidden;
+    overflow-y: auto;
     transform: translateX(-100%);
     width: 222px;
     transition: transform 0.2s;
     box-shadow: 15px 0 40px #0005;
   }
   .sidebar.open {
+    visibility: visible;
     transform: translateX(0);
   }
   .workspace-main {

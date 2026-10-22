@@ -158,10 +158,21 @@ function Modal({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [opener] = useState<HTMLElement | null>(() =>
+    typeof document !== "undefined" &&
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null,
+  );
   useEffect(() => {
-    ref.current?.showModal();
-    return () => ref.current?.close();
-  }, []);
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (opener?.isConnected && document.activeElement === document.body)
+        opener.focus({ preventScroll: true });
+    };
+  }, [opener]);
   return (
     <dialog
       ref={ref}
@@ -683,6 +694,10 @@ function WorkspaceApp({
     };
   }, [mode, connected, selected, service?.id]);
 
+  function closeNavigation() {
+    setMobile(false);
+    document.querySelector<HTMLButtonElement>(".mobile-menu")?.focus();
+  }
   function go(value: string) {
     setTarget({ kind: "none" });
     setPage(value);
@@ -1200,7 +1215,25 @@ function WorkspaceApp({
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <aside className={"sidebar " + (mobile ? "open" : "")}>
+      <aside
+        id="workspace-navigation"
+        className={"sidebar " + (mobile ? "open" : "")}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && mobile) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeNavigation();
+          }
+        }}
+      >
+        <button
+          type="button"
+          className="icon-btn mobile-navigation-close"
+          aria-label="Close navigation"
+          onClick={closeNavigation}
+        >
+          <X size={18} />
+        </button>
         <a
           className="brand"
           href="#"
@@ -1305,8 +1338,18 @@ function WorkspaceApp({
         <header className="topbar">
           <button
             className="icon-btn mobile-menu"
-            onClick={() => setMobile((x) => !x)}
+            onClick={() => {
+              if (mobile) return closeNavigation();
+              setMobile(true);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLButtonElement>(".mobile-navigation-close")
+                  ?.focus(),
+              );
+            }}
             aria-label="Toggle navigation"
+            aria-expanded={mobile}
+            aria-controls="workspace-navigation"
           >
             <Menu size={20} />
           </button>

@@ -26,3 +26,17 @@ The real read-only smoke pass covers documentation/dialog identity, existing rea
 4. Recheck light/dark views, visible keyboard focus and the distinction between Demo, local Live and AWS Recorded. Confirm local pending health stays unknown and dated AWS healthy values do not become current-health claims.
 
 The owner requested screenshots only at the final walkthrough. The explicit capture reminder is still pending these remaining checks. The [walkthrough plan](PORTAL_WALKTHROUGH.md) specifies exact states and destinations in advance; it is not a claim that video or new original screenshots already exist.
+
+## Responsive and motion follow-up
+
+A separate check-server entry renders the unchanged demo records inside actual 390px/768px CSS viewports. This avoids changing product-server public preferences or using unavailable viewport emulation. It is a frame-layout check, not physical-device or signed-in mobile evidence. All six pages fit at both widths. A dark pass precedes the modal cleanup correction; a final light pass with the owner-enabled actual reduced-motion preference rechecks all twelve page/width combinations.
+
+The review reproduces two narrow navigation problems: closed drawer controls still receive focus, and the open drawer has no explicit close/Escape path. Hide the closed drawer through CSS visibility, add a close control and expanded/control semantics, focus Close on opening, and restore toggle focus on dismissal. Selecting a destination closes it and focuses the page heading. Five actual keyboard observations pass. At 768px, the normal sidebar remains visible and mobile-only controls are absent.
+
+The palette also loses focus to the web area after Escape. Preserve the opener before autofocus, retain the original dialog node for cleanup, and restore a connected opener only when focus otherwise remains on body. Escape and Close now restore Search; Enter navigation keeps the destination heading. Initial failed observations/source copies and three corrected focus checks remain preserved.
+
+Narrow search fits its 352px dialog inside 390px; keyboard selection opens the exact illustrative request. Resource scope keeps unavailable ownership fields, comparison preserves its honest demo empty state, and service-table right columns remain reachable by horizontal scrolling. These do not establish a signed-in two-generation narrow comparison.
+
+The owner enabled Reduce Motion. The browser reports true; the final twelve samples have zero running document animations. Sampled journey signal/sidebar/node styles resolve to no animation, 0s transitions and auto scrolling. Resource selection reaches/focuses its inspector heading. Source chooses instant scrolling under this preference; scroll duration was not instrumented. A static preview alone is not the motion evidence. The owner may restore the prior preference afterward.
+
+The owner chose to record VoiceOver review as pending and begin final screenshots. Signed-in physical-mobile behavior and an actual screen-reader session remain unverified. This scoped learning-prototype review is not a complete accessibility audit. Original backend obligations and explicit final-teardown approval remain unchanged.
