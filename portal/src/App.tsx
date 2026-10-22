@@ -78,6 +78,17 @@ import { ServiceControlCenter } from "./ServiceControlCenter";
 import { ObservedRequests } from "./ObservedRequests";
 import { ArchitectureExplorer } from "./ArchitectureExplorer";
 import { OperationComparison } from "./OperationComparison";
+import { CommandPalette } from "./CommandPalette";
+import {
+  linkedOperation,
+  linkSteps,
+  navigationCommands,
+  parseViewLink,
+  restoredViewLink,
+  stepAvailable,
+  viewLinkHash,
+} from "./navigationModel";
+import type { ParsedLink, ViewLink } from "./navigationModel";
 import { loadedRequests, matchesRequest } from "./controlCenter";
 import type { RequestFilter } from "./controlCenter";
 import {
@@ -179,29 +190,90 @@ function Modal({
   );
 }
 
+const pendingViewKey = "idp.portal.pending-view";
+function initialNavigation(): ParsedLink {
+  const direct = parseViewLink(location.hash);
+  if (direct.kind !== "none") return direct;
+  const query = new URLSearchParams(location.search);
+  if (!query.has("state") || !query.has("code")) return direct;
+  try {
+    const raw = sessionStorage.getItem(pendingViewKey);
+    sessionStorage.removeItem(pendingViewKey);
+    if (!raw) return direct;
+    const restored = restoredViewLink(raw, Date.now());
+    if (restored) {
+      history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + viewLinkHash(restored),
+      );
+      return { kind: "view", value: restored };
+    }
+  } catch {
+    /* Invalid or unavailable session storage does not alter the destination. */
+  }
+  return direct;
+}
 export default function App() {
-  const [workspace, setWorkspace] = useState<Workspace>("local");
+  const [navigation, setNavigation] = useState(() => ({
+    link: initialNavigation(),
+    revision: 0,
+  }));
+  const [workspace, setWorkspace] = useState<Workspace>(() =>
+    navigation.link.kind === "view" ? navigation.link.value.workspace : "local",
+  );
+  useEffect(() => {
+    const update = () => {
+      if (location.hash === "#main") return;
+      const link = parseViewLink(location.hash);
+      setNavigation((current) => ({ link, revision: current.revision + 1 }));
+      if (link.kind === "view") setWorkspace(link.value.workspace);
+    };
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
   return (
     <WorkspaceApp
-      key={workspace}
+      key={`${workspace}:${navigation.revision}`}
       workspace={workspace}
-      onWorkspaceChange={setWorkspace}
+      initialLink={navigation.link}
+      onWorkspaceChange={(next) => {
+        history.replaceState(null, "", location.pathname + location.search);
+        setNavigation((current) => ({
+          link: { kind: "none" },
+          revision: current.revision + 1,
+        }));
+        setWorkspace(next);
+      }}
     />
   );
 }
 function WorkspaceApp({
   workspace,
   onWorkspaceChange,
+  initialLink,
 }: {
   workspace: Workspace;
   onWorkspaceChange: (workspace: Workspace) => void;
+  initialLink: ParsedLink;
 }) {
   const [api] = useState(() => apiFor(workspace));
   const [available, setAvailable] = useState<Workspace[]>(["local"]);
   const recorded = workspace === "aws";
-  const [page, setPage] = useState("Overview");
+  const [target, setTarget] = useState(initialLink);
+  const requestedView = target.kind === "view" ? target.value : null;
+  const requestedService =
+    requestedView?.service ??
+    (target.kind === "legacy" ? target.service : undefined);
+  const [page, setPage] = useState<string>(
+    initialLink.kind === "view" ? initialLink.value.page : "Overview",
+  );
   const [mode, setMode] = useState<"demo" | "live">(
-    localStorage.getItem("idp.portal.mode") === "live" ? "live" : "demo",
+    initialLink.kind === "view"
+      ? initialLink.value.mode
+      : localStorage.getItem("idp.portal.mode") === "live"
+        ? "live"
+        : "demo",
   );
   const [theme, setTheme] = useState(
     localStorage.getItem("idp.portal.theme") || "dark",
@@ -215,7 +287,7 @@ function WorkspaceApp({
     mode === "demo" ? demoOperations : [],
   );
   const [selected, setSelected] = useState(
-    mode === "demo" ? demoServices[0].id : "",
+    requestedService ?? (mode === "demo" ? demoServices[0].id : ""),
   );
   const [selectedOperation, setSelectedOperation] = useState("");
   const [teams, setTeams] = useState<{ slug: string; role: string }[]>(
@@ -226,10 +298,11 @@ function WorkspaceApp({
   const [connected, setConnected] = useState(false);
   const [observed, setObserved] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
-  const [selectedNode, setNode] = useState(2);
-  const [tab, setTab] = useState("Overview");
+  const [selectedNode, setNode] = useState(
+    requestedView?.step ? linkSteps.indexOf(requestedView.step) : 2,
+  );
+  const [tab, setTab] = useState<string>(requestedView?.tab ?? "Overview");
   const [query, setQuery] = useState("");
-  const [commandQuery, setCommandQuery] = useState("");
   const [timelineFilter, setTimelineFilter] = useState("All events");
   const [requestFilter, setRequestFilter] = useState<RequestFilter>("all");
   const [zoom, setZoom] = useState(1);
@@ -252,7 +325,9 @@ function WorkspaceApp({
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(
     null,
   );
-  const service = services.find((x) => x.id === selected) ?? services[0];
+  const service = requestedService
+    ? services.find((x) => x.id === requestedService)
+    : (services.find((x) => x.id === selected) ?? services[0]);
   const demo = mode === "demo";
   const history = useServiceHistory(service?.id, !demo && connected, api);
   const currentOperation =
@@ -262,13 +337,29 @@ function WorkspaceApp({
     ) ??
     history.page?.items.find((o) => o.generation === service?.generation) ??
     null;
-  const operation =
-    (selectedOperation && selectedOperation !== currentOperation?.id
-      ? history.page?.items.find((o) => o.id === selectedOperation)
-      : currentOperation) ?? currentOperation;
+  const linkedRequest = requestedView?.operation
+    ? linkedOperation(service, requestedView.operation, [
+        ...operations,
+        ...(history.page?.items ?? []),
+      ])
+    : null;
+  const operation = requestedView?.operation
+    ? linkedRequest
+    : ((selectedOperation && selectedOperation !== currentOperation?.id
+        ? history.page?.items.find((o) => o.id === selectedOperation)
+        : currentOperation) ?? currentOperation);
+  const unavailableStep =
+    !!requestedView?.step &&
+    !!operation &&
+    !stepAvailable(operation.kind, linkSteps.indexOf(requestedView.step));
+  const targetBlocked =
+    (!!requestedService && !service) ||
+    (!!requestedView?.operation && !linkedRequest) ||
+    unavailableStep;
   const historical =
     !!operation &&
     operation.generation < (service?.generation ?? operation.generation);
+  const contentPage = targetBlocked ? null : page;
   const evidence = useOperationEvidence(operation, !demo && connected, api);
   const currentEvidence = useOperationEvidence(
     currentOperation,
@@ -285,12 +376,13 @@ function WorkspaceApp({
   const mayCreate =
     demo || (!recorded && connected && teams.some((t) => t.role === "writer"));
   const mayChange =
-    demo ||
-    (!recorded &&
-      connected &&
-      !historical &&
-      !!service &&
-      mayWrite(service.team, teams));
+    !targetBlocked &&
+    (demo ||
+      (!recorded &&
+        connected &&
+        !historical &&
+        !!service &&
+        mayWrite(service.team, teams)));
   const maySubmit =
     demo ||
     (!recorded &&
@@ -370,12 +462,13 @@ function WorkspaceApp({
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        if (e.repeat || busy || (modal && modal !== "search")) return;
         setModal("search");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [busy, modal]);
   useEffect(() => {
     if (toast) {
       const id = setTimeout(() => setToast(""), 3500);
@@ -398,20 +491,17 @@ function WorkspaceApp({
     return () => clearInterval(id);
   }, [playing, replay, demo]);
   useEffect(() => {
-    const hash = location.hash.match(/^#service=([a-f0-9-]+)$/);
-    if (hash) setSelected(hash[1]);
-  }, []);
-  useEffect(() => {
     setSelectedOperation("");
   }, [selected, mode, connected]);
   useEffect(() => {
+    if (linkedRequest) setSelectedOperation(linkedRequest.id);
+  }, [linkedRequest?.id]);
+  useEffect(() => {
+    localStorage.setItem("idp.portal.mode", mode);
     if (demo) {
       setServices(demoServices);
       setOperations(demoOperations);
-      setSelected(
-        location.hash.match(/^#service=([a-f0-9-]+)$/)?.[1] ??
-          demoServices[0].id,
-      );
+      setSelected(requestedService ?? demoServices[0].id);
       setTeams([{ slug: "platform", role: "writer" }]);
       setConnected(false);
       setError("");
@@ -424,7 +514,7 @@ function WorkspaceApp({
     setTeam("");
     setObserved(null);
     setConnected(false);
-    setSelected("");
+    setSelected(requestedService ?? "");
     setError("");
     setPlaying(false);
     setReplay(false);
@@ -511,7 +601,13 @@ function WorkspaceApp({
             : (memberships.find((t) => t.role === "writer")?.slug ?? ""),
         );
         setSelected((s) =>
-          items.some((x) => x.id === s) ? s : (items[0]?.id ?? ""),
+          requestedService
+            ? items.some((x) => x.id === requestedService)
+              ? requestedService
+              : ""
+            : items.some((x) => x.id === s)
+              ? s
+              : (items[0]?.id ?? ""),
         );
         setObserved(new Date().toISOString());
         setError("");
@@ -535,9 +631,9 @@ function WorkspaceApp({
       clearTimeout(timer);
       latestController.current?.abort();
     };
-  }, [mode, connected, offset]);
+  }, [mode, connected, offset, requestedService]);
   useEffect(() => {
-    if (demo || !connected || !selected) return;
+    if (demo || !connected || !selected || !service) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     let controller: AbortController;
@@ -585,22 +681,34 @@ function WorkspaceApp({
       controller?.abort();
       clearTimeout(timer);
     };
-  }, [mode, connected, selected]);
+  }, [mode, connected, selected, service?.id]);
 
   function go(value: string) {
+    setTarget({ kind: "none" });
     setPage(value);
     setMobile(false);
+    window.history.replaceState(null, "", location.pathname + location.search);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>("main h1")?.focus(),
+    );
   }
   function select(s: Service) {
+    setTarget({ kind: "none" });
     setSelectedOperation("");
     setSelected(s.id);
-    location.hash = "service=" + s.id;
+    window.history.replaceState(
+      null,
+      "",
+      location.pathname + location.search + "#service=" + s.id,
+    );
     setNode(0);
     setReplay(false);
     setPlaying(false);
   }
   function switchMode(next: "demo" | "live") {
     if (busy || next === mode) return;
+    setTarget({ kind: "none" });
+    window.history.replaceState(null, "", location.pathname + location.search);
     if (next === "demo" && recorded) {
       localStorage.setItem("idp.portal.mode", "demo");
       onWorkspaceChange("local");
@@ -632,6 +740,37 @@ function WorkspaceApp({
       .writeText(value)
       .then(() => setToast("Copied to clipboard"))
       .catch(() => setToast("Clipboard unavailable"));
+  }
+  function copyView() {
+    const view: ViewLink = { workspace, mode, page: page as ViewLink["page"] };
+    if (service) view.service = service.id;
+    if (
+      operation &&
+      service &&
+      ["Overview", "Requests", "Activity", "Architecture"].includes(page)
+    )
+      view.operation = operation.id;
+    if (operation && page === "Overview") {
+      view.step = linkSteps[node];
+      view.tab = tab as ViewLink["tab"];
+    }
+    copy(location.origin + location.pathname + viewLinkHash(view));
+  }
+  function rememberDestination() {
+    if (identity()) return;
+    try {
+      if (requestedView?.mode === "live")
+        sessionStorage.setItem(
+          pendingViewKey,
+          JSON.stringify({
+            hash: viewLinkHash(requestedView),
+            expires: Date.now() + 600000,
+          }),
+        );
+      else sessionStorage.removeItem(pendingViewKey);
+    } catch {
+      /* Sign-in still works if the browser cannot retain a navigation preference. */
+    }
   }
   async function submit() {
     if (!modal || !["new", "release", "delete"].includes(modal) || !maySubmit)
@@ -1219,7 +1358,9 @@ function WorkspaceApp({
                   ? "AWS / RECORDED"
                   : `DEVELOPMENT / ${demo ? "DEMO" : "LIVE"}`}
               </div>
-              <h1>{page === "Overview" ? "Your developer workspace" : page}</h1>
+              <h1 tabIndex={-1}>
+                {page === "Overview" ? "Your developer workspace" : page}
+              </h1>
               <p>
                 {page === "Overview"
                   ? "From an idea to a service. See every handoff along the way."
@@ -1234,14 +1375,22 @@ function WorkspaceApp({
                           : "Run, understand and extend your platform."}
               </p>
             </div>
-            <button
-              className="primary"
-              onClick={() => openForm("new")}
-              disabled={!mayCreate}
-            >
-              <Plus size={16} />
-              New service
-            </button>
+            <div className="page-actions">
+              <button
+                disabled={targetBlocked || (!demo && !connected)}
+                onClick={copyView}
+              >
+                Copy view link
+              </button>
+              <button
+                className="primary"
+                onClick={() => openForm("new")}
+                disabled={!mayCreate}
+              >
+                <Plus size={16} />
+                New service
+              </button>
+            </div>
           </div>
           <div
             className={"context-banner " + (!demo && error ? "warning" : "")}
@@ -1278,7 +1427,43 @@ function WorkspaceApp({
               <ArrowUpRight size={13} />
             </button>
           </div>
-          {page === "Overview" && (
+          {target.kind === "invalid" && (
+            <div className="navigation-notice" role="status">
+              This view link is invalid or unsupported. Its parameters were
+              ignored; no linked request is selected.
+            </div>
+          )}
+          {targetBlocked && (
+            <div className="panel navigation-notice" role="status">
+              <h2>
+                {!demo && !connected
+                  ? "Sign in to resolve this view"
+                  : loading || history.loading || (!demo && !observed)
+                    ? "Resolving linked view…"
+                    : unavailableStep
+                      ? "Step unavailable for this request"
+                      : !service
+                        ? "Linked service unavailable in this loaded catalog page"
+                        : "Linked request unavailable in loaded history"}
+              </h2>
+              <p>
+                Links do not grant access. Only authorized loaded records can
+                resolve this destination; no other request is substituted. A
+                service or request may be outside this bounded viewing window,
+                unavailable or not permitted. Use normal workspace navigation to
+                leave the linked view.
+              </p>
+              <button
+                onClick={() => {
+                  setSelectedOperation("");
+                  go("Overview");
+                }}
+              >
+                Open loaded workspace
+              </button>
+            </div>
+          )}
+          {contentPage === "Overview" && (
             <div className="metrics">
               <button onClick={() => go("Services")}>
                 <span>
@@ -1350,7 +1535,7 @@ function WorkspaceApp({
               </button>
             </div>
           )}
-          {page === "Architecture" && (
+          {contentPage === "Architecture" && (
             <ArchitectureExplorer
               key={`${mode}:${service?.id ?? ""}:${operation?.id ?? ""}`}
               services={services}
@@ -1373,7 +1558,7 @@ function WorkspaceApp({
               }}
             />
           )}
-          {page === "Overview" && (
+          {contentPage === "Overview" && (
             <div className="journey-layout">
               <section className="panel journey-panel">
                 <div className="panel-head">
@@ -1428,7 +1613,15 @@ function WorkspaceApp({
                     earlier operations.
                     <button
                       className="link"
-                      onClick={() => setSelectedOperation("")}
+                      onClick={() => {
+                        setTarget({ kind: "none" });
+                        setSelectedOperation("");
+                        window.history.replaceState(
+                          null,
+                          "",
+                          location.pathname + location.search,
+                        );
+                      }}
                     >
                       Return to current operation
                     </button>
@@ -1862,7 +2055,7 @@ function WorkspaceApp({
               </aside>
             </div>
           )}
-          {page === "Requests" && (
+          {contentPage === "Requests" && (
             <ObservedRequests
               services={services}
               operations={operations}
@@ -1874,7 +2067,9 @@ function WorkspaceApp({
           )}
           {!demo &&
             connected &&
-            ["Overview", "Requests", "Activity"].includes(page) && (
+            ["Overview", "Requests", "Activity"].includes(
+              contentPage ?? "",
+            ) && (
               <RecordedReplay
                 operation={operation}
                 history={workflowEvents.value}
@@ -1882,8 +2077,10 @@ function WorkspaceApp({
                 error={workflowEvents.error}
               />
             )}
-          {!demo && ["Overview", "Requests"].includes(page) && renderHistory()}
-          {page === "Requests" && (
+          {!demo &&
+            ["Overview", "Requests"].includes(contentPage ?? "") &&
+            renderHistory()}
+          {contentPage === "Requests" && (
             <OperationComparison
               key={`${mode}:${service?.id ?? "none"}`}
               service={service}
@@ -1901,7 +2098,7 @@ function WorkspaceApp({
               }}
             />
           )}
-          {page === "Overview" && (
+          {contentPage === "Overview" && (
             <div className="lower-grid">
               {renderTimeline()}
               <section className="panel requests-panel">
@@ -1956,9 +2153,10 @@ function WorkspaceApp({
               </section>
             </div>
           )}
-          {["Overview", "Services"].includes(page) && renderServices()}
-          {page === "Activity" && renderTimeline()}
-          {page === "Documentation" && (
+          {["Overview", "Services"].includes(contentPage ?? "") &&
+            renderServices()}
+          {contentPage === "Activity" && renderTimeline()}
+          {contentPage === "Documentation" && (
             <div className="docs-grid">
               {[
                 [
@@ -2003,7 +2201,7 @@ function WorkspaceApp({
               ))}
             </div>
           )}
-          {service && page === "Services" && (
+          {service && contentPage === "Services" && (
             <ServiceControlCenter
               service={service}
               services={services}
@@ -2065,48 +2263,26 @@ function WorkspaceApp({
       )}
       {modal === "search" && (
         <Modal title="Jump to your workspace" onClose={() => setModal(null)}>
-          <label className="input-search command-input">
-            <Search size={18} />
-            <input
-              autoFocus
-              aria-label="Search workspace"
-              placeholder="Search services or pages…"
-              value={commandQuery}
-              onChange={(e) => setCommandQuery(e.target.value)}
-            />
-            <kbd>ESC</kbd>
-          </label>
-          <div className="command-results">
-            {[
-              ...nav.map(([label]) => ({
-                id: label,
-                label,
-                action: () => go(label),
-              })),
-              ...services.map((s) => ({
-                id: s.id,
-                label: s.name,
-                action: () => openJourney(s),
-              })),
-            ]
-              .filter((x) =>
-                x.label.toLowerCase().includes(commandQuery.toLowerCase()),
-              )
-              .map((x) => (
-                <button
-                  key={x.id}
-                  onClick={() => {
-                    x.action();
-                    setModal(null);
-                    setCommandQuery("");
-                  }}
-                >
-                  <Search size={15} />
-                  {x.label}
-                  <ArrowRight size={14} />
-                </button>
-              ))}
-          </div>
+          <CommandPalette
+            commands={navigationCommands(services, [
+              ...operations,
+              ...(history.page?.items ?? []),
+            ])}
+            onSelect={(command) => {
+              if (command.service) {
+                const destination = services.find(
+                  (s) => s.id === command.service,
+                );
+                if (!destination) return;
+                select(destination);
+                if (command.operation) setSelectedOperation(command.operation);
+                setNode(0);
+                setTab("Overview");
+              }
+              go(command.page);
+              setModal(null);
+            }}
+          />
         </Modal>
       )}
       {modal === "connect" && (
@@ -2140,6 +2316,7 @@ function WorkspaceApp({
               <button
                 className="primary"
                 onClick={() => {
+                  rememberDestination();
                   if (mode !== "live") switchMode("live");
                   if (configured())
                     authenticate(true).catch(() =>
@@ -2173,7 +2350,6 @@ function WorkspaceApp({
                   disabled={busy || workspace === choice}
                   onClick={() => {
                     if (!busy) {
-                      location.hash = "";
                       onWorkspaceChange(choice);
                     }
                   }}

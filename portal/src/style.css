@@ -2887,3 +2887,46 @@ td small {
   gap: 10px;
   margin-top: 15px;
 }
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.navigation-notice {
+  padding: 20px;
+  margin: 20px 0;
+  border-left: 2px solid var(--purple);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.navigation-notice h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+.command-results [role="option"][aria-selected="true"] {
+  background: var(--panel-raised);
+  outline: 1px solid var(--purple);
+  outline-offset: -2px;
+}
+.command-results [role="option"] > span {
+  flex: 1;
+  min-width: 0;
+}
+.command-results [role="option"] strong,
+.command-results [role="option"] small {
+  display: block;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.command-results [role="option"] small {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  .page-actions {
+    justify-content: flex-start;
+  }
+}
