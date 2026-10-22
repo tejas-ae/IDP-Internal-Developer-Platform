@@ -1,0 +1,74 @@
+{
+  "classification": "Exact-source hosted portal verification; isolated interactive harness and real portal checks are recorded separately",
+  "frontend_source": "8e3285185c3f0acb8ea68a8e8f1e7f909375dff7",
+  "portal": {
+    "source_commit": "8e3285185c3f0acb8ea68a8e8f1e7f909375dff7",
+    "run_id": 39758213331,
+    "run_number": 24,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39758213331",
+    "job_id": 119755519328,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39758213331/job/119755519328",
+    "conclusion": "success",
+    "tests": {
+      "tests": 271,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12416473074,
+    "artifact_archive_sha256": "cbd3f2344c9b0de98406d24b4250787e0129d824c2e8e391b37dddeed529f33b",
+    "junit_sha256": "0a3657fc4fd2a9f57e388629f8845a0c632350a6ed4a785093f51646b075f30a",
+    "workflow_file": ".github/workflows/portal.yml",
+    "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736"
+  },
+  "all_required_portal_job_steps_succeeded": true,
+  "backend_source_binding": {
+    "frontend_source": "8e3285185c3f0acb8ea68a8e8f1e7f909375dff7",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "retrieval": "Original archive fetched through authenticated GitHub CLI; archive and JUnit SHA-256 verified against original artifact metadata.",
+  "limits": [
+    "The final hosted JUnit verifies 271 source cases and the production build, with harness TypeScript included. It does not run the interactive 26-scenario browser harness.",
+    "The local signed-in observations and isolated browser lifecycle checks have separate counts and transport boundaries.",
+    "No new backend/cloud/identity configuration or teardown verification runs.",
+    "Later documentation/evidence commits are outside this exact frontend source claim.",
+    "The initial source run passes 270 cases. The final source adds the ninth adapter case and changes explicit sign-in to consult current authenticated state. Preserve both original archives and digests; counts overlap."
+  ],
+  "initial_review_portal_run": {
+    "source_commit": "98d699a77fc511dd6daa166a4e4b8eef60e30622",
+    "run_id": 39725788153,
+    "run_number": 23,
+    "run_attempt": 1,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39725788153",
+    "job_id": 119649236298,
+    "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39725788153/job/119649236298",
+    "conclusion": "success",
+    "tests": {
+      "tests": 270,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_id": 12403117913,
+    "artifact_archive_sha256": "f041a241bca5769edaa4dddc7ba165bf17f6a98eb0566b3134b60bb27efffb75",
+    "junit_sha256": "c12729aa02deaab5079e51f1eb81ffcecd3478e3cef9167bf933ddddb269b022",
+    "workflow_file": ".github/workflows/portal.yml",
+    "workflow_sha256": "2e6394009ffacfbd9296fe89ad69f1d49e0a2786979b3ed01a9e8713dd63f736"
+  },
+  "followup_source_binding": {
+    "final_source": "8e3285185c3f0acb8ea68a8e8f1e7f909375dff7",
+    "earlier_harness_and_portal_observation_source": "98d699a77fc511dd6daa166a4e4b8eef60e30622",
+    "changed_portal_source_files": [
+      "portal/src/auth.test.ts",
+      "portal/src/auth.ts"
+    ],
+    "hook_harness_and_record_dependencies_unchanged": true,
+    "unchanged_blobs": 11,
+    "real_browser_followup": "reauth-browser-check.json",
+    "fresh_local_cases": 271
+  }
+}

@@ -1,0 +1,215 @@
+{
+  "classification": "Local rendered-source checks, actual production React lifecycle with simulated transport, and separate real signed-in portal observations",
+  "source_commit": "8e3285185c3f0acb8ea68a8e8f1e7f909375dff7",
+  "local_portal_cases": 271,
+  "new_server_rendered_cases": 7,
+  "production_build_and_format_check_passed": true,
+  "local_junit_sha256": "fdfe2c95ea1ee717f4638905b0f31adce8cfc9adad821c93960852e77e213e38",
+  "isolated_browser_lifecycle": {
+    "passed": 26,
+    "failed_unresolved": 0,
+    "transport": "Controlled synthetic promises using actual production React hooks; no API proxy, identity session, database or cloud connection",
+    "scenarios": [
+      "evidence: late success cannot replace the next operation",
+      "evidence: late rejection cannot overwrite next-operation success",
+      "evidence: deactivation clears and rejects an in-flight result",
+      "evidence: current failure stays unavailable and stops loading",
+      "events: late success cannot replace the next operation",
+      "events: late rejection cannot overwrite next-operation success",
+      "events: deactivation clears and rejects an in-flight result",
+      "events: current failure stays unavailable and stops loading",
+      "artifacts: late success cannot replace the next operation",
+      "artifacts: late rejection cannot overwrite next-operation success",
+      "artifacts: deactivation clears and rejects an in-flight result",
+      "artifacts: current failure stays unavailable and stops loading",
+      "history: failed same-service refresh retains rows and original read time",
+      "history: late older page cannot enter the next service",
+      "history: deactivation cancels refresh and hides retained rows",
+      "history: duplicate older clicks make one read and append once",
+      "history: successful refresh replaces the window and its read time",
+      "history: a different client cannot inherit retained same-ID rows",
+      "history: explicit 401 refresh response withdraws cached rows",
+      "history: explicit 403 refresh response withdraws cached rows",
+      "history: explicit 404 refresh response withdraws cached rows",
+      "history: explicit denial during pagination withdraws cached rows",
+      "evidence: unmount aborts its pending read",
+      "events: unmount aborts its pending read",
+      "artifacts: unmount aborts its pending read",
+      "history: unmount aborts its pending read"
+    ],
+    "result_sha256": "355e384d0f5c44af2af4721e08c32d8e6fd20f5b9baa328c1691ccb76d923cf5",
+    "included_in_junit_case_count": false,
+    "source_commit": "98d699a77fc511dd6daa166a4e4b8eef60e30622",
+    "eleven_hook_harness_and_record_dependency_blobs_unchanged_in_final_source": true
+  },
+  "actual_portal_browser_observations": {
+    "classification": "Actual signed-in/read-only portal smoke observations; separate from simulated hook transport",
+    "checks": [
+      "documentation_four_cards_have_unique_ids_after_correction",
+      "documentation_search_dialog_name_resolves_to_its_own_heading",
+      "existing_reader_sign_in_restored_without_identity_configuration_change",
+      "retained_current_g2_facts_keep_dated_health_and_unavailable_inventory",
+      "release_report_keeps_twelve_original_checks_and_bounded_recovery_interval",
+      "successful_real_history_refresh_loads_the_original_two_operations",
+      "request_comparison_preserves_both_original_reference_sets_and_limits",
+      "first_replay_control_is_disabled_at_first_event",
+      "replay_end_shows_original_terminal_event_33_and_full_timestamp",
+      "first_control_returns_from_terminal_to_first_record",
+      "resource_scope_keeps_expected_categories_and_unverified_ownership",
+      "real_logout_removes_old_service_history_and_artifact_views",
+      "signed_out_search_contains_only_six_page_destinations",
+      "normal_reader_relogin_restores_local_pending_unknown_health_view",
+      "local_release_and_delete_controls_remain_disabled",
+      "capture_guide_position_reaches_event_13_of_15_original_28_attempt_two",
+      "actual_1087_pixel_view_has_no_page_horizontal_overflow",
+      "reduced_motion_preference_observed_false_without_claiming_reduce_mode_pass",
+      "actual_1280_pixel_architecture_has_side_by_side_map_inspector_and_no_page_overflow"
+    ],
+    "passed": 19,
+    "failed_unresolved": 0,
+    "observed_viewport_widths": [
+      1087,
+      1280
+    ],
+    "reduced_motion_preference": false,
+    "limits": [
+      "Fresh phone/tablet and reduced-motion-true browser scenarios remain pending; current controls expose no viewport/media emulation.",
+      "No screen-reader session or permission-revocation/denied-account scenario ran.",
+      "Real logout/relogin is covered; token-expiry and actual backend outage are not injected.",
+      "The 26 separate harness scenarios use simulated transport and actual React hook lifecycle, not real API failures or cloud checks."
+    ],
+    "owner_original_capture": false,
+    "wide_architecture_layout": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "grid_columns_css_pixels": [
+        618,
+        350
+      ],
+      "page_horizontal_overflow": false
+    },
+    "source_commit": "98d699a77fc511dd6daa166a4e4b8eef60e30622"
+  },
+  "source_binding": {
+    "frontend_source": "8e3285185c3f0acb8ea68a8e8f1e7f909375dff7",
+    "previous_verified_backend_source": "d9b05b7ef8c0f9030bf2886829d9fd0a3a330f81",
+    "unchanged_backend_config_workflow_blobs": 329,
+    "backend_blobs_identical": true,
+    "backend_receipt": "evidence/developer-portal/portal-artifacts-source-run.json"
+  },
+  "preservation": {
+    "earlier_non_markdown_proofs_unchanged": 585,
+    "original_capture_report_pairs_unchanged": 74,
+    "protected_private_records_and_selectors_unchanged": true,
+    "held_capture_unpublished": true,
+    "new_owner_captures": 0,
+    "both_catalog_identities_and_five_table_row_sets_unchanged": true
+  },
+  "initial_failures": {
+    "initial_duplicate_id_regression": {
+      "passed": 4,
+      "failed": 1,
+      "report_sha256": "7502b478dc7f369931e580739c47d040be4a3f1a585d9e499c0d4d81fe21d7cb"
+    },
+    "initial_history_refresh_harness": {
+      "passed": 21,
+      "failed": 1,
+      "result_sha256": "86381502a2493db1f043d52277857ec53ecc41458d7d5fa8f211daa563a27841"
+    },
+    "initial_denial_retention_candidate": {
+      "passed": 22,
+      "failed": 4,
+      "result_sha256": "4b4b71166a329ba9920e768f66fb2e7ec67096784f2d12012ddf07fad3aadc4c"
+    },
+    "initial_source_and_all_intermediate_results_preserved": true,
+    "unnecessary_node_type_import_removed_without_dependency_install": true,
+    "disabled_replay_button_selector_and_browser_wait_diagnostics_preserved": true,
+    "initial_session_recovery_regression": {
+      "passed": 8,
+      "failed": 1,
+      "report_sha256": "b9ed733a347d8b399d0e5d81ed1986f7de5336761a4c0e509abb1216b7bd7c38",
+      "initial_adapter_source_preserved": true
+    },
+    "old_development_hmr_hook_order_warning_and_final_link_wait_preserved": true
+  },
+  "runtime": {
+    "portal_api_or_product_preview_restarted": false,
+    "temporary_isolated_harness_started_and_stopped": true,
+    "temporary_tab_closed": true,
+    "product_portal_and_api_remain_available": true
+  },
+  "new_service_requests": 0,
+  "new_aws_temporal_cloudwatch_calls": 0,
+  "identity_configuration_changes": false,
+  "catalog_migrations_or_grants": false,
+  "worker_replacements": false,
+  "shared_teardown": false,
+  "owner_captures": {
+    "deferred_until_final_walkthrough": true,
+    "explicit_reminder_required": true,
+    "reminder_given": false,
+    "new_original_screenshots": 0,
+    "internal_qa_is_owner_evidence": false,
+    "video_and_transcript_exist": false,
+    "prepared_guide": "docs/PORTAL_WALKTHROUGH.md"
+  },
+  "limits": [
+    "Counts overlap; unit cases, isolated browser scenarios and real portal observations cannot be added as unique end-to-end requests.",
+    "Availability failures retain the last loaded window only within the same service/client/active scope and preserve original observation time. Explicit 401/403/404 refresh or pagination responses withdraw cached rows. Browser retention is not server authorization or immediate offline revocation.",
+    "Synthetic denial/delay scenarios establish React lifecycle behavior, not a real permission revocation, account denial, token expiry or backend outage.",
+    "Real logout/relogin and successful history refresh were observed separately using the existing reader and fixed local catalogs.",
+    "Actual widths were 1087 and 1280 CSS pixels; the 1280 Architecture map/inspector are side by side without page overflow. Fresh phone/tablet, reduced-motion-true and screen-reader checks remain pending.",
+    "Browser capabilities expose no viewport/media emulation. Observed reduced-motion preference was false, not a reduced-motion pass.",
+    "Initial failures, intermediate passing results and tool/selector/wait diagnostics remain privately preserved; one final harness wait timed out before a fresh observation confirmed completion.",
+    "All 329 backend/configuration/workflow blobs retain their previous verified identity; no fresh backend run is claimed.",
+    "The screenshot/video guide is a prepared route with planned offsets, not original captures, a completed recording, an actual transcript or proof of independent mastery.",
+    "Original backend holder/denial/native-handoff/removal/recovery obligations and six unanswered exercises per lesson remain open.",
+    "Final shared teardown still requires explicit owner approval.",
+    "The final handoff observed an ended session and inert explicit sign-in after earlier successful initialization. The expiry cause was not established or deliberately injected. A mock-SDK regression reproduced stale-init login suppression; fresh real sign-in after reload restores the exact historical view. This is not a forced real token-expiry recovery experiment.",
+    "The 26 isolated lifecycle scenarios and nineteen portal observations retain their initial review source. Only auth.ts/auth.test.ts changed in portal source for the final follow-up; eleven hook-harness/record dependency blobs are identical. Four real normal-sign-in follow-up observations are separately recorded."
+  ],
+  "initial_review_source_commit": "98d699a77fc511dd6daa166a4e4b8eef60e30622",
+  "new_session_adapter_regressions": 1,
+  "followup_source_binding": {
+    "final_source": "8e3285185c3f0acb8ea68a8e8f1e7f909375dff7",
+    "earlier_harness_and_portal_observation_source": "98d699a77fc511dd6daa166a4e4b8eef60e30622",
+    "changed_portal_source_files": [
+      "portal/src/auth.test.ts",
+      "portal/src/auth.ts"
+    ],
+    "hook_harness_and_record_dependencies_unchanged": true,
+    "unchanged_blobs": 11,
+    "real_browser_followup": "reauth-browser-check.json",
+    "fresh_local_cases": 271
+  },
+  "normal_sign_in_followup": {
+    "classification": "Actual normal sign-in after loading the session-recovery correction; no forced expiry or permission change",
+    "checks": [
+      "full_reload_keeps_linked_records_behind_sign_in_boundary",
+      "explicit_existing_reader_login_restores_exact_g1_provisioning_evidence",
+      "original_history_and_create_checkpoints_load_after_sign_in",
+      "historical_g1_read_only_view_keeps_current_g2_intent_separate"
+    ],
+    "passed": 4,
+    "failed_unresolved": 0,
+    "observation": {
+      "evidenceSelected": true,
+      "historicalNotice": true,
+      "historyHasBoth": true,
+      "inspectorHeading": true,
+      "journeyVisible": true,
+      "originalStopVisible": true,
+      "overflow": false,
+      "signedIn": true,
+      "width": 1087
+    },
+    "limits": [
+      "The ended-session cause was not established or deliberately injected.",
+      "A mock SDK regression covers previously successful initialization followed by lost authentication; the fresh real browser check uses normal sign-in after reload.",
+      "No new cloud, identity configuration, grants or requests."
+    ],
+    "source_commit": "8e3285185c3f0acb8ea68a8e8f1e7f909375dff7"
+  }
+}
