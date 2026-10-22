@@ -6,7 +6,7 @@ The target is one AWS account and region, one shared EKS cluster, one developmen
 
 ## Current status
 
-[The current whole-project checkpoint](docs/PROJECT_STATUS.md) separates completed work from remaining obligations. Original AWS create/release and the local interactive portal are demonstrated. Latest portal verification passes 271 cases/build; scoped 390/768 demo-frame and actual reduced-motion checks are recorded. Final screenshot capture is announced, while VoiceOver stays pending by owner choice. Live deletion writer/denial/native-handoff/removal/recovery, actual video and independent reproduction remain unfinished. Current AWS health/billing are not refreshed, and final shared teardown is unapproved.
+[The current whole-project checkpoint](docs/PROJECT_STATUS.md) separates completed work from remaining obligations. Original AWS create/release and the local interactive portal are demonstrated. Latest portal verification passes 271 cases/build; scoped 390/768 demo-frame and actual reduced-motion checks are recorded. Screenshots/video are deferred until remaining implementation is ready, while VoiceOver stays pending by owner choice. The [writer holder runtime](docs/WRITER_RUNTIME.md) adds a runnable command and bounded private listener; actual bootstrap/connectivity, live denial/native-handoff/removal/recovery and independent reproduction remain unfinished. Current AWS health/billing are not refreshed, and final shared teardown is unapproved.
 
 ### Earlier checkpoints
 

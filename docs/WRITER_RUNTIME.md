@@ -1,0 +1,53 @@
+# Run the original writer holders
+
+The holder command and bounded operator listener are implemented and tested with real local TLS. They are not installed in GitHub Actions or EKS. External identity, issuer, catalog and cloud responses in these tests are simulated. Actual operator bootstrap, private connectivity, reviewed profiles and live denial checks remain required.
+
+The canonical catalog and original journals remain on the operator's Mac. Both the dedicated GitHub job and selected EKS Pod need an approved private route to that machine. Do not expose the database, copy original histories to a replacement operator or substitute a public listener. Select the concrete route and endpoint before distributing profiles or creating credentials.
+
+## Connection and command flow
+
+1. Trusted operator code constructs the original policy controllers, canonical catalog guard, current holding readers, token verifier, remote acquisition coordinator and observation journal. Uploaded JSON cannot construct or replace these authorities.
+2. `OperatorHolderListener` binds one explicit private/loopback IP and unprivileged port. It accepts each selected kind once, with a bounded accept wait. It supplies no wildcard/DNS/public/link-local/multicast address, reconnect loop or firewall configuration.
+3. The holder runs `scripts/writer_holder.py` with the reviewed private canonical profile and CA PEM. TLS 1.3, hostname, leaf fingerprint and the separate `idp-holder-runtime/1` protocol must match before requesting a purpose token. Earlier one-shot clients remain separate.
+4. The operator authenticates readiness and each explicit command. Acquisition still requires authenticated durable begin acknowledgement before issuer I/O and authenticated result admission. Observations still use the existing authenticated original journal.
+5. Actual old/later credential objects stay in the holder across commands. Existing maintained collectors issue them. The trusted operator selects barriers and commands in the established order; the connection never installs a policy.
+6. After original paired persistence/readback, the operator sends the matching completion. The holder checks its actual intent/session and acknowledges the exact completion bytes and sequence. The operator rechecks current scope afterwards. Lost acknowledgement stops continuation while preserving original historical results.
+7. An explicit finish handshake closes the connection. Finish only after the intended bounded work. Process exit loses held credentials; restarting cannot reconstruct them from fingerprints.
+
+The default connection lifetime is fifteen minutes, with a thirty-minute maximum. Idle time supplies no authority. Every operation retains the existing decreasing thirty-second wall/monotonic budget, bounded frames and credential-lifetime reserve. Fresh purpose tokens do not refresh AWS credentials. No automatic reconnect/retry, metadata adoption, arbitrary remote program or credential export is accepted. Socket timeouts cannot cancel already accepted external work.
+
+## Holder inputs
+
+Use `--check` for validation without connections, tokens or AWS calls:
+
+```text
+.venv/bin/python scripts/writer_holder.py --profile <private-original-profile.json> --ca <reviewed-ca.pem> --check
+```
+
+Remove `--check` only after reviewing the original current action, approved route, issuer scope and concrete job/Pod selections. No real profile or credential is committed.
+
+| Profile field | Required selection |
+| --- | --- |
+| `schema` | Integer `1` |
+| `binding` | Exact original AWS `writers_fenced` action, generation, plan and workflow/run identifiers |
+| `holder_selection_sha256` | Original combined publisher/runner selection from the verifier |
+| `kind` | `publisher` or `runner` |
+| `account`, `role` | Original account and exact service role name/ARN/RoleId |
+| `context` | Publisher source/run/attempt, or runner issuer/namespace/SA UID/Pod name/Pod UID |
+| `check_run_id` | Publisher's actual check-run ID; `null` for runner; job ID is different |
+| `endpoint` | Explicit IP, port, certificate hostname and exact leaf SHA-256 |
+| `lifetime_seconds` | Integer from 1 through 1800 |
+
+Reject extra fields, noncanonical/duplicate-key JSON, unsafe files and oversized input. The profile must be a regular single-link file owned by the current user/root, mode 0400/0440/0600, stable while read. Symlinks/hard links refuse. A regular read-only mount is possible; do not point this command at a projected symlink. The separate purpose-token provider still supports kubelet rotation through its own directory.
+
+Distribute the CA together with the reviewed hostname and leaf pin. Keep the private key on the operator. Structural validation is not authentication, cloud readback or deletion permission.
+
+## Remaining installation review
+
+Review one manual main-source holding workflow, its immutable source, exact run/job/check-run and running holding step. Review one restricted digest-pinned Pod, original namespace/SA identity, current admission, Pod Identity association and separate ten-minute purpose-token projection. Required TokenReview/named read access must be least privilege. Do not substitute the normal image-publishing workflow.
+
+Actual operator construction must use the canonical catalog and original child journals. Do not fabricate a current deletion action, recreate existing histories, promote a synthetic binding or treat metadata as a controller/session. Earlier diagnostic/maintenance approvals are consumed. Prepare the concrete endpoint, profiles, access diff and rollback record before necessary installation approval.
+
+After installation: collect old holders, run valid-request probes across ordered barriers, reconcile accepted remote work, then complete continuous native handoff and ordered service removal/recovery/independent absence. These commands currently support acquisition and identity observation only. They do not implement or prove those later checks. Historical transport, independent-observation, denial and after-barrier issuance-proof flags stay false. Completion acknowledgement is not a lease or independent storage/cloud proof.
+
+Screenshots and the actual video remain deferred until implementation is ready; give a fresh explicit capture reminder then. VoiceOver stays pending by owner choice. Final shared teardown requires separate explicit approval and remains unapproved.

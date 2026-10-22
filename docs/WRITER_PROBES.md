@@ -1,5 +1,7 @@
 # Verify the credentials used by a writer probe
 
+The [runtime guide](WRITER_RUNTIME.md) covers the newer persistent holder command and bounded private listener. Earlier protocol evidence below retains its original scope; actual hosting/bootstrap, approved connectivity and live denial remain open.
+
 A policy readback shows the document installed. An access-denial test must also use the intended credentials, a valid request and the original resource. An expired token, unrelated role, missing upload or malformed manifest cannot establish that the intended operation is blocked.
 
 ## Implemented session boundary

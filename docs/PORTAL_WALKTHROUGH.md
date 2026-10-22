@@ -1,6 +1,6 @@
 # Portal screenshot and video walkthrough
 
-Status: the final screenshot session may begin after the explicit chat reminder. Responsive demo-frame and actual reduced-motion checks are recorded; the owner chose to keep VoiceOver review pending. New owner originals, recording and actual transcript are still pending. Signed-in physical-mobile behavior is not established by demo frames. Do not submit another real request, trigger a release/removal or tear down shared resources to make a recording.
+Status: screenshots/video are deferred again because the owner requested remaining implementation first. Give a fresh explicit chat reminder when ready; the earlier reminder does not reopen capture. Responsive demo-frame and actual reduced-motion checks are recorded; VoiceOver remains pending by owner choice. New owner originals, recording and actual transcript are pending. Signed-in physical-mobile behavior is not established by demo frames. Do not submit another real request, trigger a release/removal or tear down shared resources to make a recording.
 
 ## Preserve originals
 

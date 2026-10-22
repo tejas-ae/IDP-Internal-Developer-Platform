@@ -17,9 +17,9 @@ Latest portal [source](https://github.com/tejas-ae/IDP-Internal-Developer-Platfo
 
 ## Remaining order
 
-1. Finish the now-announced [portal screenshot session](PORTAL_WALKTHROUGH.md), review unchanged originals, record the actual video, then derive its real chapters/transcript. VoiceOver remains pending by owner choice.
-2. Complete real remote holder/bootstrap and reviewed endpoint/identity installation, effective writer-denial probes and accepted-request reconciliation using original journals/controllers. Previous scoped diagnostic/maintenance approvals are consumed.
-3. Complete continuous native lock handoff, actual ordered service removal/recovery and independent absence proof. Local external-removal simulations do not complete this work.
+1. Complete real remote holder/bootstrap and reviewed endpoint/identity installation, effective writer-denial probes and accepted-request reconciliation using original journals/controllers. The [holder runtime](WRITER_RUNTIME.md) supplies a runnable holder and bounded listener; private connectivity and actual operator/profile installation remain open. Previous scoped diagnostic/maintenance approvals are consumed.
+2. Complete continuous native lock handoff, actual ordered service removal/recovery and independent absence proof. Local external-removal simulations do not complete this work.
+3. Keep [portal screenshots and the actual video](PORTAL_WALKTHROUGH.md) deferred while implementation continues, per the owner's updated priority. Give a fresh explicit capture reminder when ready; review unchanged originals and derive chapters/transcript from the real recording. VoiceOver remains pending by owner choice.
 4. Continue optional application database, broader visibility/recovery, hosting/rotation and billing observations in the established roadmap order. The owner explicitly brought the portal forward; it does not erase backend obligations.
 5. Complete independent explanations, exercises and reproduction. Keep the environment for the owner's planned features. Final shared teardown requires fresh explicit owner approval; none is given.
 
