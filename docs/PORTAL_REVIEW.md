@@ -10,6 +10,8 @@ A failed same-service history refresh cleared rows despite the UI promising to r
 
 The [record-hook harness](../portal/qa/README.md) now checks twenty-six actual React lifecycle scenarios with simulated transport. It does not connect to identity, catalog or cloud. These observations are separate from unit tests and actual signed-in browser checks. Initial failed results remain preserved alongside the corrected results.
 
+A final handoff then exposed an ended-session recovery issue: initialization had previously succeeded, so a stale initialization result suppressed a later explicit login after SDK authentication became false. A ninth adapter regression failed before correction. Await initialization once, then consult current SDK authentication for explicit sign-in. Passive checks still never redirect. The underlying real session-expiry cause was not established or deliberately injected; this correction changes no provider configuration, scopes, permissions or token storage.
+
 ## Available browser coverage and limits
 
 The available browser controls expose page assets and page-defined tools, but no viewport, media-preference or screen-reader emulation. The main pane was observed at 1087 CSS pixels. A separate temporary tab provided an actual 1280-pixel desktop view: the architecture map and inspector sit side by side, without page overflow. Earlier narrow checks have their own source-bound receipts; they are not a fresh pass for these final changes. Current reduced-motion preference was false. Do not mark phone/tablet, reduced-motion or a screen-reader session passed without performing them.

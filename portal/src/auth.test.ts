@@ -94,6 +94,24 @@ describe("Browser identity lifecycle", () => {
       redirectUri: "http://127.0.0.1:5173/",
     });
   });
+  it("can explicitly sign in again after a successful initialization later loses its session", async () => {
+    sdk.client.init.mockImplementation(async () => {
+      sdk.client.authenticated = true;
+      return true;
+    });
+    const auth = await import("./auth");
+    expect(await auth.authenticate()).toBe(true);
+    sdk.client.updateToken.mockRejectedValueOnce(Error("expired"));
+    await expect(auth.accessToken()).rejects.toThrow("expired");
+    expect(await auth.authenticate()).toBe(false);
+    expect(sdk.client.login).not.toHaveBeenCalled();
+    await auth.authenticate(true);
+    expect(sdk.client.login).toHaveBeenCalledOnce();
+    expect(sdk.client.login).toHaveBeenCalledWith({
+      redirectUri: "http://127.0.0.1:5173/",
+    });
+    expect(sdk.client.init).toHaveBeenCalledOnce();
+  });
   it("clears expired tokens and informs the UI instead of leaving a connected workspace", async () => {
     const auth = await import("./auth");
     await auth.authenticate();

@@ -75,8 +75,9 @@ export async function authenticate(login = false): Promise<boolean> {
         throw error;
       });
   }
-  const ok = await init;
-  if (!ok && login) await session.login({ redirectUri: location.origin + "/" });
+  await init;
+  if (!session.authenticated && login)
+    await session.login({ redirectUri: location.origin + "/" });
   return !!session.authenticated;
 }
 export async function accessToken() {
