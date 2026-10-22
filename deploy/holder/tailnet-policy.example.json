@@ -1,0 +1,33 @@
+{
+  "tagOwners": {
+    "tag:idp-operator": ["autogroup:admin"],
+    "tag:idp-publisher-holder": ["autogroup:admin"],
+    "tag:idp-runner-holder": ["autogroup:admin"]
+  },
+  "grants": [
+    {
+      "src": ["tag:idp-publisher-holder"],
+      "dst": ["tag:idp-operator"],
+      "ip": ["tcp:5443"]
+    },
+    {
+      "src": ["tag:idp-runner-holder"],
+      "dst": ["tag:idp-operator"],
+      "ip": ["tcp:5444"]
+    }
+  ],
+  "tests": [
+    {
+      "src": "tag:idp-publisher-holder",
+      "proto": "tcp",
+      "accept": ["tag:idp-operator:5443"],
+      "deny": ["tag:idp-operator:5444", "tag:idp-operator:5432", "tag:idp-operator:22", "tag:idp-operator:58001"]
+    },
+    {
+      "src": "tag:idp-runner-holder",
+      "proto": "tcp",
+      "accept": ["tag:idp-operator:5444"],
+      "deny": ["tag:idp-operator:5443", "tag:idp-operator:5432", "tag:idp-operator:22", "tag:idp-operator:58001"]
+    }
+  ]
+}

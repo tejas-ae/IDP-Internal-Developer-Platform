@@ -58,7 +58,7 @@ def private_profile(path):
 def build_holder(profile, ca_pem, *, clock=None):
     require(
         isinstance(profile, dict)
-        and set(profile)
+        and set(profile) - {"userspace_proxy"}
         == {
             "schema",
             "binding",
@@ -106,7 +106,14 @@ def build_holder(profile, ca_pem, *, clock=None):
             )
 
     holder = HeldWriterAcquisitions(binding, p["holder_selection_sha256"], kind, collect, clock=clock)
-    return HolderRuntime(holder, p["endpoint"], ca_pem, tokens, seconds=p["lifetime_seconds"])
+    return HolderRuntime(
+        holder,
+        p["endpoint"],
+        ca_pem,
+        tokens,
+        seconds=p["lifetime_seconds"],
+        userspace_proxy=p.get("userspace_proxy"),
+    )
 
 
 def main(argv=None):

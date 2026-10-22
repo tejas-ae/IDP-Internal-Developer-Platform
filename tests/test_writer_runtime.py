@@ -322,6 +322,27 @@ def test_expired_connection_cannot_restart_command_budget(setup):
     assert not s["issuer"].requests
 
 
+def test_connection_expiry_during_operation_cannot_admit_late_acquisition(setup):
+    s = setup
+    with s["connection"](seconds=10) as (operator, record):
+        operator.open()
+        original = s["holders"]["publisher"].collector
+
+        def late(begin, previous):
+            result = original(begin, previous)
+            s["ticks"]["operator"] += 11
+            s["ticks"]["holder"] += 11
+            return result
+
+        s["holders"]["publisher"].collector = late
+        with pytest.raises(Rejected, match="operation_unresolved"):
+            operator.acquire("old")
+    assert record["errors"]
+    assert len(record["tokens"]) == 3
+    assert len(s["issuer"].requests) == 2
+    assert s["driver"]._load()["slots"]["publisher:old"]["state"] == "dispatched"
+
+
 @pytest.mark.parametrize("command", ["acquisition", "observation"])
 def test_scope_change_after_completion_ack_is_not_reported_as_current_success(setup, command):
     s = setup

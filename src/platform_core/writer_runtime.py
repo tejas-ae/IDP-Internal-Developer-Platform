@@ -30,6 +30,7 @@ from platform_core.writer_exchange import (
 )
 from platform_core.writer_messages import HolderObservationJournal, _hash, _stamp
 from platform_core.writer_remote import HeldWriterAcquisitions, RemoteWriterAcquisitions, _body, remote_ready
+from platform_core.writer_route import connect_route, validate_route
 
 PROTOCOL = "idp-holder-runtime/1"
 MAX_COMMANDS = 16
@@ -173,6 +174,17 @@ class _Lifetime:
         return left
 
 
+class _OperationBudget(_Budget):
+    """Every frame/action uses the shorter operation and connection deadline."""
+
+    def __init__(self, clock, monotonic, life):
+        self.life = life
+        super().__init__(clock, monotonic)
+
+    def remaining(self):
+        return min(super().remaining(), self.life.remaining())
+
+
 class OperatorHolderConnection:
     """One accepted connection, one original holder, explicit acquire/observe only.
 
@@ -231,7 +243,7 @@ class OperatorHolderConnection:
             self._components()
             _context(self.context, ssl.PROTOCOL_TLS_SERVER)
             self.life = _Lifetime(self.remote.clock, self.monotonic, self.seconds)
-            budget = _Budget(self.remote.clock, self.monotonic)
+            budget = _OperationBudget(self.remote.clock, self.monotonic, self.life)
             self.socket.settimeout(budget.remaining())
             self.channel = self.context.wrap_socket(self.socket, server_side=True)
             require(
@@ -277,7 +289,7 @@ class OperatorHolderConnection:
             self.life.remaining()
             require(self.sequence < MAX_COMMANDS, "holder_runtime_capacity")
             self.sequence += 1
-            budget = _Budget(self.remote.clock, self.monotonic)
+            budget = _OperationBudget(self.remote.clock, self.monotonic, self.life)
             _send(
                 self.channel,
                 _canonical(_control("authenticate", self.sequence, self.kind, self.binding, self.scope)),
@@ -400,7 +412,7 @@ class OperatorHolderConnection:
                 self.channel is not None and not self.poisoned and not self.closed, "holder_runtime_closed"
             )
             self.life.remaining()
-            budget = _Budget(self.remote.clock, self.monotonic)
+            budget = _OperationBudget(self.remote.clock, self.monotonic, self.life)
             sequence = self.sequence + 1
             _send(
                 self.channel,
@@ -427,12 +439,16 @@ class HolderRuntime:
     connection supplies no authority and never refreshes an AWS credential.
     """
 
-    def __init__(self, holder, endpoint, ca_pem, token_provider, *, seconds=900, monotonic=None):
+    def __init__(
+        self, holder, endpoint, ca_pem, token_provider, *, seconds=900, monotonic=None, userspace_proxy=None
+    ):
         require(
             isinstance(holder, HeldWriterAcquisitions) and callable(token_provider), "holder_runtime_holder"
         )
         require(type(seconds) is int and 1 <= seconds <= 1800, "holder_runtime_lifetime")
         self.address, self.context = _client_endpoint(endpoint, ca_pem)
+        validate_route(userspace_proxy, self.address)
+        self.route = deepcopy(userspace_proxy)
         self.context.set_alpn_protocols([PROTOCOL])
         self.holder, self.endpoint, self.tokens = holder, deepcopy(endpoint), token_provider
         self.seconds, self.monotonic = seconds, monotonic or time.monotonic
@@ -441,6 +457,7 @@ class HolderRuntime:
         self.results = []
 
     def _token(self, channel, budget):
+        budget.remaining()
         token = self.tokens("urn:idp:writer-holder:" + checksum(self.holder.binding))
         _send(channel, _bearer(token), TOKEN_LIMIT, budget)
         del token
@@ -508,11 +525,11 @@ class HolderRuntime:
             self.used = True
             _context(self.context, ssl.PROTOCOL_TLS_CLIENT)
             life = _Lifetime(holder.clock, self.monotonic, self.seconds)
-            budget = _Budget(holder.clock, self.monotonic)
+            budget = _OperationBudget(holder.clock, self.monotonic, life)
             family = socket.AF_INET if self.address.version == 4 else socket.AF_INET6
             with socket.socket(family, socket.SOCK_STREAM) as connection:
                 connection.settimeout(budget.remaining())
-                connection.connect((str(self.address), self.endpoint["port"]))
+                connect_route(connection, self.address, self.endpoint["port"], self.route, budget)
                 with self.context.wrap_socket(
                     connection, server_hostname=self.endpoint["server_name"]
                 ) as channel:
@@ -530,7 +547,7 @@ class HolderRuntime:
                         prompt = _body(_receive(channel, BODY_LIMIT, life))
                         if prompt.get("command") == "finish":
                             _expected(prompt, "finish", sequence, holder.kind, holder.binding, holder.scope)
-                            budget = _Budget(holder.clock, self.monotonic)
+                            budget = _OperationBudget(holder.clock, self.monotonic, life)
                             _send(
                                 channel,
                                 _canonical(
@@ -546,7 +563,7 @@ class HolderRuntime:
                             }
                         require(sequence <= MAX_COMMANDS, "holder_runtime_capacity")
                         _expected(prompt, "authenticate", sequence, holder.kind, holder.binding, holder.scope)
-                        budget = _Budget(holder.clock, self.monotonic)
+                        budget = _OperationBudget(holder.clock, self.monotonic, life)
                         self._token(channel, budget)
                         request = _receive(channel, BODY_LIMIT, budget)
                         self._execute(channel, request, sequence, budget)

@@ -14,7 +14,9 @@ The canonical catalog and original journals remain on the operator's Mac. Both t
 6. After original paired persistence/readback, the operator sends the matching completion. The holder checks its actual intent/session and acknowledges the exact completion bytes and sequence. The operator rechecks current scope afterwards. Lost acknowledgement stops continuation while preserving original historical results.
 7. An explicit finish handshake closes the connection. Finish only after the intended bounded work. Process exit loses held credentials; restarting cannot reconstruct them from fingerprints.
 
-The default connection lifetime is fifteen minutes, with a thirty-minute maximum. Idle time supplies no authority. Every operation retains the existing decreasing thirty-second wall/monotonic budget, bounded frames and credential-lifetime reserve. Fresh purpose tokens do not refresh AWS credentials. No automatic reconnect/retry, metadata adoption, arbitrary remote program or credential export is accepted. Socket timeouts cannot cancel already accepted external work.
+The default connection lifetime is fifteen minutes, with a thirty-minute maximum. Idle time supplies no authority. Every operation uses the shorter of the remaining connection lifetime and the existing decreasing thirty-second wall/monotonic budget, with bounded frames and the credential-lifetime reserve. Fresh purpose tokens do not refresh AWS credentials. No automatic reconnect/retry, metadata adoption, arbitrary remote program or credential export is accepted. Socket timeouts cannot cancel already accepted external work.
+
+The trusted caller selects the expected kind before accepting a socket; the listener does not autodetect or reroute arriving identities. Use separate reviewed ports for publisher and runner, or explicitly sequence their connections. An unexpected identity fails closed. Bind both selections to the same original coordinator and journal, keeping both holders alive through the required comparisons.
 
 ## Holder inputs
 
@@ -37,12 +39,15 @@ Remove `--check` only after reviewing the original current action, approved rout
 | `check_run_id` | Publisher's actual check-run ID; `null` for runner; job ID is different |
 | `endpoint` | Explicit IP, port, certificate hostname and exact leaf SHA-256 |
 | `lifetime_seconds` | Integer from 1 through 1800 |
+| Optional `userspace_proxy` | Explicit local SOCKS5 address/port for the reviewed private overlay route; absent/`null` keeps direct transport |
 
 Reject extra fields, noncanonical/duplicate-key JSON, unsafe files and oversized input. The profile must be a regular single-link file owned by the current user/root, mode 0400/0440/0600, stable while read. Symlinks/hard links refuse. A regular read-only mount is possible; do not point this command at a projected symlink. The separate purpose-token provider still supports kubelet rotation through its own directory.
 
 Distribute the CA together with the reviewed hostname and leaf pin. Keep the private key on the operator. Structural validation is not authentication, cloud readback or deletion permission.
 
 ## Remaining installation review
+
+The owner requested preparation of a new [private holder route](PRIVATE_HOLDER_ROUTE.md). Its optional userspace adapter preserves end-to-end TLS; no VPN, access policy or cloud holder is installed.
 
 Review one manual main-source holding workflow, its immutable source, exact run/job/check-run and running holding step. Review one restricted digest-pinned Pod, original namespace/SA identity, current admission, Pod Identity association and separate ten-minute purpose-token projection. Required TokenReview/named read access must be least privilege. Do not substitute the normal image-publishing workflow.
 
