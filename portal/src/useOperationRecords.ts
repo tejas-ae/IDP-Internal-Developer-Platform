@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import type { Operation } from "./domain";
 import { appendHistory } from "./history";
 import type { OperationEvidence, OperationPage } from "./history";
@@ -97,9 +97,24 @@ export function useServiceHistory(
   const [revision, setRevision] = useState(0);
   const controller = useRef<AbortController | null>(null);
   const pending = useRef(false);
+  const scope = useRef<{
+    serviceId: string | undefined;
+    active: boolean;
+    client: typeof api;
+  } | null>(null);
+  const matchingScope =
+    scope.current?.serviceId === serviceId &&
+    scope.current?.active === active &&
+    scope.current?.client === client;
   useEffect(() => {
     controller.current?.abort();
-    setPage(null);
+    const keepLoadedPage =
+      active &&
+      scope.current?.active &&
+      scope.current.serviceId === serviceId &&
+      scope.current.client === client;
+    scope.current = { serviceId, active, client };
+    if (!keepLoadedPage) setPage(null);
     setError("");
     pending.current = false;
     setLoading(false);
@@ -114,8 +129,11 @@ export function useServiceHistory(
         if (!request.signal.aborted) setPage(value);
       })
       .catch((e) => {
-        if (!request.signal.aborted)
+        if (!request.signal.aborted) {
+          if (e instanceof ApiError && [401, 403, 404].includes(e.status))
+            setPage(null);
           setError(e instanceof Error ? e.message : "History unavailable.");
+        }
       })
       .finally(() => {
         if (!request.signal.aborted) {
@@ -129,6 +147,7 @@ export function useServiceHistory(
   async function older() {
     if (
       !active ||
+      !matchingScope ||
       !serviceId ||
       !page ||
       page.service_id !== serviceId ||
@@ -150,8 +169,11 @@ export function useServiceHistory(
       );
       if (!request.signal.aborted) setPage(appendHistory(page, next));
     } catch (e) {
-      if (!request.signal.aborted)
+      if (!request.signal.aborted) {
+        if (e instanceof ApiError && [401, 403, 404].includes(e.status))
+          setPage(null);
         setError(e instanceof Error ? e.message : "Older history unavailable.");
+      }
     } finally {
       if (!request.signal.aborted) {
         pending.current = false;
@@ -165,9 +187,10 @@ export function useServiceHistory(
     [serviceId, active, revision, client],
   );
   return {
-    page: active && page?.service_id === serviceId ? page : null,
-    error: active ? error : "",
-    loading: active && loading,
+    page:
+      active && matchingScope && page?.service_id === serviceId ? page : null,
+    error: active && matchingScope ? error : "",
+    loading: active && matchingScope && loading,
     older,
     refresh: () => {
       controller.current?.abort();

@@ -2192,7 +2192,7 @@ function WorkspaceApp({
                   rel="noreferrer"
                 >
                   <BookOpen size={23} />
-                  <h2 id="portal-dialog-title">{title}</h2>
+                  <h2>{title}</h2>
                   <p>{desc}</p>
                   <span>
                     Open guide <ArrowUpRight size={14} />

@@ -73,7 +73,10 @@ export function OperationHistory({
       </div>
       {error && (
         <p className="history-error" role="alert">
-          {error} Last loaded records are retained.
+          {error}{" "}
+          {page
+            ? "Last loaded records are retained."
+            : "No history is displayed."}
         </p>
       )}
       <div className="events">

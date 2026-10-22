@@ -98,7 +98,9 @@ export function OperationComparison({
           )}
           {error && (
             <p role="alert">
-              History refresh unavailable. Last loaded records may be older.
+              {page
+                ? "History refresh unavailable. Last loaded records may be older."
+                : "History unavailable for this scope; no comparison rows are displayed."}
             </p>
           )}
           {!demo && items.length >= 2 ? (
