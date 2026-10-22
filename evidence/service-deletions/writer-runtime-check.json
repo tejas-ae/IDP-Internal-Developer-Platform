@@ -1,0 +1,204 @@
+{
+  "classification": "Local persistent TLS runtime and runnable holder verification; external issuer/current identity/catalog/cloud responses simulated",
+  "source_commit": "1abdab024a59765594aca14df01cf82a6ea8a3ea",
+  "local_tests": {
+    "writer_cases": 832,
+    "new_runtime_and_holder_cases": 64,
+    "new_route_cases": 23,
+    "new_cases_total": 87,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "groups_overlap": true,
+    "junit_sha256": "e2f8675c675880a10611e925e544ef56a71d4b6bda66bf13a690bb1fb1ec38b9",
+    "junit_seconds": 10.637
+  },
+  "attempts": [
+    {
+      "name": "runtime-initial",
+      "tests": 27,
+      "failures": 3,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.491,
+      "junit_sha256": "3854406e5b61db4c6bcea3475e2649e96c5fdb05b0aa41000ab44f20e91c504d"
+    },
+    {
+      "name": "runtime-corrected",
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.019,
+      "junit_sha256": "09ed4e6c67da90a51ae3fa406bb091ec2dbd3b264a7d3d2e7957a5a072e2f98a"
+    },
+    {
+      "name": "runtime-holder-initial",
+      "tests": 59,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.467,
+      "junit_sha256": "707cab51e9dcc38d8fa4b10638f9df72f6fa30b6def8641b459d3e3e9cd885b1"
+    },
+    {
+      "name": "runtime-holder-final",
+      "tests": 63,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.567,
+      "junit_sha256": "eb3c0e456675ef494b1b1f1cb481f6071e3eefb5098599e21531247c24823e00"
+    },
+    {
+      "name": "writers-final",
+      "tests": 804,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 10.314,
+      "junit_sha256": "a6fa1833c209d20899750eb329912f941da1f14193b16f64d89e115e472eeefd"
+    },
+    {
+      "name": "writers-expanded-final",
+      "tests": 808,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 10.952,
+      "junit_sha256": "114202dcaca5bbccd50d2f4cd6c3e21f9d5fc01bba2e50536a5a941c150b7563"
+    },
+    {
+      "name": "lifetime-before-fix",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.528,
+      "junit_sha256": "8cb80094dea49470c368957fe6b76650233b9f0034a11ee9bdf4ca40ee0289d4"
+    },
+    {
+      "name": "writers-lifetime-final",
+      "tests": 809,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 10.411,
+      "junit_sha256": "98cfac317114dd81891cf90b900bd89451bcdc43597048cef7b74a86656da281"
+    },
+    {
+      "name": "writers-deadline-final",
+      "tests": 809,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 10.416,
+      "junit_sha256": "1fd3dac41d518ec0ba26be8debadfb39167327541afaa5d712657de0c805d66d"
+    },
+    {
+      "name": "writers-route-final",
+      "tests": 832,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 10.637,
+      "junit_sha256": "e2f8675c675880a10611e925e544ef56a71d4b6bda66bf13a690bb1fb1ec38b9"
+    }
+  ],
+  "initial_failure_explanation": "Two assertions overcounted purpose-token calls; one timing fixture advanced the initial handshake clock before the holder had entered its idle read. Corrected the count and isolated the operation-overrun injection. Initial JUnit diagnostics retained.",
+  "original_inputs_for_initial_attempts_archived": false,
+  "final_input_snapshot": {
+    "files": 336,
+    "archive_sha256": "917f698e6eead75c0b3d4a9ff4be9fe4d49a42bd2c01edf6c98a7a0c5aeed13c",
+    "match_commit": true
+  },
+  "input_checksums": {
+    "src/platform_core/writer_runtime.py": "1bd7d1bb303df59752b8c5791a6f1516ac287ff975efe8ded889f2991d466edd",
+    "src/platform_core/writer_route.py": "a5cc5c78434ed021c9527dacd98a93c7301c65b5ef8902e37c64b1f8604c81b4",
+    "scripts/writer_holder.py": "954167e575ba3c6c06b0dfd8a93cd4322b990f39c6840c8c253a668ec9202a94",
+    "tests/test_writer_runtime.py": "ae9edf6325346d845822df41a6711ad012769c950ea019066c7a968c4be2bc07",
+    "tests/test_writer_holder.py": "c32f7c08ec6eccdd48b7bd9357c0f299c059e05a37c8e263e925a1d9779f70e5",
+    "tests/test_writer_route.py": "a458e24b7eafe8b8f5cb0f81ae09ed2dcc180bfc11a1498148a6f2f2c184ffd3",
+    "docs/WRITER_RUNTIME.md": "b831037f8303734dca4551e8234bdd4e9c9de0cc0cc4694d66617cf35e2a5f9b",
+    "docs/PRIVATE_HOLDER_ROUTE.md": "af1359ce73f99225df596d78462cb917d0ce79d1d1a76e27f0b77d6d43f44223",
+    "deploy/holder/tailnet-policy.example.json": "96db68024e11d756ba6e4743c365325127535d885f6ab1a157f58a7784b237c1"
+  },
+  "checks": [
+    "Both original old/later objects survive all three simulated barriers on retained connections",
+    "Authenticated per-command acquisition and observation use original private durable journals",
+    "Wrong endpoint identity refuses before purpose tokens and issuer I/O",
+    "Readiness, per-command, durable begin and result tokens are independently required",
+    "Exact completion acknowledgements and post-acknowledgement current-scope rechecks",
+    "Lost acknowledgements preserve historical results and stop continuation",
+    "Expired connections, clock reversal, operation overruns, capacity and concurrent use refuse",
+    "Holder profile and check-only command reject unsafe or changed input without external calls",
+    "Private-address listener accepts a selected kind once and closes owned local sockets",
+    "No credential or raw token is exported to journals or command output",
+    "Explicit local SOCKS5 route to a literal nonreserved overlay IPv4 with no DNS, ambient proxy or direct fallback",
+    "Real TLS and original session objects through a simulated local route; wrong endpoint pin refuses before purpose tokens/issuance",
+    "Connection expiry during an operation leaves the original acquisition dispatched; both clocks and frame timeouts remain bounded"
+  ],
+  "preservation": {
+    "prior_non_markdown_proofs_unchanged": 589,
+    "original_capture_report_pairs_unchanged": 74,
+    "protected_private_records_unchanged": {
+      "private_artifacts": 38,
+      "old_image_selections": 3,
+      "current_runtime_selection": 1,
+      "private_failed_review_and_diagnostic": 47,
+      "retained_logging_change_artifacts": 41
+    },
+    "held_capture_unchanged_unpublished": true,
+    "new_owner_captures": 0,
+    "live_aws_requests": 0,
+    "retained_runtime_or_catalog_mutations": false
+  },
+  "live_aws_requests": 0,
+  "live_issuer_requests": 0,
+  "installed_workflows_or_pods": 0,
+  "iam_or_rbac_changes": false,
+  "retained_worker_or_catalog_changes": false,
+  "resource_removal": false,
+  "final_shared_teardown_approved": false,
+  "remaining": [
+    "Owner account/client setup, reviewed private route and exact endpoint/CA/profile distribution; proposal and userspace adapter are prepared",
+    "Canonical live operator bootstrap plus exact holding workflow/Pod/image/projection/access review and approved installation",
+    "Valid-request effective denial and cached-token checks; accepted-request reconciliation",
+    "Continuous native handoff and ordered service removal/recovery/independent absence"
+  ],
+  "limits": [
+    "Local and hosted counters overlap; they are not unique end-to-end cloud cases.",
+    "Initial JUnit diagnostics are retained without their exact original source snapshots. Later expiry reproduction inputs are preserved; the final 336-file source archive is bound to the corrected commit.",
+    "Commands implement credential acquisition and identity observation, not upload denial or permission closure.",
+    "Completion is historical protocol acknowledgement, not a lease or independent durability/cloud proof.",
+    "Screenshots/video remain deferred until remaining implementation is ready; no new owner capture is claimed.",
+    "Policy example parses as JSON; actual provider policy validation, enrolled nodes and VPN connectivity remain unverified."
+  ],
+  "initial_source_commit": "5294bd7aa1c592c67bcb69540e1bd394a08b92fb",
+  "initial_hosted_candidate": {
+    "source_commit": "5294bd7aa1c592c67bcb69540e1bd394a08b92fb",
+    "run_id": 39819372796,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39819372796",
+    "python_tests": {
+      "tests": 2825,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact_archive_sha256": "1f455ce7150024710a1677d53ddad689564834d146b4b799c58dd3998f41d959",
+    "artifact_digest_verified": true
+  },
+  "lifetime_failure_explanation": "The first candidate admitted a historical observed acquisition after total connection expiry, before refusing continuation. A reproduced failing regression is preserved. Every frame/action now uses the shorter operation/connection budget and token retrieval checks that budget first; the expired result remains dispatched and no result token is fetched.",
+  "initial_final_input_snapshot": {
+    "files": 333,
+    "archive_sha256": "23a95875b46fdbf4adf72edb7548b8255528d001a74153a2e9e2593b99725125",
+    "match_commit": true
+  },
+  "lifetime_reproduction_snapshot": {
+    "archive_sha256": "554628a5cdd46d14837974627beb2c32892dc4a5c17b19512da734ac898cc265",
+    "provenance": "Two changed inputs preserved before correction; remaining inputs retained from the initial immutable source archive."
+  },
+  "private_route_prepared": true,
+  "private_vpn_installed": false,
+  "tailnet_policy_applied": false
+}

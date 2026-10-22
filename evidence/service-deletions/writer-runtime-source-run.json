@@ -1,0 +1,45 @@
+{
+  "classification": "Exact-source hosted verification for the persistent holder runtime; no live AWS holder or denial proof",
+  "source_commit": "1abdab024a59765594aca14df01cf82a6ea8a3ea",
+  "run_id": 39821157151,
+  "run_number": 87,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39821157151",
+  "job_id": 119972473044,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39821157151/job/119972473044",
+  "conclusion": "success",
+  "event": "push",
+  "python_tests": {
+    "tests": 2849,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_runtime_cases": 87,
+  "artifact_id": 12445575990,
+  "artifact_archive_sha256": "be0c6f9f8b4381e6794127b3d3f651ba201c1fc694fef8c14757b2adaca40a7f",
+  "artifact_digest_verified": true,
+  "junit_sha256": "89ed52f5d3dc6474b7a9a01377f5764a5016b84b764775e62632ad79bd2ed23a",
+  "workflow_file": ".github/workflows/verify.yml",
+  "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+  "all_job_steps_succeeded": true,
+  "terraform_mock_cases": 49,
+  "terraform_report_sha256": "e10efb861f87b54f93bc9fd99ce573db1e806d3866c8fe363da411ad53a73028",
+  "image_checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "image_report_sha256": "66a5047bb5f57d9837d695897f08a97f4d1abd442cf8fd8a012d65380ef907be",
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "live_aws_permissions_verified": false,
+  "limits": [
+    "External issuer, current identity, catalog-action and cloud responses in holder tests are simulated.",
+    "Hosted tests use a disposable catalog and image; retained workers/catalogs and AWS are unchanged.",
+    "Local and hosted counters overlap. Later documentation commits are outside this source claim."
+  ]
+}
