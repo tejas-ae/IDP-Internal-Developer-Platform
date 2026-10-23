@@ -577,3 +577,9 @@ def test_overlapping_operator_lock_prevents_dispatch(setup):
         with pytest.raises(Rejected, match="busy"):
             s.probes.prepare_layer("busy")
     assert not s.api.calls and not s.journal.read()["requests"]
+
+
+def test_frozen_credential_children_cannot_inherit_tls_key_logging(setup, monkeypatch):
+    monkeypatch.setenv("SSLKEYLOGFILE", "/private/not-a-real-test-log")
+    inherited = "SSLKEYLOGFILE" in setup.session.environment()
+    assert inherited is False

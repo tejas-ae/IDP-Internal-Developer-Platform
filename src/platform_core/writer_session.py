@@ -123,7 +123,7 @@ class WriterSession:
     def environment(self):
         """Private environment for the same frozen credentials; never log its value."""
         self._live()
-        env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
+        env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_") and k != "SSLKEYLOGFILE"}
         env.update(
             AWS_ACCESS_KEY_ID=self._credentials["AccessKeyId"],
             AWS_SECRET_ACCESS_KEY=self._credentials["SecretAccessKey"],
