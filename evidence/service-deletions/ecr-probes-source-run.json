@@ -1,0 +1,46 @@
+{
+  "classification": "Exact-source hosted verification for valid ECR requests; no live AWS holder or denial proof",
+  "source_commit": "cc25e0988ab69835acbbb837db5c9825931acbc4",
+  "run_id": 39888456152,
+  "run_number": 89,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39888456152",
+  "job_id": 120202467565,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/39888456152/job/120202467565",
+  "conclusion": "success",
+  "event": "push",
+  "python_tests": {
+    "tests": 2915,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_ecr_cases": 66,
+  "artifact_id": 12474281485,
+  "artifact_archive_sha256": "622990a251b0c3fa679e4de0ba682eb0f1883aab6b3c984137b05d1132cc63ae",
+  "artifact_digest_verified": true,
+  "junit_sha256": "97239e48e18eefcf957ee4f72f87e36f82afd4a4103a7dc55c723a18ad9b39e1",
+  "workflow_file": ".github/workflows/verify.yml",
+  "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+  "all_job_steps_succeeded": true,
+  "terraform_mock_cases": 49,
+  "terraform_report_sha256": "07ca8086df6f4b98a4f4e8751a707d8bd7c73431b8ba21e9ab9a1b8a73cf2252",
+  "image_checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "image_report_sha256": "738e6d104934f7c455600605029e5d048857555b923d26ebdecf9b6acfbd7fe0",
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "identity_job_skipped": true,
+  "live_aws_permissions_verified": false,
+  "limits": [
+    "External issuer, STS, canonical-action and ECR responses in the new probe tests are simulated; CLI subprocess replies are simulated too.",
+    "Hosted tests use a disposable catalog and image; retained workers/catalogs and AWS are unchanged.",
+    "Local and hosted counters overlap. Later documentation commits are outside this source claim."
+  ]
+}

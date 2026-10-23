@@ -1,0 +1,81 @@
+{
+  "classification": "Local fixed ECR request preparation and one-shot original journal verification; all external responses simulated",
+  "source_commit": "cc25e0988ab69835acbbb837db5c9825931acbc4",
+  "local_tests": {
+    "writer_and_probe_cases": 898,
+    "new_ecr_cases": 66,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_sha256": "ecbda45d6943f9e9da905296bb00a14a1efc09fb01101f4debacd243a819196e",
+    "groups_overlap": true
+  },
+  "attempts": [
+    {
+      "name": "attempt-1",
+      "tests": 55,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_sha256": "be0493886ccfdeb912d7e6f23fa81470bd77da9591a1b308b65fb05a99d6d5f3",
+      "archived_inputs": 335
+    },
+    {
+      "name": "attempt-2",
+      "tests": 897,
+      "failures": 80,
+      "errors": 0,
+      "skipped": 0,
+      "junit_sha256": "af37640bb8b1643ad589647e5ea85aa368c62e39be79a6bcd333406d15d1cc20",
+      "archived_inputs": 339,
+      "socket_sandbox_failures": 79,
+      "test_assertion_failures": 1
+    },
+    {
+      "name": "final",
+      "tests": 897,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_sha256": "58992f70c3b1fd0e6bc1604b90c30d90f287c140ccf4bc601e4fa998d6754009",
+      "archived_inputs": 339
+    },
+    {
+      "name": "keylog-before",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "junit_sha256": "59b27b1bcf27f53f6b3cf9e3b84bbd433a86657e7816d9a3704022368588679d",
+      "archived_inputs": 339,
+      "classification": "Reproduced inherited TLS key-log setting in a frozen credential child environment; no real TLS request or key log created"
+    },
+    {
+      "name": "corrected",
+      "tests": 898,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_sha256": "ecbda45d6943f9e9da905296bb00a14a1efc09fb01101f4debacd243a819196e",
+      "archived_inputs": 339
+    }
+  ],
+  "final_source_archive_sha256": "ab3a50b07638fc578eca64177ad96e81462c10b1a2449182bbe7f9577403bfe1",
+  "final_source_manifest_sha256": "1f5f07408b3a6304de06db0c1f2c2ad139e428fc6b1f658a31678723a316f1fd",
+  "verified_archived_source_inputs": 339,
+  "known_limits": [
+    "The first 335-file archive omitted four unchanged template inputs; the final 339-file archive includes them.",
+    "The intermediate failed attempt retains 79 sandbox socket failures and one JSON-order test assertion failure. Correct the assertion and allow temporary local test sockets; no production failure is established by that attempt.",
+    "Real local files, locks, credential objects and tar bytes are distinct from simulated issuer, STS, canonical-action and ECR responses.",
+    "ECR CLI subprocess execution is simulated in adapter tests; no AWS request, upload, IAM/RBAC change or live holder installation runs.",
+    "Remote fixed-command handoff, independent cloud observations, cached-token and runner-read denial, reconciliation, native handoff and removal remain unfinished."
+  ],
+  "owner_route_choice": "Continue without Tailscale; retain optional proposal without account/client/network setup.",
+  "permission_denial_verified": false,
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "shared_teardown_performed": false,
+  "owner_capture_requested": false,
+  "initial_candidate_source": "8209ff9e93157f18ef6b8872a54854c2018692c5",
+  "credential_tls_key_logging_blocked": true
+}

@@ -47,7 +47,7 @@ Distribute the CA together with the reviewed hostname and leaf pin. Keep the pri
 
 ## Remaining installation review
 
-The owner requested preparation of a new [private holder route](PRIVATE_HOLDER_ROUTE.md). Its optional userspace adapter preserves end-to-end TLS; no VPN, access policy or cloud holder is installed.
+The owner chooses to continue without Tailscale. Keep the [earlier private-route proposal](PRIVATE_HOLDER_ROUTE.md) optional and historical; account/client setup is no longer a prerequisite. No replacement VPN, access policy or cloud holder is installed. Continue with the [fixed publisher request seam](ECR_WRITE_PROBES.md); live command handoff and reachability remain open.
 
 Review one manual main-source holding workflow, its immutable source, exact run/job/check-run and running holding step. Review one restricted digest-pinned Pod, original namespace/SA identity, current admission, Pod Identity association and separate ten-minute purpose-token projection. Required TokenReview/named read access must be least privilege. Do not substitute the normal image-publishing workflow.
 
