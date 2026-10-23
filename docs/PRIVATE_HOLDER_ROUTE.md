@@ -1,5 +1,7 @@
 # Private route for the original holders
 
+Current decision, October 22: continue without Tailscale. The proposal below is optional historical preparation; account creation, installation and enrollment are no longer next steps. No alternative network product is selected or configured automatically. Actual remote connectivity remains unverified. Continue with [valid publisher requests](ECR_WRITE_PROBES.md).
+
 Prepared October 22, 2026 after the owner confirmed no existing shared route. This is a reviewed proposal and tested transport adapter, not an installed VPN or access grant. The original catalog/journals remain on the Mac. Existing workloads, IAM and shared resources stay in place.
 
 ## Proposed path
