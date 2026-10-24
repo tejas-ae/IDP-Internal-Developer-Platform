@@ -1,0 +1,88 @@
+{
+  "recorded_at": "2026-10-24T14:38:38.658299+00:00",
+  "classification": "Local unit checks and actual read-only transactions over synthetic rows in disposable PostgreSQL databases; no cloud/holder installation",
+  "base_commit": "cf70ad38033000cf09ee412baafe336635c7962b",
+  "source_sha256": {
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "scripts/writer_operator.py": "1a9896874a97f24a242850b43bc2ff532157196bd75d4982c61a5aaeaaf59f11",
+    "tests/test_writer_operator.py": "5cb22053a8968152eec33e9b7572118a0d80f7e8c8f9d579b1b8700c74255ee5",
+    "tests/test_writer_operator_catalog.py": "5da0f72ace0c94eb1ab763fd7cf2393e27eaf08ebf039cf45d2da5c6c6013036",
+    "src/platform_core/delete_guard.py": "3b024d6d4d066f776cb5c26ffd26bebc06f46fbd21e8e5208ecdfcd8a0e8176b",
+    "src/platform_core/config.py": "79f088c565725d55633d32faa33e9ab8feda6c28824b758b3834443127a6e048",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2518,
+    "postgresql_integration_cases_excluded": 523,
+    "focused_cases_passed": 41,
+    "new_unit_cases": 36,
+    "new_disposable_postgresql_cases": 5,
+    "source_lint": "passed",
+    "format_check": "269 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "initial.xml": {
+      "retained_local_file": ".local/ci/writer-operator/initial.xml",
+      "sha256": "621833287b4425d1b2d0edc2cf5c36386e3f926717d158dd2a4c01d020b2f17c",
+      "bytes": 5174,
+      "tests": 35,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "guard-regression.xml": {
+      "retained_local_file": ".local/ci/writer-operator/guard-regression.xml",
+      "sha256": "6acf20704a4b316e495089f47b84d854ae91aab40a058769cafbff4949d8fc1a",
+      "bytes": 1581,
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused.xml": {
+      "retained_local_file": ".local/ci/writer-operator/focused.xml",
+      "sha256": "7efed4ac8f631df606a597380321813b40a71ab646c5e4c1f60e0c20a968cf3d",
+      "bytes": 6062,
+      "tests": 41,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit-final.xml": {
+      "retained_local_file": ".local/ci/writer-operator/unit-final.xml",
+      "sha256": "0131afa5fb8ca2d179945392206e99c80c58200b3028c48e009988d8214ee0f7",
+      "bytes": 2686034,
+      "tests": 2518,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "retained_fault_inputs": {
+    "retained_local_file": ".local/ci/writer-operator/guard-regression-inputs.tar.gz",
+    "sha256": "68c36979c1a55d3f33652522d42c1801bd94c88a822ee788434121bc3d80c319",
+    "bytes": 9587
+  },
+  "failure_and_correction": [
+    "Initial unit suite passes 35. A fixture import-shadow lint annotation was corrected before it ran.",
+    "A further regression advances the writer step after inspection; the initial guard wrongly accepts the cached candidate. One test fails; preserve the original JUnit and four exact source/test inputs.",
+    "Reinspect writer-step eligibility before and after the existing canonical catalog guard. A consumed or changed action clears the candidate and refuses.",
+    "Corrected focused suite passes 41, including five real PostgreSQL cases. Full unit suite passes 2518, excluding 523 integration cases."
+  ],
+  "verified_conditions": [
+    "Known missing request/activation/workflow/action, synthetic evidence and already advanced steps never manufacture a binding",
+    "Wrong database/revision/transaction, original anchors, changed selectors, oversized inventories, unresolved writers and stale snapshots refuse",
+    "Printed summaries exclude private records, raw identifiers and credentials; there is no live or force mode",
+    "A discovered binding must be current again around canonical guard use, and failed reinspection clears the cached candidate",
+    "Actual PostgreSQL queries preserve synthetic test rows with autocommit true/false; injected updates are rejected by the transaction",
+    "No alternative catalog, journal creation, activation or action reservation is provided"
+  ],
+  "limits": [
+    "Positive AWS action selection is simulated; PostgreSQL tests use synthetic history in disposable databases, not actual AWS activation.",
+    "A read-only retained catalog observation is separate from these local test counts. No current AWS health or credit claim is made.",
+    "The guard is not a lease. Serialized administration, original controllers/journals and durable dispatch/reconciliation remain necessary.",
+    "Full original controller/journal bootstrap, service-specific activation, publisher connectivity and live cloud denial/handoff/removal remain open.",
+    "Owner screenshots/video remain deferred; final shared teardown remains unapproved."
+  ]
+}

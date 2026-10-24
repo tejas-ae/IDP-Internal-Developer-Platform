@@ -1,0 +1,43 @@
+# Check original operator prerequisites
+
+The operator readiness command now reads the retained service's actual local catalog. It does not create a deletion request, activate a plan, reserve an action, construct replacement journals or connect a holder. There is deliberately no live, force, import or repair mode.
+
+```text
+.venv/bin/python scripts/writer_operator.py --check
+```
+
+Unlike the holder CLI's input-only check, this command connects to PostgreSQL. It reads the existing private release and preparation selectors, chooses their original database, and connects as the existing catalog owner on `127.0.0.1`. Ambient database selection cannot replace that database. Missing, changed, foreign or unsafe selectors refuse; no replacement directory is created. Credentials, database name, raw operation/action identifiers and private records are absent from the printed summary.
+
+## What the result means
+
+| Status | Missing prerequisite or observed boundary |
+| --- | --- |
+| `deletion_request_required` | Original verified create/release remain current; no deletion request exists. |
+| `deletion_activation_required` | The current accepted deletion request has no activated execution. |
+| `aws_action_required` | The execution uses synthetic evidence; it cannot select a real AWS holder. |
+| `deletion_workflow_required` | The execution has no matching running workflow yet. |
+| `writer_action_required` | The running execution has not reserved its writer action. |
+| `writer_step_already_advanced` | Writer proof was admitted or a later step was reserved; do not bootstrap that old writer action. |
+| `deletion_not_running` | The current deletion request is terminal. |
+| `current_action_observed` | An existing, current AWS writer action was observed in this snapshot. This does not establish holder, identity, endpoint, journal or cloud readiness. |
+| `original_catalog_check_unavailable` | A local check failed. Preserve originals and inspect locally; do not fabricate a binding or retry with a replacement database. |
+
+Every result keeps `runtime_ready: false`. Exit status is `0` only for an observed current action, `2` for a known unmet prerequisite and `1` for a failed local check. No status authorizes deletion, permission changes or credential issuance.
+
+## Current original service
+
+The initial October 24 read observes generation **2**, desired state **present**, successful **create** and **release**, **zero deletion executions** and **zero reserved deletion actions**. This explains why an actual holder profile cannot yet bind to the original `writers_fenced` action. The saved preparation explicitly does not authorize removal. This observation does not refresh AWS health, resources, credits or endpoint availability.
+
+Before actual activation, prepare a fresh service-specific lifecycle proposal using current ownership/backups, holder connectivity and the exact workflow/image/profile/access scope. Distinguish removing this selected service from final shared-environment teardown. Earlier one-time approvals remain consumed; final shared teardown is separately unapproved. Do not create a temporary or synthetic action to get past the check.
+
+## Catalog and guard boundaries
+
+The fixed parameterized query runs in an explicit `REPEATABLE READ READ ONLY` transaction, verifies the actual database/revision/read-only setting, and selects only the original service's rows. [PostgreSQL documents these transaction modes](https://www.postgresql.org/docs/current/sql-set-transaction.html). Row limits include an extra sentinel entry; reaching it refuses rather than reporting a truncated inventory as complete. The preflight validates original successful create/release anchors, current generation/intent, plan ancestry, existing run/action, dispatch route, unresolved writers and freshness before retaining an in-memory candidate binding.
+
+This read does not call `lock_current_deletion`, which takes row locks and is unsuitable inside the read-only transaction. Trusted future bootstrap can use `WriterOperatorCatalog.guard` with the discovered original binding. That callback checks current writer-step eligibility, calls the existing `DeleteGuardCatalog` through the same original pool and checks eligibility again. A consumed/changed step or failed reinspection invalidates the candidate. It never reserves an action and cannot reconstruct credentials or child journals.
+
+Neither repeatable read nor those short checks provide a lease over later cloud effects. Other writers can advance after return; existing action/ownership guards, durable dispatch and accepted-work reconciliation remain necessary. Operator administration still needs serialization. The CLI does not yet construct the full publisher/runner policy controllers, original remote journals or TLS connection; it closes the canonical catalog-discovery boundary only.
+
+Focused checks cover simulated current/missing/foreign/consumed actions, private file changes, sanitized CLI failures and guard freshness. Five real PostgreSQL cases use synthetic rows in disposable databases: both autocommit settings preserve rows, injected updates are rejected and a foreign database refuses. They do not test an actual AWS deletion activation or permissions.
+
+Next: complete reviewed publisher connectivity and concrete holder/operator packaging, then prepare current service-specific activation/installation for review. ECR command handoff, denial/reconciliation, native handoff and actual ordered removal remain open. Screenshots/video stay deferred, with a fresh explicit reminder when ready.

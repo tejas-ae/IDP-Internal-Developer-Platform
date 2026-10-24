@@ -50,6 +50,8 @@ No public listener, VPN, self-hosted runner, IAM/RBAC grant or shared resource c
 
 Next: construct the actual original operator/bootstrap and prepare exact image/profile/access changes, resolve the publisher connection, then review installation and live command scope. Fixed ECR handoff, effective denial, accepted-work reconciliation, native handoff and ordered service removal remain separate work. Final screenshots/video stay deferred; final shared teardown requires fresh explicit owner approval.
 
+The [operator prerequisite check](WRITER_OPERATOR.md) now discovers the canonical catalog boundary. The retained original service still has no deletion execution/reserved action; the check refuses to invent one. It supplies no installed holder or complete controller/journal bootstrap.
+
 ## Verification
 
 Local checks pass 2,482 unit cases, including 55 attachment cases, with 518 PostgreSQL integration cases excluded. The original failures and corrections are retained in the [attachment receipt](../evidence/service-deletions/holder-attach-check.json) and [profile-mount correction](../evidence/service-deletions/holder-attach-mount-check.json).
