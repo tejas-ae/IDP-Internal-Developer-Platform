@@ -1,0 +1,180 @@
+{
+  "recorded_at": "2026-10-24T17:01:30.380532+00:00",
+  "classification": "Local dummy SDK signing, simulated GitHub/S3/catalog/issuer responses and actual inner TLS CLI handoff; manual workflow source not dispatched",
+  "base_commit": "6a268e7fb96d63d1e48d44560237f3b17fa3b4a0",
+  "source_sha256": {
+    "src/platform_core/writer_profile_fetch.py": "67da2f3aa59860daaf634969150379b6f7070820eb3f4e257b3dec8f8f783f70",
+    "src/platform_core/writer_context.py": "9f75e271eb351a3d062569cc4647a37982f35ab895dc063fa69e9f6fa142b9de",
+    "scripts/writer_publisher.py": "b712104df37bfe646a67563c0522184ec488f4210ad656ce2f1bdca5636d4f1c",
+    ".github/workflows/writer-probes.yml": "ef41e9e14b2b8feb5408f61823e8079ae2777e47bcfa7a8d796fafbdb48fa893",
+    "tests/test_writer_profile_fetch.py": "7fe2f66f928c3a1c5f7787396bc56db0276631bcc470d56abeaa4e08c165e1d3",
+    "pyproject.toml": "8553305927be064d58e8d2fdee9cd8532f001d612ef785593b4b2ffeb6b08f6a",
+    "uv.lock": "f9eba0804844004ac46a3137cc4a78533c3b3cf17e5b6ba0a844eaef6b4c4c20",
+    "src/platform_core/writer_mailbox.py": "9dd508d0616744f058bafd9bcf4f1dd3c970a3f34e12976aa45cbb4c0f7fb257",
+    "scripts/writer_holder.py": "db7e7b4e5be9b1b791f8f16f1fef37b1df85505ceae805dcbeb9f1321d69e085"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2649,
+    "postgresql_integration_cases_excluded": 523,
+    "focused_cases_passed": 122,
+    "new_fetcher_workflow_cases": 58,
+    "existing_shared_job_validator_cases": 64,
+    "source_lint": "passed",
+    "format_check": "277 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "expiry-regression.xml": {
+      "retained_local_file": ".local/ci/writer-profile/expiry-regression.xml",
+      "sha256": "abaeed626180f200e90b0aef2f8b7bf9e8d2af76140f1dcd6e240bfcd428eb95",
+      "bytes": 1250,
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "fixture-corrected.xml": {
+      "retained_local_file": ".local/ci/writer-profile/fixture-corrected.xml",
+      "sha256": "f93260e38a5f20f5f190c77c2515d74af019fd1f2c309d24f0a96eeeb05dc5d6",
+      "bytes": 16149,
+      "tests": 118,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused-after-expiry-fix.xml": {
+      "retained_local_file": ".local/ci/writer-profile/focused-after-expiry-fix.xml",
+      "sha256": "1de97cc828f71034bcbe34482cb7f221f99207a7627df44d7d74a93ad7768107",
+      "bytes": 20866,
+      "tests": 121,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused-before-expiry-fix.xml": {
+      "retained_local_file": ".local/ci/writer-profile/focused-before-expiry-fix.xml",
+      "sha256": "8f59865644ddaa0c136c99bdab7c894facbd5ad3f8598d597bcc501cf904b152",
+      "bytes": 16422,
+      "tests": 120,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused.xml": {
+      "retained_local_file": ".local/ci/writer-profile/focused.xml",
+      "sha256": "0238c067356a1af178ab961e40e409e67a92819c903ae28d4d3fe20ec18ffc39",
+      "bytes": 16703,
+      "tests": 122,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "initial.xml": {
+      "retained_local_file": ".local/ci/writer-profile/initial.xml",
+      "sha256": "8457179ae3d3efbef3b47b3c4a372bafb717d774bd031c85ce51a836ef0a75ad",
+      "bytes": 1067,
+      "tests": 1,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "unit-after-expiry-fix.xml": {
+      "retained_local_file": ".local/ci/writer-profile/unit-after-expiry-fix.xml",
+      "sha256": "4b5a36ebda8026eabc4e66699e7aa9795e721f525179fd19b90cb2f67e677621",
+      "bytes": 2703846,
+      "tests": 2648,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit-before-expiry-fix.xml": {
+      "retained_local_file": ".local/ci/writer-profile/unit-before-expiry-fix.xml",
+      "sha256": "04cbc8a19a4a2ffa309c7119f6d181f0219f8db5619205f0e1be155e45809558",
+      "bytes": 2703692,
+      "tests": 2647,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit.xml": {
+      "retained_local_file": ".local/ci/writer-profile/unit.xml",
+      "sha256": "fe45c703faa41a0a8a60ac5166d7df4a3eb52902837ee464ac53942aeb286501",
+      "bytes": 2703973,
+      "tests": 2649,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "retained_fault_inputs": {
+    "cli-fixture-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-profile/cli-fixture-inputs.tar.gz",
+      "sha256": "c0ac484f3ce9d87e54cc0d5f293efd5eca800afb6076d7efb7ad34e744321aae",
+      "bytes": 16006
+    },
+    "expiry-regression-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-profile/expiry-regression-inputs.tar.gz",
+      "sha256": "3bd9ee07c93f858df4c716e6d47a86c466b7e915a49f9eb2cdfd31e386acb090",
+      "bytes": 15930
+    },
+    "initial-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-profile/initial-inputs.tar.gz",
+      "sha256": "20e364b5af81213eb88ee8c056d07857e9cfc6aa1d6d40d9ddfabbc90ce67376",
+      "bytes": 15115
+    }
+  },
+  "diagnostic_log": {
+    "retained_local_file": ".local/ci/writer-profile/diagnostic.log",
+    "sha256": "656b7918a6ce33374a858040cde6b9b59f614599d0f4b283b67ec3d7e764ec41",
+    "bytes": 4266
+  },
+  "failure_and_correction": [
+    "Initial collection error: script import occurs before the existing fixture adds the scripts directory. Correct fixture import order; production behavior is unchanged. Corrected subset passes 118.",
+    "Add actual inner TLS publisher CLI handoff and sensitive-logging refusal; 120 focused cases and 2647 unit cases pass.",
+    "Expiry regression: local transport starts after profile expiry when original signed mailbox URLs last longer. One case fails; preserve exact five-file inputs.",
+    "Narrow the local mailbox plan expiry to the payload absolute expiry. This does not shorten or revoke real signed URLs.",
+    "One ensuing focused CLI/TLS startup fails (120 pass); full units pass 2648. A diagnostic completes fetch/runtime, then fails its output assertion because diagnostic stderr was added. Retain both outcomes, without claiming the diagnostic is a clean pass.",
+    "Review finds a test publication timestamp can precede SDK grant creation across a second boundary. Correct the fixture to follow grant creation and add explicit early-publication refusal. The isolated TLS failure was not conclusively attributed to that edge case.",
+    "Final focused suite passes 122, including 58 new cases; final units pass 2649 with 523 integration cases excluded."
+  ],
+  "github_job_api_shape_observation": {
+    "run_id": 40111171566,
+    "classification": "Read-only completed verification-job metadata shape, not a holder run",
+    "report": {
+      "retained_local_file": ".local/ci/writer-profile/job-api-shape.json",
+      "sha256": "b96c58c9cb89435e20bfb200d183a4ac686b24cd2f413668fa5407a7f35e6529",
+      "bytes": 198
+    },
+    "jobs_observed": 2,
+    "check_run_url_present": true,
+    "hosted_label": "ubuntu-24.04"
+  },
+  "verified_conditions": [
+    "Canonical bounded grant pins original action/nonce/bucket/owner, exact SigV4 GET URL and reviewed operator TLS/CA hashes before dispatch",
+    "Native repository/owner/main/workflow/source/first-attempt/hosted-runner filters are separate from actual purpose-token authentication",
+    "Existing operator job metadata validator is extracted unchanged and reused; job/check-run metadata is observed before and after payload validation",
+    "Canonical bounded payload matches actual job/source/run/check run, original action, CA/leaf anchors and mailbox/account scope",
+    "Only ordinary missing-object responses are polled, with request/time limits; malformed, denied, redirected, deleted, oversized, encoded, expired or uncertain replies refuse without automatic retry",
+    "CLI removes private grant from inherited environment, check mode performs no external calls, and output excludes private grant/profile fields",
+    "Actual local inner TLS after fetch retains the actual credential object in the holder across acquisition/observation; external issuer/catalog/S3/GitHub responses are mocked",
+    "The effective local transport refuses after profile expiry even when signed URL windows are longer",
+    "Manual workflow has one hosted holder job, fixed holding step, pinned actions/exact source checkout, read/purpose-token permissions, no automatic trigger and no profile artifact upload"
+  ],
+  "live_aws_requests_performed": 0,
+  "real_capabilities_issued": 0,
+  "repository_secrets_installed": 0,
+  "bootstrap_objects_written": 0,
+  "holder_workflow_dispatched": false,
+  "aws_permissions_changed": false,
+  "live_operator_orchestration_complete": false,
+  "limits": [
+    "Dummy signatures and mocked S3 do not verify actual signature acceptance, outer S3 TLS, effective access, latency, network cost or live holder connectivity.",
+    "The separately observed completed GitHub job-list shape verifies a field exists, not that a new holding workflow ran or authenticated.",
+    "Native environment checks and job metadata are local filters. Original independent purpose-token and action checks remain required before credential collection.",
+    "The private canonical grant is structured secret data; do not rely on GitHub masking individual fields. Values remain in process memory and are never emitted as artifacts or raw diagnostics.",
+    "The local deadline restriction does not revoke reusable bearer URLs or cancel already accepted external work. DNS/trusted metadata helpers can outlive observed deadlines.",
+    "Workflow source is published but never dispatched. Actual original operator grant preparation, one-shot publication, secret delivery, client selection and reviewed activation remain unfinished.",
+    "The original retained catalog/journals and resources remain untouched by these tests. Live denial/reconciliation/native handoff and ordered removal/recovery remain open.",
+    "Owner screenshots/video remain deferred; final shared teardown remains unapproved."
+  ]
+}

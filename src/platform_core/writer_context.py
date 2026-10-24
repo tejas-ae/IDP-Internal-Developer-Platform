@@ -79,6 +79,86 @@ class _BoundReader:
         return result
 
 
+def github_holding_job(value, c, job_id, check_time):
+    """Validate job metadata only; this supplies neither action nor bearer authority."""
+    require(
+        isinstance(value, dict)
+        and value.get("total_count") == 1
+        and type(value["total_count"]) is int
+        and isinstance(value.get("jobs"), list)
+        and len(value["jobs"]) == 1,
+        "writer_context_job_inventory",
+    )
+    job = value["jobs"][0]
+    require(
+        isinstance(job, dict)
+        and type(job.get("id")) is int
+        and job["id"] == job_id
+        and type(job.get("run_id")) is int
+        and job["run_id"] == int(c["run_id"])
+        and job.get("head_sha") == c["source"]
+        and job.get("head_branch") == "main"
+        and job.get("name") == JOB
+        and job.get("status") == "in_progress"
+        and job.get("conclusion") is None
+        and job.get("completed_at") is None
+        and job.get("labels") == ["ubuntu-24.04"]
+        and (
+            "run_attempt" not in job
+            or type(job["run_attempt"]) is int
+            and job["run_attempt"] == int(c["attempt"])
+        ),
+        "writer_context_job_changed",
+    )
+    check_time(job.get("started_at"))
+    steps = job.get("steps")
+    require(
+        isinstance(steps, list)
+        and 0 < len(steps) <= 30
+        and all(isinstance(s, dict) and positive(s.get("number")) for s in steps),
+        "writer_context_job_steps",
+    )
+    numbers = [s["number"] for s in steps]
+    holds = [s for s in steps if s.get("name") == STEP]
+    require(numbers == sorted(set(numbers)) and len(holds) == 1, "writer_context_holding_step_missing")
+    hold = holds[0]
+    for step in steps:
+        if step["number"] < hold["number"]:
+            require(
+                step.get("status") == "completed" and step.get("conclusion") == "success",
+                "writer_context_setup_incomplete",
+            )
+        elif step["number"] == hold["number"]:
+            require(
+                step.get("status") == "in_progress"
+                and step.get("conclusion") is None
+                and step.get("completed_at") is None,
+                "writer_context_holding_step_not_running",
+            )
+            check_time(step.get("started_at"))
+        else:
+            require(
+                step.get("status") == "queued" and step.get("conclusion") is None,
+                "writer_context_later_step_started",
+            )
+    return {
+        k: deepcopy(job[k])
+        for k in (
+            "id",
+            "run_id",
+            "head_sha",
+            "head_branch",
+            "name",
+            "status",
+            "conclusion",
+            "started_at",
+            "completed_at",
+            "labels",
+            "steps",
+        )
+    }
+
+
 class GithubHoldingReader(_BoundReader):
     """Bracket the one selected job with latest-run, attempt and workflow reads.
 
@@ -167,83 +247,7 @@ class GithubHoldingReader(_BoundReader):
         }
 
     def _job(self, value):
-        require(
-            isinstance(value, dict)
-            and value.get("total_count") == 1
-            and type(value["total_count"]) is int
-            and isinstance(value.get("jobs"), list)
-            and len(value["jobs"]) == 1,
-            "writer_context_job_inventory",
-        )
-        job = value["jobs"][0]
-        c = self.selected["context"]
-        require(
-            isinstance(job, dict)
-            and type(job.get("id")) is int
-            and job["id"] == self.selected["job_id"]
-            and type(job.get("run_id")) is int
-            and job["run_id"] == int(c["run_id"])
-            and job.get("head_sha") == c["source"]
-            and job.get("head_branch") == "main"
-            and job.get("name") == JOB
-            and job.get("status") == "in_progress"
-            and job.get("conclusion") is None
-            and job.get("completed_at") is None
-            and job.get("labels") == ["ubuntu-24.04"]
-            and (
-                "run_attempt" not in job
-                or type(job["run_attempt"]) is int
-                and job["run_attempt"] == int(c["attempt"])
-            ),
-            "writer_context_job_changed",
-        )
-        self._time(job.get("started_at"))
-        steps = job.get("steps")
-        require(
-            isinstance(steps, list)
-            and 0 < len(steps) <= 30
-            and all(isinstance(s, dict) and positive(s.get("number")) for s in steps),
-            "writer_context_job_steps",
-        )
-        numbers = [s["number"] for s in steps]
-        holds = [s for s in steps if s.get("name") == STEP]
-        require(numbers == sorted(set(numbers)) and len(holds) == 1, "writer_context_holding_step_missing")
-        hold = holds[0]
-        for step in steps:
-            if step["number"] < hold["number"]:
-                require(
-                    step.get("status") == "completed" and step.get("conclusion") == "success",
-                    "writer_context_setup_incomplete",
-                )
-            elif step["number"] == hold["number"]:
-                require(
-                    step.get("status") == "in_progress"
-                    and step.get("conclusion") is None
-                    and step.get("completed_at") is None,
-                    "writer_context_holding_step_not_running",
-                )
-                self._time(step.get("started_at"))
-            else:
-                require(
-                    step.get("status") == "queued" and step.get("conclusion") is None,
-                    "writer_context_later_step_started",
-                )
-        return {
-            k: deepcopy(job[k])
-            for k in (
-                "id",
-                "run_id",
-                "head_sha",
-                "head_branch",
-                "name",
-                "status",
-                "conclusion",
-                "started_at",
-                "completed_at",
-                "labels",
-                "steps",
-            )
-        }
+        return github_holding_job(value, self.selected["context"], self.selected["job_id"], self._time)
 
     def collect(self):
         self.last_observation = None

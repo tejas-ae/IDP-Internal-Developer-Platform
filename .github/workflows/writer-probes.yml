@@ -1,0 +1,51 @@
+name: Hold original writer session
+on:
+  workflow_dispatch:
+    inputs:
+      binding_sha256:
+        description: Original current writer action binding SHA-256
+        required: true
+        type: string
+      bootstrap_nonce:
+        description: Fresh private bootstrap object UUID
+        required: true
+        type: string
+      bootstrap_secret:
+        description: Reviewed action-specific repository secret name; never its value
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: writer-probes-${{ inputs.binding_sha256 }}
+  cancel-in-progress: false
+jobs:
+  hold:
+    name: Hold writer credentials
+    if: github.repository == 'tejas-ae/IDP-Internal-Developer-Platform' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: '0.12.19'
+          python-version: '3.14.6'
+          enable-cache: false
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Hold the original writer session
+        env:
+          IDP_HOLDER_BINDING: ${{ inputs.binding_sha256 }}
+          IDP_HOLDER_NONCE: ${{ inputs.bootstrap_nonce }}
+          IDP_HOLDER_SECRET_NAME: ${{ inputs.bootstrap_secret }}
+          IDP_HOLDER_FETCH_GRANT: ${{ secrets[inputs.bootstrap_secret] }}
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --locked python scripts/writer_publisher.py

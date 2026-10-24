@@ -978,3 +978,11 @@ No actual AWS action, write, holder installation, credential collection or trans
 Full local unit verification passes **2,591**, with 523 integration cases excluded and lint/format passing 274 files. The 31 startup cases are a subset; counts overlap.
 
 [Hosted run #95](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40111171566) verifies source `2e38fe9bd5f9a792f52571b429068fbe989ce079`: **3,114 Python / 49 Terraform mock / six container checks**. The [source receipt](writer-bootstrap-source-run.json) binds the original JUnit/archive digests, all 353 source files, all Terraform/image inputs and nine local source hashes. Original [Terraform](writer-bootstrap-source-terraform-check.json) and [container](writer-bootstrap-source-image-check.json) report bytes are preserved. Publishing identity is skipped. The 31 startup cases are included; actual clients/live invocation and workflow/profile handoff remain unfinished. No real holder, AWS write or teardown runs.
+
+## Private publisher profile fetcher and manual workflow
+
+[Job-side handoff contract](../../docs/PUBLISHER_PROFILE_HANDOFF.md#implemented-fetcher-and-manual-workflow) and [local receipt](writer-profile-check.json) record 122 focused cases, including 58 new fetcher/workflow cases. Dummy SDK URLs and simulated GitHub/S3/issuer/catalog responses exercise actual local inner TLS through the publisher CLI, retaining the actual session inside the holder. Grant TLS/CA anchors, native/observed job metadata, private logging, bounded polling and effective local expiry are enforced. Initial fixture/diagnostic failures and the genuine expiry regression remain retained separately.
+
+The source adds a manual-only hosted workflow; no holder workflow is dispatched and no real grant, repository secret, bootstrap object, AWS credential, permission write or teardown is performed. Original operator publication/private delivery and live access remain unverified. Final screenshots/video stay deferred.
+
+Final local unit verification passes **2,649**, with 523 integration cases excluded and lint/format passing 277 files. The 122 focused cases, including 58 new cases, overlap this suite.
