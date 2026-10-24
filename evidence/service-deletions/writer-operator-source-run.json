@@ -1,0 +1,70 @@
+{
+  "recorded_at": "2026-10-24T15:09:31.796035+00:00",
+  "classification": "Exact-source hosted operator prerequisite verification; actual retained catalog observation remains separate from disposable tests",
+  "source_commit": "e5d7c5efa47c86b97eeef3daff7382272c4f4d5b",
+  "run_id": 40103472777,
+  "run_number": 93,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40103472777",
+  "job_id": 120900210305,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40103472777/job/120900210305",
+  "conclusion": "success",
+  "event": "push",
+  "python_tests": {
+    "tests": 3041,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_operator_cases": 41,
+  "new_unit_cases": 36,
+  "new_disposable_postgresql_cases": 5,
+  "total_postgresql_integration_cases": 523,
+  "terraform_mock_cases": 49,
+  "image_checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "artifact_id": 12563763518,
+  "artifact_name": "verification-40103472777-1",
+  "artifact_archive_sha256": "021614d48444b85f76c942f0434768741b195f03838cd3c6b5c335abc6ad6a1d",
+  "artifact_digest_verified": true,
+  "junit_sha256": "98e5193b6a843190fb57cba9f83d0339dcbe2ec83d8f5693f0327c8267636865",
+  "terraform_report_sha256": "7ee825706f5aec2f9cb4de308e6e4f9aa5c8ecde3c62dfd8b499ce248fa243e6",
+  "image_report_sha256": "173d409437b703b3a844f3f430ee0ce2c1b74b723af471382d845432716b4655",
+  "workflow_file": ".github/workflows/verify.yml",
+  "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+  "all_job_steps_succeeded": true,
+  "job_seconds": 569.0,
+  "retained_source_archive": {
+    "source_commit": "e5d7c5efa47c86b97eeef3daff7382272c4f4d5b",
+    "file_count": 348,
+    "sha256": "332e06f12fd431cc1508541d2cdba3ff19dc987f86421675d870b3425864d70c",
+    "artifact_input_checksums_verified": true,
+    "retained_local_file": ".local/ci/writer-operator/source.tar.gz"
+  },
+  "actual_retained_observation": {
+    "file": "writer-operator-retained-check.json",
+    "sha256": "8a36b3d61fa6e74fed6ccd0cd487d67dd2c6ecec90922ed1fa5d177c0766def1",
+    "source_commit": "e5d7c5efa47c86b97eeef3daff7382272c4f4d5b",
+    "status": "deletion_request_required",
+    "catalog_tables_unchanged": 26
+  },
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "identity_job_skipped": true,
+  "live_aws_permissions_verified": false,
+  "runtime_bootstrap_complete": false,
+  "limits": [
+    "Hosted checks use a disposable catalog and application image; positive AWS action rows and external cloud responses are simulated.",
+    "The actual retained catalog check is separately recorded: expected missing-action status, 26 unchanged table digests and no cloud request or lifecycle mutation.",
+    "The complete source archive matches every Terraform/image report input. Local and hosted test counts overlap.",
+    "Later evidence-only commits are outside the exact checked source and change no runtime.",
+    "Full original controller/journal bootstrap, service-specific activation, publisher connectivity, live ECR handoff/denial/reconciliation and ordered removal remain open.",
+    "Owner screenshots/video remain deferred and final shared teardown remains unapproved."
+  ]
+}
