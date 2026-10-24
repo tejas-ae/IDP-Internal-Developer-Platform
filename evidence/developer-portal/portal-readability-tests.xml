@@ -1,0 +1,571 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="271" failures="0" errors="0" time="0.309875804">
+    <testsuite name="src/api.test.ts" timestamp="2026-10-24T02:55:32.848Z" hostname="runnervm8k3b6" tests="16" failures="0" errors="0" skipped="0" time="0.037888329">
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; captures each workspace prefix while requests overlap" time="0.024409404">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; rejects POST in the recorded workspace before sending" time="0.002291584">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; rejects DELETE in the recorded workspace before sending" time="0.000536655">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; rejects PUT in the recorded workspace before sending" time="0.000609072">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; rejects PATCH in the recorded workspace before sending" time="0.00045366">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; offers AWS only when the API marks it read only" time="0.001177917">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; retains the same request after a network failure" time="0.001608795">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; never offers another identity a saved request" time="0.00026174">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; rejects tampered pending destination /v1/services/../../admin" time="0.000604383">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; rejects tampered pending destination /v1/services-extra" time="0.000315741">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; rejects tampered pending destination https://example.invalid" time="0.000270798">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; accepts only generation checked release/delete requests" time="0.000392195">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; refuses arbitrary mutation fields before sending" time="0.000470892">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; returns a safe conflict message without reflecting server secrets" time="0.000635681">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; ends the browser session when the API rejects its credentials" time="0.000620442">
+        </testcase>
+        <testcase classname="src/api.test.ts" name="Request boundary &gt; does not use cookies or permit redirected bearer requests" time="0.001405944">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/architectureModel.test.ts" timestamp="2026-10-24T02:55:32.854Z" hostname="runnervm8k3b6" tests="29" failures="0" errors="0" skipped="0" time="0.015430274">
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; keeps systems node identities and positions unique" time="0.003747671">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; keeps trust node identities and positions unique" time="0.000916787">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; keeps resources node identities and positions unique" time="0.000798206">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; keeps release outside the infrastructure-provisioning edge" time="0.000337672">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; does not present separately admitted builds as workflow-dispatched builds" time="0.000245239">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; does not turn deletion into a reversed build/provisioning sequence" time="0.000659208">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; keeps unsupported operation kinds at the generic control boundary" time="0.001139235">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; marks every resource-scope edge as unverified" time="0.000433653">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; retains runner authority in the trust design without claiming release provisioning" time="0.000621694">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; accepts matching current and historical requests without replacing current service intent" time="0.000366687">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects an inconsistent service selection" time="0.000325951">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects an inconsistent future selection" time="0.00010684">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects an inconsistent zero selection" time="0.000081913">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects an inconsistent fraction selection" time="0.000090399">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects an inconsistent current_id selection" time="0.00008527">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects an inconsistent missing selection" time="0.000181109">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; does not attach a request when no authorized service is loaded" time="0.000132428">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; keeps original saved record IDs, timestamps and attempt text" time="0.000367068">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; never treats demo rows as saved workflow records" time="0.00016523">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; never treats catalog rows as saved workflow records" time="0.000094157">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; refuses history from another operation or unavailable coverage" time="0.000218429">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; does not use a workflow record as native resource ownership" time="0.000138709">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; separates operation-wide references from catalog acceptance" time="0.000184666">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects mixed operation_id evidence" time="0.000130926">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects mixed service_id evidence" time="0.000095579">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects mixed generation evidence" time="0.00010143">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; keeps references unavailable without a matching operation" time="0.00012248">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; uses maintained repository guides without resource-derived destinations" time="0.000632536">
+        </testcase>
+        <testcase classname="src/architectureModel.test.ts" name="Architecture roles and bounded evidence &gt; rejects self-connections rather than drawing invalid geometry" time="0.000664044">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/auth.test.ts" timestamp="2026-10-24T02:55:32.860Z" hostname="runnervm8k3b6" tests="9" failures="0" errors="0" skipped="0" time="0.029913805">
+        <testcase classname="src/auth.test.ts" name="Browser identity lifecycle &gt; shows the authenticated account name without treating it as permission" time="0.016922634">
+        </testcase>
+        <testcase classname="src/auth.test.ts" name="Browser identity lifecycle &gt; refuses remote plaintext identity endpoints" time="0.002395709">
+        </testcase>
+        <testcase classname="src/auth.test.ts" name="Browser identity lifecycle &gt; requires all public identity coordinates" time="0.000997369">
+        </testcase>
+        <testcase classname="src/auth.test.ts" name="Browser identity lifecycle &gt; initializes the adapter once for concurrent callers and requires S256" time="0.001840789">
+        </testcase>
+        <testcase classname="src/auth.test.ts" name="Browser identity lifecycle &gt; allows a new attempt after failed adapter initialization" time="0.001028006">
+        </testcase>
+        <testcase classname="src/auth.test.ts" name="Browser identity lifecycle &gt; starts redirect login only on explicit action" time="0.000970318">
+        </testcase>
+        <testcase classname="src/auth.test.ts" name="Browser identity lifecycle &gt; can explicitly sign in again after a successful initialization later loses its session" time="0.001317798">
+        </testcase>
+        <testcase classname="src/auth.test.ts" name="Browser identity lifecycle &gt; clears expired tokens and informs the UI instead of leaving a connected workspace" time="0.001293133">
+        </testcase>
+        <testcase classname="src/auth.test.ts" name="Browser identity lifecycle &gt; forwards logout and permits removing a stale listener" time="0.001186013">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/comparisonModel.test.ts" timestamp="2026-10-24T02:55:32.862Z" hostname="runnervm8k3b6" tests="32" failures="0" errors="0" skipped="0" time="0.010230177">
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; uses two loaded generations while preserving input order and identities" time="0.002381322">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; excludes a service request mismatch" time="0.000366807">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; excludes a future request mismatch" time="0.000176261">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; excludes a current-id request mismatch" time="0.000336661">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; excludes a zero request mismatch" time="0.000251923">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; excludes a fraction request mismatch" time="0.000179726">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; excludes duplicates by ID or generation without inventing missing generations" time="0.000247964">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; keeps absent and foreign history unavailable" time="0.000415879">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; compares create versus release without asserting comparable performance" time="0.000649066">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects a same pair" time="0.000265237">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects a missing pair" time="0.000165801">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects a foreign pair" time="0.000084468">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects a same-generation pair" time="0.000069771">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; reports a recorded catalog interval rounded for display" time="0.00029879">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; does not fabricate a missing interval" time="0.000146144">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; does not fabricate a invalid-start interval" time="0.000138861">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; does not fabricate a invalid-end interval" time="0.000091732">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; does not fabricate a backwards interval" time="0.00007973">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; does not fabricate a nonterminal interval" time="0.000078077">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; retains a zero-length terminal interval without claiming a speedup" time="0.000115467">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; reads requested source from its exact catalog operation, separately from result references" time="0.000257553">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects malformed requested revisions" time="0.000125495">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; keeps a valid historical image anchored to its selected operation" time="0.000151204">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects service result-reference substitution" time="0.000146825">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects operation result-reference substitution" time="0.000083186">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects generation result-reference substitution" time="0.000083737">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects record-id result-reference substitution" time="0.000086693">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects duplicate result-reference substitution" time="0.000077486">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects catalog result-reference substitution" time="0.000079879">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; rejects malformed result-reference substitution" time="0.00015995">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; does not treat two missing references as equal or one missing reference as different" time="0.000193923">
+        </testcase>
+        <testcase classname="src/comparisonModel.test.ts" name="Same-service historical request comparisons &gt; preserves catalog delivery counts without labeling them workflow retries" time="0.000201076">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/controlCenter.test.ts" timestamp="2026-10-24T02:55:32.874Z" hostname="runnervm8k3b6" tests="28" failures="0" errors="0" skipped="0" time="0.009405553">
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; accepts only the service&apos;s current request identity" time="0.001645914">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; rejects a mismatched service request" time="0.000364403">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; rejects a mismatched generation request" time="0.000159479">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; rejects a mismatched operation request" time="0.000274926">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; rejects a mismatched missing request" time="0.000156443">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; does not require a list summary to carry the operation ID" time="0.000235872">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; excludes older generations, off-page services and duplicate requests" time="0.000785331">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; returns no loaded requests rather than treating unread services as complete" time="0.00020276">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; does not mix a later generation into an earlier service snapshot" time="0.000605955">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; includes held requests only in the operator category" time="0.00040067">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; includes failed in attention" time="0.000244959">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; includes quarantined in attention" time="0.000120466">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; includes reconciliation_required in attention" time="0.000117139">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; terminal success takes priority over old held metadata" time="0.000198141">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; projects current source/image references without catalog outcome rows" time="0.000232246">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; refuses service evidence from another selection" time="0.000153498">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; refuses generation evidence from another selection" time="0.00010641">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; refuses operation evidence from another selection" time="0.000197159">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; does not substitute historical success for current-generation evidence" time="0.000173876">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; keeps missing evidence empty" time="0.000130665">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; labels observation age for null without a freshness objective" time="0.000170209">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; labels observation age for invalid without a freshness objective" time="0.000081402">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; labels observation age for 2026-10-21T12:00:01Z without a freshness objective" time="0.000076834">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; labels observation age for 2026-10-21T11:59:01Z without a freshness objective" time="0.000073658">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; labels observation age for 2026-10-21T11:59:00Z without a freshness objective" time="0.00007458">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; labels observation age for 2026-10-21T11:00:00Z without a freshness objective" time="0.000072375">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; labels observation age for 2026-10-16T12:00:00Z without a freshness objective" time="0.000081563">
+        </testcase>
+        <testcase classname="src/controlCenter.test.ts" name="Current service facts and bounded request coverage &gt; does not hide an invalid local clock" time="0.000104226">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/domain.test.ts" timestamp="2026-10-24T02:55:32.883Z" hostname="runnervm8k3b6" tests="16" failures="0" errors="0" skipped="0" time="0.010055781">
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; keeps unknown intermediate steps unknown even after success" time="0.002343881">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; records acceptance without claiming held work started" time="0.000336661">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; does not invent deletion progress or resource absence" time="0.00027746">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; gives terminal failures priority over a stale delivery flag" time="0.000279033">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; does not map a new executor step onto an existing step" time="0.000225914">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; shows only available timestamp events" time="0.000297558">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; does not expose private operation results or arbitrary API fields" time="0.00109399">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; refuses malformed catalog generations" time="0.000751968">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; does not turn missing or invalid time into a duration" time="0.000663092">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; replays only explicit illustrative events" time="0.000451025">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; refuses unsupported service name a" time="0.000355486">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; refuses unsupported service name bad name" time="0.000191749">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; refuses unsupported service name Uppercase" time="0.000127809">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; refuses unsupported service name 1service" time="0.000188202">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; refuses unsupported service name xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" time="0.000132418">
+        </testcase>
+        <testcase classname="src/domain.test.ts" name="Catalog facts and journey projection &gt; requires a full lowercase source revision" time="0.00033107">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/history.test.ts" timestamp="2026-10-24T02:55:32.886Z" hostname="runnervm8k3b6" tests="17" failures="0" errors="0" skipped="0" time="0.011785332">
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; strips private result fields from history responses" time="0.002339404">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; rejects inconsistent or unbounded history 0" time="0.000903764">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; rejects inconsistent or unbounded history 1" time="0.000236543">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; rejects inconsistent or unbounded history 2" time="0.000361758">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; rejects inconsistent or unbounded history 3" time="0.000277019">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; rejects inconsistent or unbounded history 4" time="0.000196458">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; rejects inconsistent or unbounded history 5" time="0.000281327">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; rejects inconsistent or unbounded history 6" time="0.000211025">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; refuses a newer row on an older-page request" time="0.000682128">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; preserves the newest-page observation while appending older generations" time="0.00116875">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; rejects a late page for another service" time="0.000412673">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Stored operation history &gt; keeps the in-memory history window bounded" time="0.001273877">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Operation evidence boundary &gt; uses a fixed label and source destination" time="0.000365004">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Operation evidence boundary &gt; refuses a private or arbitrary source destination" time="0.000276809">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Operation evidence boundary &gt; refuses evidence for another operation" time="0.000266219">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Operation evidence boundary &gt; does not allow unknown proof types through object prototypes" time="0.000225142">
+        </testcase>
+        <testcase classname="src/history.test.ts" name="Operation evidence boundary &gt; refuses duplicate proof identities" time="0.000220945">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/navigationModel.test.ts" timestamp="2026-10-24T02:55:32.890Z" hostname="runnervm8k3b6" tests="46" failures="0" errors="0" skipped="0" time="0.016466069">
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; round trips a workspace, historical operation, canonical step and detail tab" time="0.002758008">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; keeps  outside view resolution" time="0.000367558">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; keeps # outside view resolution" time="0.000182773">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; keeps #main outside view resolution" time="0.000340388">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; retains a legacy service hint without inventing a workspace or operation" time="0.000284994">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=aws&amp;mode=demo&amp;page=Overview" time="0.000274063">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=production&amp;mode=live&amp;page=Overview" time="0.000228128">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=admin&amp;page=Overview" time="0.000177002">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Delete" time="0.000682058">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Overview&amp;scope=platform:write" time="0.000305462">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Overview&amp;redirect=https://example.com" time="0.000256109">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Overview&amp;token=secret" time="0.00013346">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Overview&amp;page=Services" time="0.000165139">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Overview&amp;service=../../admin" time="0.000130835">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Overview&amp;operation=20000000-0000-4000-8000-000000000001" time="0.000129763">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Overview&amp;step=verify" time="0.000193633">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Overview&amp;tab=Evidence" time="0.000134452">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Overview&amp;service=00000000-0000-4000-8000-000000000002&amp;operation=20000000-0000-4000-8000-000000000001&amp;step=deploy" time="0.000124814">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Activity&amp;service=00000000-0000-4000-8000-000000000002&amp;operation=20000000-0000-4000-8000-000000000001&amp;step=verify" time="0.000113443">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #workspace=local&amp;mode=live&amp;page=Services&amp;service=00000000-0000-4000-8000-000000000002&amp;operation=20000000-0000-4000-8000-000000000001&amp;tab=Evidence" time="0.000126446">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #service=NOT-A-UUID" time="0.000102262">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects unsupported link #aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" time="0.000089167">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; builds page links with no record identity or authorization information" time="0.000273403">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; rejects a builder request that violates the route contract" time="0.00080644">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; resolves the exact earlier request without replacing it with current" time="0.000184746">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; leaves missing operations unresolved" time="0.000168936">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; leaves foreign operations unresolved" time="0.000087654">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; leaves future operations unresolved" time="0.000079869">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; leaves current-id operations unresolved" time="0.000086241">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; leaves zero operations unresolved" time="0.000080631">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; resolves no operation without a loaded service" time="0.000112561">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; uses canonical step indexes rather than a compressed release position" time="0.000337793">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; restores only a validated short-lived live destination across sign-in" time="0.000319458">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; does not restore expired saved navigation" time="0.000199534">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; does not restore too-far saved navigation" time="0.000127569">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; does not restore bad-time saved navigation" time="0.000124723">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; does not restore invalid saved navigation" time="0.000118252">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; does not restore demo saved navigation" time="0.000127439">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; does not restore bad-json saved navigation" time="0.000102262">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; does not restore missing saved navigation" time="0.000074199">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Bounded view destinations &gt; does not restore oversized saved navigation" time="0.000068969">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Loaded workspace command navigation &gt; contains six pages, one service and two authorized-scope loaded requests without duplicates" time="0.000838301">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Loaded workspace command navigation &gt; does not invent request commands for an unloaded service" time="0.001673703">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Loaded workspace command navigation &gt; searches multiple case-insensitive terms across category, name, generation and identity" time="0.000384761">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Loaded workspace command navigation &gt; keeps empty and unmatched searches purposeful without mutation commands" time="0.000216757">
+        </testcase>
+        <testcase classname="src/navigationModel.test.ts" name="Loaded workspace command navigation &gt; wraps arrow selection and keeps an empty result inert" time="0.000164238">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/permissions.test.ts" timestamp="2026-10-24T02:55:32.900Z" hostname="runnervm8k3b6" tests="6" failures="0" errors="0" skipped="0" time="0.004864905">
+        <testcase classname="src/permissions.test.ts" name="Team-scoped controls &gt; does not use write access from another team" time="0.001729009">
+        </testcase>
+        <testcase classname="src/permissions.test.ts" name="Team-scoped controls &gt; permits only the matching writer team" time="0.000318938">
+        </testcase>
+        <testcase classname="src/permissions.test.ts" name="Team-scoped controls &gt; refuses absent or unknown membership" time="0.000220934">
+        </testcase>
+        <testcase classname="src/permissions.test.ts" name="Team-scoped controls &gt; resolves a retry against its original service rather than the current dialog" time="0.000455032">
+        </testcase>
+        <testcase classname="src/permissions.test.ts" name="Team-scoped controls &gt; requires the original service to be loaded before offering a retry" time="0.000285154">
+        </testcase>
+        <testcase classname="src/permissions.test.ts" name="Team-scoped controls &gt; uses the original create team for a saved create request" time="0.000249027">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/renderedViews.test.tsx" timestamp="2026-10-24T02:55:32.901Z" hostname="runnervm8k3b6" tests="7" failures="0" errors="0" skipped="0" time="0.130545525">
+        <testcase classname="src/renderedViews.test.tsx" name="Rendered view boundaries and document identity &gt; labels retained versus withdrawn history accurately: true" time="0.024823891">
+        </testcase>
+        <testcase classname="src/renderedViews.test.tsx" name="Rendered view boundaries and document identity &gt; labels retained versus withdrawn history accurately: false" time="0.001482988">
+        </testcase>
+        <testcase classname="src/renderedViews.test.tsx" name="Rendered view boundaries and document identity &gt; gives documentation cards unique document IDs without borrowing the dialog title" time="0.018684588">
+        </testcase>
+        <testcase classname="src/renderedViews.test.tsx" name="Rendered view boundaries and document identity &gt; does not render a different Journey when a linked service is unavailable" time="0.010338972">
+        </testcase>
+        <testcase classname="src/renderedViews.test.tsx" name="Rendered view boundaries and document identity &gt; does not fall back to current when the linked request is missing" time="0.010182849">
+        </testcase>
+        <testcase classname="src/renderedViews.test.tsx" name="Rendered view boundaries and document identity &gt; does not render a create-only provisioning step for a release" time="0.009867398">
+        </testcase>
+        <testcase classname="src/renderedViews.test.tsx" name="Rendered view boundaries and document identity &gt; renders the exact supported demo step/tab with its illustrative context" time="0.05340393">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/replayCursor.test.ts" timestamp="2026-10-24T02:55:32.903Z" hostname="runnervm8k3b6" tests="21" failures="0" errors="0" skipped="0" time="0.009592693">
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; reveals only the first original event initially" time="0.002618847">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; keeps original event IDs, timestamp precision, attempt text and omissions" time="0.001107966">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; keeps equal-millisecond events in reviewed input order" time="0.00029867">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; includes the terminal event only at the final cursor" time="0.000461494">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; moving backwards removes later observations without changing the source" time="0.000364263">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses invalid position -1" time="0.000258394">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses invalid position 4" time="0.000191038">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses invalid position 100" time="0.000135865">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses invalid position 0.5" time="0.000533379">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses invalid position NaN" time="0.000198131">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses invalid position Infinity" time="0.000169848">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses invalid position -Infinity" time="0.00010682">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; does not turn unavailable coverage into playback" time="0.000177403">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; does not replay demo records as workflow history" time="0.000163847">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; does not replay catalog records as workflow history" time="0.000154489">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses unsupported original event number run:0" time="0.000120015">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses unsupported original event number run:01" time="0.000086522">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses unsupported original event number run:NaN" time="0.000072936">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; refuses unsupported original event number run:10000" time="0.000069841">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; does not report a negative omission count for an inconsistent cursor" time="0.000113272">
+        </testcase>
+        <testcase classname="src/replayCursor.test.ts" name="Recorded replay cursor &gt; uses a reading pace independent of recorded time gaps" time="0.000193262">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/reportArtifacts.test.ts" timestamp="2026-10-24T02:55:32.907Z" hostname="runnervm8k3b6" tests="26" failures="0" errors="0" skipped="0" time="0.01318281">
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; keeps a release metric as one historical sample" time="0.002936732">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses invalid release measurement NaN" time="0.001020101">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses invalid release measurement Infinity" time="0.000296265">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses invalid release measurement -1" time="0.000394209">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses invalid release measurement true" time="0.000377577">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses invalid release measurement 15" time="0.000235771">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; keeps the two stopped checkpoints and earlier readback with the final create report" time="0.001146117">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; strips arbitrary report payloads and extra metadata" time="0.00053411">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses mismatched operation_id" time="0.000615083">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses mismatched service_id" time="0.000303859">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses mismatched generation" time="0.000252934">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses an unpinned report destination https://untrusted.invalid/secret" time="0.000356118">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses an unpinned report destination https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/main/evidence/service-releases/aws-create-check.json" time="0.000246622">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed missing_failure" time="0.000252132">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed reorder" time="0.000159279">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed duplicate" time="0.000180378">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed parent" time="0.00022396">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed title" time="0.000153127">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed status" time="0.000146786">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed sha" time="0.000140183">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed counts" time="0.000162435">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed false_pass" time="0.000209923">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed date" time="0.000184385">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; refuses malformed metric" time="0.000164719">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; does not attach create reports to a release" time="0.000201869">
+        </testcase>
+        <testcase classname="src/reportArtifacts.test.ts" name="Reviewed report boundary &gt; represents missing reports without inventing a result" time="0.00016486">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/workflowEvents.test.ts" timestamp="2026-10-24T02:55:32.915Z" hostname="runnervm8k3b6" tests="18" failures="0" errors="0" skipped="0" time="0.010514551">
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; keeps actual source times and recorded attempt separate from current state" time="0.002435413">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; strips unexpected private payloads" time="0.000559438">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects mismatched operation_id" time="0.000772978">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects mismatched service_id" time="0.000363882">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects mismatched workflow_id" time="0.00023487">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects mismatched workflow_run_id" time="0.000280706">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects inconsistent duplicate" time="0.000428102">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects inconsistent backwards" time="0.000287078">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects inconsistent title" time="0.00069379">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects inconsistent status" time="0.000310982">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects inconsistent node" time="0.000387005">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects inconsistent attempt" time="0.000207479">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects inconsistent prototype" time="0.000178805">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; rejects inconsistent incomplete" time="0.000163607">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; does not silently accept invalid omission counts" time="0.000208571">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; requires a terminal event consistent with the catalog" time="0.00025629">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; keeps an unmapped activity outside the conceptual graph" time="0.000187531">
+        </testcase>
+        <testcase classname="src/workflowEvents.test.ts" name="Saved workflow event boundary &gt; represents missing exports without invented events" time="0.000563797">
+        </testcase>
+    </testsuite>
+</testsuites>
