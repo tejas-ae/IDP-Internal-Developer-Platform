@@ -58,3 +58,7 @@ Actual operator construction must use the canonical catalog and original child j
 After installation: collect old holders, run valid-request probes across ordered barriers, reconcile accepted remote work, then complete continuous native handoff and ordered service removal/recovery/independent absence. These commands currently support acquisition and identity observation only. They do not implement or prove those later checks. Historical transport, independent-observation, denial and after-barrier issuance-proof flags stay false. Completion acknowledgement is not a lease or independent storage/cloud proof.
 
 Screenshots and the actual video remain deferred until implementation is ready; give a fresh explicit capture reminder then. VoiceOver stays pending by owner choice. Final shared teardown requires separate explicit approval and remains unapproved.
+
+## Publisher mailbox adapter
+
+The [publisher mailbox contract](PUBLISHER_MAILBOX.md) adds `--mailbox <private-file>` as an alternative to `--stdio`, preserving inner TLS and the original hosted job checks. Four exact mutable S3 objects carry ordered encrypted bytes/acknowledgements through short-lived bearer URLs. Dummy SDK signing and real local TLS pass with simulated S3/issuer/catalog responses; real URL issuance, workflow delivery, effective permissions and connectivity have not run. Check mode performs no network or credential collection. The original operator bootstrap and live command integration remain unfinished.

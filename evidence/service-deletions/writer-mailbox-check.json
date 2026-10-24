@@ -1,0 +1,119 @@
+{
+  "recorded_at": "2026-10-24T15:50:06.135873+00:00",
+  "classification": "Local dummy SDK signing, actual local socket/inner TLS and mocked S3/identity/catalog/issuer responses; no live AWS capability or route",
+  "base_commit": "4b6291b9f9381f1bb153d896593a1a15ea01242d",
+  "source_sha256": {
+    "src/platform_core/writer_mailbox.py": "9dd508d0616744f058bafd9bcf4f1dd3c970a3f34e12976aa45cbb4c0f7fb257",
+    "src/platform_core/writer_mailbox_signing.py": "ec884b28ae652648ee542c4df43947a2eb74f951850aa21774c2e98662385be2",
+    "scripts/writer_holder.py": "db7e7b4e5be9b1b791f8f16f1fef37b1df85505ceae805dcbeb9f1321d69e085",
+    "tests/test_writer_mailbox.py": "68246495ad1f423fb094e2787c19b32886d5a99d3391b1134b29653b47b540ba",
+    "pyproject.toml": "776495bc6463fe9157ce2677f76de5c9c4e1052953fd25638cfaad875fa78dc0",
+    "uv.lock": "a1d6e82bcf37f7508dc5a6594f515b79a9b385dc99ff428124ab2bee6d6cbacd"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2560,
+    "postgresql_integration_cases_excluded": 523,
+    "focused_cases_passed": 104,
+    "new_mailbox_cases": 42,
+    "source_lint": "passed",
+    "format_check": "272 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "backpressure-regression.xml": {
+      "retained_local_file": ".local/ci/writer-mailbox/backpressure-regression.xml",
+      "sha256": "4c735dafe3f0cd891192c41ed8ad4aab3efb62cf17feab57b1d1964486d09dbf",
+      "bytes": 4600,
+      "tests": 2,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    },
+    "corrected.xml": {
+      "retained_local_file": ".local/ci/writer-mailbox/corrected.xml",
+      "sha256": "8f3999d0c8021a8ae49a5faf3b6707400fcfaf55ec0a7efda94d1cafbb16ca93",
+      "bytes": 5498,
+      "tests": 33,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused.xml": {
+      "retained_local_file": ".local/ci/writer-mailbox/focused.xml",
+      "sha256": "df59925c08cb67f711a53b7ca6bdc8751cf508044f544e6da0baf52640158589",
+      "bytes": 14476,
+      "tests": 104,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "initial.xml": {
+      "retained_local_file": ".local/ci/writer-mailbox/initial.xml",
+      "sha256": "f2752bfac39c0433bc45b0dc6d347ed433332e30e20bcdc36d79ac925adef867",
+      "bytes": 9632,
+      "tests": 33,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit.xml": {
+      "retained_local_file": ".local/ci/writer-mailbox/unit.xml",
+      "sha256": "22d8bd8f26884c793206d7a45fef458aba2de4bcb8b9c81c5c6886bd55218052",
+      "bytes": 2691696,
+      "tests": 2560,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "retained_fault_inputs": {
+    "backpressure-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-mailbox/backpressure-inputs.tar.gz",
+      "sha256": "5f184de585639e5c107c5b31dbebab814f1f98b2c0f4d6a60786f6524a091e6b",
+      "bytes": 62150
+    },
+    "corrected-fixture-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-mailbox/corrected-fixture-inputs.tar.gz",
+      "sha256": "93a8698dd8c2f9860f56c8d9d279093e5cc4b64f7f5b0cc4acdf45ff8b809eb2",
+      "bytes": 61853
+    },
+    "initial-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-mailbox/initial-inputs.tar.gz",
+      "sha256": "38a061ee6c46b057d6b33735d8cac9b630f3e3fdbaa770680bb8e4ef9527bc83",
+      "bytes": 61785
+    }
+  },
+  "failure_and_correction": [
+    "Initial 33-case suite: 2 failures, 31 pass. Mock HTTP responses lacked realistic streaming/content-length behavior; this did not establish a transport pass.",
+    "Corrected HTTP fixtures: real inner TLS and wrong-pin refusal pass; 1 of 33 tests still fails because its large synchronous send prevents the receiver reading. Use concurrent sending/receiving for backpressure.",
+    "A separate injected temporary BlockingIOError reproduces 2 genuine relay failures in send and recv. Preserve exact six-file inputs and original report.",
+    "Retain pending bytes after temporary nonblocking backpressure; close both owned sockets on thread-start failure, and reject sensitive HTTP/signing logging including descendants.",
+    "Final overlapping focused suite passes 104; full unit suite passes 2560 with 523 integration cases excluded."
+  ],
+  "verified_conditions": [
+    "Official maintained AWS SDK creates eight dummy presigned URLs for four exact keys without an AWS API call; test SDK API calls refuse",
+    "Original hosted publisher identity reader and purpose checks remain unchanged; action binding and fresh stream scope are distinct from final job selection",
+    "Actual local TLS transports publisher acquisition/observation/finish and preserves the original session object with simulated external services",
+    "Wrong inner certificate pin refuses before any token/issuer collection; simulated S3 bodies contain no tested fixture credential/token",
+    "Fixed bounded frames, stop-and-wait matching acknowledgements and EOF; byte/request/time limits, private immutable profiles and exact URL shape checks",
+    "Changed frames, wrong acknowledgements, malformed/status/deleted/truncated/encoded HTTP responses, expired URLs and uncertain PUT responses refuse without retry",
+    "Private CLI check performs no socket, HTTP or issuance and refuses combined stdio/mailbox modes",
+    "Owned sockets close if thread startup fails; actual nonblocking backpressure resumes with pending bytes intact"
+  ],
+  "aws_requests_performed": 0,
+  "real_presigned_capabilities_issued": 0,
+  "aws_permissions_changed": false,
+  "workflow_dispatched": false,
+  "runtime_bootstrap_complete": false,
+  "live_publisher_connectivity_verified": false,
+  "limits": [
+    "S3 uses mocked HTTP, while actual sockets/inner TLS and official SDK signing use dummy test credentials. Outer S3 TLS/signature acceptance, effective access, latency, performance and costs are unverified.",
+    "Four mutable objects and reusable bearer URLs are not append-only journals, one-time tokens, holder authentication or lifecycle evidence.",
+    "Trusted original bootstrap must independently review signer identity, credential lifetime, bucket owner/encryption/versioning/access and exact workflow/private-profile delivery.",
+    "The original retained service lacks a deletion execution/action. No fake binding, real URL, new request, holder installation or catalog/journal replacement is created.",
+    "OS DNS and blocking trusted callbacks may outlive observed deadlines; unresolved thread completion refuses success. Transport stop does not cancel accepted AWS work.",
+    "Version retention and up to 40000 combined requests per window may consume credits; no object deletion, lifecycle policy or CloudWatch change is made.",
+    "Full controller/journal bootstrap, actual holder connections, ECR command handoff/denial/reconciliation/native handoff and ordered service removal/recovery remain open.",
+    "Owner screenshots/video remain deferred. Final shared teardown still requires explicit approval."
+  ]
+}

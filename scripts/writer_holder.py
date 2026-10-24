@@ -16,6 +16,7 @@ from writer_probe_credentials import publisher_session, runner_session
 from platform_core.delete_guard import validate_binding
 from platform_core.deletion_inventory import require
 from platform_core.writer_exchange import BODY_LIMIT
+from platform_core.writer_mailbox import MailboxPlan, S3MailboxSocket, private_mailbox
 from platform_core.writer_messages import _hash
 from platform_core.writer_remote import HeldWriterAcquisitions, _body
 from platform_core.writer_runtime import HolderRuntime
@@ -125,8 +126,12 @@ def main(argv=None):
     parser.add_argument(
         "--check", action="store_true", help="Validate inputs without connecting, tokens or AWS calls"
     )
-    parser.add_argument(
+    transport = parser.add_mutually_exclusive_group()
+    transport.add_argument(
         "--stdio", action="store_true", help="Carry pinned TLS over reviewed binary stdin/stdout streams"
+    )
+    transport.add_argument(
+        "--mailbox", help="Private presigned publisher transport file; never paste URLs into logs"
     )
     args = parser.parse_args(argv)
     try:
@@ -135,6 +140,16 @@ def main(argv=None):
             ca = handle.read(65537)
         require(0 < len(ca) <= 65536, "writer_holder_ca_size")
         runtime = build_holder(profile, ca)
+        mailbox = None
+        if args.mailbox:
+            require(
+                profile["kind"] == "publisher"
+                and profile["endpoint"]["address"] == "127.0.0.1"
+                and profile.get("userspace_proxy") is None
+                and profile["lifetime_seconds"] <= 900,
+                "writer_holder_mailbox_profile",
+            )
+            mailbox = MailboxPlan(private_mailbox(args.mailbox), profile["binding"], "holder")
         if args.stdio:
             require(
                 profile["endpoint"]["address"] == "127.0.0.1" and profile.get("userspace_proxy") is None,
@@ -142,6 +157,10 @@ def main(argv=None):
             )
         if args.check:
             result = {"configuration_validated": True, "external_calls": False}
+        elif mailbox is not None:
+            with S3MailboxSocket(mailbox, seconds=profile["lifetime_seconds"]) as stream:
+                runtime = build_holder(profile, ca, connected_socket=stream.connection)
+                result = runtime.run()
         elif args.stdio:
             with StdioSocket(
                 sys.stdin.fileno(), sys.stdout.fileno(), side="holder", seconds=profile["lifetime_seconds"]
