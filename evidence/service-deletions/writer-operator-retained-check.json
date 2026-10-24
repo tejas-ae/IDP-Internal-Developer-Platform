@@ -1,0 +1,264 @@
+{
+  "classification": "Actual retained original catalog read-only operator prerequisite check; no deletion activation, holder or AWS request",
+  "source_commit": "e5d7c5efa47c86b97eeef3daff7382272c4f4d5b",
+  "input_checksums": {
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "scripts/writer_operator.py": "1a9896874a97f24a242850b43bc2ff532157196bd75d4982c61a5aaeaaf59f11",
+    "src/platform_core/delete_guard.py": "3b024d6d4d066f776cb5c26ffd26bebc06f46fbd21e8e5208ecdfcd8a0e8176b",
+    "src/platform_core/config.py": "79f088c565725d55633d32faa33e9ab8feda6c28824b758b3834443127a6e048",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18"
+  },
+  "started_at": "2026-10-24T14:39:27.717053+00:00",
+  "finished_at": "2026-10-24T14:39:28.021301+00:00",
+  "command_exit_code": 2,
+  "summary": {
+    "catalog_writes": 0,
+    "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+    "cloud_requests": 0,
+    "current_action_observed": false,
+    "deletion_executions": 0,
+    "desired_state": "present",
+    "observed_at": "2026-10-24T14:39:27.971268+00:00",
+    "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+    "reserved_actions": 0,
+    "runtime_ready": false,
+    "service_generation": 2,
+    "shared_teardown": false,
+    "status": "deletion_request_required"
+  },
+  "private_selector_sha256": {
+    "retained_release": "a62f3e3e1418e0a4481ab3e958f5d3308186cc775569bb95f93bbb67ad29e726",
+    "original_preparation": "76262a6bfdea7abb5bea4e8ff164a26ca1ed91d63772c9a559da842f67d771dc",
+    "original_selection": "1670a38977cf5ff1d7bd26992f0c3f703462f82724368e742e85665bdc371930"
+  },
+  "catalog_tables_observed": 26,
+  "catalog_before": {
+    "alembic_version": {
+      "rows": 1,
+      "sha256": "d4657eb9f01a29cf2fa9110eab09aece8ff8f3c246283cbb399f28406691f6ce"
+    },
+    "application_selections": {
+      "rows": 2,
+      "sha256": "f4fb0c9df5d7a7b268367edfe2dfca632c91b71026776877951ad555c8961e4c"
+    },
+    "application_writes": {
+      "rows": 2,
+      "sha256": "5aa75d9096a8a5039c98bcaac1b255dc6d3f404cb9bb40a770e1839823ee7267"
+    },
+    "build_requests": {
+      "rows": 2,
+      "sha256": "5bcd31a11c04c9e26ee42fba3a30aaf312dc21e7d0ecb558096ee1889bc02199"
+    },
+    "build_results": {
+      "rows": 2,
+      "sha256": "ff18ff1681108f7956573ab5dd11306f811fc87c6464dea900bd4ff484d5cd38"
+    },
+    "completion_notifications": {
+      "rows": 2,
+      "sha256": "73995b46530c734dd91d879b1851214991e1cc00e058b510c07a37d8384e84c7"
+    },
+    "delete_actions": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "delete_executions": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "delete_notifications": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "delete_observations": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "deployment_outbox": {
+      "rows": 2,
+      "sha256": "513d19ca7744f300f2683099a840276fd2bc3a14a01b35e657091a94565f1a79"
+    },
+    "deployment_targets": {
+      "rows": 2,
+      "sha256": "baa785cf46d1a442a355b65467f4763f5cc2fe28fb8d20f8a66f30143b73423d"
+    },
+    "endpoint_observations": {
+      "rows": 2,
+      "sha256": "7d26d2cff42abc8c88c723923b463cba69ed305e3f16b342fd3e1cc174f666a4"
+    },
+    "endpoint_selections": {
+      "rows": 2,
+      "sha256": "b10cdc73107b1a2bdb07180fa636ea77878f21f01f2320dcb99df026b24ac492"
+    },
+    "git_publications": {
+      "rows": 2,
+      "sha256": "1299e2896ab32d0d2f6a4257373a660711e7e575626f0fe1e4d688ee18f02abd"
+    },
+    "git_targets": {
+      "rows": 2,
+      "sha256": "fc457802b3cc3861c45a7158192e7d2b8f1b28692fc7230d94e1ab02e071e690"
+    },
+    "memberships": {
+      "rows": 3,
+      "sha256": "8169935aedb53cd5062b072eaa1c5ff90a10248edbbe64e0f79a129e39846d71"
+    },
+    "operations": {
+      "rows": 2,
+      "sha256": "3c21bc4aea76c72e32f7439768bd236854d44fd9c2b6c85f85605f3cd977980f"
+    },
+    "operator_launch_journals": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "outbox": {
+      "rows": 2,
+      "sha256": "f3b649768f855f7260eac8d859129e65291b0e1a18c1d7ffe5ebba71d8840766"
+    },
+    "prepared_requests": {
+      "rows": 2,
+      "sha256": "4b4c7565e603e06a8b47cb2d0a6768b472947bb6f716da914a69c4863583ac0f"
+    },
+    "release_executions": {
+      "rows": 1,
+      "sha256": "bd4b16a75eef32f9aab3925145d6d86235e406a814a383dccb587c760bb0e72c"
+    },
+    "runner_selections": {
+      "rows": 1,
+      "sha256": "ffd4055118b91fb063eb570c6cad43a4c224f019248fc63ec2171efc8bbfc474"
+    },
+    "services": {
+      "rows": 1,
+      "sha256": "4edacfbd2c55e3a604888c3c32e8eabf323e794d4569294d50b0757d0567f57c"
+    },
+    "state_reservation_journals": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "teams": {
+      "rows": 2,
+      "sha256": "cac9e4e6b08883336ffe3ae6be0932be285266dc8a8727e46dbfcf60b486888d"
+    }
+  },
+  "catalog_after": {
+    "alembic_version": {
+      "rows": 1,
+      "sha256": "d4657eb9f01a29cf2fa9110eab09aece8ff8f3c246283cbb399f28406691f6ce"
+    },
+    "application_selections": {
+      "rows": 2,
+      "sha256": "f4fb0c9df5d7a7b268367edfe2dfca632c91b71026776877951ad555c8961e4c"
+    },
+    "application_writes": {
+      "rows": 2,
+      "sha256": "5aa75d9096a8a5039c98bcaac1b255dc6d3f404cb9bb40a770e1839823ee7267"
+    },
+    "build_requests": {
+      "rows": 2,
+      "sha256": "5bcd31a11c04c9e26ee42fba3a30aaf312dc21e7d0ecb558096ee1889bc02199"
+    },
+    "build_results": {
+      "rows": 2,
+      "sha256": "ff18ff1681108f7956573ab5dd11306f811fc87c6464dea900bd4ff484d5cd38"
+    },
+    "completion_notifications": {
+      "rows": 2,
+      "sha256": "73995b46530c734dd91d879b1851214991e1cc00e058b510c07a37d8384e84c7"
+    },
+    "delete_actions": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "delete_executions": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "delete_notifications": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "delete_observations": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "deployment_outbox": {
+      "rows": 2,
+      "sha256": "513d19ca7744f300f2683099a840276fd2bc3a14a01b35e657091a94565f1a79"
+    },
+    "deployment_targets": {
+      "rows": 2,
+      "sha256": "baa785cf46d1a442a355b65467f4763f5cc2fe28fb8d20f8a66f30143b73423d"
+    },
+    "endpoint_observations": {
+      "rows": 2,
+      "sha256": "7d26d2cff42abc8c88c723923b463cba69ed305e3f16b342fd3e1cc174f666a4"
+    },
+    "endpoint_selections": {
+      "rows": 2,
+      "sha256": "b10cdc73107b1a2bdb07180fa636ea77878f21f01f2320dcb99df026b24ac492"
+    },
+    "git_publications": {
+      "rows": 2,
+      "sha256": "1299e2896ab32d0d2f6a4257373a660711e7e575626f0fe1e4d688ee18f02abd"
+    },
+    "git_targets": {
+      "rows": 2,
+      "sha256": "fc457802b3cc3861c45a7158192e7d2b8f1b28692fc7230d94e1ab02e071e690"
+    },
+    "memberships": {
+      "rows": 3,
+      "sha256": "8169935aedb53cd5062b072eaa1c5ff90a10248edbbe64e0f79a129e39846d71"
+    },
+    "operations": {
+      "rows": 2,
+      "sha256": "3c21bc4aea76c72e32f7439768bd236854d44fd9c2b6c85f85605f3cd977980f"
+    },
+    "operator_launch_journals": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "outbox": {
+      "rows": 2,
+      "sha256": "f3b649768f855f7260eac8d859129e65291b0e1a18c1d7ffe5ebba71d8840766"
+    },
+    "prepared_requests": {
+      "rows": 2,
+      "sha256": "4b4c7565e603e06a8b47cb2d0a6768b472947bb6f716da914a69c4863583ac0f"
+    },
+    "release_executions": {
+      "rows": 1,
+      "sha256": "bd4b16a75eef32f9aab3925145d6d86235e406a814a383dccb587c760bb0e72c"
+    },
+    "runner_selections": {
+      "rows": 1,
+      "sha256": "ffd4055118b91fb063eb570c6cad43a4c224f019248fc63ec2171efc8bbfc474"
+    },
+    "services": {
+      "rows": 1,
+      "sha256": "4edacfbd2c55e3a604888c3c32e8eabf323e794d4569294d50b0757d0567f57c"
+    },
+    "state_reservation_journals": {
+      "rows": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "teams": {
+      "rows": 2,
+      "sha256": "cac9e4e6b08883336ffe3ae6be0932be285266dc8a8727e46dbfcf60b486888d"
+    }
+  },
+  "catalog_rows_unchanged": true,
+  "command_stdout_sha256": "9d907b918f24d0edce6a1a677676ca147bbc1782c97798eccfb522c20f68b1b5",
+  "command_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "deletion_request_created": false,
+  "action_reserved": false,
+  "cloud_requests": 0,
+  "holder_started": false,
+  "journals_created_or_copied": false,
+  "shared_teardown": false,
+  "success": true,
+  "limits": [
+    "The original service has successful create/release and no deletion action. Missing prerequisite is preserved rather than manufactured.",
+    "A new actual service-specific activation/installation proposal remains necessary; the saved preparation does not authorize removal.",
+    "Current AWS health, credits, endpoint, permissions, publisher connectivity and remote holder installation are not observed.",
+    "This short read is not a lease. Raw catalog rows and credentials are not copied or published.",
+    "Final screenshots/video stay deferred; final shared teardown remains unapproved."
+  ]
+}

@@ -28,6 +28,8 @@ Every result keeps `runtime_ready: false`. Exit status is `0` only for an observ
 
 The initial October 24 read observes generation **2**, desired state **present**, successful **create** and **release**, **zero deletion executions** and **zero reserved deletion actions**. This explains why an actual holder profile cannot yet bind to the original `writers_fenced` action. The saved preparation explicitly does not authorize removal. This observation does not refresh AWS health, resources, credits or endpoint availability.
 
+The committed command at source `e5d7c5efa47c86b97eeef3daff7382272c4f4d5b` confirms `deletion_request_required` with expected exit status `2`. All **26 catalog table row-set digests match before/after**. Raw rows are not copied, and no request/action, holder, journal, cloud request or teardown is created. [Original retained-check receipt](../evidence/service-deletions/writer-operator-retained-check.json).
+
 Before actual activation, prepare a fresh service-specific lifecycle proposal using current ownership/backups, holder connectivity and the exact workflow/image/profile/access scope. Distinguish removing this selected service from final shared-environment teardown. Earlier one-time approvals remain consumed; final shared teardown is separately unapproved. Do not create a temporary or synthetic action to get past the check.
 
 ## Catalog and guard boundaries
