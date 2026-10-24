@@ -1,0 +1,86 @@
+{
+  "recorded_at": "2026-10-24T17:12:12.523222+00:00",
+  "classification": "Exact-source hosted private publisher fetcher verification; dummy SDK signing, actual inner TLS CLI handoff, external services simulated",
+  "source_commit": "190f76f49cb904cdcef87948af5a37d68cbeaffe",
+  "run_id": 40114235059,
+  "run_number": 96,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40114235059",
+  "job_id": 120932108590,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40114235059/job/120932108590",
+  "conclusion": "success",
+  "event": "push",
+  "python_tests": {
+    "tests": 3172,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_fetcher_workflow_cases": 58,
+  "total_postgresql_integration_cases": 523,
+  "terraform_mock_cases": 49,
+  "image_checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "artifact_id": 12568256015,
+  "artifact_name": "verification-40114235059-1",
+  "artifact_archive_sha256": "fb1b0b080999b3252acef4be36d59117d42119d5bafa867dbc783cda4990389d",
+  "artifact_digest_verified": true,
+  "junit_sha256": "9de1387415f2b58b0bf5a023ae035c7814894bd1894ca2f8faf3bfb989ff0f59",
+  "terraform_report_sha256": "e38e3f4e46f63a9d78242c99ba21b07a102f2b1e32664287ab3ade0ecf176a63",
+  "image_report_sha256": "72beedabbc62169781efdd1589ce80ae7ce4a743b5702cdff7aa4eadf5f0a6ff",
+  "workflow_file": ".github/workflows/verify.yml",
+  "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+  "job_step_details_available": false,
+  "all_reported_steps_succeeded": null,
+  "job_seconds": 447.0,
+  "retained_source_archive": {
+    "source_commit": "190f76f49cb904cdcef87948af5a37d68cbeaffe",
+    "file_count": 357,
+    "sha256": "5ce72178a0657e33698ecd84d26136dc2e5763ba9a6af1d4baed8c2c6a79d2f4",
+    "artifact_input_checksums_verified": true,
+    "all_archived_files_match_source_git_tree": true,
+    "retained_local_file": ".local/ci/writer-profile/source.tar.gz"
+  },
+  "local_check_receipt": {
+    "file": "writer-profile-check.json",
+    "sha256": "dceb43aeb58d5dee522d7ab5bd2c2b660a4634f475e668edcd39c69032729e02"
+  },
+  "live_aws_requests_performed": 0,
+  "real_capabilities_issued": 0,
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "identity_job_skipped": true,
+  "live_cloud_permissions_verified": false,
+  "live_publisher_connectivity_verified": false,
+  "job_side_profile_delivery_implemented": true,
+  "live_operator_command_complete": false,
+  "limits": [
+    "GitHub returned empty per-step arrays for this run. Aggregate job success and original reports are verified, but individual step completion metadata is unavailable.",
+    "Fetcher cases use dummy SDK signatures and simulated GitHub/S3/issuer/catalog responses. Actual local inner TLS through the CLI retains the actual session object; real outer S3 TLS/access/performance/cost and hosted connectivity remain unverified.",
+    "Hosted disposable PostgreSQL and application-container checks do not modify retained original catalog/journals or establish current AWS health.",
+    "All Terraform/image inputs and nine local source hashes match the complete 357-file source archive, whose files all match the source Git tree. Local and hosted test counts overlap.",
+    "The local profile deadline restricts the adapter but does not revoke reusable signed URLs or cancel already accepted work.",
+    "Manual holder workflow source is registered but has no runs at the recorded read-only observation; no holder dispatch, real capability, repository secret or bootstrap object is created.",
+    "Actual original operator grant preparation, one-shot publication/private delivery, live clients and reviewed activation remain unfinished, followed by live denial/reconciliation/native handoff and ordered removal/recovery.",
+    "Later evidence-only commits change no runtime. Owner screenshots/video stay deferred; final shared teardown is unapproved."
+  ],
+  "holder_workflow_observation": {
+    "registered": true,
+    "registration": {
+      "id": 395272294,
+      "name": "Hold original writer session",
+      "path": ".github/workflows/writer-probes.yml",
+      "state": "active"
+    },
+    "total_runs_observed": 0,
+    "registration_report_sha256": "e56fac675024218e7d19540f3f702aaeef7b7b903fd268800e58ce4524e16501",
+    "runs_report_sha256": "3ec9282c15794330cabb30f72200764487c9786fc77c1357e266e718ff9713a1",
+    "holder_dispatched_by_this_work": false
+  }
+}
