@@ -55,5 +55,20 @@
     "The existing ECR request seam is not yet connected to remote commands.",
     "No live original-action preparation, credential issuance, accepted-work reconciliation, continuous native handoff, resource removal or absence proof.",
     "Final owner screenshots/video are deferred; final shared teardown needs explicit approval."
-  ]
+  ],
+  "retained_source_archive": {
+    "source_commit": "b6e59fb1b304913707912cea7d67f3cee5acb9c6",
+    "file_count": 342,
+    "sha256": "308c494fa0238e9cd8f42a7b65d510af15325c0dc4761b5dd28728bcab7ef942",
+    "artifact_input_checksums_verified": true,
+    "retained_local_file": ".local/ci/writer-stdio-source-complete.tar.gz"
+  },
+  "initial_source_archive": {
+    "source_commit": "b6e59fb1b304913707912cea7d67f3cee5acb9c6",
+    "file_count": 341,
+    "sha256": "d949b861f813db81be63d1e4ba88d71cc87422770bcecc9202e12211d7f7bd59",
+    "archive_matches_working_source": true,
+    "retained_local_file": ".local/ci/writer-stdio-source.tar.gz",
+    "omitted_ci_input": ".gitignore"
+  }
 }

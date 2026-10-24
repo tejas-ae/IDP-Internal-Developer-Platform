@@ -58,3 +58,9 @@ An isolated runner requires its own immutable image, exact main-source workflow,
 Next: integrate the reviewed operator bootstrap/Pod admission and separately complete the publisher relay, then prepare exact profiles and access changes for installation review. Fixed ECR commands, accepted-work reconciliation, continuous native handoff and real ordered removal/absence remain open. Earlier one-time approvals are consumed; this source addition performs no installation or teardown.
 
 Final owner screenshots/video remain deferred, with a fresh explicit capture reminder when ready. Final shared teardown still requires explicit approval.
+
+## Verification
+
+For the focused local checks, run `.venv/bin/python -m pytest -q tests/test_writer_stdio.py tests/test_writer_runtime.py tests/test_writer_holder.py tests/test_writer_route.py`. The 117-case subset includes 28 new stream cases. The full local unit suite passes 2,427, with 518 PostgreSQL integration cases excluded.
+
+[Hosted run 40057792771](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40057792771) checks source `b6e59fb1b304913707912cea7d67f3cee5acb9c6` and passes 2,945 Python cases, 49 Terraform mock cases and six application-container checks. [Original receipt and report digests](../evidence/service-deletions/writer-stdio-source-run.json) distinguish these checks from actual holder installation and cloud permission proof. These groups overlap and cannot be added as independent executions.
