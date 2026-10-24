@@ -145,16 +145,40 @@ def test_private_profile_refuses_unsafe_or_ambiguous_input(tmp_path, change):
         writer_holder.private_profile(path)
 
 
+@pytest.mark.parametrize("stdio", [False, True])
 def test_check_mode_validates_without_connection_or_purpose_token(
-    runtime_case, certificates, tmp_path, capsys
+    runtime_case, certificates, tmp_path, capsys, stdio
 ):
     s = runtime_case
     path, ca = tmp_path / "profile.json", tmp_path / "ca.pem"
     path.write_bytes(_canonical(profile(s, "publisher", endpoint(certificates))))
     path.chmod(0o600)
     ca.write_text(certificates["ca"])
-    assert writer_holder.main(["--profile", str(path), "--ca", str(ca), "--check"]) == 0
-    assert json.loads(capsys.readouterr().out) == {"configuration_validated": True, "external_calls": False}
+    args = ["--profile", str(path), "--ca", str(ca), "--check"] + (["--stdio"] if stdio else [])
+    assert writer_holder.main(args) == 0
+    output = capsys.readouterr()
+    assert json.loads(output.err if stdio else output.out) == {
+        "configuration_validated": True,
+        "external_calls": False,
+    }
+    assert not (output.out if stdio else output.err)
+    assert not s["issuer"].requests
+
+
+def test_stdio_profile_refuses_a_network_destination_before_reading_streams(
+    runtime_case, certificates, tmp_path, capsys, monkeypatch
+):
+    s = runtime_case
+    target = endpoint(certificates)
+    target["address"] = "10.0.0.1"
+    path, ca = tmp_path / "profile.json", tmp_path / "ca.pem"
+    path.write_bytes(_canonical(profile(s, "publisher", target)))
+    path.chmod(0o600)
+    ca.write_text(certificates["ca"])
+    monkeypatch.setattr(writer_holder, "StdioSocket", lambda *args, **kwargs: pytest.fail("stream opened"))
+    assert writer_holder.main(["--profile", str(path), "--ca", str(ca), "--stdio"]) == 1
+    output = capsys.readouterr()
+    assert not output.out and "Holder stopped" in output.err
     assert not s["issuer"].requests
 
 

@@ -20,6 +20,7 @@ from platform_core.writer_messages import _hash
 from platform_core.writer_remote import HeldWriterAcquisitions, _body
 from platform_core.writer_runtime import HolderRuntime
 from platform_core.writer_session import writer_role
+from platform_core.writer_stdio import StdioSocket
 from platform_core.writer_tokens import GithubPurposeToken, PodPurposeToken
 
 
@@ -55,7 +56,7 @@ def private_profile(path):
     return _body(raw)
 
 
-def build_holder(profile, ca_pem, *, clock=None):
+def build_holder(profile, ca_pem, *, clock=None, connected_socket=None):
     require(
         isinstance(profile, dict)
         and set(profile) - {"userspace_proxy"}
@@ -113,6 +114,7 @@ def build_holder(profile, ca_pem, *, clock=None):
         tokens,
         seconds=p["lifetime_seconds"],
         userspace_proxy=p.get("userspace_proxy"),
+        connected_socket=connected_socket,
     )
 
 
@@ -123,6 +125,9 @@ def main(argv=None):
     parser.add_argument(
         "--check", action="store_true", help="Validate inputs without connecting, tokens or AWS calls"
     )
+    parser.add_argument(
+        "--stdio", action="store_true", help="Carry pinned TLS over reviewed binary stdin/stdout streams"
+    )
     args = parser.parse_args(argv)
     try:
         profile = private_profile(args.profile)
@@ -130,8 +135,22 @@ def main(argv=None):
             ca = handle.read(65537)
         require(0 < len(ca) <= 65536, "writer_holder_ca_size")
         runtime = build_holder(profile, ca)
-        result = {"configuration_validated": True, "external_calls": False} if args.check else runtime.run()
-        print(json.dumps(result, sort_keys=True))
+        if args.stdio:
+            require(
+                profile["endpoint"]["address"] == "127.0.0.1" and profile.get("userspace_proxy") is None,
+                "writer_holder_stdio_loopback_profile",
+            )
+        if args.check:
+            result = {"configuration_validated": True, "external_calls": False}
+        elif args.stdio:
+            with StdioSocket(
+                sys.stdin.fileno(), sys.stdout.fileno(), side="holder", seconds=profile["lifetime_seconds"]
+            ) as stream:
+                runtime = build_holder(profile, ca, connected_socket=stream.connection)
+                result = runtime.run()
+        else:
+            result = runtime.run()
+        print(json.dumps(result, sort_keys=True), file=sys.stderr if args.stdio else sys.stdout)
         return 0
     except Exception:
         print(

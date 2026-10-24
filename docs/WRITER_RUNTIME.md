@@ -2,7 +2,9 @@
 
 The holder command and bounded operator listener are implemented and tested with real local TLS. They are not installed in GitHub Actions or EKS. External identity, issuer, catalog and cloud responses in these tests are simulated. Actual operator bootstrap, private connectivity, reviewed profiles and live denial checks remain required.
 
-The canonical catalog and original journals remain on the operator's Mac. Both the dedicated GitHub job and selected EKS Pod need an approved private route to that machine. Do not expose the database, copy original histories to a replacement operator or substitute a public listener. Select the concrete route and endpoint before distributing profiles or creating credentials.
+The [dedicated stream transport](HOLDER_STREAM_ROUTE.md) now carries the unchanged pinned TLS runtime through actual binary pipes and local socket pairs. Explicit `--stdio` mode prepares an operator-initiated Kubernetes attachment path; no remote attachment, operator bootstrap installation or publisher step relay has run. The original direct transport remains available. This is transport preparation, not current connectivity or effective permission proof.
+
+The canonical catalog and original journals remain on the operator's Mac. Both the dedicated GitHub job and selected EKS Pod need an approved connection to the original operator. A reviewed stream path can be initiated from the Mac through the existing Kubernetes API; direct transport still requires a reachable private endpoint. Do not expose the database, copy original histories to a replacement operator or substitute a public listener. Select and review the concrete transport before distributing profiles or creating credentials.
 
 ## Connection and command flow
 

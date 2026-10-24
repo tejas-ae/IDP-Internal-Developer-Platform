@@ -440,7 +440,16 @@ class HolderRuntime:
     """
 
     def __init__(
-        self, holder, endpoint, ca_pem, token_provider, *, seconds=900, monotonic=None, userspace_proxy=None
+        self,
+        holder,
+        endpoint,
+        ca_pem,
+        token_provider,
+        *,
+        seconds=900,
+        monotonic=None,
+        userspace_proxy=None,
+        connected_socket=None,
     ):
         require(
             isinstance(holder, HeldWriterAcquisitions) and callable(token_provider), "holder_runtime_holder"
@@ -448,6 +457,18 @@ class HolderRuntime:
         require(type(seconds) is int and 1 <= seconds <= 1800, "holder_runtime_lifetime")
         self.address, self.context = _client_endpoint(endpoint, ca_pem)
         validate_route(userspace_proxy, self.address)
+        if connected_socket is not None:
+            require(
+                isinstance(connected_socket, socket.socket)
+                and not isinstance(connected_socket, ssl.SSLSocket)
+                and connected_socket.family == socket.AF_UNIX
+                and connected_socket.getsockopt(socket.SOL_SOCKET, socket.SO_TYPE) == socket.SOCK_STREAM
+                and self.address.is_loopback
+                and userspace_proxy is None,
+                "holder_runtime_local_stream_required",
+            )
+            connected_socket.getpeername()
+        self.connected_socket = connected_socket
         self.route = deepcopy(userspace_proxy)
         self.context.set_alpn_protocols([PROTOCOL])
         self.holder, self.endpoint, self.tokens = holder, deepcopy(endpoint), token_provider
@@ -455,6 +476,19 @@ class HolderRuntime:
         self.used = False
         self.lock = threading.Lock()
         self.results = []
+
+    @contextmanager
+    def _transport(self, budget):
+        if self.connected_socket is not None:
+            with self.connected_socket as connection:
+                connection.settimeout(budget.remaining())
+                yield connection
+        else:
+            family = socket.AF_INET if self.address.version == 4 else socket.AF_INET6
+            with socket.socket(family, socket.SOCK_STREAM) as connection:
+                connection.settimeout(budget.remaining())
+                connect_route(connection, self.address, self.endpoint["port"], self.route, budget)
+                yield connection
 
     def _token(self, channel, budget):
         budget.remaining()
@@ -526,10 +560,7 @@ class HolderRuntime:
             _context(self.context, ssl.PROTOCOL_TLS_CLIENT)
             life = _Lifetime(holder.clock, self.monotonic, self.seconds)
             budget = _OperationBudget(holder.clock, self.monotonic, life)
-            family = socket.AF_INET if self.address.version == 4 else socket.AF_INET6
-            with socket.socket(family, socket.SOCK_STREAM) as connection:
-                connection.settimeout(budget.remaining())
-                connect_route(connection, self.address, self.endpoint["port"], self.route, budget)
+            with self._transport(budget) as connection:
                 with self.context.wrap_socket(
                     connection, server_hostname=self.endpoint["server_name"]
                 ) as channel:

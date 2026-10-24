@@ -1,0 +1,59 @@
+{
+  "recorded_at": "2026-10-24T03:17:12.658829+00:00",
+  "classification": "Actual local binary pipes, socket pairs and end-to-end pinned TLS; issuer, catalog, Kubernetes and cloud responses simulated or not contacted",
+  "base_commit": "1b50cff598d4f24f28eaf1a2207a5fc099ea21d8",
+  "source_sha256": {
+    "src/platform_core/writer_stdio.py": "af5307c65ae1fd6cb3051fd6cb95c0375e208e063af352dd7a9410cf548db3a9",
+    "src/platform_core/writer_runtime.py": "8778d8a292c3f6b2b30c8b3fca0894bbbd3666c050ad3977e65655721c303174",
+    "scripts/writer_holder.py": "fb4b790be44ea3738e3a038184682c8870cb7a36126d1bfb8137d5c9ddee61da",
+    "tests/test_writer_stdio.py": "cd86316dced0a0af69e7ebcf0f2b493fe59eec75d37c4e1fe54f4501c73c74aa",
+    "tests/test_writer_runtime.py": "ae9edf6325346d845822df41a6711ad012769c950ea019066c7a968c4be2bc07",
+    "tests/test_writer_holder.py": "5880003bb944f3d4e30297f466b93a581f81bae1f1de9f3404ad1ec30de54f3e",
+    "tests/test_writer_route.py": "a458e24b7eafe8b8f5cb0f81ae09ed2dcc180bfc11a1498148a6f2f2c184ffd3"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2427,
+    "postgresql_integration_cases_excluded": 518,
+    "holder_route_subset_passed": 117,
+    "new_stream_cases_passed": 28,
+    "source_lint": "passed",
+    "format_check": "263 files already formatted"
+  },
+  "original_unit_junit": {
+    "retained_local_file": ".local/writer-stdio-final-unit-tests.xml",
+    "sha256": "7dda46573203842a92f336c34ebba6c5000dcdada91682f5e452647732e01e69",
+    "bytes": 2673651
+  },
+  "verified_conditions": [
+    "Bidirectional 2 MiB binary transfers with partial pipe writes and bounded queues",
+    "Original descriptor flags restored; caller descriptors preserved",
+    "Complete startup marker required before TLS socket creation",
+    "Invalid marker and absent marker refuse with bounded wait",
+    "Transfer caps enforced in each direction",
+    "Transport lifetime closes waiting socket",
+    "Regular files, terminals, sockets and changed descriptor identities refuse",
+    "Failed second duplication closes only owned first duplicate",
+    "Both publisher and runner retain the same actual session object through acquire and observe",
+    "Wrong operator leaf pin refuses before purpose-token or credential collection",
+    "Stream check mode performs no stream or external I/O and sends no result JSON to stdout",
+    "Network destination cannot masquerade as a local connected stream"
+  ],
+  "live_status": {
+    "kubernetes_attachment": false,
+    "publisher_step_relay": false,
+    "operator_bootstrap_installed": false,
+    "runner_registered": false,
+    "aws_requests": 0,
+    "iam_or_rbac_changes": false,
+    "permission_denial_verified": false,
+    "retained_catalog_changed": false,
+    "shared_teardown": false
+  },
+  "limits": [
+    "Local runtime compatibility does not prove real Kubernetes access or reachability.",
+    "Attaching a runner main process does not attach to its Actions shell step; an isolated publisher relay remains unimplemented.",
+    "The existing ECR request seam is not yet connected to remote commands.",
+    "No live original-action preparation, credential issuance, accepted-work reconciliation, continuous native handoff, resource removal or absence proof.",
+    "Final owner screenshots/video are deferred; final shared teardown needs explicit approval."
+  ]
+}
