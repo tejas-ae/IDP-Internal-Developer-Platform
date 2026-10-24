@@ -109,9 +109,11 @@ class PodStdioHoldingReader(PodHoldingReader):
             == [
                 {
                     "name": "holder-config",
-                    "mountPath": CONFIG_DIRECTORY,
+                    "mountPath": CONFIG_DIRECTORY + "/" + name,
+                    "subPath": name,
                     "readOnly": True,
                 }
+                for name in ("profile.json", "ca.pem")
             ]
             and all(
                 v.get("name") == "holder-config"

@@ -1,0 +1,56 @@
+{
+  "recorded_at": "2026-10-24T03:53:05.586531+00:00",
+  "classification": "Local attachment contract compatibility correction; no actual kubelet mount or cloud activity",
+  "base_commit": "e7aa2da5c19ccdea285b52db3b746492be7c60ec",
+  "supersedes_runtime_scope_of": "holder-attach-check.json",
+  "source_sha256": {
+    "src/platform_core/writer_attach.py": "1ac1ec27e4c17ba42031994f4cebf7b37125774e3028340c3f273a8b5fee277b",
+    "tests/test_writer_attach.py": "86ea638b03f20f9b070694f59a2fce02a09bd72f8ea9d0b68ad1c99e76075e90",
+    "scripts/writer_holder.py": "fb4b790be44ea3738e3a038184682c8870cb7a36126d1bfb8137d5c9ddee61da"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2482,
+    "postgresql_integration_cases_excluded": 518,
+    "new_attachment_cases_passed": 55,
+    "source_lint": "passed",
+    "format_check": "265 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "profile-mount-regression.xml": {
+      "retained_local_file": ".local/ci/holder-attach/profile-mount-regression.xml",
+      "sha256": "04b7e3b0502d7f500d0fae65d42548ca2af824575a4e7794e2f12ebc75ce357a",
+      "bytes": 1033,
+      "tests": 1,
+      "failures": 1,
+      "errors": 0
+    },
+    "unit-profile-corrected.xml": {
+      "retained_local_file": ".local/ci/holder-attach/unit-profile-corrected.xml",
+      "sha256": "7350377dc35501f14135ff6a07b3087e10e1d37a2c01014371bc8f39893a6a60",
+      "bytes": 2680984,
+      "tests": 2482,
+      "failures": 0,
+      "errors": 0
+    }
+  },
+  "retained_fault_inputs": {
+    "retained_local_file": ".local/ci/holder-attach/profile-mount-regression-inputs.tar.gz",
+    "sha256": "98432c67afe4acdefb19cad2af951f90ab04a411c731cac36933d40784f8aa7e",
+    "bytes": 9159
+  },
+  "failure_and_correction": [
+    "Bootstrap review identifies whole Secret directory projection symlinks as incompatible with the unchanged regular-file-only private profile reader.",
+    "A new rejection regression fails against the prior directory-mount admission. Preserve its exact inputs and original JUnit.",
+    "Require two exact read-only subPath file binds for profile.json and ca.pem; retain a rotating directory projection for the purpose token.",
+    "The full corrected unit suite passes 2482, including 55 attachment cases; 518 PostgreSQL integration cases remain excluded."
+  ],
+  "limits": [
+    "No real Secret, Pod, image, tool, API permission, attachment or bootstrap is installed.",
+    "Actual kubelet bind-file type, ownership, link count, mode and non-root read access remain to be checked against private_profile during installation.",
+    "Configuration file binds stay fixed and do not receive automatic Secret updates; purpose tokens must continue rotating.",
+    "The original local/hosted results stay bound to their original source; later source must be checked separately.",
+    "Publisher connectivity, live command handoff/denial, reconciliation, native handoff and removal remain open.",
+    "Owner screenshots/video remain deferred and final shared teardown remains unapproved."
+  ]
+}

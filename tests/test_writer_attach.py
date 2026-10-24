@@ -42,7 +42,15 @@ def setup(context_case, certificates, tmp_path):
     )
     c["volumeMounts"] = [
         {"name": "holder-purpose", "mountPath": attach.HOLDER_DIRECTORY, "readOnly": True},
-        {"name": "holder-config", "mountPath": attach.CONFIG_DIRECTORY, "readOnly": True},
+        *[
+            {
+                "name": "holder-config",
+                "mountPath": attach.CONFIG_DIRECTORY + "/" + name,
+                "subPath": name,
+                "readOnly": True,
+            }
+            for name in ("profile.json", "ca.pem")
+        ],
     ]
     pod["spec"]["volumes"] = [
         {
@@ -499,3 +507,17 @@ def test_stream_cleanup_failure_still_reaps_owned_child(setup, monkeypatch):
     finally:
         monkeypatch.setattr(process.stream, "close", original_close)
         process.close()
+
+
+def test_configuration_directory_projection_cannot_replace_regular_profile_files(setup):
+    container = setup["objects"]["pod"]["spec"]["containers"][0]
+    container["volumeMounts"] = [
+        container["volumeMounts"][0],
+        {
+            "name": "holder-config",
+            "mountPath": attach.CONFIG_DIRECTORY,
+            "readOnly": True,
+        },
+    ]
+    with pytest.raises(Rejected, match="purpose_mount"):
+        setup["reader"]().collect()
