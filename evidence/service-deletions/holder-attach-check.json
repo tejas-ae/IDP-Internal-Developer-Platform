@@ -1,0 +1,132 @@
+{
+  "recorded_at": "2026-10-24T03:48:28.568871+00:00",
+  "classification": "Actual local owned subprocesses and binary pipes; existing loopback TLS checks; catalog, Kubernetes, issuer and cloud responses simulated or not contacted",
+  "base_commit": "423bf7eb8bcb26924e338fe2e965f71e90f891bd",
+  "source_sha256": {
+    "src/platform_core/writer_attach.py": "86c7fae12fd88ad7ce8049044271cbde1eb1ea858bb4e61c607d091ffa948eb7",
+    "tests/test_writer_attach.py": "03697ab11927c320fa1ad6688fff9bb2982f925cf4c708990fb88a4aa8160010",
+    "src/platform_core/writer_stdio.py": "af5307c65ae1fd6cb3051fd6cb95c0375e208e063af352dd7a9410cf548db3a9",
+    "src/platform_core/writer_context.py": "741d9f75fe1344f22d7cb49b1b7e1b9c95db21138d555e8a77e0227c0b701df5",
+    "src/platform_core/writer_runtime.py": "8778d8a292c3f6b2b30c8b3fca0894bbbd3666c050ad3977e65655721c303174",
+    "scripts/writer_holder.py": "fb4b790be44ea3738e3a038184682c8870cb7a36126d1bfb8137d5c9ddee61da"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2481,
+    "postgresql_integration_cases_excluded": 518,
+    "new_attachment_cases_passed": 54,
+    "earlier_holder_context_subset_passed": 211,
+    "subset_before_final_cleanup_regression": true,
+    "source_lint": "passed",
+    "format_check": "265 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "initial.xml": {
+      "retained_local_file": ".local/ci/holder-attach/initial.xml",
+      "sha256": "3835f759aeaaa2936969a77f17887841ac7eb395b7dac1e0d19aeef66d981f1c",
+      "bytes": 8263,
+      "tests": 42,
+      "failures": 2,
+      "errors": 0
+    },
+    "corrected.xml": {
+      "retained_local_file": ".local/ci/holder-attach/corrected.xml",
+      "sha256": "731e54d8f855957e17ad588d0401059759c20cc85f8eeb4db71845d792117b10",
+      "bytes": 6188,
+      "tests": 44,
+      "failures": 0,
+      "errors": 0
+    },
+    "focused.xml": {
+      "retained_local_file": ".local/ci/holder-attach/focused.xml",
+      "sha256": "16f0a9448f57e57012a41df55faba176d03f367f558a77cc1fcae2c1f7c65f92",
+      "bytes": 82305,
+      "tests": 211,
+      "failures": 33,
+      "errors": 0
+    },
+    "focused-final.xml": {
+      "retained_local_file": ".local/ci/holder-attach/focused-final.xml",
+      "sha256": "b1481beef378e235657f56708337d10af238519f857898c8d4a61ec890eda51e",
+      "bytes": 28821,
+      "tests": 211,
+      "failures": 0,
+      "errors": 0
+    },
+    "unit-final.xml": {
+      "retained_local_file": ".local/ci/holder-attach/unit-final.xml",
+      "sha256": "8738c2519df9c73d78949dc4e941520b2e7ac73e99985aa3d0ff76606fb3bef3",
+      "bytes": 2680717,
+      "tests": 2480,
+      "failures": 0,
+      "errors": 0
+    },
+    "cleanup-regression.xml": {
+      "retained_local_file": ".local/ci/holder-attach/cleanup-regression.xml",
+      "sha256": "0ff12b2e9253b52d16b843d9e2456425d0d0e0cb7b47c0c752640485bf9ffc5d",
+      "bytes": 2124,
+      "tests": 1,
+      "failures": 1,
+      "errors": 0
+    },
+    "unit-corrected.xml": {
+      "retained_local_file": ".local/ci/holder-attach/unit-corrected.xml",
+      "sha256": "1ebdcfab80c475e8594eefcbb7a29f97ca592f93b9dad01eaf258a29882d4c1d",
+      "bytes": 2680838,
+      "tests": 2481,
+      "failures": 0,
+      "errors": 0
+    }
+  },
+  "retained_input_archives": {
+    "initial-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/holder-attach/initial-inputs.tar.gz",
+      "sha256": "12f0c1c8a02efeb6268cad6d82a0b0fc90c39746353683417d6d1329b88303c3",
+      "bytes": 8339
+    },
+    "focused-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/holder-attach/focused-inputs.tar.gz",
+      "sha256": "d3d47558a82e726dba2cd7e22e9c91c2b01d80a5c1685375ac925b4a6d952539",
+      "bytes": 8820
+    },
+    "cleanup-regression-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/holder-attach/cleanup-regression-inputs.tar.gz",
+      "sha256": "1eefd7f1b8d7596bd94fbc7b7f5d835d5dad894e37bde3f30eb8122a7eea2967",
+      "bytes": 8950
+    }
+  },
+  "failure_history": [
+    "Initial 42-case run: two test-fixture failures (buffered marker prefetch and an expected refusal code); 40 passed. Correct fixture reads/assertion; expand mount-shadow cases. The 44-case run passes.",
+    "Expanded focused sandbox run: 178 passed and 33 failed. Twenty-nine failures are existing loopback listener permission refusals; three are a fixture file mapping that did not reach its factory; one assumes a watchdog callback must run before the stream deadline. Preserve original inputs/reports. Correct fixtures and run with local-network permission: 211 passed.",
+    "Pre-cleanup full unit suite: 2480 passed, 518 integration cases excluded. This does not include the later cleanup regression.",
+    "New injected stream-close failure leaves the owned child running: one genuine cleanup regression fails. The test finally block reaps the child. Preserve exact inputs.",
+    "Correct cleanup to attempt every stage independently, then reject unresolved cleanup. Final 2481-case unit suite includes the corrected 54 attachment cases and all 518 integration cases remain excluded."
+  ],
+  "verified_conditions": [
+    "Concrete attach reader composes with original holding contexts and retains original action/identity/security checks",
+    "Wrong main command, stream flags, lifecycle/imported environment, purpose audience/path/expiry and writable/shadowed/host-mounted token paths refuse",
+    "Actual binary transfers through one owned simulated attachment child; stderr discarded without exposing fixture secret",
+    "Changed bytes or inode, unsafe file modes, symbolic/hard links and changed selection refuse",
+    "Unexpected server/proxy/TLS skip/context/exec/role/env/duplicate JSON keys refuse even with a matching supplied file digest",
+    "Changed Pod UID after process start stops before the startup marker",
+    "Timeout, noisy stderr, nonzero child exit, failed launch and caller failure do not retry or report success",
+    "Injected stream cleanup failure still reaps owned child and closes all owned pipes"
+  ],
+  "not_performed": [
+    "Actual EKS attachment or holder image/profile installation",
+    "Operator CLI/bootstrap from canonical live catalog and journals",
+    "Tool download/installation, permission grant or AWS request",
+    "Publisher relay/runner registration or workflow dispatch",
+    "Credential export, journal adoption or replacement controller",
+    "Effective ECR writer denial, accepted-work reconciliation or native handoff",
+    "Service removal/recovery or final shared teardown",
+    "Owner screenshots/video"
+  ],
+  "limits": [
+    "Executable/config hashes come from trusted independent review, not uploaded metadata. Library installation and original AWS credential chain need separate review.",
+    "Local Kubernetes responses and attachment executable are simulated. Passing subprocess tests is not remote reachability or effective authorization.",
+    "Name-based attach has no UID precondition; re-read does not make it atomic. Original TLS purpose-token verification remains necessary.",
+    "Current publisher holding reader still requires the selected ubuntu-24.04 hosted job. No silent self-hosted expansion.",
+    "Actual bootstrap, publisher connectivity, fixed live ECR handoff, denial/reconciliation and removal remain open."
+  ]
+}

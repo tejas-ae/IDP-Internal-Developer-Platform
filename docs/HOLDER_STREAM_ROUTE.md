@@ -2,6 +2,8 @@
 
 October 23: a local binary-pipe adapter and explicit holder `--stdio` mode are implemented. Real pipe/socket/TLS tests retain the original holder objects and reject a wrong certificate before purpose-token or credential collection. Issuer, catalog and cloud responses are simulated. No Kubernetes attachment, runner registration, access grant, cloud installation or live permission probe has run.
 
+The subsequent [selected-holder attachment component](HOLDER_ATTACHMENT.md) adds stricter Pod/process/projection readback and one bounded owned `kubectl` child. Actual child/pipe tests use a simulated attachment executable and Kubernetes responses; no live EKS attachment has run. This extends the integration seam without completing original operator bootstrap or publisher connectivity.
+
 This prepares an EKS connection without another network provider or an inbound Mac port. It does not complete publisher connectivity, live bootstrap or ECR command handoff. The earlier Tailscale proposal remains optional history.
 
 ## Connection shape
@@ -43,7 +45,7 @@ The caller owns the external process and original pipe ends. On failure it must 
 
 The [Kubernetes attachment interface](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_attach/) provides stdin/stdout access to a running container. A proposed invocation must select the exact kubeconfig/context, namespace, Pod and container, with stdin and quiet output and without a TTY. Preserve the existing endpoint/certificate validation; use no impersonation or insecure TLS flags.
 
-Before live use, review the actual Pod UID/SA UID, digest-pinned image, single restricted container, main-process command, `stdin: true`, `stdinOnce: true`, `tty: false`, restart policy and original purpose-token projection. Ordinary attachment chooses a name rather than a UID precondition; independent context readback and the existing exact Pod-bound token verification remain necessary. Existing context readers do not by themselves enforce every new attach-specific field. Prepare that admission diff before installation.
+Before live use, review the actual Pod UID/SA UID, digest-pinned image, single restricted container, main-process command, `stdin: true`, `stdinOnce: true`, `tty: false`, restart policy and original purpose-token projection. Ordinary attachment chooses a name rather than a UID precondition; independent context readback and the existing exact Pod-bound token verification remain necessary. `PodStdioHoldingReader` now extends the original reader with those attach-specific checks; it is post-admission readback, not an installed admission policy. Prepare the actual image/profile/access diff before installation.
 
 Inspect current named Pod/attach permissions before proposing a grant. Review the exact transport method required by the installed client; do not add wildcard exec/attach or cluster-wide access. A test of local pipes is not a test of effective Kubernetes permission or remote reachability.
 
@@ -55,7 +57,7 @@ A self-hosted runner under the operator's Mac account could expose its private j
 
 An isolated runner requires its own immutable image, exact main-source workflow, job/check-run identity, credential scope and access review. Attaching a runner Pod's main process does not automatically reach a shell step whose stdout is captured by the Actions runner. A dedicated local socket relay for that case is not implemented here. A passing publisher fixture over a pipe proves runtime compatibility, not GitHub-hosted or self-hosted network connectivity.
 
-Next: integrate the reviewed operator bootstrap/Pod admission and separately complete the publisher relay, then prepare exact profiles and access changes for installation review. Fixed ECR commands, accepted-work reconciliation, continuous native handoff and real ordered removal/absence remain open. Earlier one-time approvals are consumed; this source addition performs no installation or teardown.
+Next: construct the actual original operator bootstrap using the stricter reader/attachment and separately complete the publisher connection, then prepare exact profiles and access changes for installation review. Fixed ECR commands, accepted-work reconciliation, continuous native handoff and real ordered removal/absence remain open. Earlier one-time approvals are consumed; this source addition performs no installation or teardown.
 
 Final owner screenshots/video remain deferred, with a fresh explicit capture reminder when ready. Final shared teardown still requires explicit approval.
 
