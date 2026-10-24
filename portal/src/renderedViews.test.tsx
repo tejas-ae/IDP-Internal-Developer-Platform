@@ -106,5 +106,12 @@ describe("Rendered view boundaries and document identity", () => {
     expect(html).toContain("Demo workspace.");
     expect(html).toContain("STEP 6 / INSPECTOR");
     expect(html).toMatch(/aria-selected="true"[^>]*>Evidence<\/button>/);
+    expect(html).toContain('id="step-tab-evidence"');
+    expect(html).toContain('aria-controls="step-detail-panel"');
+    expect(html).toContain(
+      'role="tabpanel" aria-labelledby="step-tab-evidence" tabindex="0"',
+    );
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

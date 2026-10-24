@@ -2,6 +2,8 @@
 
 An interactive local portal for the existing platform API. The first slice provides a request journey, step inspector, timeline, service catalog, request controls and deterministic demo replay. Demo examples are illustrations, not recorded deployments.
 
+The workspace summary drills into loaded services and requests. Team/environment context stays beside the selected Journey; its named inspector panel supports arrow-key selection and keyboard entry. Snapshot connectors stay still; explicit demo playback enables their motion. Pause retains the current event, including the last event; Play after completion restarts at the beginning. The existing reduced-motion preference suppresses decorative motion. [Readability and interaction verification](../evidence/developer-portal/README.md#workspace-readability-and-replay-controls).
+
 ## Run it
 
 Use Node 22.12 or newer. From this repository's `portal` directory:

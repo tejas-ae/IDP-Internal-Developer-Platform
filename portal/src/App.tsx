@@ -1272,6 +1272,7 @@ function WorkspaceApp({
             <button
               key={label}
               className={page === label ? "active" : ""}
+              aria-current={page === label ? "page" : undefined}
               onClick={() => go(label)}
             >
               <Icon size={18} />
@@ -1286,6 +1287,7 @@ function WorkspaceApp({
         <nav>
           <button
             className={page === "Documentation" ? "active" : ""}
+            aria-current={page === "Documentation" ? "page" : undefined}
             onClick={() => go("Documentation")}
           >
             <BookOpen size={18} />
@@ -1514,6 +1516,11 @@ function WorkspaceApp({
                   {demo ? "Demo services" : "Services on this page"}
                 </span>
                 <strong>{services.length.toString().padStart(2, "0")}</strong>
+                <ArrowUpRight
+                  className="metric-arrow"
+                  size={14}
+                  aria-hidden="true"
+                />
                 <small>
                   {demo
                     ? "Deterministic workspace examples"
@@ -1536,6 +1543,11 @@ function WorkspaceApp({
                     .length.toString()
                     .padStart(2, "0")}
                 </strong>
+                <ArrowUpRight
+                  className="metric-arrow"
+                  size={14}
+                  aria-hidden="true"
+                />
                 <small>
                   {demo
                     ? "Accepted, with delivery held"
@@ -1558,6 +1570,11 @@ function WorkspaceApp({
                     .length.toString()
                     .padStart(2, "0")}
                 </strong>
+                <ArrowUpRight
+                  className="metric-arrow"
+                  size={14}
+                  aria-hidden="true"
+                />
                 <small>
                   {demo
                     ? "Inspect the failure example"
@@ -1570,6 +1587,11 @@ function WorkspaceApp({
                   Live workload health
                 </span>
                 <strong className="muted">—</strong>
+                <ArrowUpRight
+                  className="metric-arrow"
+                  size={14}
+                  aria-hidden="true"
+                />
                 <small>
                   {demo
                     ? "Connect to inspect observations"
@@ -1607,9 +1629,7 @@ function WorkspaceApp({
                 <div className="panel-head">
                   <div>
                     <span className="eyebrow">FOLLOW THE REQUEST</span>
-                    <h2>
-                      Request Journey <span className="beta">INTERACTIVE</span>
-                    </h2>
+                    <h2>Request Journey</h2>
                   </div>
                   <button
                     className={"mode-toggle " + (engineer ? "selected" : "")}
@@ -1642,6 +1662,11 @@ function WorkspaceApp({
                       ))}
                     </select>
                   </label>
+                  {service && (
+                    <span className="journey-owner">
+                      {service.team} <span>/</span> {service.environment}
+                    </span>
+                  )}
                   <span className="request-kind">
                     {operation?.kind ?? "request"} <span>·</span> g
                     {operation?.generation ?? "—"}
@@ -1672,6 +1697,7 @@ function WorkspaceApp({
                 )}
                 <div
                   className="graph-viewport"
+                  data-playing={replay && playing}
                   aria-label="Interactive request journey"
                   onPointerDown={(e) => {
                     if ((e.target as HTMLElement).closest("button")) return;
@@ -1855,7 +1881,8 @@ function WorkspaceApp({
                     <button
                       className="icon-btn"
                       onClick={() => {
-                        if (cursor === demoEvents.length - 1) setCursor(0);
+                        if (!playing && cursor === demoEvents.length - 1)
+                          setCursor(0);
                         setPlaying((x) => !x);
                       }}
                       aria-label={
@@ -1903,6 +1930,8 @@ function WorkspaceApp({
                       <button
                         key={t}
                         role="tab"
+                        id={`step-tab-${t.toLowerCase()}`}
+                        aria-controls="step-detail-panel"
                         tabIndex={t === tab ? 0 : -1}
                         aria-selected={t === tab}
                         onKeyDown={(e) => {
@@ -1933,7 +1962,14 @@ function WorkspaceApp({
                     ),
                   )}
                 </div>
-                <div className="inspector-content" role="tabpanel">
+                <div
+                  className="inspector-content"
+                  key={`${operation?.id ?? "none"}:${node}:${tab}`}
+                  id="step-detail-panel"
+                  role="tabpanel"
+                  aria-labelledby={`step-tab-${tab.toLowerCase()}`}
+                  tabIndex={0}
+                >
                   <Badge tone={states[node]}>
                     {states[node] === "active"
                       ? "In progress"

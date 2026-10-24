@@ -17,7 +17,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
 )) {
   button.addEventListener("click", () => {
     const width = Number(button.dataset.width);
-    if (![390, 768].includes(width)) return;
+    if (![390, 768, 1280].includes(width)) return;
     frame.style.width = String(width) + "px";
     for (const item of document.querySelectorAll("[data-width]"))
       item.setAttribute("aria-pressed", String(item === button));
