@@ -1,0 +1,69 @@
+{
+  "recorded_at": "2026-10-24T16:02:04.702385+00:00",
+  "classification": "Exact-source hosted mailbox component verification; S3 and external responses simulated, SDK credentials dummy",
+  "source_commit": "ce728fdfa8814ef2630e94f10c5e8da8366aa092",
+  "run_id": 40108794385,
+  "run_number": 94,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40108794385",
+  "job_id": 120915957733,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40108794385/job/120915957733",
+  "conclusion": "success",
+  "event": "push",
+  "python_tests": {
+    "tests": 3083,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_mailbox_cases": 42,
+  "total_postgresql_integration_cases": 523,
+  "terraform_mock_cases": 49,
+  "image_checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "artifact_id": 12566201307,
+  "artifact_name": "verification-40108794385-1",
+  "artifact_archive_sha256": "13a311c5c39fce6c1cae7f1fc1dbc3b57e9453c34253fc16023f4f35a87938b7",
+  "artifact_digest_verified": true,
+  "junit_sha256": "6a9b76cd429df6f808f2a21322da37c8e7340616198e3dd0cd51014d12c29ad9",
+  "terraform_report_sha256": "cea9c47de51f3bde5f874e160b7bd52c8a09196ad4b99f6577ba2c3378015594",
+  "image_report_sha256": "469aa02223c7c14e184e1828b674b69f9980c5f4dec1d75c7bad0b994377d654",
+  "workflow_file": ".github/workflows/verify.yml",
+  "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+  "all_job_steps_succeeded": true,
+  "job_seconds": 583.0,
+  "retained_source_archive": {
+    "source_commit": "ce728fdfa8814ef2630e94f10c5e8da8366aa092",
+    "file_count": 351,
+    "sha256": "8315d54dfad3a14e6e8db3a160e19e34c335786079d0b2f6520311b6b5eefadb",
+    "artifact_input_checksums_verified": true,
+    "all_archived_files_match_source_git_tree": true,
+    "retained_local_file": ".local/ci/writer-mailbox/source.tar.gz"
+  },
+  "local_check_receipt": {
+    "file": "writer-mailbox-check.json",
+    "sha256": "56bb5a7033b368da20258a812f9ba958de14e85ba2ddb14b8eced3d451f69585"
+  },
+  "aws_requests_performed_by_mailbox_tests": 0,
+  "real_presigned_capabilities_issued": 0,
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "identity_job_skipped": true,
+  "live_s3_permissions_verified": false,
+  "live_publisher_connectivity_verified": false,
+  "runtime_bootstrap_complete": false,
+  "limits": [
+    "Actual local sockets and inner TLS run with simulated S3/identity/catalog/issuer responses; SDK signing uses dummy credentials. No actual S3 signature acceptance, outer TLS, access, latency, performance or cost is proven.",
+    "Hosted disposable PostgreSQL and application-container checks do not modify the retained original catalog/journals or verify current AWS health.",
+    "All Terraform/image report inputs match the complete 351-file source archive; the six local receipt source hashes match too. Local and hosted test counts overlap.",
+    "Later evidence-only commits are outside the checked source and change no runtime.",
+    "Real capability issuance, exact workflow/private-profile delivery, original bootstrap and service-specific activation remain open, followed by live ECR command handoff/denial/reconciliation/native handoff and ordered removal/recovery.",
+    "Owner screenshots/video remain deferred. Final shared teardown remains unapproved."
+  ]
+}
