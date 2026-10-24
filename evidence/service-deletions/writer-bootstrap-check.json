@@ -1,0 +1,131 @@
+{
+  "recorded_at": "2026-10-24T16:21:17.786921+00:00",
+  "classification": "Trusted component composition with real local files/advisory locks/process contention and generated identity signatures; catalog/cloud/issuer/transport responses simulated",
+  "base_commit": "22b6faa1da36f9c292a3be241554ce1707620fa9",
+  "source_sha256": {
+    "src/platform_core/writer_bootstrap.py": "5340de171743f7971bf672cced040d0781bcff8c8b3b1f738e820e8672ae0cd0",
+    "tests/test_writer_bootstrap.py": "6551baf3ba3197ae110002f570d8bac87291c0469a9b1fed059d5c13e15534d8",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/publication_action.py": "6ab471cfb7fe69b292ed1b781a8771811346bf740547dc34f1df0262cbdaeb3e",
+    "src/platform_core/runner_fence.py": "7cdf3dd38d7ac5160f36766d7e93cc5760e47dda1961990520ac99bb9263fdca",
+    "src/platform_core/writer_acquisition.py": "9ee1f1a3e4fb7defd2082c8091670477567a114f6f11622c49b87a672c11c01d",
+    "src/platform_core/writer_remote.py": "4735cf3ba7de7515af4cb125802101c7b73bc7006616247b73306680a44cbce3",
+    "src/platform_core/writer_messages.py": "f8d8f7b0bc6b4f200435ebcd2c2ee84219db63b3ceba2325732952d978c63f4c",
+    "src/platform_core/ecr_probe_journal.py": "49c9e03c5aece7c5f24e04c34d6a12f36e070d3e10e1bd953275fd078fcf6417"
+  },
+  "local_verification": {
+    "focused_cases_passed": 31,
+    "new_bootstrap_cases": 31,
+    "unit_cases_passed": 2591,
+    "postgresql_integration_cases_excluded": 523,
+    "source_lint": "passed",
+    "format_check": "274 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "collection-error.xml": {
+      "retained_local_file": ".local/ci/writer-bootstrap/collection-error.xml",
+      "sha256": "8c91b50c52467816ce42783e1734c872007e3bf8567458c182b2474ff8e015f2",
+      "bytes": 1234,
+      "tests": 1,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "fixture-corrected.xml": {
+      "retained_local_file": ".local/ci/writer-bootstrap/fixture-corrected.xml",
+      "sha256": "86bc4cd947b91fbaac86396b4f357a95a95aa8b57dcc2fdf4babed9e865bc53d",
+      "bytes": 4210,
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused.xml": {
+      "retained_local_file": ".local/ci/writer-bootstrap/focused.xml",
+      "sha256": "e1cf4e9123353b12d1d7ae510331ddc73f5f276dfcce6730521f2d72886f09c8",
+      "bytes": 4493,
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "initial.xml": {
+      "retained_local_file": ".local/ci/writer-bootstrap/initial.xml",
+      "sha256": "1d5b7d07e24b87b9bdc39d9e65cf8592076862acd194eb5981df7ed839bbe1d7",
+      "bytes": 156722,
+      "tests": 29,
+      "failures": 0,
+      "errors": 29,
+      "skipped": 0
+    },
+    "path-regression.xml": {
+      "retained_local_file": ".local/ci/writer-bootstrap/path-regression.xml",
+      "sha256": "d304c14d479f6c18997210856db29f4e0e81d26f72dfd572e88c765908705e1a",
+      "bytes": 2028,
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit.xml": {
+      "retained_local_file": ".local/ci/writer-bootstrap/unit.xml",
+      "sha256": "2ea7c4f6e71171c18993eb08c4fb3dd4d2dba3b8ef87321e0b3251f5508596c9",
+      "bytes": 2695928,
+      "tests": 2591,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "retained_fault_inputs": {
+    "initial-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-bootstrap/initial-inputs.tar.gz",
+      "sha256": "e89a92d4e4090ee4831c4eef5539c6a068bbfc80a73722e10b02ac2affe45272",
+      "bytes": 6587
+    },
+    "path-regression-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-bootstrap/path-regression-inputs.tar.gz",
+      "sha256": "e772af20ada3db349a5955dd8210ea970886f9df78a19186cb43b604be1cb71a",
+      "bytes": 6624
+    }
+  },
+  "failure_and_correction": [
+    "Initial 29 cases encounter setup errors: the fixture constructs guarded holder readers before inspecting its canonical catalog. Preserve exact two-file inputs and original JUnit.",
+    "Correct only the test fixture to perform initial discovery; all 29 pass.",
+    "A further path-following regression fails: changing the directory reference after renaming retained history passes inode-only checks and permits a simulated policy write. Preserve the failing test/input archive.",
+    "Require the canonical path derived from the original root and action hash, as well as the original directory inode, on each lifetime guard.",
+    "An intermediate test-import collection error is retained; correct fixture imports and use existing observation APIs in the final acquisition/observation test.",
+    "Final 31 focused cases pass, including an authenticated simulated acquisition/observation and restart replay refusal. Full unit suite passes 2591 with 523 integration cases excluded."
+  ],
+  "verified_conditions": [
+    "Missing current original action refuses before any operator file creation; typed catalog/selector/readers must match",
+    "One derived owner-only original action directory, six unchanged-format child journals and two private lock files; no parent journal or takeover record",
+    "A real competing process cannot acquire the held advisory lock; a second bootstrap refuses and reopening succeeds after close",
+    "Missing, foreign, duplicate-key, symlinked, hardlinked, unsafe or unknown original files refuse without replacement",
+    "Lost initial durable save preserves partial history; fresh/reopen modes both refuse automatic repair",
+    "Publisher/runner controllers, contexts, verifier and child coordinators share the exact lifetime guard and original object graph",
+    "Changed source selection, original selector, lock identity, directory/path or consumed action refuses before a simulated policy write",
+    "Lost simulated policy reply reopens the original dispatched record and reconciles without sending that policy twice",
+    "Authenticated simulated acquisition/observation retains the actual session object in the holder; operator session map stays empty and restart refuses replay",
+    "Close releases only the owned local lock and invalidates guarded operations; original records remain unchanged on ordinary reopening"
+  ],
+  "live_aws_requests_performed": 0,
+  "live_credentials_collected": false,
+  "real_capabilities_issued": 0,
+  "aws_permissions_changed": false,
+  "workflow_dispatched": false,
+  "holder_transport_started": false,
+  "original_component_composition_implemented": true,
+  "live_operator_command_complete": false,
+  "limits": [
+    "All catalog, GitHub, Kubernetes, issuer and AWS responses are simulated. Actual files, process contention and generated signatures do not establish real cloud identity/access or current health.",
+    "Live assembly may perform authenticated external read operations through trusted dependencies. Source construction does not call policy advance, credential collectors, workflow dispatch or transport startup.",
+    "Trusted callers must construct and review real authenticated clients/selections; no uploaded bundle importer or live CLI is provided.",
+    "Locks serialize cooperating local operators; they do not protect against malicious same-user administration or cancel cloud work already accepted.",
+    "Partial startup preserves original uncertainty and has no automatic completion/rollback/reset. Reopening cannot reconstruct credential objects or replay consumed acquisitions.",
+    "The original retained service last observed no deletion action. No action, directory, journal, live holder, AWS write, shared teardown or actual retained catalog mutation is created by these tests.",
+    "Actual client/selection construction, live operator invocation, exact workflow/private-profile handoff, S3/EKS connectivity, effective denial/reconciliation/native handoff and ordered removal/recovery remain open.",
+    "Owner screenshots/video remain deferred; final shared teardown requires explicit owner approval."
+  ]
+}

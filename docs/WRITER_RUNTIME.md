@@ -62,3 +62,5 @@ Screenshots and the actual video remain deferred until implementation is ready; 
 ## Publisher mailbox adapter
 
 The [publisher mailbox contract](PUBLISHER_MAILBOX.md) adds `--mailbox <private-file>` as an alternative to `--stdio`, preserving inner TLS and the original hosted job checks. Four exact mutable S3 objects carry ordered encrypted bytes/acknowledgements through short-lived bearer URLs. Dummy SDK signing and real local TLS pass with simulated S3/issuer/catalog responses; real URL issuance, workflow delivery, effective permissions and connectivity have not run. Check mode performs no network or credential collection. The original operator bootstrap and live command integration remain unfinished.
+
+The [original operator assembly](ORIGINAL_WRITER_STARTUP.md) now constructs the controller/context/verifier/journal graph under one original local lock. It does not start this listener or a transport. Trusted orchestration must supply the reviewed live clients/selections and finish owned transports before releasing the assembly lock. Reopening retains original dispatches and reconstructs no credentials; real operator invocation remains unfinished.

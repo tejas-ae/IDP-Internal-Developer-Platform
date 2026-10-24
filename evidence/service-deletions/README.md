@@ -968,3 +968,11 @@ The [operator command](../../docs/WRITER_OPERATOR.md) observes original catalog 
 The [contract](../../docs/PUBLISHER_MAILBOX.md) keeps the hosted publisher identity and original Mac catalog/journals. Four mutable objects and reusable short-lived URLs transport encrypted bytes, not authority or append-only evidence. No actual S3 request, real capability issuance, workflow dispatch, grant, installation, removal or teardown runs here. Real connectivity, original bootstrap and live lifecycle proof remain separate. Final screenshots/video stay deferred.
 
 [Exact-source hosted run #94](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40108794385) passes **3,083 Python / 49 Terraform mock / six container checks** at `ce728fdfa8814ef2630e94f10c5e8da8366aa092`. The [source receipt](writer-mailbox-source-run.json) verifies GitHub's archive digest, original JUnit identity, all inputs against the 351-file source archive and all six local source hashes. Original [Terraform](writer-mailbox-source-terraform-check.json) and [container](writer-mailbox-source-image-check.json) report bytes are retained. The 42 mailbox tests are included, not additional. Publishing identity is skipped. Live S3/holder access and lifecycle proof remain unverified.
+
+## Original operator component assembly
+
+[Startup contract](../../docs/ORIGINAL_WRITER_STARTUP.md) and [local source/report receipt](writer-bootstrap-check.json) connect the original controllers/readers and six child journals under one local process lock. Thirty-one focused cases exercise real private files, a competing process, partial-startup preservation, lost-policy-reply readback and authenticated simulated acquisition/observation with the actual session object retained in the holder. The original fixture-discovery error, path-following defect and test collection error remain recorded separately.
+
+No actual AWS action, write, holder installation, credential collection or transport startup occurs. Actual clients/selections, live operator invocation, private workflow handoff and effective permission/lifecycle proof remain open. Owner captures stay deferred; final shared teardown remains unapproved.
+
+Full local unit verification passes **2,591**, with 523 integration cases excluded and lint/format passing 274 files. The 31 startup cases are a subset; counts overlap.
