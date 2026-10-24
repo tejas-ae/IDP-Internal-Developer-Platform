@@ -58,3 +58,9 @@ This completes trusted original component composition. Actual authenticated clie
 Owner screenshots/video remain deferred, with an explicit capture reminder when implementation is ready. Final shared teardown still requires fresh explicit owner approval.
 
 Full local verification passes **2,591 unit cases**, excluding 523 PostgreSQL integration cases, with lint/format passing 274 files. The 31 startup cases are included; these groups overlap.
+
+The next [private profile handoff proposal](PUBLISHER_PROFILE_HANDOFF.md) resolves the job-identity/secret-read ordering constraint on paper: prepare an exact private fetch capability before dispatch, then publish a job-bound payload only after observing the actual run/check run. It explicitly adds a separate bootstrap object beyond the four transport objects. The fetcher, workflow and live operator orchestration are unimplemented; no secret, object or capability is installed.
+
+## Exact-source hosted verification
+
+[Run #95](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40111171566) checks source `2e38fe9bd5f9a792f52571b429068fbe989ce079`: **3,114 Python cases**, including the 31 startup cases and 523 disposable PostgreSQL cases, plus **49 Terraform mock cases and six application-container checks**. All check-job steps pass; publishing identity is skipped. The original archive matches GitHub's published digest. All 353 archived files match the source Git tree, every Terraform/image input agrees and all nine local-receipt source hashes verify. [Source/report receipt](../evidence/service-deletions/writer-bootstrap-source-run.json). Local/hosted counts overlap. Later evidence/proposal-only commits change no runtime; this remains component verification with simulated startup dependencies, not actual live startup or cloud access proof.

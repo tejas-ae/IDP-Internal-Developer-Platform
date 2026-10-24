@@ -1,0 +1,71 @@
+{
+  "recorded_at": "2026-10-24T16:33:20.582467+00:00",
+  "classification": "Exact-source hosted original operator assembly verification; actual files/process locks and generated signatures, external services simulated",
+  "source_commit": "2e38fe9bd5f9a792f52571b429068fbe989ce079",
+  "run_id": 40111171566,
+  "run_number": 95,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40111171566",
+  "job_id": 120923019442,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40111171566/job/120923019442",
+  "conclusion": "success",
+  "event": "push",
+  "python_tests": {
+    "tests": 3114,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_bootstrap_cases": 31,
+  "total_postgresql_integration_cases": 523,
+  "terraform_mock_cases": 49,
+  "image_checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "artifact_id": 12566409811,
+  "artifact_name": "verification-40111171566-1",
+  "artifact_archive_sha256": "33657e0fe79c71e7486eec44283dc39f37e8e84d7191c98faf3beb8501e406d0",
+  "artifact_digest_verified": true,
+  "junit_sha256": "b68879a863bee449393449cec19e5d18aea2507720d0bd97484c9f1f2c5b9cb5",
+  "terraform_report_sha256": "ace4f0fe8b7dd6447c1e68b957a1ed1d566a0f63e0004d37c7f919064b4eed7c",
+  "image_report_sha256": "48581c3d55a0933dd7eebbf3edd5b9992421d7b1c733737ee983fc0357daede2",
+  "workflow_file": ".github/workflows/verify.yml",
+  "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+  "all_job_steps_succeeded": true,
+  "job_seconds": 615.0,
+  "retained_source_archive": {
+    "source_commit": "2e38fe9bd5f9a792f52571b429068fbe989ce079",
+    "file_count": 353,
+    "sha256": "80c5c97b9e880580b9a5e143a703899e19b1fb7ae80b5014175ae6972a028c83",
+    "artifact_input_checksums_verified": true,
+    "all_archived_files_match_source_git_tree": true,
+    "retained_local_file": ".local/ci/writer-bootstrap/source.tar.gz"
+  },
+  "local_check_receipt": {
+    "file": "writer-bootstrap-check.json",
+    "sha256": "9dac85640dc3c432b7a2b89b4aa54470a9537e69488cc739e7b78f0359a43da6"
+  },
+  "live_aws_requests_performed": 0,
+  "real_capabilities_issued": 0,
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "identity_job_skipped": true,
+  "live_cloud_permissions_verified": false,
+  "live_publisher_connectivity_verified": false,
+  "original_component_composition_implemented": true,
+  "live_operator_command_complete": false,
+  "limits": [
+    "New startup cases use real private files, an actual competing process and generated identity signatures with simulated catalog/cloud/issuer responses. They prove neither actual cloud identity/access nor live startup.",
+    "Hosted disposable PostgreSQL and application-container checks do not modify the original retained catalog/journals or verify current AWS health.",
+    "All Terraform/image inputs and all nine local source hashes match the complete 353-file source archive. Every archived file matches the source Git tree. Local and hosted test counts overlap.",
+    "Later evidence/proposal-only commits are outside the checked source and change no runtime.",
+    "Trusted composition is implemented; actual authenticated client/selection construction, live operator invocation, workflow/private-profile delivery, S3/EKS connectivity and installation/activation remain unfinished.",
+    "Live permission denial, accepted-work reconciliation, continuous native handoff and ordered removal/recovery remain open. No live credential collection, policy write, capability, holder or final shared teardown runs.",
+    "Owner screenshots/video remain deferred; final shared teardown remains unapproved."
+  ]
+}
