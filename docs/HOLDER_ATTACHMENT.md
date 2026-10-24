@@ -49,3 +49,9 @@ Inspect effective permission for the exact named Pod and attach subresource befo
 No public listener, VPN, self-hosted runner, IAM/RBAC grant or shared resource change is installed here. The current publisher reader deliberately still accepts only the selected `ubuntu-24.04` hosted job. An isolated self-hosted publisher would need an explicit workflow/identity contract review and a step relay; attachment to a runner's main process does not supply that relay. Do not silently broaden the accepted labels.
 
 Next: construct the actual original operator/bootstrap and prepare exact image/profile/access changes, resolve the publisher connection, then review installation and live command scope. Fixed ECR handoff, effective denial, accepted-work reconciliation, native handoff and ordered service removal remain separate work. Final screenshots/video stay deferred; final shared teardown requires fresh explicit owner approval.
+
+## Verification
+
+Local checks pass 2,482 unit cases, including 55 attachment cases, with 518 PostgreSQL integration cases excluded. The original failures and corrections are retained in the [attachment receipt](../evidence/service-deletions/holder-attach-check.json) and [profile-mount correction](../evidence/service-deletions/holder-attach-mount-check.json).
+
+[Hosted run 40060134220](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40060134220) checks corrected source `7ac2263b42d9665680b10ba3110aa4277aa1c454`: 3,000 Python cases including disposable PostgreSQL integration, 49 Terraform mock cases and six application-container checks. Original artifact/report digests and the complete 344-input archive are [verified](../evidence/service-deletions/holder-attach-source-run.json). Earlier source run 40059886599 was superseded/cancelled, with no full-pass claim. Counts overlap; actual EKS/kubelet/permission behavior remains unverified.

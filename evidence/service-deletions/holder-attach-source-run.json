@@ -1,0 +1,70 @@
+{
+  "recorded_at": "2026-10-24T14:21:15.174872+00:00",
+  "classification": "Exact-source hosted verification of selected-holder attachment and fixed profile mounts; no actual EKS attachment or AWS permission proof",
+  "source_commit": "7ac2263b42d9665680b10ba3110aa4277aa1c454",
+  "run_id": 40060134220,
+  "run_number": 92,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40060134220",
+  "job_id": 120771688165,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40060134220/job/120771688165",
+  "conclusion": "success",
+  "event": "push",
+  "python_tests": {
+    "tests": 3000,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_attachment_cases": 55,
+  "postgresql_integration_cases": 518,
+  "terraform_mock_cases": 49,
+  "image_checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "artifact_id": 12546852775,
+  "artifact_name": "verification-40060134220-1",
+  "artifact_archive_sha256": "7b8b570d95fc58d88ca949008f17633f3060e0ace4c9fbc0633b8a2ffb1c0c28",
+  "artifact_digest_verified": true,
+  "junit_sha256": "fa0ddf373e5f29a67421bf091e1a41b0e6c8c34bbb573a3277e23ca13d3e7633",
+  "terraform_report_sha256": "244d03f1fff311e3447bd91e58c8ae35428b698e11c78ce28b88aac359ab4924",
+  "image_report_sha256": "41892639a156ee2cc4f7fb3e930d4b576479ba12dea2c159b3d0c267cef3c8fa",
+  "workflow_file": ".github/workflows/verify.yml",
+  "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+  "all_job_steps_succeeded": true,
+  "job_seconds": 575.0,
+  "retained_source_archive": {
+    "source_commit": "7ac2263b42d9665680b10ba3110aa4277aa1c454",
+    "file_count": 344,
+    "sha256": "53f1304a52d1c6473eee50273459863cd2abcfe272af5ab929a35385eb5e1b80",
+    "artifact_input_checksums_verified": true,
+    "retained_local_file": ".local/ci/holder-attach/source-corrected.tar.gz"
+  },
+  "superseded_run": {
+    "run_id": 40059886599,
+    "source_commit": "e7aa2da5c19ccdea285b52db3b746492be7c60ec",
+    "conclusion": "cancelled",
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40059886599",
+    "full_pass_claimed": false
+  },
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "identity_job_skipped": true,
+  "live_aws_permissions_verified": false,
+  "remote_kubernetes_attachment_verified": false,
+  "actual_kubelet_profile_mount_verified": false,
+  "limits": [
+    "Owned local subprocess/pipe tests simulate the attachment executable and Kubernetes/catalog responses. Existing TLS/issuer/cloud tests retain their simulated external boundaries.",
+    "Hosted verification creates only its disposable catalog and application image; it installs no holder, tool, permission, runner, workflow or profile in the retained environment.",
+    "The corrected 344-file source archive matches every Terraform/image input. Earlier source/local diagnostic archives and failed regression reports remain retained.",
+    "The earlier source run was cancelled when corrected source was published and has no full-pass claim.",
+    "Local and hosted counts overlap. Later evidence-only commits are outside the exact checked source.",
+    "Original operator bootstrap, publisher connection, live ECR commands/denial/reconciliation, native handoff and ordered removal/recovery remain open.",
+    "Final owner captures remain deferred and final shared teardown remains unapproved."
+  ]
+}
