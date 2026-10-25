@@ -1,0 +1,157 @@
+{
+  "classification": "Actual manual pinned-tool original Kubernetes identity review; not implemented HTTP-client or holder integration",
+  "started_at": "2026-10-25T02:51:45.362195+00:00",
+  "finished_at": "2026-10-25T02:51:47.093973+00:00",
+  "elapsed_seconds": 1.7316475830157287,
+  "source_commit": "ac8df6c3c16cc215dfb1bee577fb55d7f02d8c4e",
+  "kubernetes_api_authenticated": true,
+  "retained_iam_user_matches_kubernetes_username": true,
+  "system_authenticated_group_observed": true,
+  "aws_http_sends_from_python_preflight": 2,
+  "kubernetes_identity_review_cli_invocations": 1,
+  "aws_cli_authentication_and_kubernetes_http_request_counts": "Not observed inside pinned tools; no single-request or no-internal-retry claim",
+  "operator_authentication": "Existing static operator credentials passed only in private child environment; AWS get-token prepares an operator authentication token",
+  "review_persistence": "SelfSubjectReview is discarded after its POST; no stored review resource",
+  "kubeconfig_endpoint_and_ca_match_existing_described_cluster": true,
+  "selected_original_inputs_and_tools_unchanged_during_check": true,
+  "original_kubeconfig_modified": false,
+  "permissions_modified": false,
+  "holder_grants_prepared": 0,
+  "holder_dispatches": 0,
+  "persistent_cluster_resources_changed": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "tools": {
+    "aws_sha256": "f88584da896d46411d352b6a349441901280aec30b6a5dfcb27460ef711b7e1f",
+    "kubectl_sha256": "2e3630cda86394b9028f9a72c911a053cc5014d1bc9b335a2e035c852d304400"
+  },
+  "private_outputs": {
+    "whoami.stdout.json": {
+      "sha256": "4bba6d9b1d8019fdbaa0132c382ca98b81416750a388005c7dfca7f6d8852a6d",
+      "bytes": 1094
+    },
+    "whoami.stderr.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "limitations": [
+    "One dated manual diagnostic, not a committed authenticated HTTP client or continuous session.",
+    "No TokenReview authorization, holder/Pod/job access, effective denial or removal/recovery proof.",
+    "Installed binary digests bind current files, not independently verified distribution provenance or every runtime dependency.",
+    "Does not inspect account balance or change cluster endpoint CIDRs, IAM or RBAC."
+  ],
+  "manual_diagnostic_sha256": "bae74228a51bf2cffa11d5485a8b7a10583e6ab098c39bb303aae24ae1cb1e90",
+  "recorded_at": "2026-10-25T02:52:52.102167+00:00",
+  "verified_runtime_source_commit": "35f181eeee3c659322caaae77f39c34c7152b4f9",
+  "runtime_and_test_inputs_unchanged_from_verified_source": true,
+  "source_runtime_hashes": {
+    "src/platform_core/writer_connections.py": "4a12434b7c7f619530567a53e6e5b24f63ee37e5cd365d848ae1eabb31867897",
+    "src/platform_core/writer_attach.py": "1ac1ec27e4c17ba42031994f4cebf7b37125774e3028340c3f273a8b5fee277b",
+    "src/platform_core/writer_delivery.py": "3efe6951c46717892c3a3bd9990ad7ecbfed134301619b38097dbdca989fd3c1",
+    "scripts/writer_operator.py": "1a9896874a97f24a242850b43bc2ff532157196bd75d4982c61a5aaeaaf59f11",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e"
+  },
+  "original_catalog_after_identity_review": {
+    "catalog_writes": 0,
+    "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+    "cloud_requests": 0,
+    "current_action_observed": false,
+    "deletion_executions": 0,
+    "desired_state": "present",
+    "observed_at": "2026-10-25T02:52:52.023999+00:00",
+    "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+    "reserved_actions": 0,
+    "runtime_ready": false,
+    "service_generation": 2,
+    "shared_teardown": false,
+    "status": "deletion_request_required"
+  },
+  "catalog_check_exit_status": 2,
+  "kubernetes_documentation": "https://kubernetes.io/docs/reference/access-authn-authz/authentication/#http-access-to-authentication-information",
+  "private_artifact_receipts": {
+    "catalog-checked.stderr.log": {
+      "retained_local_file": ".local/ci/writer-kubernetes/catalog-checked.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "catalog-checked.stdout.json": {
+      "retained_local_file": ".local/ci/writer-kubernetes/catalog-checked.stdout.json",
+      "sha256": "2eb064c4e2f6255b4ca77f264bf4f3830d4476dc6dac06f240810852b8214dbf",
+      "bytes": 511
+    },
+    "catalog.stderr.log": {
+      "retained_local_file": ".local/ci/writer-kubernetes/catalog.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "catalog.stdout.json": {
+      "retained_local_file": ".local/ci/writer-kubernetes/catalog.stdout.json",
+      "sha256": "a8ebe67fcd8aafd0f4095bb16d3d67db6fcdb08881dd5be9809274c91159fd78",
+      "bytes": 511
+    },
+    "checked-invocation.stderr.log": {
+      "retained_local_file": ".local/ci/writer-kubernetes/checked-invocation.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "checked-invocation.stdout.json": {
+      "retained_local_file": ".local/ci/writer-kubernetes/checked-invocation.stdout.json",
+      "sha256": "836a01f445962e639dbe0516fa4e244127d44a99351ddd0edb919fdd3d2788a5",
+      "bytes": 2275
+    },
+    "initial-inspect-operator.py": {
+      "retained_local_file": ".local/ci/writer-kubernetes/initial-inspect-operator.py",
+      "sha256": "ecd66baa1952ffa2a58e8a92510f629f9895cab516828a9fee65b3012c5960d8",
+      "bytes": 9471
+    },
+    "inspect_operator.py": {
+      "retained_local_file": ".local/ci/writer-kubernetes/inspect_operator.py",
+      "sha256": "bae74228a51bf2cffa11d5485a8b7a10583e6ab098c39bb303aae24ae1cb1e90",
+      "bytes": 9483
+    },
+    "invocation.stderr.log": {
+      "retained_local_file": ".local/ci/writer-kubernetes/invocation.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "invocation.stdout.json": {
+      "retained_local_file": ".local/ci/writer-kubernetes/invocation.stdout.json",
+      "sha256": "3a8e681d4e5448b026c69187836c1b5382652af7393969212e0bd9f6d143cf8b",
+      "bytes": 116
+    },
+    "sanitized-result.json": {
+      "retained_local_file": ".local/ci/writer-kubernetes/sanitized-result.json",
+      "sha256": "d37e6396c8740adfc9a5af894b9940bf6c43cd8e650e0c3db37dadc928e4ecd3",
+      "bytes": 2409
+    },
+    "whoami.stderr.log": {
+      "retained_local_file": ".local/ci/writer-kubernetes/whoami.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "whoami.stdout.json": {
+      "retained_local_file": ".local/ci/writer-kubernetes/whoami.stdout.json",
+      "sha256": "4bba6d9b1d8019fdbaa0132c382ca98b81416750a388005c7dfca7f6d8852a6d",
+      "bytes": 1094
+    }
+  },
+  "initial_diagnostic": {
+    "exit_status": 1,
+    "raw_failure_reason_captured": false,
+    "kubectl_output_created": false,
+    "local_review": "The initial helper assumed the local user alias was the cluster ARN. The retained config uses idp-operator. Only the helper expectation was corrected; the original config was untouched.",
+    "original_helper": "initial-inspect-operator.py",
+    "original_stdout": "invocation.stdout.json",
+    "original_stderr": "invocation.stderr.log"
+  },
+  "earlier_catalog_receipt_attempt": {
+    "shell_exit_status": 1,
+    "catalog_exit_status_captured": false,
+    "reason": "The shell rejected assigning its reserved status variable after the first catalog output was saved; the subsequent read uses a task-specific variable and captures exit two.",
+    "outputs_preserved": [
+      "catalog.stdout.json",
+      "catalog.stderr.log"
+    ]
+  }
+}
