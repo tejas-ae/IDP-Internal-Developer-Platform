@@ -52,4 +52,28 @@ See the [verification receipt](../evidence/service-deletions/writer-kube-client-
 
 Final local verification passes **2,746 unit cases**, including **36 new client cases and one simulated signing-clock regression**, with 523 PostgreSQL integration cases excluded. Lint/format pass 285 files; counts overlap. The expanded tests preserve two initial fixture failures and a later wrapped failure in the older delivery fixture. That failure's inner cause was not captured; a controlled regression separately demonstrates its real-time versus frozen-clock mismatch. Only simulated SDK signing time is pinned to the fixture catalog clock. Production validation remains unchanged.
 
+## Actual original client check
+
+At source `026299c7f9798b6b4c35b1fe364b3f3d572698de`, the [actual committed command](../evidence/service-deletions/writer-kube-client-live-check.json) authenticates through this HTTPX client and receives `allowed: true` for the exact TokenReview access query. Its approximately 1.97-second interval includes two Python AWS preflight sends, two operator-authentication CLI invocations, the two logical Kubernetes reviews and the original read-only catalog inspection. CLI-internal HTTP counts are not observed. No actual holder token is sent.
+
+The catalog still shows generation two present, zero deletion executions/actions and `deletion_request_required`. Exit two is expected despite the successful access check. No IAM/RBAC permission, holder, workload, endpoint restriction or shared resource changes. This establishes dated operator access, not real holder authentication, independent denial, continuous native handoff or removal readiness. Source hashes match the committed command; hosted checks are recorded separately.
+
 Complete live reader/holder packaging and original operator orchestration, review concrete installation/access scope, then verify real holder tokens, valid-request denial, accepted-work reconciliation, continuous native handoff and ordered removal/recovery. Do not create an action to make readiness green. Owner screenshots/video stay deferred until implementation is ready, with an explicit reminder then. VoiceOver remains pending by owner choice. Final shared teardown requires fresh explicit approval.
+
+## Holder packaging review
+
+[Hosted run #99](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40196408855) verifies source `026299c7f9798b6b4c35b1fe364b3f3d572698de`: **3,269 Python cases**, including 36 new client cases, one signing-clock regression and 523 PostgreSQL cases, plus **49 Terraform mocks and six application-container checks**. All reported check-job steps pass; publishing identity is skipped. The [source receipt](../evidence/service-deletions/writer-kube-client-source-run.json) verifies the artifact digest, all 365 archived files against the Git tree, every Terraform/image input and ten local hashes. These tests use simulated service responses; the actual operator/access observation above remains separate. Local/hosted counts overlap, and later evidence-only commits change no runtime.
+
+This client removes the operator-authentication gap; it does not make an existing image a holder. The current `deploy/runner/Dockerfile` packages Terraform at `/opt/runner` and starts `entry.py`. The delete worker packages `/app` and starts its worker module. Neither supplies the exact main-process path checked by `PodStdioHoldingReader`. Do not change the reader to accept a worker in place of the intended holder.
+
+| Remaining artifact | Required review |
+| --- | --- |
+| Dedicated holder image | Locked runtime dependencies, original source, `/opt/idp/.venv/bin/python` and `/opt/idp/scripts/writer_holder.py`, non-root execution and tested immutable image digest |
+| Holder Pod | Original runner namespace/ServiceAccount, digest-pinned image, exact main-process command/arguments, binary stdin enabled once, no TTY/restart/sidecar substitution |
+| Public CA and private profile mount | Existing strict regular-file/subPath contract; operator TLS private key stays on the Mac |
+| Purpose projection | Separate bounded action-audience token; preserve the EKS Pod Identity credential projection and its existing service role |
+| Original selections | Actual Pod UID, ServiceAccount UID, hosted run/job/check-run and original action; no guessed or fabricated identities |
+| Access/admission diff | Compare the proposed Pod against existing namespace admission, attachment and read/review permissions; existing TokenReview access alone proves none of these |
+| Trusted startup wiring | Same canonical catalog, original child journals, selected clients/readers and current action guard; no uploaded authority bundle or replacement history |
+
+The final private profile depends on actual identities obtained during startup, so manifest/profile ordering must be designed and tested before installation. A missing profile or current action is not permission to use a placeholder binding, acquire credentials early or relax admission. This is a source review and remaining-work list, not an applied manifest, completed image, capability grant or installation approval. No new holder artifact is deployed here.

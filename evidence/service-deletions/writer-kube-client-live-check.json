@@ -1,0 +1,73 @@
+{
+  "recorded_at": "2026-10-25T13:11:27.888148+00:00",
+  "classification": "Actual committed authenticated operator HTTP client: original identity, exact TokenReview access query and read-only original catalog; no holder-token validation or installation",
+  "source_commit": "026299c7f9798b6b4c35b1fe364b3f3d572698de",
+  "invocation": {
+    "started_at": "2026-10-25T13:10:31.807648+00:00",
+    "finished_at": "2026-10-25T13:10:33.781312+00:00",
+    "elapsed_seconds": 1.973858083016239,
+    "exit_status": 2,
+    "aws_binary_sha256": "f88584da896d46411d352b6a349441901280aec30b6a5dfcb27460ef711b7e1f"
+  },
+  "observed": {
+    "actual_holder_token_reviews": 0,
+    "catalog": {
+      "catalog_writes": 0,
+      "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+      "cloud_requests": 0,
+      "current_action_observed": false,
+      "deletion_executions": 0,
+      "desired_state": "present",
+      "observed_at": "2026-10-25T13:10:33.707496+00:00",
+      "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+      "reserved_actions": 0,
+      "runtime_ready": false,
+      "service_generation": 2,
+      "shared_teardown": false,
+      "status": "deletion_request_required"
+    },
+    "holder_dispatches": 0,
+    "kubernetes_api_authenticated": true,
+    "operator_authentication_cli_invocations": 2,
+    "persistent_cluster_resources_changed": 0,
+    "python_aws_http_sends": 2,
+    "runtime_ready": false,
+    "shared_teardown": false,
+    "source_sha256": {
+      "scripts/writer_kubernetes.py": "568e5534a23cf825cfd971a0b3a491b09a4b5847c5c4b7303ebf534d833d2b85",
+      "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+      "src/platform_core/writer_kubernetes.py": "f733559cad2674a803c15d64ee30dbbb1b67eae029b2aa548fc122cc6b0e5cef"
+    },
+    "status": "operator_and_access_review_checked",
+    "token_review_access_allowed": true
+  },
+  "private_outputs": {
+    "live.stdout.json": {
+      "retained_local_file": ".local/ci/writer-kube-client/live.stdout.json",
+      "sha256": "354a032409f03e2835d9b65b4b9a51ecf0392801221f0fd714e9c237e4238335",
+      "bytes": 1212
+    },
+    "live.stderr.log": {
+      "retained_local_file": ".local/ci/writer-kube-client/live.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "logical_kubernetes_reviews": [
+    "SelfSubjectReview",
+    "SelfSubjectAccessReview(create authentication.k8s.io/tokenreviews)"
+  ],
+  "aws_cli_internal_http_requests": "not observed; only invocation count recorded",
+  "new_permissions_installed": 0,
+  "holders_installed": 0,
+  "real_holder_tokens_reviewed": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "An access-review answer is dated authorization metadata, not a lease or an actual holder-token authentication result.",
+    "No original action is created; the current service remains generation two present.",
+    "No policy, endpoint restriction, workload, secret/object or holder is installed.",
+    "No current account balance, workload health or repeat of the earlier 26-table digest comparison.",
+    "Binary digest identifies the selected installed file, not independent provenance for all runtime dependencies."
+  ]
+}
