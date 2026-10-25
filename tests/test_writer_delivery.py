@@ -7,10 +7,12 @@ import json
 import os
 import sys
 from copy import deepcopy
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
 import boto3
+import botocore.auth
 import pytest
 import test_writer_probe_credentials
 import writer_holder
@@ -44,6 +46,12 @@ from platform_core.writer_profile_fetch import NATIVE, HostedExecution, validate
 @pytest.fixture
 def setup(bootstrap_case, certificates, tmp_path, monkeypatch):
     b = bootstrap_case
+
+    def signing_clock(remove_tzinfo=True):
+        now = b["catalog"].clock()
+        return now.replace(tzinfo=None) if remove_tzinfo else now
+
+    monkeypatch.setattr(botocore.auth, "get_current_datetime", signing_clock)
     source = b["source"].publisher_holder.selected["context"]["source"]
     state_path = tmp_path / "github-state.json"
     state_path.write_text(
@@ -181,6 +189,15 @@ def prepare(s, op):
     grant = op.prepare_grant(seconds=600)
     s["b"]["a"]["issuer"].now = max(s["b"]["a"]["issuer"].now, grant.created)
     return grant
+
+
+def test_sdk_signing_uses_the_simulated_catalog_clock(setup):
+    s = setup
+    s["b"]["a"]["issuer"].now += timedelta(seconds=10)
+    expected = s["b"]["catalog"].clock().replace(microsecond=0)
+    with s["make"](create=True) as operator:
+        grant = prepare(s, operator)
+        assert grant.created == expected
 
 
 def ready(s, d):

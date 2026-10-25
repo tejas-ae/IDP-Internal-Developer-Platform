@@ -1,0 +1,567 @@
+# ruff: noqa: F401, F811
+"""Real loopback HTTPS and fixture CLI; AWS, catalog and Kubernetes answers simulated."""
+
+import base64
+import hashlib
+import importlib.util
+import json
+import logging
+import ssl
+import sys
+import threading
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlencode
+
+import httpcore
+import httpx
+import pytest
+import yaml
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
+from test_delete_guard import case
+from test_writer_connections import ACCOUNT, ARN, KEY, setup, wired
+from test_writer_connections import files as base_files
+from test_writer_operator import setup as operator_case
+
+from platform_core import writer_kubernetes as kube
+from platform_core.deletion_inventory import checksum
+from platform_core.runner_contract import Rejected
+
+HOST = "original.us-east-1.eks.amazonaws.com"
+
+
+@pytest.fixture
+def files(base_files, operator_case):
+    selected = operator_case["expected"]
+    base_files["release"].update(
+        service_id=selected["service_id"],
+        operation_id=selected["previous_operation_id"],
+        create_operation_id=selected["provisioning_operation_id"],
+    )
+    base_files["selected"].update(
+        service_id=selected["service_id"],
+        previous_operation_id=selected["previous_operation_id"],
+        provisioning_operation_id=selected["provisioning_operation_id"],
+    )
+    for path, value in base_files["values"].items():
+        path.write_text(json.dumps(value))
+    return base_files
+
+
+@pytest.fixture(scope="module")
+def certificates(tmp_path_factory):
+    path = tmp_path_factory.mktemp("operator-kube-tls")
+    now = datetime.now(UTC)
+    ca_key, leaf_key = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Local Kubernetes fixture CA")])
+
+    def cert(subject, key):
+        return (
+            x509.CertificateBuilder()
+            .subject_name(subject)
+            .issuer_name(name)
+            .public_key(key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(now - timedelta(minutes=5))
+            .not_valid_after(now + timedelta(hours=1))
+        )
+
+    ca = (
+        cert(name, ca_key)
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .sign(ca_key, hashes.SHA256())
+    )
+    leaf = (
+        cert(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, HOST)]), leaf_key)
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(x509.SubjectAlternativeName([x509.DNSName(HOST)]), critical=False)
+        .sign(ca_key, hashes.SHA256())
+    )
+    (path / "leaf.pem").write_bytes(leaf.public_bytes(serialization.Encoding.PEM))
+    (path / "key.pem").write_bytes(
+        leaf_key.private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+        )
+    )
+    (path / "key.pem").chmod(0o600)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(path / "leaf.pem", path / "key.pem")
+
+    def server_context():
+        value = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        value.load_cert_chain(path / "leaf.pem", path / "key.pem")
+        return value
+
+    wrong = (
+        cert(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "wrong.test")]), leaf_key)
+        .add_extension(x509.SubjectAlternativeName([x509.DNSName("wrong.test")]), critical=False)
+        .sign(ca_key, hashes.SHA256())
+    )
+    (path / "wrong.pem").write_bytes(wrong.public_bytes(serialization.Encoding.PEM))
+    wrong_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    wrong_context.load_cert_chain(path / "wrong.pem", path / "key.pem")
+    extra = (
+        cert(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Extra fixture CA")]), leaf_key)
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .sign(ca_key, hashes.SHA256())
+    )
+    return {
+        "context": context,
+        "server_context": server_context,
+        "wrong_hostname": wrong_context,
+        "extra_ca": extra.public_bytes(serialization.Encoding.PEM).decode(),
+        "ca": ca.public_bytes(serialization.Encoding.PEM).decode(),
+    }
+
+
+@pytest.fixture
+def connection(wired, certificates, tmp_path, monkeypatch, case, operator_case):
+    s, aws = wired
+    cluster = json.loads(aws["replies"]["DescribeCluster"])["cluster"]
+    cluster["certificateAuthority"]["data"] = base64.b64encode(certificates["ca"].encode()).decode()
+    aws["replies"]["DescribeCluster"] = json.dumps({"cluster": cluster})
+    config = s["files"]["root"] / ".local/cloud/kubeconfig"
+    config.write_text(
+        yaml.safe_dump(
+            {
+                "apiVersion": "v1",
+                "kind": "Config",
+                "preferences": {},
+                "current-context": "idp-aws",
+                "clusters": [
+                    {
+                        "name": cluster["arn"],
+                        "cluster": {
+                            "server": cluster["endpoint"],
+                            "certificate-authority-data": cluster["certificateAuthority"]["data"],
+                        },
+                    }
+                ],
+                "contexts": [
+                    {"name": "idp-aws", "context": {"cluster": cluster["arn"], "user": "idp-operator"}}
+                ],
+                "users": [
+                    {
+                        "name": "idp-operator",
+                        "user": {
+                            "exec": {
+                                "apiVersion": "client.authentication.k8s.io/v1beta1",
+                                "command": "aws",
+                                "args": [
+                                    "--region",
+                                    "us-east-1",
+                                    "eks",
+                                    "get-token",
+                                    "--cluster-name",
+                                    "idp-development",
+                                    "--output",
+                                    "json",
+                                ],
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    )
+    config.chmod(0o600)
+    cli_state = tmp_path / "cli.json"
+    cli_state.write_text(json.dumps({"calls": [], "mode": None}))
+    cli_state.chmod(0o600)
+    executable = tmp_path / "aws"
+    executable.write_text(f"""#!{sys.executable}
+import base64,json,os,sys
+from datetime import UTC,datetime,timedelta
+from pathlib import Path
+from urllib.parse import urlencode
+p=Path({str(cli_state)!r});s=json.loads(p.read_bytes())
+s['calls'].append({{'args':sys.argv[1:],'env_names':sorted(os.environ),'key_matches':os.environ.get('AWS_ACCESS_KEY_ID')=={KEY!r}}})
+p.write_text(json.dumps(s))
+if s['mode']=='lost':sys.exit(2)
+now=datetime.now(UTC)
+q={{'Action':'GetCallerIdentity','Version':'2011-06-15','X-Amz-Algorithm':'AWS4-HMAC-SHA256','X-Amz-Credential':{KEY!r}+'/'+now.strftime('%Y%m%d')+'/us-east-1/sts/aws4_request','X-Amz-Date':now.strftime('%Y%m%dT%H%M%SZ'),'X-Amz-Expires':'60','X-Amz-SignedHeaders':'host;x-k8s-aws-id','X-Amz-Signature':'a'*64}}
+url='https://sts.us-east-1.amazonaws.com/?'+urlencode(q)
+token='k8s-aws-v1.'+base64.urlsafe_b64encode(url.encode()).decode().rstrip('=')
+if s['mode']=='foreign':token=token.replace('k8s','other',1)
+print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCredential','spec':{{}},'status':{{'token':token,'expirationTimestamp':(now+timedelta(seconds=-1 if s['mode']=='expired' else 840)).isoformat()}}}}))
+""")
+    executable.chmod(0o700)
+    state = {
+        "mode": None,
+        "requests": [],
+        "after": lambda path: None,
+        "cli_path": cli_state,
+        "tool": executable,
+        "config": config,
+        "now": datetime.now(UTC),
+        "tick": 0,
+        "clients": [],
+        "aws": aws,
+        "identity": s,
+    }
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            self.respond()
+
+        def do_POST(self):
+            self.respond()
+
+        def respond(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            state["requests"].append(
+                {
+                    "method": self.command,
+                    "path": self.path,
+                    "body": json.loads(body) if body else None,
+                    "authorization": self.headers.get("Authorization"),
+                }
+            )
+            if self.path == kube.SELF:
+                result = {
+                    **kube.SELF_BODY,
+                    "status": {
+                        "userInfo": {
+                            "username": ARN + "-foreign" if state["mode"] == "identity" else ARN,
+                            "groups": ["system:authenticated"],
+                        }
+                    },
+                }
+            elif self.path == kube.ACCESS:
+                result = {
+                    **deepcopy(kube.ACCESS_BODY),
+                    "status": {"allowed": state["mode"] != "denied", "denied": state["mode"] == "denied"},
+                }
+                if state["mode"] == "bad_access":
+                    result["spec"] = {"foreign": "request"}
+            elif self.path == kube.TOKEN:
+                result = {
+                    "apiVersion": "authentication.k8s.io/v1",
+                    "kind": "TokenReview",
+                    "spec": json.loads(body)["spec"],
+                    "status": {"authenticated": False},
+                }
+            else:
+                result = {"kind": "Pod", "apiVersion": "v1"}
+            raw = json.dumps(result).encode()
+            if state["mode"] == "oversize":
+                raw = b"x" * (kube.LIMIT + 1)
+            state["after"](self.path)
+            self.send_response(302 if state["mode"] == "redirect" else 201 if self.command == "POST" else 200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            if state["mode"] == "redirect":
+                self.send_header("Location", "https://foreign.invalid/")
+            if state["mode"] == "compressed":
+                self.send_header("Content-Encoding", "gzip")
+            self.end_headers()
+            try:
+                self.wfile.write(raw)
+            except BrokenPipeError, ConnectionResetError:
+                pass
+
+    state["server_errors"] = []
+    state["peer_disconnects"] = 0
+
+    class Server(ThreadingHTTPServer):
+        def handle_error(self, request, client_address):
+            if isinstance(sys.exception(), (ConnectionResetError, BrokenPipeError, ssl.SSLEOFError)):
+                state["peer_disconnects"] += 1
+            else:
+                state["server_errors"].append(type(sys.exception()).__name__)
+
+    server = Server(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    server.socket = certificates["server_context"]().wrap_socket(server.socket, server_side=True)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    class Route(httpcore.SyncBackend):
+        def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
+            assert host == HOST and port == 443
+            return super().connect_tcp(
+                "127.0.0.1",
+                server.server_port,
+                timeout=timeout,
+                local_address=local_address,
+                socket_options=socket_options,
+            )
+
+    snapshot = deepcopy(case[1])
+    snapshot["binding"]["evidence_mode"] = "aws"
+    snapshot["execution"]["plan"]["evidence_mode"] = "aws"
+    catalog = operator_case["reader"]
+    catalog.inspect()
+    state["snapshot"] = snapshot
+    monkeypatch.setattr(catalog, "guard", lambda binding: deepcopy(state["snapshot"]))
+
+    def make(**kwargs):
+        client = kube.OriginalKubernetesClient(
+            aws["preview"],
+            executable,
+            hashlib.sha256(executable.read_bytes()).hexdigest(),
+            hashlib.sha256(config.read_bytes()).hexdigest(),
+            clock=lambda: state["now"],
+            monotonic=lambda: state["tick"],
+            **kwargs,
+        )
+        client.transport._pool._network_backend = Route()
+        state["clients"].append(client)
+        return client
+
+    state.update(make=make, catalog=catalog, server=server)
+    yield state
+    for client in state["clients"]:
+        client.close()
+    server.shutdown()
+    server.server_close()
+    thread.join(2)
+    assert not state["server_errors"]
+
+
+def calls(s):
+    return json.loads(s["cli_path"].read_bytes())["calls"]
+
+
+def test_actual_https_identity_and_access_review_keep_operator_credentials_private(connection, monkeypatch):
+    s = connection
+    monkeypatch.setenv("AWS_SESSION_TOKEN", "must-not-inherit")
+    monkeypatch.setenv("HTTPS_PROXY", "http://foreign.invalid")
+    with s["make"]() as client:
+        assert isinstance(client, httpx.Client) and client.authenticated
+        assert client.token_review_access() is True
+        assert client.authentication_calls == 2
+        assert "authorization" not in client.headers
+        for c in calls(s):
+            assert (
+                c["key_matches"]
+                and "AWS_SESSION_TOKEN" not in c["env_names"]
+                and "HTTPS_PROXY" not in c["env_names"]
+            )
+            assert "--role-arn" not in c["args"] and KEY not in str(c["args"])
+    assert [r["path"] for r in s["requests"]] == [kube.SELF, kube.ACCESS]
+    assert all(r["authorization"].startswith("Bearer k8s-aws-v1.") for r in s["requests"])
+    assert ARN not in repr(client)
+
+
+def test_real_httpx_response_is_usable_by_original_readers(connection):
+    s = connection
+    with s["make"]() as client:
+        path = next(p for p in client.get_paths if "/serviceaccounts/" in p)
+        response = client.get(path, follow_redirects=False)
+        assert (
+            type(response) is httpx.Response
+            and response.status_code == 200
+            and response.json()["kind"] == "Pod"
+        )
+        assert response.request.method == "GET" and response.request.url.path == path
+
+
+@pytest.mark.parametrize(
+    "operation",
+    ["put", "patch", "delete", "foreign_origin", "foreign_namespace", "query", "impersonation", "host"],
+)
+def test_routes_cannot_mutate_or_escape_original_service(connection, operation):
+    s = connection
+    with s["make"]() as client:
+        count = len(calls(s))
+        path = next(iter(client.get_paths))
+        with pytest.raises(Rejected):
+            if operation in {"put", "patch", "delete"}:
+                getattr(client, operation)(path)
+            elif operation == "foreign_origin":
+                client.get("https://foreign.invalid/api/v1/secrets")
+            elif operation == "foreign_namespace":
+                client.get("/api/v1/namespaces/default/secrets")
+            elif operation == "query":
+                client.get(path + "?watch=true")
+            else:
+                client.get(
+                    path,
+                    headers={"Impersonate-User": "root"}
+                    if operation == "impersonation"
+                    else {"Host": "foreign.invalid"},
+                )
+        assert len(calls(s)) == count and len(s["requests"]) == 1
+
+
+@pytest.mark.parametrize("mode", ["lost", "foreign", "expired"])
+def test_bad_operator_token_refuses_before_https_and_does_not_retry(connection, mode):
+    s = connection
+    record = json.loads(s["cli_path"].read_bytes())
+    record["mode"] = mode
+    s["cli_path"].write_text(json.dumps(record))
+    with pytest.raises(Rejected):
+        with s["make"]():
+            pass
+    assert len(calls(s)) == 1 and not s["requests"]
+
+
+@pytest.mark.parametrize("mode", ["identity", "redirect", "oversize", "compressed"])
+def test_untrusted_identity_or_response_does_not_produce_an_authenticated_client(connection, mode):
+    connection["mode"] = mode
+    with pytest.raises(Rejected):
+        with connection["make"]():
+            pass
+    assert len(connection["requests"]) == 1
+
+
+def test_access_denial_is_a_reported_result_and_does_not_install_permission(connection):
+    s = connection
+    with s["make"]() as client:
+        s["mode"] = "denied"
+        assert client.token_review_access() is False
+    assert [r["path"] for r in s["requests"]] == [kube.SELF, kube.ACCESS]
+
+
+def test_malformed_access_review_stops_later_work(connection):
+    s = connection
+    with s["make"]() as client:
+        s["mode"] = "bad_access"
+        with pytest.raises(Rejected):
+            client.token_review_access()
+        assert client.poisoned
+
+
+def test_token_review_requires_real_current_action_before_any_holder_token_is_sent(connection):
+    s = connection
+    with s["make"]() as client:
+        with pytest.raises(Rejected):
+            client.post(kube.TOKEN, json={"token": "never-send-this-holder-token"})
+        assert len(s["requests"]) == 1 and len(calls(s)) == 1
+
+
+def test_original_action_token_review_uses_same_catalog_guard_and_real_response(connection):
+    s = connection
+    with s["make"](catalog=s["catalog"]) as client:
+        spec = {
+            "token": "simulated-holder-token",
+            "audiences": ["urn:idp:writer-holder:" + checksum(client.binding)],
+        }
+        response = client.post(
+            kube.TOKEN,
+            json={"apiVersion": "authentication.k8s.io/v1", "kind": "TokenReview", "spec": spec},
+            follow_redirects=False,
+        )
+        assert response.status_code == 201 and response.json()["spec"] == spec
+        assert response.json()["status"]["authenticated"] is False
+    assert s["requests"][-1]["path"] == kube.TOKEN
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "config",
+        "tool",
+        "credentials",
+        "catalog",
+        "clock",
+        "wall_clock",
+        "lifetime",
+        "hooks",
+        "pool",
+        "tls_store",
+    ],
+)
+def test_current_inputs_and_authority_are_rechecked_before_authentication(connection, certificates, fault):
+    s = connection
+    with s["make"](catalog=s["catalog"] if fault == "catalog" else None) as client:
+        count = len(calls(s))
+        if fault == "config":
+            s["config"].write_text(s["config"].read_text() + "\n")
+        elif fault == "tool":
+            s["tool"].write_text(s["tool"].read_text() + "\n")
+        elif fault == "credentials":
+            s["identity"]["paths"]["credentials"].write_text("[foreign]\n")
+        elif fault == "catalog":
+            s["snapshot"]["service"]["desired_state"] = "present"
+        elif fault == "clock":
+            s["tick"] = -1
+        elif fault == "wall_clock":
+            s["now"] -= timedelta(seconds=1)
+        elif fault == "lifetime":
+            s["now"] += timedelta(seconds=901)
+            s["tick"] = 901
+        elif fault == "hooks":
+            client.event_hooks["request"].append(lambda request: None)
+        elif fault == "pool":
+            client.pool._ssl_context = ssl._create_unverified_context()
+        else:
+            client.tls.load_verify_locations(cadata=certificates["extra_ca"])
+        with pytest.raises(Rejected):
+            client.token_review_access()
+        assert len(calls(s)) == count and len(s["requests"]) == 1
+
+
+def test_client_checks_inputs_after_response_and_preserves_no_success(connection):
+    s = connection
+    with s["make"]() as client:
+
+        def changed(path):
+            if path == kube.ACCESS:
+                s["config"].write_text(s["config"].read_text() + "\n")
+
+        s["after"] = changed
+        with pytest.raises(Rejected):
+            client.token_review_access()
+        assert client.poisoned and len(s["requests"]) == 2
+
+
+def test_no_token_is_prepared_after_client_close(connection):
+    s = connection
+    with s["make"]() as client:
+        pass
+    count = len(calls(s))
+    with pytest.raises(Rejected):
+        client.token_review_access()
+    assert len(calls(s)) == count
+
+
+def test_wrong_server_hostname_fails_real_tls_before_http_request(connection, certificates):
+    s = connection
+
+    def wrong_hostname(socket, server_name, context):
+        socket.context = certificates["wrong_hostname"]
+
+    s["server"].socket.context.set_servername_callback(wrong_hostname)
+    with pytest.raises(Rejected):
+        with s["make"]():
+            pass
+    assert not s["requests"] and len(calls(s)) == 1
+
+
+def test_request_deadline_is_rechecked_after_server_acceptance(connection):
+    s = connection
+    with s["make"]() as client:
+
+        def late(path):
+            if path == kube.ACCESS:
+                s["now"] += timedelta(seconds=16)
+                s["tick"] += 16
+
+        s["after"] = late
+        with pytest.raises(Rejected):
+            client.token_review_access()
+        assert client.poisoned and len(s["requests"]) == 2
+
+
+def test_overlapping_request_refuses_without_collecting_another_token(connection):
+    s = connection
+    with s["make"]() as client:
+        client.mutex.acquire()
+        try:
+            with pytest.raises(Rejected):
+                client.token_review_access()
+        finally:
+            client.mutex.release()
+        assert len(calls(s)) == 1 and len(s["requests"]) == 1

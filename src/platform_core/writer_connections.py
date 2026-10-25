@@ -182,28 +182,27 @@ class RetainedAwsIdentity:
         return client
 
 
-class WriterConnectionPreview:
-    """Dated independent reads, never an atomic snapshot or activation authority."""
+class OriginalAwsReads:
+    """Share fixed original-account reads without requiring a GitHub connection."""
 
-    def __init__(self, identity, github, source):
+    def __init__(self, identity, *, services=tuple(ENDPOINTS)):
         require(
             isinstance(identity, RetainedAwsIdentity)
-            and isinstance(github, PrivateGithubDelivery)
-            and isinstance(source, str)
-            and re.fullmatch(r"[a-f0-9]{40}", source),
+            and isinstance(services, tuple)
+            and bool(services)
+            and len(set(services)) == len(services)
+            and set(services) <= set(ENDPOINTS),
             "writer_connection_trusted_clients",
         )
-        self.identity, self.github, self.source = identity, github, source
+        self.identity = identity
         self.clients = {}
         try:
-            for service in ENDPOINTS:
+            for service in services:
                 self.clients[service] = identity.client(service)
         except Exception:
             self.close()
             raise
         self.requests = 0
-        self.checks = {}
-        self.stage = "not_started"
 
     def _call(self, service, method, **kwargs):
         expected = (
@@ -278,6 +277,26 @@ class WriterConnectionPreview:
             return result
         finally:
             client.meta.events.unregister(event, unique_id="original-writer-preview")
+
+    def close(self):
+        for client in self.clients.values():
+            client.close()
+
+
+class WriterConnectionPreview(OriginalAwsReads):
+    """Dated independent reads, never an atomic snapshot or activation authority."""
+
+    def __init__(self, identity, github, source):
+        require(
+            isinstance(github, PrivateGithubDelivery)
+            and isinstance(source, str)
+            and re.fullmatch(r"[a-f0-9]{40}", source),
+            "writer_connection_trusted_clients",
+        )
+        super().__init__(identity)
+        self.github, self.source = github, source
+        self.checks = {}
+        self.stage = "not_started"
 
     def inspect(self):
         require(self.stage == "not_started", "writer_connection_preview_consumed")
@@ -373,7 +392,3 @@ class WriterConnectionPreview:
             "external_writes": 0,
             "shared_teardown": False,
         }
-
-    def close(self):
-        for client in self.clients.values():
-            client.close()

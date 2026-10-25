@@ -1,0 +1,500 @@
+"""Original operator HTTP client; fixed reads and non-persistent reviews only.
+
+Authentication tokens stay in memory. Holder TokenReviews additionally require
+the original current catalog action. This client creates no Pod, grant or role.
+"""
+
+import base64
+import hashlib
+import os
+import re
+import ssl
+import subprocess
+import threading
+import time
+from copy import deepcopy
+from datetime import UTC, datetime
+from urllib.parse import parse_qsl, urlsplit
+
+import httpx
+import yaml
+
+from platform_core.delete_guard import validate_snapshot
+from platform_core.deletion_inventory import checksum, require
+from platform_core.local_manifests import service_name
+from platform_core.runner_contract import Rejected
+from platform_core.writer_attach import _PinnedFile
+from platform_core.writer_connections import CLUSTER, OriginalAwsReads
+from platform_core.writer_mailbox import quiet_http
+from platform_core.writer_messages import _json
+from platform_core.writer_operator import WriterOperatorCatalog
+
+SELF = "/apis/authentication.k8s.io/v1/selfsubjectreviews"
+ACCESS = "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews"
+TOKEN = "/apis/authentication.k8s.io/v1/tokenreviews"
+SELF_BODY = {"apiVersion": "authentication.k8s.io/v1", "kind": "SelfSubjectReview"}
+ACCESS_BODY = {
+    "apiVersion": "authorization.k8s.io/v1",
+    "kind": "SelfSubjectAccessReview",
+    "spec": {
+        "resourceAttributes": {"group": "authentication.k8s.io", "resource": "tokenreviews", "verb": "create"}
+    },
+}
+LIMIT = 1048576
+
+
+class _ConfigLoader(yaml.SafeLoader):
+    pass
+
+
+def _mapping(loader, node):
+    pairs = loader.construct_pairs(node)
+    value = dict(pairs)
+    require(len(value) == len(pairs), "writer_kube_duplicate_configuration_key")
+    return value
+
+
+_ConfigLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
+
+
+def _original_config(raw, cluster):
+    value = yaml.load(raw, Loader=_ConfigLoader)
+    require(
+        value
+        == {
+            "apiVersion": "v1",
+            "kind": "Config",
+            "preferences": {},
+            "current-context": "idp-aws",
+            "clusters": [
+                {
+                    "name": cluster["arn"],
+                    "cluster": {
+                        "server": cluster["endpoint"],
+                        "certificate-authority-data": cluster["certificateAuthority"]["data"],
+                    },
+                }
+            ],
+            "contexts": [{"name": "idp-aws", "context": {"cluster": cluster["arn"], "user": "idp-operator"}}],
+            "users": [
+                {
+                    "name": "idp-operator",
+                    "user": {
+                        "exec": {
+                            "apiVersion": "client.authentication.k8s.io/v1beta1",
+                            "command": "aws",
+                            "args": [
+                                "--region",
+                                "us-east-1",
+                                "eks",
+                                "get-token",
+                                "--cluster-name",
+                                CLUSTER,
+                                "--output",
+                                "json",
+                            ],
+                        }
+                    },
+                }
+            ],
+        },
+        "writer_kube_original_configuration",
+    )
+
+
+class OriginalKubernetesClient(httpx.Client):
+    """Real HTTPX responses for original readers; no write-capable generic route.
+
+    Enter once to authenticate. Each request gets fresh operator authentication
+    from the pinned CLI and frozen identity, without assuming another role or
+    refreshing held writer credentials. Failed clients refuse further requests.
+    """
+
+    def __init__(
+        self,
+        reads,
+        aws_executable,
+        aws_digest,
+        kubeconfig_digest,
+        *,
+        catalog=None,
+        seconds=900,
+        clock=None,
+        monotonic=None,
+    ):
+        require(
+            isinstance(reads, OriginalAwsReads) and type(seconds) is int and 30 <= seconds <= 900,
+            "writer_kube_original_reads",
+        )
+        self.reads = reads
+        self.identity = reads.identity
+        self.aws = _PinnedFile(aws_executable, aws_digest, executable=True)
+        self.config = _PinnedFile(self.identity.selection.root / ".local/cloud/kubeconfig", kubeconfig_digest)
+        self.clock, self.monotonic = clock or (lambda: datetime.now(UTC)), monotonic or time.monotonic
+        self.started, self.tick = self.clock(), self.monotonic()
+        self.last_wall, self.last_tick, self.seconds = self.started, self.tick, seconds
+        self.authenticated, self.poisoned, self.authentication_calls = False, False, 0
+        self.mutex = threading.Lock()
+        self.catalog, self.binding = catalog, None
+        if catalog is not None:
+            require(
+                isinstance(catalog, WriterOperatorCatalog)
+                and catalog.expected == self.identity.selection.expected
+                and catalog.binding is not None,
+                "writer_kube_current_original_action",
+            )
+            self.binding = deepcopy(catalog.binding)
+            require(
+                self.binding["service_id"] == self.identity.selection.expected["service_id"]
+                and self.binding["evidence_mode"] == "aws"
+                and self.binding["step"] == "writers_fenced",
+                "writer_kube_current_original_action",
+            )
+            self._catalog()
+        caller = reads._call("sts", "get_caller_identity")
+        require(
+            caller["Account"] == self.identity.context["account_id"]
+            and caller["Arn"] == self.identity.context["principal_arn"],
+            "writer_kube_actual_operator",
+        )
+        cluster = reads._call("eks", "describe_cluster", name=CLUSTER)["cluster"]
+        require(
+            cluster["arn"] == f"arn:aws:eks:us-east-1:{caller['Account']}:cluster/{CLUSTER}"
+            and cluster["status"] == "ACTIVE"
+            and re.fullmatch(r"https://[A-Za-z0-9.-]+\.eks\.amazonaws\.com", cluster["endpoint"]),
+            "writer_kube_existing_cluster",
+        )
+        _original_config(self.config.read(), cluster)
+        ca = base64.b64decode(cluster["certificateAuthority"]["data"], validate=True).decode("ascii")
+        require(len(ca) <= 65536 and "PRIVATE KEY" not in ca, "writer_kube_public_ca")
+        self.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        self.tls.minimum_version = ssl.TLSVersion.TLSv1_2
+        self.tls.load_verify_locations(cadata=ca)
+        self.transport = httpx.HTTPTransport(
+            verify=self.tls,
+            retries=0,
+            trust_env=False,
+            limits=httpx.Limits(max_connections=1, max_keepalive_connections=1),
+        )
+        self.pool = self.transport._pool
+        self.ca_hashes = self._ca_hashes()
+        super().__init__(
+            base_url=cluster["endpoint"],
+            transport=self.transport,
+            trust_env=False,
+            follow_redirects=False,
+            timeout=httpx.Timeout(5, connect=3),
+            headers={"Accept": "application/json", "Accept-Encoding": "identity"},
+        )
+        self.selected_base_url = str(self.base_url)
+        self.origin = str(self.base_url.copy_with(path="/", query=None, fragment=None))
+        sid = self.identity.selection.expected["service_id"]
+        namespace = "idp-run-" + sid.replace("-", "")
+        self.get_paths = {
+            f"/api/v1/namespaces/{namespace}",
+            f"/api/v1/namespaces/{namespace}/serviceaccounts/terraform",
+            f"/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/{service_name(sid)}",
+        }
+        self.pod_prefix = f"/api/v1/namespaces/{namespace}/pods/"
+        self._current()
+
+    def __repr__(self):
+        return f"OriginalKubernetesClient(authenticated={self.authenticated}, private_authentication=True)"
+
+    def _ca_hashes(self):
+        return sorted(hashlib.sha256(raw).hexdigest() for raw in self.tls.get_ca_certs(binary_form=True))
+
+    def _catalog(self):
+        require(self.catalog is not None and self.binding is not None, "writer_kube_current_original_action")
+        validate_snapshot(self.binding, self.catalog.guard(deepcopy(self.binding)))
+
+    def _current(self):
+        quiet_http()
+        self.identity.current()
+        self.aws.read()
+        self.config.read()
+        now, tick = self.clock(), self.monotonic()
+        require(
+            now >= self.last_wall
+            and tick >= self.last_tick
+            and (now - self.started).total_seconds() <= self.seconds
+            and tick - self.tick <= self.seconds,
+            "writer_kube_deadline_or_clock",
+        )
+        self.last_wall, self.last_tick = now, tick
+        require(
+            not self.poisoned
+            and not self.is_closed
+            and str(self.base_url) == self.selected_base_url
+            and self._transport is self.transport
+            and self.transport._pool is self.pool
+            and self.pool._ssl_context is self.tls
+            and self.pool._retries == 0
+            and self._ca_hashes() == self.ca_hashes
+            and not self._mounts
+            and self._auth is None
+            and not self.follow_redirects
+            and self.event_hooks == {"request": [], "response": []}
+            and self.tls.verify_mode == ssl.CERT_REQUIRED
+            and self.tls.check_hostname
+            and self.tls.minimum_version >= ssl.TLSVersion.TLSv1_2
+            and self.tls.keylog_filename is None,
+            "writer_kube_frozen_client",
+        )
+        if self.catalog is not None:
+            self._catalog()
+
+    def _token(self):
+        self._current()
+        frozen = self.identity._credentials.get_frozen_credentials()
+        env = {
+            "PATH": "/usr/bin:/bin",
+            "AWS_ACCESS_KEY_ID": frozen.access_key,
+            "AWS_SECRET_ACCESS_KEY": frozen.secret_key,
+            "AWS_CONFIG_FILE": os.devnull,
+            "AWS_SHARED_CREDENTIALS_FILE": os.devnull,
+            "AWS_EC2_METADATA_DISABLED": "true",
+            "AWS_REGION": "us-east-1",
+            "AWS_DEFAULT_REGION": "us-east-1",
+            "AWS_STS_REGIONAL_ENDPOINTS": "regional",
+            "AWS_ENDPOINT_URL_STS": "https://sts.us-east-1.amazonaws.com",
+            "AWS_MAX_ATTEMPTS": "1",
+            "AWS_RETRY_MODE": "standard",
+            "AWS_CLI_AUTO_PROMPT": "off",
+            "AWS_PAGER": "",
+            "KUBERNETES_EXEC_INFO": '{"apiVersion":"client.authentication.k8s.io/v1","kind":"ExecCredential","spec":{"interactive":false}}',
+        }
+        self.authentication_calls += 1
+        result = subprocess.run(
+            [
+                str(self.aws.path),
+                "--region",
+                "us-east-1",
+                "eks",
+                "get-token",
+                "--cluster-name",
+                CLUSTER,
+                "--output",
+                "json",
+                "--no-cli-pager",
+                "--no-cli-auto-prompt",
+            ],
+            input=b"",
+            env=env,
+            capture_output=True,
+            timeout=10,
+            close_fds=True,
+        )
+        require(
+            result.returncode == 0 and len(result.stdout) <= 32768 and len(result.stderr) <= 65536,
+            "writer_kube_operator_token_unavailable",
+        )
+        value = _json(result.stdout)
+        require(
+            value.get("kind") == "ExecCredential"
+            and value.get("apiVersion") == "client.authentication.k8s.io/v1",
+            "writer_kube_exec_credential",
+        )
+        token = value["status"]["token"]
+        expires = datetime.fromisoformat(value["status"]["expirationTimestamp"].replace("Z", "+00:00"))
+        require(
+            isinstance(token, str)
+            and re.fullmatch(r"k8s-aws-v1\.[A-Za-z0-9_-]{40,16384}", token)
+            and 30 < (expires - self.clock()).total_seconds() <= 900,
+            "writer_kube_token_shape_or_expiry",
+        )
+        raw = base64.urlsafe_b64decode(token[11:] + "=" * (-len(token[11:]) % 4)).decode("ascii")
+        url = urlsplit(raw)
+        pairs = parse_qsl(url.query, keep_blank_values=True, max_num_fields=16)
+        query = dict(pairs)
+        require(
+            len(query) == len(pairs)
+            and set(query)
+            == {
+                "Action",
+                "Version",
+                "X-Amz-Algorithm",
+                "X-Amz-Credential",
+                "X-Amz-Date",
+                "X-Amz-Expires",
+                "X-Amz-SignedHeaders",
+                "X-Amz-Signature",
+            }
+            and url.scheme == "https"
+            and url.netloc == "sts.us-east-1.amazonaws.com"
+            and url.path == "/"
+            and not url.fragment
+            and query["Action"] == "GetCallerIdentity"
+            and query["Version"] == "2011-06-15"
+            and query["X-Amz-Algorithm"] == "AWS4-HMAC-SHA256"
+            and query["X-Amz-Expires"] == "60"
+            and query["X-Amz-SignedHeaders"] == "host;x-k8s-aws-id"
+            and re.fullmatch(r"[a-f0-9]{64}", query["X-Amz-Signature"])
+            and query["X-Amz-Credential"]
+            == frozen.access_key + "/" + query["X-Amz-Date"][:8] + "/us-east-1/sts/aws4_request",
+            "writer_kube_operator_token_scope",
+        )
+        signed = datetime.strptime(query["X-Amz-Date"], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+        require(-5 <= (self.clock() - signed).total_seconds() <= 15, "writer_kube_operator_token_time")
+        self._current()
+        return token
+
+    def _route(self, request):
+        require(
+            str(request.url.copy_with(path="/", query=None, fragment=None)) == self.origin
+            and not request.url.query
+            and not request.url.fragment
+            and set(request.extensions) <= {"timeout"}
+            and "authorization" not in request.headers
+            and "cookie" not in request.headers
+            and request.headers.get("host") == self.base_url.netloc.decode("ascii")
+            and request.headers.get("accept-encoding") == "identity"
+            and not any(k.lower().startswith("impersonate-") for k in request.headers),
+            "writer_kube_fixed_origin",
+        )
+        path = request.url.path
+        if request.method == "GET":
+            pod = path.removeprefix(self.pod_prefix)
+            require(
+                self.authenticated
+                and (
+                    path in self.get_paths
+                    or path.startswith(self.pod_prefix)
+                    and re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]|[a-z0-9]", pod)
+                ),
+                "writer_kube_fixed_service_read",
+            )
+        else:
+            require(request.method == "POST" and len(request.content) <= 65536, "writer_kube_reviews_only")
+            value = _json(request.content)
+            if path == SELF:
+                require(not self.authenticated and value == SELF_BODY, "writer_kube_identity_review")
+            elif path == ACCESS:
+                require(self.authenticated and value == ACCESS_BODY, "writer_kube_access_review")
+            else:
+                self._catalog()
+                require(
+                    self.authenticated
+                    and path == TOKEN
+                    and set(value) == {"apiVersion", "kind", "spec"}
+                    and value["apiVersion"] == "authentication.k8s.io/v1"
+                    and value["kind"] == "TokenReview"
+                    and set(value["spec"]) == {"token", "audiences"}
+                    and value["spec"]["audiences"] == ["urn:idp:writer-holder:" + checksum(self.binding)]
+                    and isinstance(value["spec"]["token"], str)
+                    and 0 < len(value["spec"]["token"]) <= 32768,
+                    "writer_kube_original_holder_review",
+                )
+
+    def send(
+        self,
+        request,
+        *,
+        stream=False,
+        auth=httpx.USE_CLIENT_DEFAULT,
+        follow_redirects=httpx.USE_CLIENT_DEFAULT,
+    ):
+        require(self.mutex.acquire(blocking=False), "writer_kube_busy")
+        response = None
+        try:
+            self._current()
+            require(
+                not stream
+                and auth is httpx.USE_CLIENT_DEFAULT
+                and follow_redirects in (False, httpx.USE_CLIENT_DEFAULT),
+                "writer_kube_no_stream_auth_or_redirect_override",
+            )
+            self._route(request)
+            started, tick = self.clock(), self.monotonic()
+
+            def budget():
+                self._current()
+                require(
+                    (self.clock() - started).total_seconds() <= 15 and self.monotonic() - tick <= 15,
+                    "writer_kube_request_deadline",
+                )
+
+            request.headers["Authorization"] = "Bearer " + self._token()
+            budget()
+            remaining = min(15 - (self.clock() - started).total_seconds(), 15 - (self.monotonic() - tick))
+            require(remaining > 0, "writer_kube_request_deadline")
+            request.extensions["timeout"] = {
+                "connect": min(3, remaining),
+                "read": min(5, remaining),
+                "write": min(5, remaining),
+                "pool": min(1, remaining),
+            }
+            response = super().send(request, stream=True, follow_redirects=False)
+            require(
+                response.headers.get("content-encoding", "identity") == "identity",
+                "writer_kube_uncompressed_response",
+            )
+            if response.is_stream_consumed:
+                raw = response.content
+            else:
+                body = bytearray()
+                for block in response.iter_raw():
+                    budget()
+                    body.extend(block)
+                    require(len(body) <= LIMIT, "writer_kube_response_limit")
+                raw = bytes(body)
+            require(len(raw) <= LIMIT, "writer_kube_response_limit")
+            response._content = raw
+            response.close()
+            self.cookies.clear()
+            budget()
+            return response
+        except Exception:
+            self.poisoned = True
+            raise Rejected("writer_kube_request_unavailable_no_raw_credentials_or_response") from None
+        finally:
+            if response is not None:
+                response.close()
+            self.mutex.release()
+
+    def __enter__(self):
+        super().__enter__()
+        try:
+            response = self.post(SELF, json=SELF_BODY, follow_redirects=False)
+            value = _json(response.content)
+            user = value.get("status", {}).get("userInfo", {})
+            require(
+                response.status_code == 201
+                and value.get("apiVersion") == "authentication.k8s.io/v1"
+                and value.get("kind") == "SelfSubjectReview"
+                and user.get("username") == self.identity.context["principal_arn"]
+                and "system:authenticated" in user.get("groups", [])
+                and "system:unauthenticated" not in user.get("groups", []),
+                "writer_kube_actual_authenticated_operator",
+            )
+            self._current()
+            self.authenticated = True
+            return self
+        except Exception:
+            self.poisoned = True
+            self.close()
+            raise Rejected("writer_kube_original_operator_authentication_unavailable") from None
+
+    def token_review_access(self):
+        try:
+            response = self.post(ACCESS, json=ACCESS_BODY, follow_redirects=False)
+            value = _json(response.content)
+            require(
+                response.status_code == 201
+                and value.get("apiVersion") == "authorization.k8s.io/v1"
+                and value.get("kind") == "SelfSubjectAccessReview"
+                and value.get("spec") == ACCESS_BODY["spec"]
+                and not value.get("status", {}).get("evaluationError"),
+                "writer_kube_access_review_unavailable",
+            )
+            status = value["status"]
+            require(
+                type(status.get("allowed")) is bool
+                and type(status.get("denied", False)) is bool
+                and not (status["allowed"] and status.get("denied", False)),
+                "writer_kube_access_review_status",
+            )
+            return status["allowed"]
+        except Exception:
+            self.poisoned = True
+            raise Rejected("writer_kube_access_review_unavailable_no_raw_response") from None

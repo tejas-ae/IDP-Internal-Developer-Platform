@@ -1,0 +1,154 @@
+{
+  "recorded_at": "2026-10-25T13:10:03.528366+00:00",
+  "classification": "Authenticated scoped operator HTTP client with real local HTTPS, fixture CLI and maintained SDK request serialization; AWS/Kubernetes/catalog responses simulated",
+  "base_commit": "a5569b58e3c6b396f296e401df2476345060ea28",
+  "source_sha256": {
+    "src/platform_core/writer_kubernetes.py": "f733559cad2674a803c15d64ee30dbbb1b67eae029b2aa548fc122cc6b0e5cef",
+    "scripts/writer_kubernetes.py": "568e5534a23cf825cfd971a0b3a491b09a4b5847c5c4b7303ebf534d833d2b85",
+    "tests/test_writer_kubernetes.py": "2ff0f899cc6cbc2598b62e7e521609bcb320c18764e5c1c4425ba107651c01fd",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+    "tests/test_writer_delivery.py": "663c40e5e3b0884432264e672575e631ce0227138a488648fb803c63f101c6a7",
+    "src/platform_core/writer_auth.py": "18cd5641395396ec381e76a1f6a2b73718071cf044a3f1f7f880c9312bd10649",
+    "src/platform_core/writer_context.py": "9f75e271eb351a3d062569cc4647a37982f35ab895dc063fa69e9f6fa142b9de",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "pyproject.toml": "a74fe6ba64025672813dc11793ec53bac9f4a5dcdc7b11975a2dd72caf1e8ae0",
+    "uv.lock": "571e8d3572287070674d600e26beda0ddfcc42fd10035978ea5a189fd5c8c8e3"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2746,
+    "postgresql_integration_cases_excluded": 523,
+    "new_kubernetes_client_cases": 36,
+    "new_simulated_clock_regression_cases": 1,
+    "source_lint": "passed",
+    "format_check": "285 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "base-regression.xml": {
+      "retained_local_file": ".local/ci/writer-kube-client/base-regression.xml",
+      "sha256": "2adc5a93813fb2abd4fff7269c66131f78a33b00c72d38170d633a9b5901606f",
+      "bytes": 5231,
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "clock-before.xml": {
+      "retained_local_file": ".local/ci/writer-kube-client/clock-before.xml",
+      "sha256": "e5e9ef2c58bfb73b89d182cb0ca02f53d88c3c44e8f1a06cd703411e60b0a1a5",
+      "bytes": 1119,
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "initial.xml": {
+      "retained_local_file": ".local/ci/writer-kube-client/initial.xml",
+      "sha256": "5545bcac58485fceae795950cdd14feec37c8f39a0adc8d6b9a47f65ce0076b9",
+      "bytes": 21485,
+      "tests": 30,
+      "failures": 30,
+      "errors": 0,
+      "skipped": 0
+    },
+    "origin-fixed.xml": {
+      "retained_local_file": ".local/ci/writer-kube-client/origin-fixed.xml",
+      "sha256": "efe06a0c6e9c964dc2917c8e6294f884b967cece88b1fcd610b9384f7a83cee1",
+      "bytes": 4593,
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit-first.xml": {
+      "retained_local_file": ".local/ci/writer-kube-client/unit-first.xml",
+      "sha256": "0a112da9d655a2d8a674d3b8c9a8ab94d32bb249eb300fbb80fab5c9b7b8d028",
+      "bytes": 2720409,
+      "tests": 2745,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit-second.xml": {
+      "retained_local_file": ".local/ci/writer-kube-client/unit-second.xml",
+      "sha256": "15e6b1795bf2a3e2fb67b781ea7ac33f45db60daae1bbc19e07f5795e94c45ec",
+      "bytes": 2721073,
+      "tests": 2745,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit.xml": {
+      "retained_local_file": ".local/ci/writer-kube-client/unit.xml",
+      "sha256": "4fd704387a731e21f249848b834a4b625dba4895dda8d596fdccd79b28f7c7c8",
+      "bytes": 2717969,
+      "tests": 2746,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "retained_input_archives": {
+    "clock-before-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-kube-client/clock-before-inputs.tar.gz",
+      "sha256": "bbfc18c24a5058cdaf0d84747a5e47f2f92a81a434d5788ad0766df52f3f3603",
+      "bytes": 68253
+    },
+    "expanded-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-kube-client/expanded-inputs.tar.gz",
+      "sha256": "1446693042ce0a9fcad9311d18605c7754c832051f47b795f1e4b48f71449435",
+      "bytes": 64060
+    },
+    "final-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-kube-client/final-inputs.tar.gz",
+      "sha256": "99744cdd65971414144d4cb4d364dda48e84a8890b6cd31805a7ac688bfdabea",
+      "bytes": 64119
+    },
+    "final-with-clock-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-kube-client/final-with-clock-inputs.tar.gz",
+      "sha256": "c07fb3b823e7392b58f1400b6ddfca2cc0c93b7c13a57de07457fdc6a33cf115",
+      "bytes": 68334
+    },
+    "initial-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-kube-client/initial-inputs.tar.gz",
+      "sha256": "d82da2167c539fa3a8ea0f4586abbec4c8385ebaf5962a4b09b9a5760e8614f9",
+      "bytes": 63289
+    }
+  },
+  "original_delivery_fixture": {
+    "base_commit": "a5569b58e3c6b396f296e401df2476345060ea28",
+    "retained_local_file": ".local/ci/writer-kube-client/original-delivery-fixture.py",
+    "sha256": "44e2a165de2129b62929b90d478f14a56435431192fee5484ee62cef3acbb4e8"
+  },
+  "failure_history": [
+    "The first 30 client cases fail because the base URL with empty path is compared with a canonical slash origin. Refusal occurs before fixture token collection or HTTPS. Original report and six inputs are retained.",
+    "The origin correction passes 30 cases. Its log includes a fixture disconnect diagnostic; later fixtures account for expected disconnects and reject unexpected server errors.",
+    "The first expanded suite has two fixture failures: Python rejects setting context on the listening TLS socket, and an overlap assertion expects a detail intentionally hidden by sanitization. The corrected fixture selects a wrong certificate during the real TLS handshake; the assertion checks refusal and no extra token.",
+    "The next suite has one wrapped signing failure in the unchanged older delivery fixture. Its exact inner cause was not captured. SDK signing uses real time while the catalog clock is frozen.",
+    "A separate controlled regression demonstrates signing-clock mismatch when the simulated catalog advances ten seconds. Pinning only fixture signing time aligns it; production time checks remain unchanged.",
+    "Final local verification passes 2746 including all 36 client cases and the clock regression. Earlier failed reports/inputs remain preserved."
+  ],
+  "established_locally": [
+    "Actual loopback TLS with CA and hostname verification; wrong hostname refuses before HTTP.",
+    "Real HTTPX response method/URL/body retained for original readers.",
+    "Fixed original service reads and current-action/audience-bound TokenReview route.",
+    "Credential/config/tool/TLS-store/pool/hooks/clock drift refuses before another operator token.",
+    "Late response and stale catalog guards stop continuation without automatic resend.",
+    "Operator credentials use private fixture child environment; no holder-credential replacement.",
+    "Access denial returns false without installing permissions."
+  ],
+  "actual_cloud_requests_in_tests": 0,
+  "actual_kubernetes_requests_in_tests": 0,
+  "actual_holder_token_reviews_performed": 0,
+  "holder_dispatches": 0,
+  "persistent_cluster_resources_changed": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limitations": [
+    "External answers and catalog actions simulated; local TLS is real.",
+    "No live holder, purpose-token validation, denial/removal/recovery or native handoff proof.",
+    "Manual observations and hosted verification are separate evidence.",
+    "CLI size limits are post-capture; private HTTP objects retain bearer/header material.",
+    "Final owner screenshots/video deferred; VoiceOver pending by owner choice; shared teardown needs explicit approval."
+  ]
+}

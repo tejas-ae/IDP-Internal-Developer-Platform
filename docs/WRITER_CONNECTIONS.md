@@ -1,5 +1,7 @@
 # Inspect original operator connections
 
+The later [authenticated operator HTTP client](WRITER_KUBERNETES.md) uses these original AWS reads without a GitHub dependency. It adds scoped service reads and non-persistent identity/access reviews, while actual holder-token review still requires a current original action. Earlier observations below retain their original scope and dates.
+
 October 24: the connection factory and `scripts/writer_connections.py --check` now construct actual SDK clients from the retained operator identity and read existing AWS/GitHub resources. The command has no live action mode. A successful connection preview always reports runtime readiness false; it cannot reserve a deletion, create a holder, issue a grant, install a secret or perform a cloud write.
 
 ## Select credentials deliberately
