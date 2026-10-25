@@ -1,0 +1,44 @@
+{
+  "recorded_at": "2026-10-25T18:17:32.756353+00:00",
+  "classification": "Actual read-only original catalog refresh after local holder image checks; no full-table or current AWS-health/balance observation",
+  "source_commit": "fa290e556a2cac748c7be456f23f18b486edd1a1",
+  "source_sha256": {
+    "scripts/writer_operator.py": "1a9896874a97f24a242850b43bc2ff532157196bd75d4982c61a5aaeaaf59f11",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e"
+  },
+  "exit_status": 2,
+  "observed": {
+    "catalog_writes": 0,
+    "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+    "cloud_requests": 0,
+    "current_action_observed": false,
+    "deletion_executions": 0,
+    "desired_state": "present",
+    "observed_at": "2026-10-25T18:17:32.67746+00:00",
+    "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+    "reserved_actions": 0,
+    "runtime_ready": false,
+    "service_generation": 2,
+    "shared_teardown": false,
+    "status": "deletion_request_required"
+  },
+  "private_outputs": {
+    "retained.stdout.json": {
+      "retained_local_file": ".local/ci/holder-packaging/retained.stdout.json",
+      "sha256": "ce9db5886493dbc10e55b1d59a54754e6eea47472e20c4fda1a09143b97bb102",
+      "bytes": 510
+    },
+    "retained.stderr.log": {
+      "retained_local_file": ".local/ci/holder-packaging/retained.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "shared_teardown": false,
+  "original_action_created": false,
+  "limits": [
+    "No repeated 26-table digest comparison.",
+    "No cloud, holder installation, permission or resource mutation.",
+    "Catalog desired presence does not establish current external workload health."
+  ]
+}

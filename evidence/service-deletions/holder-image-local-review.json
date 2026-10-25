@@ -1,0 +1,25 @@
+{
+  "recorded_at": "2026-10-25T17:49:35.490115+00:00",
+  "classification": "Independent local holder-image report/source digest review; no registry publication or deployment proof",
+  "source_commit": "fa290e556a2cac748c7be456f23f18b486edd1a1",
+  "original_report_sha256": "7e9f30df79ce0d2997289ccea06ce36320bf23076b939b0351089473c077447f",
+  "original_report_bytes": 7304,
+  "verified_input_files": 43,
+  "checks_passed": 22,
+  "runtime_files": 33,
+  "python_modules": 32,
+  "image_id": "sha256:07f4072925740548b09f5614c55c31d6970adaa2ba703f2b64fc3bc3c8bb7e33",
+  "image_identifier_kind": "Local Docker configuration digest, not a registry manifest digest",
+  "build_seconds": 24.64526374998968,
+  "retained_containers_observed_unchanged": true,
+  "retained_image_selectors_observed_unchanged": true,
+  "no_registry_upload": true,
+  "no_holder_installation": true,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limitations": [
+    "Structural profile/action/CA fixtures stay inside isolated check containers and are not original identities.",
+    "No live AWS/issuer/holder TLS, purpose-token validation, Pod attachment or effective denial is established.",
+    "The tested local image remains in cache; an EKS reference still needs reviewed registry publication."
+  ]
+}
