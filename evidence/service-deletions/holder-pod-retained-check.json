@@ -1,0 +1,48 @@
+{
+  "catalog_writes": 0,
+  "classification": "Actual read-only original catalog and holder-proposal refusal before image selection; no cloud or installation requests",
+  "cloud_requests": 0,
+  "holders_installed": 0,
+  "image_selected": false,
+  "observed": {
+    "catalog_writes": 0,
+    "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+    "cloud_requests": 0,
+    "current_action_observed": false,
+    "deletion_executions": 0,
+    "desired_state": "present",
+    "observed_at": "2026-10-25T18:56:43.325905+00:00",
+    "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+    "reserved_actions": 0,
+    "runtime_ready": false,
+    "service_generation": 2,
+    "shared_teardown": false,
+    "status": "deletion_request_required"
+  },
+  "original_action_created": false,
+  "pod_manifest_rendered": false,
+  "proposal_refused": "holder_pod_original_action_required",
+  "recorded_at": "2026-10-25T18:56:43.332870+00:00",
+  "secrets_installed": 0,
+  "shared_teardown": false,
+  "source_commit": "520a4655058ff0f2f8341cf2901e3f391ba08afa",
+  "source_sha256": {
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_pod.py": "78a9f00e3256a0cb8d9cc6dde8dcb47242a1e9d1b93d7899332c5366a4e30fdb"
+  },
+  "private_outputs": {
+    "retained.stdout.json": {
+      "retained_local_file": ".local/ci/holder-pod/retained.stdout.json",
+      "sha256": "db9dfa772ec60505f592a89badcdda03c418cdf7947e8ea4227b00ece686183b"
+    },
+    "retained.stderr.log": {
+      "retained_local_file": ".local/ci/holder-pod/retained.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "limits": [
+    "No current AWS workload health or account balance observation.",
+    "No repeated 26-table digest comparison.",
+    "Missing original action refuses before image validation or any manifest/profile rendering; no action is manufactured."
+  ]
+}
