@@ -1,0 +1,80 @@
+{
+  "recorded_at": "2026-10-25T01:55:05.494439+00:00",
+  "classification": "Exact-source hosted guarded operator delivery verification; actual private records, fixture CLI subprocess and SDK signing/serialization, external services simulated",
+  "source_commit": "420ad914d7d8e0aeabeb63b8922041a4eaed329a",
+  "run_id": 40148108167,
+  "run_number": 97,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40148108167",
+  "job_id": 121033703699,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40148108167/job/121033703699",
+  "conclusion": "success",
+  "event": "push",
+  "python_tests": {
+    "tests": 3199,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_delivery_cases": 27,
+  "total_postgresql_integration_cases": 523,
+  "terraform_mock_cases": 49,
+  "image_checks": {
+    "linux_amd64_nonroot_image": true,
+    "restricted_runtime": true,
+    "actual_nonroot_process": true,
+    "endpoint_identity_matches": true,
+    "baked_version_matches_source": true,
+    "owned_container_removed": true
+  },
+  "artifact_id": 12582515556,
+  "artifact_name": "verification-40148108167-1",
+  "artifact_archive_sha256": "e498123605787ee7d3100fb8e375bbb9b2f2f73c4f69ccc88c79f241b2bfb0a2",
+  "artifact_digest_verified": true,
+  "junit_sha256": "53de62e2869da6f0ed98f9744d789cebcfcebde267e3f162a3e2bb2f8e501fa6",
+  "terraform_report_sha256": "1f6b29ec844bf9f1b53f44f198abf91beba5e4d5b5d4ac19d1bd1a7c04339550",
+  "image_report_sha256": "fd79df7071390f22e10a5338d9211c8df5b7d0cc518c9fcb420885eb5c246afe",
+  "workflow_file": ".github/workflows/verify.yml",
+  "workflow_sha256": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa",
+  "job_step_details_available": true,
+  "all_reported_steps_succeeded": true,
+  "job_seconds": 570.0,
+  "retained_source_archive": {
+    "source_commit": "420ad914d7d8e0aeabeb63b8922041a4eaed329a",
+    "file_count": 359,
+    "sha256": "7cbb8fe91a9cfa56947be787d99bdbaf2dc68881deaa5517406a0aa7747e337f",
+    "artifact_input_checksums_verified": true,
+    "all_archived_files_match_source_git_tree": true,
+    "retained_local_file": ".local/ci/writer-delivery/source.tar.gz"
+  },
+  "local_check_receipt": {
+    "file": "writer-delivery-check.json",
+    "sha256": "7783c7c8f2d05b7ef579bcb6007eebb8bee3a1e275a75d7c5c503515debeac88"
+  },
+  "live_aws_requests_performed": 0,
+  "real_capabilities_issued": 0,
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "identity_job_skipped": true,
+  "live_cloud_permissions_verified": false,
+  "live_publisher_connectivity_verified": false,
+  "guarded_delivery_component_implemented": true,
+  "live_operator_command_complete": false,
+  "limits": [
+    "New delivery cases use actual private records, a fixture CLI subprocess and maintained SDK signing/serialization against simulated GitHub/S3/catalog/issuer services. Real GitHub encryption/authentication/internal HTTP behavior and S3 outer TLS/access/performance/cost are unverified.",
+    "Hosted disposable PostgreSQL and application-container checks do not modify retained original catalog/journals or establish current AWS health.",
+    "All Terraform/image inputs and nine local source hashes match the complete 359-file source archive; every file matches the source Git tree. Local and hosted counts overlap.",
+    "Step metadata availability is recorded explicitly; aggregate success and original report identities do not manufacture missing per-step entries.",
+    "Application-level no-resend records are not global exactly-once delivery. Secret list/set is not atomic and local locks do not exclude other administrators.",
+    "No real capability, repository secret, bootstrap object, holder dispatch, AWS permission write or teardown is performed.",
+    "Runnable live orchestration and actual client/tool/account selection remain unfinished, followed by scoped activation, live connectivity/denial/reconciliation/native handoff and ordered removal/recovery.",
+    "Later evidence-only commits change no runtime. Owner screenshots/video stay deferred; final shared teardown remains unapproved."
+  ],
+  "actual_retained_observation": {
+    "file": "writer-delivery-retained-check.json",
+    "sha256": "6db20453d74aee4487acd4a6c3b753896968ac409dcff68e7165432b6cc3c156",
+    "source_commit": "420ad914d7d8e0aeabeb63b8922041a4eaed329a",
+    "status": "deletion_request_required",
+    "table_digest_comparison_repeated": false
+  }
+}

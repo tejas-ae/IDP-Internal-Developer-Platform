@@ -1,0 +1,27 @@
+{
+  "recorded_at": "2026-10-25T00:53:03.768151+00:00",
+  "classification": "Actual original local catalog prerequisite refresh, separate from simulated delivery tests",
+  "source_commit": "420ad914d7d8e0aeabeb63b8922041a4eaed329a",
+  "command": "scripts/writer_operator.py --check",
+  "exit_code": 2,
+  "summary": {
+    "status": "deletion_request_required",
+    "service_generation": 2,
+    "desired_state": "present",
+    "runtime_ready": false,
+    "deletion_executions": 0,
+    "reserved_actions": 0,
+    "catalog_writes": 0,
+    "cloud_requests": 0,
+    "shared_teardown": false
+  },
+  "command_sha256": "1a9896874a97f24a242850b43bc2ff532157196bd75d4982c61a5aaeaaf59f11",
+  "operator_module_sha256": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+  "private_stdout_sha256": "a31df7e861f52c95f9d348b944b6ebfea201df7bbe1afe675800077bbe21a9d7",
+  "private_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "limits": [
+    "Uses the existing original selectors/database and enforced read-only inspection. It creates no request/action, delivery record, capability, holder or cloud write.",
+    "No before/after table-digest comparison was repeated for this refresh; the earlier retained-check receipt preserves its own 26-table comparison.",
+    "No AWS health, balance, permissions or live delivery result is observed. Runtime readiness remains false."
+  ]
+}
