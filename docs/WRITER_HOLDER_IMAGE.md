@@ -1,5 +1,7 @@
 # Package the holder entrypoint
 
+The subsequent [Pod startup preparation](HOLDER_POD_STARTUP.md) supplies the action-bound in-memory manifest and separates scheduled identity/profile preparation from the later Running operator. It deploys nothing; admission and live installation remain separate.
+
 The dedicated `deploy/writer-holder/Dockerfile` supplies the exact interpreter and script paths required by the holder Pod reader. `scripts/writer_holder_image.py` builds it from committed source and checks it in isolated local containers. This packages code; it installs no holder, creates no original action and uploads no image to a registry. Actual build results are recorded separately from the source addition.
 
 ## Select a small, complete context

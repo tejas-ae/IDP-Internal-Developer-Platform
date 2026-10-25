@@ -1,0 +1,129 @@
+{
+  "recorded_at": "2026-10-25T18:55:38.632933+00:00",
+  "classification": "Actual local Python components, private fixture files and TLS-context construction; catalog/Kubernetes/GitHub/issuer responses simulated",
+  "source_sha256": {
+    "src/platform_core/writer_pod.py": "78a9f00e3256a0cb8d9cc6dde8dcb47242a1e9d1b93d7899332c5366a4e30fdb",
+    "tests/test_writer_pod.py": "d071ffa7ff94ddfcd49392554b37df2db8c5835f26bbe6ffa5be752cbae58f86",
+    "src/platform_core/writer_bootstrap.py": "5340de171743f7971bf672cced040d0781bcff8c8b3b1f738e820e8672ae0cd0",
+    "src/platform_core/writer_acquisition.py": "9ee1f1a3e4fb7defd2082c8091670477567a114f6f11622c49b87a672c11c01d",
+    "src/platform_core/writer_attach.py": "1ac1ec27e4c17ba42031994f4cebf7b37125774e3028340c3f273a8b5fee277b",
+    "src/platform_core/writer_context.py": "9f75e271eb351a3d062569cc4647a37982f35ab895dc063fa69e9f6fa142b9de",
+    "src/platform_core/writer_auth.py": "18cd5641395396ec381e76a1f6a2b73718071cf044a3f1f7f880c9312bd10649",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "scripts/writer_holder.py": "db7e7b4e5be9b1b791f8f16f1fef37b1df85505ceae805dcbeb9f1321d69e085"
+  },
+  "focused": {
+    "tests": 31,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_startup_cases": 31,
+  "unit": {
+    "tests": 2793,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "excluded_postgresql_integration_cases": 523,
+  "lint_passed": true,
+  "format_passed": true,
+  "formatted_python_files": 290,
+  "retained_final_input_files": 371,
+  "retained_final_input_archive": {
+    "retained_local_file": ".local/ci/holder-pod/final-inputs.tar.gz",
+    "sha256": "8378e8d44f68467f169cf1a96b8caee35e8b29cd6382a6756f49fbc32ff94fa5"
+  },
+  "original_reports": {
+    "focused.xml": {
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 1,
+        "skipped": 0
+      },
+      "sha256": "655d85809fc1cb65e6a2d35ec8d94f680085f20f3025553e87020f3bae783c82",
+      "retained_local_file": ".local/ci/holder-pod/focused.xml"
+    },
+    "focused-after-import.xml": {
+      "counts": {
+        "tests": 30,
+        "failures": 3,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "0192f04348f2faa1b5165cbbb2c44954055e2dcacc00b78637a312e96f6196c7",
+      "retained_local_file": ".local/ci/holder-pod/focused-after-import.xml"
+    },
+    "focused-staged.xml": {
+      "counts": {
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "f92a1ca417c4ccb3a44467cb09858a323bc6eafa05c5eea33a72b4cdb34a64eb",
+      "retained_local_file": ".local/ci/holder-pod/focused-staged.xml"
+    },
+    "focused-final.xml": {
+      "counts": {
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "5e6ad2e8960d8c9ff48877d2dab727efc49d4297cb523f44baf8509b75ad69f2",
+      "retained_local_file": ".local/ci/holder-pod/focused-final.xml"
+    },
+    "focused-sealed.xml": {
+      "counts": {
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "58d678bdacc837d75e2a66fb2c1a705291bfb4b0580e7150c820c8aa613f9c30",
+      "retained_local_file": ".local/ci/holder-pod/focused-sealed.xml"
+    },
+    "unit.xml": {
+      "counts": {
+        "tests": 2792,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "b612eef978358ea6cec3bc0e90fd0b593706f0697639c0f24ff29ad836060938",
+      "retained_local_file": ".local/ci/holder-pod/unit.xml"
+    },
+    "unit-final.xml": {
+      "counts": {
+        "tests": 2793,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "da520ea52c3f8900090feec6287d25e1f9c1b89ae53f45e046893d103f267afe",
+      "retained_local_file": ".local/ci/holder-pod/unit-final.xml"
+    }
+  },
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "holders_installed": 0,
+  "secrets_installed": 0,
+  "retained_catalog_writes": 0,
+  "actual_holder_tokens_reviewed": 0,
+  "permission_denial_verified": false,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "Local groups overlap; the final full suite includes all 31 new startup cases. PostgreSQL integration runs remain separate.",
+    "The initial collection failure and later three failures are preserved. Complete intermediate source snapshots were not captured.",
+    "The three-failure run exposes premature operator initialization and an outdated simulated Pod route. Preparation now precedes Running operator assembly; production Running checks remain unchanged.",
+    "An earlier full suite passes 2792 before the final selection-mutation guard; the final exact-input run passes 2793. A formatting refusal is corrected before final verification.",
+    "A syntactically digest-pinned test reference is not registry provenance. Actual kubelet Secret mounts, installed admission, Pod scheduling and token authentication are unverified.",
+    "The generated runner admission rules reject the different holder contract. No policy changes, real action, Pod, Secret or external write occur.",
+    "These are in-memory proposals, not a durable installer. Live client/source wiring, exact-name absence/readback, permission/admission review and startup deadline coordination remain open.",
+    "Final owner screenshots/video stay deferred; VoiceOver remains pending; final shared teardown requires explicit approval."
+  ]
+}

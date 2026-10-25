@@ -1,5 +1,7 @@
 # Attach the selected Kubernetes holder
 
+The later [startup preparation](HOLDER_POD_STARTUP.md) orders the actual Pod identity and private configuration before operator opening. It preserves this reader's Running requirement; no admission exception or Pod installation is performed.
+
 `writer_attach.py` connects trusted operator code to one owned `kubectl attach` process and the existing binary stream adapter. Actual local subprocess/pipe tests pass with simulated catalog/Kubernetes responses. No EKS holder, tool installation, permission or cloud request is performed by those tests. Operator bootstrap and publisher connectivity remain unfinished.
 
 ## Before a process can start

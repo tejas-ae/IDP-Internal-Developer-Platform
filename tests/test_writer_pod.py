@@ -1,0 +1,282 @@
+# ruff: noqa: F401, F811
+"""Real original components and private files; simulated Kubernetes/issuer data."""
+
+import base64
+import json
+from copy import deepcopy
+from dataclasses import replace
+from importlib import import_module
+from uuid import uuid4
+
+import httpx
+import pytest
+from test_writer_bootstrap import (
+    acquisition_case,
+    attachment_case,
+    auth_case,
+    barriers_case,
+    base_issuer_case,
+    case,
+    certificates,
+    context_case,
+    issuer_case,
+    policy_case,
+    publication_case,
+    remote_case,
+)
+from test_writer_bootstrap import setup as bootstrap_case
+from test_writer_operator import present
+from test_writer_probe_credentials import ORIGINAL_CLIENT
+
+from platform_core.deletion_inventory import checksum, object_pin
+from platform_core.runner_contract import Rejected
+from platform_core.writer_attach import PodStdioHoldingReader
+from platform_core.writer_bootstrap import OriginalWriterOperator
+from platform_core.writer_pod import IDENTITY_ENV, IDENTITY_MOUNT, IDENTITY_VOLUME, RunnerHolderPod
+
+IMAGE = "registry.test/idp/holder@sha256:" + "d" * 64
+
+
+@pytest.fixture
+def setup(bootstrap_case):
+    b = bootstrap_case
+    plan = RunnerHolderPod(b["catalog"], IMAGE)
+    objects = b["s"]["objects"]
+    objects["namespace"]["metadata"]["labels"] = {"idp-runner": "controlled"}
+    pod = plan.manifest()
+    pod["metadata"].update(
+        uid=str(uuid4()), resourceVersion="1", creationTimestamp=b["a"]["issuer"].now.isoformat()
+    )
+    spec = pod["spec"]
+    spec["nodeName"] = "simulated-original-node"
+    spec["containers"][0]["env"] += deepcopy(IDENTITY_ENV)
+    spec["containers"][0]["volumeMounts"].append(deepcopy(IDENTITY_MOUNT))
+    spec["volumes"].append(deepcopy(IDENTITY_VOLUME))
+    pod["status"] = {
+        "phase": "Pending",
+        "conditions": [{"type": "PodScheduled", "status": "True"}],
+    }
+    objects["pod"] = pod
+
+    def select():
+        return plan.select(
+            objects["namespace"],
+            objects["service_account"],
+            pod,
+            b["a"]["contexts"]["runner"]["issuer"],
+            reviewed_pod_pin=object_pin(pod, "Pod", plan.name, plan.namespace),
+        )
+
+    def sources():
+        selected = select()
+        paths = {
+            "namespace": "/api/v1/namespaces/" + plan.namespace,
+            "service_account": f"/api/v1/namespaces/{plan.namespace}/serviceaccounts/terraform",
+            "pod": f"/api/v1/namespaces/{plan.namespace}/pods/{plan.name}",
+        }
+
+        def read(request):
+            assert request.method == "GET" and not request.url.query
+            key = next(k for k, v in paths.items() if v == request.url.path)
+            return httpx.Response(200, json=deepcopy(objects[key]))
+
+        holder = PodStdioHoldingReader(
+            plan.binding,
+            selected,
+            ORIGINAL_CLIENT(base_url="https://eks.invalid", transport=httpx.MockTransport(read)),
+            b["catalog"].guard,
+            clock=b["catalog"].clock,
+        )
+        return replace(b["source"], runner_holder=holder)
+
+    b.update(plan=plan, pod=pod, select=select, sources=sources)
+    return b
+
+
+def endpoint(certificates):
+    return {
+        "address": "127.0.0.1",
+        "port": 5443,
+        "server_name": "operator.test",
+        "certificate_sha256": certificates["pin"],
+    }
+
+
+def test_proposal_contains_no_guessed_identity_or_private_profile(setup):
+    p = setup["plan"]
+    manifest = p.manifest()
+    assert "uid" not in manifest["metadata"] and "status" not in manifest
+    assert "nodeName" not in manifest["spec"]
+    config = next(v["secret"] for v in manifest["spec"]["volumes"] if v["name"] == "holder-config")
+    assert config["optional"] is False and config["defaultMode"] == 0o440
+    assert config["secretName"] == p.secret_name
+    assert p.binding["action_id"] in p.name
+    assert p.binding["action_id"] in p.secret_name
+    assert "profile.json" not in manifest.get("data", {})
+    assert list(setup["directory"].iterdir()) == []
+
+
+def test_missing_original_action_refuses_before_an_image_can_be_used(setup):
+    before = sorted(setup["directory"].iterdir())
+    present({"value": setup["value"]})
+    with pytest.raises(Rejected, match="holder_pod_original_action_required"):
+        RunnerHolderPod(setup["catalog"], IMAGE)
+    assert sorted(setup["directory"].iterdir()) == before
+
+
+@pytest.mark.parametrize("image", ["holder:latest", "sha256:" + "d" * 64, IMAGE + " ", None])
+def test_image_configuration_id_or_mutable_tag_is_not_a_registry_reference(setup, image):
+    with pytest.raises(Rejected, match="registry_manifest_required"):
+        RunnerHolderPod(setup["catalog"], image)
+
+
+def test_scheduled_pending_selection_survives_only_status_progress(setup, certificates):
+    sources = setup["sources"]()
+    p = setup["plan"]
+    secret = p.configuration(sources, endpoint(certificates), certificates["ca"])
+    assert list(setup["directory"].iterdir()) == []
+    assert secret["immutable"] is True
+    assert secret["metadata"]["ownerReferences"][0]["uid"] == setup["pod"]["metadata"]["uid"]
+    profile = json.loads(base64.b64decode(secret["data"]["profile.json"]))
+    assert profile["context"] == p.selected["context"]
+    assert (
+        import_module("writer_holder").build_holder(profile, certificates["ca"]).holder.binding == p.binding
+    )
+    pod = setup["pod"]
+    pod["status"] = {
+        "phase": "Running",
+        "conditions": [{"type": k, "status": "True"} for k in ("Ready", "Initialized", "ContainersReady")],
+        "containerStatuses": [
+            {
+                "name": "holder",
+                "ready": True,
+                "started": True,
+                "restartCount": 0,
+                "state": {"running": {"startedAt": pod["metadata"]["creationTimestamp"]}},
+                "containerID": "containerd://" + "c" * 64,
+                "imageID": IMAGE,
+            }
+        ],
+    }
+    with OriginalWriterOperator(setup["selection"], setup["catalog"], sources, create=True) as op:
+        assert profile["holder_selection_sha256"] == op.verifier.scope
+        assert op.contexts.runner.collect()["context"] == profile["context"]
+        assert not setup["b"]["p_api"].writes and not setup["b"]["r_api"].writes
+        assert not setup["a"]["issuer"].requests
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda p: p["spec"].pop("nodeName"),
+        lambda p: p["status"].update(phase="Running"),
+        lambda p: p["status"].update(conditions=[]),
+    ],
+)
+def test_identity_cannot_be_selected_before_scheduling_or_after_start(setup, mutation):
+    mutation(setup["pod"])
+    with pytest.raises(Rejected, match="scheduled_pending_required"):
+        setup["select"]()
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"started": True},
+        {"ready": True},
+        {"restartCount": 1},
+        {"containerID": "containerd://" + "a" * 64},
+        {"lastState": {"terminated": {"exitCode": 1}}},
+        {"state": {"running": {}}},
+    ],
+)
+def test_a_waiting_status_cannot_hide_an_earlier_process(setup, override):
+    setup["pod"]["status"]["containerStatuses"] = [
+        {
+            "name": "holder",
+            "ready": False,
+            "started": False,
+            "restartCount": 0,
+            "state": {"waiting": {}},
+            **override,
+        }
+    ]
+    with pytest.raises(Rejected, match="must_never_have_started"):
+        setup["select"]()
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda s: s["containers"][0].update(args=["--check"]),
+        lambda s: s["containers"][0].update(stdin=False),
+        lambda s: s["containers"][0].update(envFrom=[{"secretRef": {"name": "other"}}]),
+        lambda s: s["containers"].append(deepcopy(s["containers"][0])),
+        lambda s: s["volumes"][1]["secret"].update(optional=True),
+        lambda s: s["volumes"].append({"name": "host", "hostPath": {"path": "/"}}),
+        lambda s: s["containers"][0]["env"].append({"name": "AWS_ACCESS_KEY_ID", "value": "other"}),
+        lambda s: s.update(serviceAccountName="default"),
+        lambda s: s.update(automountServiceAccountToken=True),
+    ],
+)
+def test_even_a_reviewed_pin_cannot_override_the_fixed_holder_contract(setup, mutation):
+    mutation(setup["pod"]["spec"])
+    with pytest.raises(Rejected, match="admitted_spec_changed"):
+        setup["select"]()
+
+
+def test_independent_pin_and_one_selection_are_required(setup):
+    p = setup["plan"]
+    wrong = object_pin(setup["pod"], "Pod", p.name, p.namespace) | {"definition_sha256": "a" * 64}
+    with pytest.raises(Rejected, match="reviewed_definition"):
+        p.select(
+            setup["s"]["objects"]["namespace"],
+            setup["s"]["objects"]["service_account"],
+            setup["pod"],
+            setup["a"]["contexts"]["runner"]["issuer"],
+            reviewed_pod_pin=wrong,
+        )
+    setup["select"]()
+    with pytest.raises(Rejected, match="already_selected"):
+        setup["select"]()
+
+
+def test_catalog_and_proposal_changes_stop_rendering(setup):
+    setup["plan"].image = IMAGE.replace("d" * 64, "a" * 64)
+    with pytest.raises(Rejected, match="proposal_changed"):
+        setup["plan"].manifest()
+
+
+def test_missing_action_after_preparation_stops_selection(setup):
+    present({"value": setup["value"]})
+    with pytest.raises(Rejected, match="original_binding_required"):
+        setup["select"]()
+
+
+def test_configuration_requires_same_live_operator_selection(setup, certificates):
+    sources = setup["sources"]()
+    setup["plan"].selected["context"]["pod_uid"] = str(uuid4())
+    with pytest.raises(Rejected, match="selection_changed"):
+        setup["plan"].configuration(sources, endpoint(certificates), certificates["ca"])
+
+
+def test_selection_mutation_during_publisher_read_stops_secret_rendering(setup, certificates):
+    sources = setup["sources"]()
+
+    def change(_):
+        setup["plan"].selected["context"]["pod_uid"] = str(uuid4())
+
+    setup["s"]["gh"].hook = change
+    with pytest.raises(Rejected, match="selection_changed"):
+        setup["plan"].configuration(sources, endpoint(certificates), certificates["ca"])
+    assert list(setup["directory"].iterdir()) == []
+
+
+def test_remote_route_and_changed_action_cannot_release_configuration(setup, certificates):
+    sources = setup["sources"]()
+    target = endpoint(certificates) | {"address": "192.0.2.1"}
+    with pytest.raises(Rejected, match="stdio_loopback_required"):
+        setup["plan"].configuration(sources, target, certificates["ca"])
+    present({"value": setup["value"]})
+    with pytest.raises(Rejected, match="original_binding_required"):
+        setup["plan"].configuration(sources, endpoint(certificates), certificates["ca"])
