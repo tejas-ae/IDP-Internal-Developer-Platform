@@ -1,0 +1,40 @@
+# Inspect original operator connections
+
+October 24: the connection factory and `scripts/writer_connections.py --check` now construct actual SDK clients from the retained operator identity and read existing AWS/GitHub resources. The command has no live action mode. A successful connection preview always reports runtime readiness false; it cannot reserve a deletion, create a holder, issue a grant, install a secret or perform a cloud write.
+
+## Select credentials deliberately
+
+`RetainedAwsIdentity` first validates the original release/preparation selectors and reads the existing private `context.json` and `bootstrap.tfvars.json`. Account, region, IAM-user ARN and state bucket must match their retained scope. The named profile comes only from the standard existing `~/.aws/credentials` file. An alternative credential-file override refuses.
+
+This operator profile supports exactly a static access key and secret. Temporary sessions, credential processes, default inheritance and alternate providers refuse. Credential bytes, profile values and their private digest never enter the public result. Regular-file ownership, private permissions, single-link identity, inode/content and both original configurations are rechecked around reads. Replacing a credential file with identical bytes also refuses that open identity; this is not automatic credential rotation.
+
+The SDK receives the frozen credentials directly. Its shared configuration files are disabled per session and ambient profile selection is explicitly overridden, without changing process environment. Explicit regional endpoints, verified TLS, hostname checking, empty proxies, three/five-second connect/read timeouts and one configured attempt apply. Ambient SDK model overrides and TLS key logging refuse before client construction. This uses private pool details of the locked SDK version, covered by request-serialization tests; an SDK upgrade requires review.
+
+## Fixed read sequence
+
+1. STS checks that the actual caller account and full ARN equal the retained non-root IAM user.
+2. Five owner-bound S3 reads check the existing bucket's region, enabled versioning, default `AES256`, all four public-access blocks and bucket-owner enforcement.
+3. EKS describes the existing `idp-development` cluster and checks its account/region/name, active status and endpoint/CA metadata presence.
+4. The explicitly selected GitHub CLI reads the fixed repository and main ref. Repository/owner IDs and the expected source commit must match.
+5. An independent read-only transaction inspects the original catalog using its retained database selector.
+
+The seven AWS operations are allowlisted with exact parameters. A before-send hook checks credentials, client/TLS/endpoint settings and refuses a second HTTP send for an operation, including forced retries or redirects. This is an application boundary, not a global claim about every SDK hook or transport behavior. The pinned SDK uses a regional path-style URL for `GetBucketLocation`; the other selected bucket reads use virtual addressing. No policy is repaired automatically when a check fails.
+
+The CLI path and SHA-256 must be supplied explicitly. Checking current binary bytes against a supplied hash establishes file identity; calculating that hash is not independent provenance review. Existing GitHub authentication is used through the earlier private CLI adapter. Actual secret encryption, CLI-internal retries/redirects and write authorization remain outside this read-only observation.
+
+```text
+.venv/bin/python scripts/writer_connections.py --check \
+  --source <expected-main-commit> \
+  --gh-executable <reviewed-resolved-absolute-path> \
+  --gh-sha256 <reviewed-installed-binary-sha256>
+```
+
+Exit one means client construction, a connection check or catalog inspection failed. Exit two means these reads succeeded but no current original writer action exists. Exit zero means the reads found an original current action; runtime readiness still remains false. Failures expose only their stage and completed check flags, never raw SDK/CLI diagnostics or credentials. Preserve private diagnostics and original histories when reconciling.
+
+## What remains before activation
+
+These sequential observations are dated, not one atomic snapshot, an access lease, holder connectivity or permission-denial proof. Bucket checks do not exhaustively evaluate its policy, every authorized principal, lifecycle rules or actual object PUT/GET access. EKS metadata does not establish Kubernetes API authentication, TokenReview/RBAC access, workload health or holder attachment. No account balance is read.
+
+Finish the authenticated Kubernetes client, concrete operator/holder packaging, TLS anchors, exact workflow/image/Pod selection and the bounded capability/access proposal before live installation. The original current catalog action must exist for its own authorized purpose; the preview never manufactures one. Earlier one-time approvals are consumed. Native handoff, valid-request denial checks, ordered removal/recovery and independent absence remain open. Owner screenshots/video stay deferred until implementation is ready; final shared teardown requires fresh explicit approval.
+
+See the [local verification receipt](../evidence/service-deletions/writer-connections-check.json) for test boundaries and retained failures. Actual observations and hosted source verification are recorded separately.

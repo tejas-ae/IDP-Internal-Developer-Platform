@@ -1,0 +1,104 @@
+{
+  "recorded_at": "2026-10-25T02:07:12.214633+00:00",
+  "classification": "Original static operator client construction and fixed read-only preview; private files and maintained SDK request signing/serialization with simulated AWS/GitHub/catalog responses",
+  "base_commit": "191d481a3f2d3cd3bcab716e0c89dd1112a19003",
+  "source_sha256": {
+    "src/platform_core/writer_connections.py": "4a12434b7c7f619530567a53e6e5b24f63ee37e5cd365d848ae1eabb31867897",
+    "scripts/writer_connections.py": "77e6e6c22d207f855f70b8e168b602aa6ad2dfdc5c09e5d241ca23766a15836c",
+    "tests/test_writer_connections.py": "3cf560d9d8a207550cbe83b1bdd11d59c3cd0f278752a0a419b94164694dd7c9",
+    "src/platform_core/writer_delivery.py": "3efe6951c46717892c3a3bd9990ad7ecbfed134301619b38097dbdca989fd3c1",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_attach.py": "1ac1ec27e4c17ba42031994f4cebf7b37125774e3028340c3f273a8b5fee277b",
+    "pyproject.toml": "8553305927be064d58e8d2fdee9cd8532f001d612ef785593b4b2ffeb6b08f6a",
+    "uv.lock": "f9eba0804844004ac46a3137cc4a78533c3b3cf17e5b6ba0a844eaef6b4c4c20",
+    ".github/workflows/verify.yml": "5420225ce757105c3fb5729a41c2fff03c287ea8a6f28a9c48373750af535efa"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2709,
+    "postgresql_integration_cases_excluded": 523,
+    "focused_connection_cases_passed": 33,
+    "new_connection_cases": 33,
+    "source_lint": "passed",
+    "format_check": "282 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "focused-final.xml": {
+      "retained_local_file": ".local/ci/writer-connections/focused-final.xml",
+      "sha256": "b586d779849685b90720aad7e784f18bac77e9146d4e169b57cd11a0584ded2e",
+      "bytes": 5231,
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused-initial.xml": {
+      "retained_local_file": ".local/ci/writer-connections/focused-initial.xml",
+      "sha256": "5cfe4d2cbdcdfabc9f180415045d70f77446541bfa8f7c0f78f509aa24dfa95f",
+      "bytes": 80132,
+      "tests": 33,
+      "failures": 1,
+      "errors": 16,
+      "skipped": 0
+    },
+    "focused-sdk.xml": {
+      "retained_local_file": ".local/ci/writer-connections/focused-sdk.xml",
+      "sha256": "883b5bdb5dabc4c31aaf92bd4df2a6467e85c678c7bebc3ccd2a8116ce1a61f1",
+      "bytes": 9572,
+      "tests": 33,
+      "failures": 6,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit.xml": {
+      "retained_local_file": ".local/ci/writer-connections/unit.xml",
+      "sha256": "e3f10e308bb1b703483e2cd63fb6539337866c7bba67cac185db819ab3bf8e4c",
+      "bytes": 2712653,
+      "tests": 2709,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "retained_fault_inputs": {
+    "initial-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-connections/initial-inputs.tar.gz",
+      "sha256": "1465682f8f986de27d3e04673a32f65323a60f48eeb6d700407564721a566f06",
+      "bytes": 58595
+    },
+    "sdk-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-connections/sdk-inputs.tar.gz",
+      "sha256": "f9ed9318d9fcead30cb199a09b36f362351379b9833e996cbfdd0dfc588e0190",
+      "bytes": 58623
+    }
+  },
+  "failure_history": [
+    "Initial SDK construction used an empty selected profile, which the locked SDK rejects; original failing report and five input files retained.",
+    "The next run exposed the actual SDK path-style bucket-location URL and two drift-fixture assumptions; original six-failure report and inputs retained.",
+    "Profile lookup now has an explicit no-profile override; exact bucket-location path and original endpoint are checked; logging test uses the real level setter."
+  ],
+  "observations": {
+    "real_private_file_checks": true,
+    "maintained_sdk_http_serialization_and_signing": true,
+    "forced_retry_blocks_second_http_send": true,
+    "fixed_owner_bound_read_parameters": true,
+    "raw_errors_and_credentials_omitted_from_result": true,
+    "credential_and_endpoint_drift_refused_before_send": true
+  },
+  "actual_aws_requests_in_these_tests": 0,
+  "actual_github_reads_in_these_tests": 0,
+  "real_grants_prepared": 0,
+  "real_holder_dispatches": 0,
+  "cloud_writes": 0,
+  "runtime_ready": false,
+  "kubernetes_api_authenticated": false,
+  "owner_screenshots_video": "deferred until implementation is ready; explicit reminder required",
+  "voiceover": "pending by owner choice",
+  "shared_teardown": false,
+  "limitations": [
+    "External responses simulated; actual observation recorded separately.",
+    "Existing static IAM-user operator profile only; no temporary credentials, provider fallback or refresh.",
+    "Sequential reads do not exhaustively evaluate effective permissions or establish a lease.",
+    "Kubernetes authentication, real holders, capability delivery, activation review and removal/recovery remain open."
+  ]
+}

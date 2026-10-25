@@ -1,5 +1,7 @@
 # Guarded original publisher delivery
 
+The later [read-only connection factory and command](WRITER_CONNECTIONS.md) now select the retained static operator profile, construct real SDK clients and inspect existing AWS/GitHub prerequisites. They perform no delivery or activation. Authenticated Kubernetes access, complete orchestration and concrete installation review remain open.
+
 October 24: `PublisherDelivery` implements trusted operator grant preparation, private repository-secret installation, exact workflow dispatch and conditional profile publication. These are internal methods, not a live command or activation approval. Local verification passes **2,676 unit cases**, including 27 new delivery cases, with 523 PostgreSQL integration cases excluded. Tests use actual private files, a fixture CLI subprocess and maintained SDK request serialization/signing; GitHub, S3, issuer and catalog responses are simulated. No real grant, secret/object, workflow dispatch or AWS write is performed.
 
 ## Retained identity and files
