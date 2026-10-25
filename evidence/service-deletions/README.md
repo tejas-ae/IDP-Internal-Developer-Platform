@@ -988,3 +988,9 @@ The source adds a manual-only hosted workflow; no holder workflow is dispatched 
 Final local unit verification passes **2,649**, with 523 integration cases excluded and lint/format passing 277 files. The 122 focused cases, including 58 new cases, overlap this suite.
 
 [Hosted run #96](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40114235059) verifies source `190f76f49cb904cdcef87948af5a37d68cbeaffe`: **3,172 Python / 49 Terraform mock / six container checks**. The [source receipt](writer-profile-source-run.json) verifies the original archive/JUnit identities, all 357 source files, all report inputs and nine local hashes. Original [Terraform](writer-profile-source-terraform-check.json) and [container](writer-profile-source-image-check.json) bytes are preserved. Aggregate job success is reported; individual step arrays are absent. Publishing identity is skipped. The 58 new cases are included; registration with zero holder runs is a separate read-only observation, not live connectivity or access proof.
+
+## Guarded operator publisher delivery
+
+[Delivery contract](../../docs/PUBLISHER_DELIVERY.md) and [local receipt](writer-delivery-check.json) record **2,676 unit cases**, including **27 new delivery cases**, excluding 523 PostgreSQL integration cases. Actual private records, reviewed fixture CLI subprocess/stdin and maintained SDK signing/serialization use simulated remote services. The interrupted retry-fixture run and genuine returned-versus-checked restart failure are retained separately.
+
+No actual GitHub secret encryption/authentication, S3 access, grant/secret/object installation, holder dispatch, live AWS write or teardown is proven or performed. Original live orchestration/client selection and scoped activation/connectivity review remain open. Screenshots/video remain deferred.

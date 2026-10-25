@@ -1,0 +1,148 @@
+{
+  "recorded_at": "2026-10-25T00:48:04.305186+00:00",
+  "classification": "Original-action delivery composition with actual private files, fixture CLI subprocess and SDK serialization/signing; GitHub/S3/catalog/issuer services simulated",
+  "base_commit": "396261f59d54888c492f492a9dc6349ae5d621ce",
+  "source_sha256": {
+    "src/platform_core/writer_delivery.py": "3efe6951c46717892c3a3bd9990ad7ecbfed134301619b38097dbdca989fd3c1",
+    "tests/test_writer_delivery.py": "44e2a165de2129b62929b90d478f14a56435431192fee5484ee62cef3acbb4e8",
+    "src/platform_core/writer_bootstrap.py": "5340de171743f7971bf672cced040d0781bcff8c8b3b1f738e820e8672ae0cd0",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_profile_fetch.py": "67da2f3aa59860daaf634969150379b6f7070820eb3f4e257b3dec8f8f783f70",
+    "src/platform_core/writer_mailbox_signing.py": "ec884b28ae652648ee542c4df43947a2eb74f951850aa21774c2e98662385be2",
+    "src/platform_core/writer_attach.py": "1ac1ec27e4c17ba42031994f4cebf7b37125774e3028340c3f273a8b5fee277b",
+    "pyproject.toml": "8553305927be064d58e8d2fdee9cd8532f001d612ef785593b4b2ffeb6b08f6a",
+    "uv.lock": "f9eba0804844004ac46a3137cc4a78533c3b3cf17e5b6ba0a844eaef6b4c4c20"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2676,
+    "postgresql_integration_cases_excluded": 523,
+    "focused_delivery_cases_passed": 27,
+    "new_delivery_cases": 27,
+    "source_lint": "passed",
+    "format_check": "279 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "focused-before-returned-fix.xml": {
+      "retained_local_file": ".local/ci/writer-delivery/focused-before-returned-fix.xml",
+      "sha256": "03942f6f3eb9a8bbd88250f569b011614b320ff23f33120c23cc802cc2f18ea6",
+      "bytes": 2710,
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused-final.xml": {
+      "retained_local_file": ".local/ci/writer-delivery/focused-final.xml",
+      "sha256": "55836588d5fc3e2298d7d47b3d54bf89b411798573daf08a1c2e6cbcb6f258a6",
+      "bytes": 3537,
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused-transport.xml": {
+      "retained_local_file": ".local/ci/writer-delivery/focused-transport.xml",
+      "sha256": "4cab4bc932c0fda28aa78ca0634e141e232fd80f6e8cce228d6c1b6e8f916260",
+      "bytes": 3971,
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused.xml": {
+      "retained_local_file": ".local/ci/writer-delivery/focused.xml",
+      "sha256": "ee5ea30526e0b4d259a775162d7b267a4f5192df8a8fb687f352274a78ef4b49",
+      "bytes": 2858,
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "initial.xml": {
+      "retained_local_file": ".local/ci/writer-delivery/initial.xml",
+      "sha256": "ee0cdad9111cc62c21d061b3417fdac757e56383590a1a327b750c8103436d30",
+      "bytes": 1322,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "returned-regression.xml": {
+      "retained_local_file": ".local/ci/writer-delivery/returned-regression.xml",
+      "sha256": "1148d7156e0559cf5dab653490d26b891314952372f13e594eda39e079586f6a",
+      "bytes": 1649,
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit.xml": {
+      "retained_local_file": ".local/ci/writer-delivery/unit.xml",
+      "sha256": "bbc38943c4d89bab021d90eaed77a6c790c67a51d732a1f9fe01720862ed0c47",
+      "bytes": 2707683,
+      "tests": 2676,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "interrupted_initial_run": {
+    "exit_status": 2,
+    "cases_completed": 7,
+    "classification": "Incomplete run interrupted after its forced-retry fixture kept asking for retries after refusal; not a complete pass",
+    "log": {
+      "retained_local_file": ".local/ci/writer-delivery/initial.log",
+      "sha256": "4818e29a52a618fae3d59e0d4c26756f11e016321f9a10e91f58e78968f4057c",
+      "bytes": 368
+    }
+  },
+  "retained_fault_inputs": {
+    "initial-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-delivery/initial-inputs.tar.gz",
+      "sha256": "5e9ca014083fdbcda62e134947bc933139331fe841dadf6432ac40e24ff53873",
+      "bytes": 10581
+    },
+    "returned-regression-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/writer-delivery/returned-regression-inputs.tar.gz",
+      "sha256": "8bc6f0aa31442370f824e80c8885459bb95baaaeeade9a96396cc1fb8c3289dc",
+      "bytes": 10659
+    }
+  },
+  "failure_and_correction": [
+    "Interrupt initial run after seven passes: its forced SDK retry hook repeats even after local refusal. Preserve initial report/log and two exact inputs. No complete initial-pass claim.",
+    "Correct the retry fixture to request one retry while a response exists. Before-send gate blocks the second actual HTTP PUT; eighteen cases pass.",
+    "A new restart regression fails: a returned but invalid dispatch reply can authorize publication after reopening. Preserve exact failed report and inputs.",
+    "Separate dispatched, returned and checked states. Save returned IDs before later guard failures; require checked prerequisites for later effects. Nineteen focused cases pass.",
+    "Add source/repository drift, late secret guard, unsafe SDK transport/configuration and reviewed CLI drift checks. Final focused suite passes 27; units pass 2676, excluding 523 integration cases."
+  ],
+  "verified_conditions": [
+    "Missing original current action refuses before delivery file creation; original selectors/catalog/account and repository/source identities remain required",
+    "One separate canonical private delivery directory with lifetime lock, per-instance mutex and original record readback; no replacement of six writer journals",
+    "Original grant retains exact nonce/owner/bucket/expiry/TLS anchors; future real credentials would create a real bearer capability, but tests use dummy credentials only",
+    "Reviewed CLI fixture receives secret only through stdin, with fixed repository/app arguments and sanitized inherited environment; raw output is never printed",
+    "Existing secret metadata prevents deliberate overwrite; the list/set sequence is not atomic against another administrator",
+    "Dispatch preserves exact returned run ID/URLs, validates them and never guesses latest run; invalid or late results remain returned rather than checked",
+    "Original operator graph creates a payload accepted by the existing profile fetcher validator; no credential object is reconstructed or collected",
+    "SDK conditional PUT includes owner/encryption/type/no-store/length/checksum; actual SDK serialization/signing runs against fake HTTP and a before-send gate blocks a second network PUT",
+    "Unsafe TLS/proxy/keylog/retry configuration refuses before grant/files; source/repository/tool drift and uncertain original steps stop later effects",
+    "Late S3/catalog guard failure preserves returned version; lost GitHub/S3 replies retain dispatched state across restart without application-level resend"
+  ],
+  "live_aws_requests_performed": 0,
+  "real_capabilities_issued": 0,
+  "repository_secrets_installed": 0,
+  "bootstrap_objects_written": 0,
+  "holder_workflow_dispatched": false,
+  "aws_permissions_changed": false,
+  "live_operator_orchestration_complete": false,
+  "limits": [
+    "The CLI is a reviewed fixture executable and all network services are simulated. Actual GitHub encryption/authentication/internal HTTP behavior and S3 outer TLS/authorization/performance/cost are unverified.",
+    "The pinned real CLI/auth configuration, credential identity/lifetime, SDK hooks/exclusive client use and effective bucket scope require concrete review before activation.",
+    "CLI output limits apply after capture, not as streaming memory bounds. Local process timeouts do not revoke capabilities or cancel accepted external work.",
+    "Application-level one-shot records are not global exactly-once delivery. Secret inventory/set is not atomic; local locks do not exclude other administrators or malicious same-user code.",
+    "Returned is not checked. There is no automatic promotion, retry, reconciliation, cleanup, URL renewal, record migration or credential reconstruction.",
+    "Original six writer journals, actual retained catalog and cloud resources remain untouched by these tests. No real grant, secret/object, holder dispatch, AWS write or teardown runs.",
+    "Runnable live orchestration and real client/tool/account selection remain unfinished, followed by scoped activation, live connectivity/denial/reconciliation/native handoff and ordered removal/recovery.",
+    "Owner screenshots/video stay deferred; final shared teardown requires explicit owner approval."
+  ]
+}
