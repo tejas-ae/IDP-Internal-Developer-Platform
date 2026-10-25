@@ -66,6 +66,8 @@ Complete live reader/holder packaging and original operator orchestration, revie
 
 This client removes the operator-authentication gap; it does not make an existing image a holder. The current `deploy/runner/Dockerfile` packages Terraform at `/opt/runner` and starts `entry.py`. The delete worker packages `/app` and starts its worker module. Neither supplies the exact main-process path checked by `PodStdioHoldingReader`. Do not change the reader to accept a worker in place of the intended holder.
 
+The subsequent [dedicated image builder](WRITER_HOLDER_IMAGE.md) implements the source/context and offline-check path. Its actual image reports must be reviewed separately; this does not install a Pod or complete profile/startup ordering.
+
 | Remaining artifact | Required review |
 | --- | --- |
 | Dedicated holder image | Locked runtime dependencies, original source, `/opt/idp/.venv/bin/python` and `/opt/idp/scripts/writer_holder.py`, non-root execution and tested immutable image digest |

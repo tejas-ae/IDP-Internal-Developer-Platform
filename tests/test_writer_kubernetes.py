@@ -171,7 +171,7 @@ def connection(wired, certificates, tmp_path, monkeypatch, case, operator_case):
     )
     config.chmod(0o600)
     cli_state = tmp_path / "cli.json"
-    cli_state.write_text(json.dumps({"calls": [], "mode": None}))
+    cli_state.write_text(json.dumps({"calls": [], "mode": None, "now": datetime.now(UTC).isoformat()}))
     cli_state.chmod(0o600)
     executable = tmp_path / "aws"
     executable.write_text(f"""#!{sys.executable}
@@ -183,7 +183,7 @@ p=Path({str(cli_state)!r});s=json.loads(p.read_bytes())
 s['calls'].append({{'args':sys.argv[1:],'env_names':sorted(os.environ),'key_matches':os.environ.get('AWS_ACCESS_KEY_ID')=={KEY!r}}})
 p.write_text(json.dumps(s))
 if s['mode']=='lost':sys.exit(2)
-now=datetime.now(UTC)
+now=datetime.fromisoformat(s['now'])
 q={{'Action':'GetCallerIdentity','Version':'2011-06-15','X-Amz-Algorithm':'AWS4-HMAC-SHA256','X-Amz-Credential':{KEY!r}+'/'+now.strftime('%Y%m%d')+'/us-east-1/sts/aws4_request','X-Amz-Date':now.strftime('%Y%m%dT%H%M%SZ'),'X-Amz-Expires':'60','X-Amz-SignedHeaders':'host;x-k8s-aws-id','X-Amz-Signature':'a'*64}}
 url='https://sts.us-east-1.amazonaws.com/?'+urlencode(q)
 token='k8s-aws-v1.'+base64.urlsafe_b64encode(url.encode()).decode().rstrip('=')
@@ -306,6 +306,9 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
     monkeypatch.setattr(catalog, "guard", lambda binding: deepcopy(state["snapshot"]))
 
     def make(**kwargs):
+        clock_state = json.loads(cli_state.read_bytes())
+        clock_state["now"] = state["now"].isoformat()
+        cli_state.write_text(json.dumps(clock_state))
         client = kube.OriginalKubernetesClient(
             aws["preview"],
             executable,
@@ -565,3 +568,12 @@ def test_overlapping_request_refuses_without_collecting_another_token(connection
         finally:
             client.mutex.release()
         assert len(calls(s)) == 1 and len(s["requests"]) == 1
+
+
+def test_fixture_token_signing_follows_the_injected_client_clock(connection):
+    s = connection
+    s["now"] += timedelta(seconds=20)
+    s["tick"] += 20
+    with s["make"]() as client:
+        assert client.authenticated and client.authentication_calls == 1
+    assert len(s["requests"]) == 1

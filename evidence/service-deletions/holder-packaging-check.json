@@ -1,0 +1,96 @@
+{
+  "recorded_at": "2026-10-25T17:46:13.351030+00:00",
+  "classification": "Holder image source-selection and cleanup-scope unit verification; actual image/container checks recorded separately",
+  "base_commit": "049aff714b9952c66e5f0ccaea90797f4c3a4c29",
+  "source_sha256": {
+    "deploy/writer-holder/Dockerfile": "fa4a06f8846b9cf5510db29cb3c183e9c637f9927e7381a056e6f22686289e95",
+    "src/platform_core/holder_image.py": "deb201d54b5f0ff369df200de850c94d67d3bade8c0bfe8d19a0a0b814a32529",
+    "scripts/writer_holder_image.py": "eae441a8eb5c11a6906d7bdc3d77ae22c69d5f18eba4dd22ffb0c794b02fcc90",
+    "tests/test_holder_image.py": "850cab1677c10552976d74f79e64ce607be0b23fb97cff82cc1d36de0a383583",
+    "tests/test_writer_kubernetes.py": "a9c2e3d72ff44dc2115648498f6e456eb38db09cefa929d3e469384c5532304b",
+    "src/platform_core/writer_attach.py": "1ac1ec27e4c17ba42031994f4cebf7b37125774e3028340c3f273a8b5fee277b",
+    "scripts/writer_holder.py": "db7e7b4e5be9b1b791f8f16f1fef37b1df85505ceae805dcbeb9f1321d69e085",
+    "scripts/writer_probe_credentials.py": "e0f42215e556b91cf62a722d2694ea8284520db67a68abb317d68298524a3737",
+    "deploy/ci/trust.json": "411e23c250ae293452ffc7e686df8a2dedb76e2e1df6034342fca8ebe8d24de4",
+    "pyproject.toml": "a74fe6ba64025672813dc11793ec53bac9f4a5dcdc7b11975a2dd72caf1e8ae0",
+    "uv.lock": "571e8d3572287070674d600e26beda0ddfcc42fd10035978ea5a189fd5c8c8e3",
+    ".github/workflows/verify.yml": "a931d1aaee841fdc2e3697021e9aca104f18abb0e2bb5e474560d9a593a51b28"
+  },
+  "local_verification": {
+    "unit_cases_passed": 2762,
+    "postgresql_integration_cases_excluded": 523,
+    "new_image_scope_cases": 15,
+    "new_client_clock_fixture_cases": 1,
+    "source_lint": "passed",
+    "format_check": "288 files already formatted",
+    "groups_overlap": true
+  },
+  "original_reports": {
+    "focused.xml": {
+      "retained_local_file": ".local/ci/holder-packaging/focused.xml",
+      "sha256": "ac36e32cb0df512e9a3a807bb6a0578b50b70289d8478da966c0e12ed12007d8",
+      "bytes": 2179,
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit-before-command.xml": {
+      "retained_local_file": ".local/ci/holder-packaging/unit-before-command.xml",
+      "sha256": "144b1d290f16847f40c36f9fd65795403ad4ec0f95a6f27f5d336d874bba47a5",
+      "bytes": 2719887,
+      "tests": 2761,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit-clock-failure.xml": {
+      "retained_local_file": ".local/ci/holder-packaging/unit-clock-failure.xml",
+      "sha256": "294d8cc0a453348b7e4e934b72ac3d1a98f6540520a45fa9d71c2df8a6a8cb11",
+      "bytes": 2725284,
+      "tests": 2761,
+      "failures": 1,
+      "errors": 1,
+      "skipped": 0
+    },
+    "unit.xml": {
+      "retained_local_file": ".local/ci/holder-packaging/unit.xml",
+      "sha256": "dfc37f4dd5ba65ba82bb8c254b14a87587609e59ad2bd967fd6b963585e3df2e",
+      "bytes": 2720021,
+      "tests": 2762,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "retained_input_archives": {
+    "clock-failure-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/holder-packaging/clock-failure-inputs.tar.gz",
+      "sha256": "9deaf92a10229dfe0665bdbf936e45850e771293056202f79bee079adc770de8",
+      "bytes": 63432
+    },
+    "final-inputs.tar.gz": {
+      "retained_local_file": ".local/ci/holder-packaging/final-inputs.tar.gz",
+      "sha256": "6b566cb4879f745ed1a5b70faa042b06ca3387009ab55b4b39d806c3e5e0315e",
+      "bytes": 72538
+    }
+  },
+  "failure_history": [
+    "The pre-command-reuse suite passes 2761. Its report is retained, without a separate full source snapshot for that intermediate state.",
+    "A subsequent suite records an existing fixture stale-snapshot setup error and a wrapped Kubernetes authentication refusal. The latter inner cause was not captured. Production freshness gates correctly refuse stale input.",
+    "The simulated CLI token and injected client clock previously used different time domains. They now share the explicit fixture timestamp, with a twenty-second-offset regression. No production freshness limits or authority checks are relaxed.",
+    "Final units pass 2762, including 15 image scope cases and that clock regression. Actual image builds are not inferred from unit results."
+  ],
+  "actual_image_build_in_unit_tests": false,
+  "actual_cloud_requests_in_unit_tests": 0,
+  "actual_holder_installations": 0,
+  "registry_upload_performed": false,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "Static import closure plus explicit public data is checked; future dynamic imports still require review and actual image checks.",
+    "Cleanup tests use simulated Docker metadata; real container identity/absence checks are recorded separately.",
+    "Isolated structural profiles in the image probe are not original action/holder identities and must not enter original journals.",
+    "Owner screenshots/video stay deferred; final shared teardown requires explicit approval."
+  ]
+}

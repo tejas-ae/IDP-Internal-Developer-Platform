@@ -80,6 +80,8 @@ jobs:
         run: uv run --locked python scripts/terraform_check.py --output .local/ci/terraform-check.json
       - name: Build and check the restricted application image
         run: uv run --locked python scripts/ci_image_check.py
+      - name: Build and check the isolated holder image
+        run: uv run --locked python scripts/writer_holder_image.py
       - name: Preserve only verification reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -88,6 +90,7 @@ jobs:
           path: |
             .local/ci/tests.xml
             .local/ci/image-check.json
+            .local/ci/holder-image-check.json
             .local/ci/terraform-check.json
           include-hidden-files: true
           retention-days: 1
