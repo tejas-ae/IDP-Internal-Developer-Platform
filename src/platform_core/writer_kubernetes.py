@@ -25,6 +25,7 @@ from platform_core.local_manifests import service_name
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import _PinnedFile
 from platform_core.writer_connections import CLUSTER, OriginalAwsReads
+from platform_core.writer_installation import RetainedHolderInstallation
 from platform_core.writer_mailbox import quiet_http
 from platform_core.writer_messages import _json
 from platform_core.writer_operator import WriterOperatorCatalog
@@ -118,6 +119,7 @@ class OriginalKubernetesClient(httpx.Client):
         kubeconfig_digest,
         *,
         catalog=None,
+        installation=None,
         seconds=900,
         clock=None,
         monotonic=None,
@@ -128,6 +130,15 @@ class OriginalKubernetesClient(httpx.Client):
         )
         self.reads = reads
         self.identity = reads.identity
+        self.installation = self._original_installation = installation
+        if installation is not None:
+            require(
+                isinstance(installation, RetainedHolderInstallation)
+                and installation.selection is self.identity.selection,
+                "writer_kube_original_installation",
+            )
+            installation.current()
+        self.installation_scope = None if installation is None else installation.scope
         self.aws = _PinnedFile(aws_executable, aws_digest, executable=True)
         self.config = _PinnedFile(self.identity.selection.root / ".local/cloud/kubeconfig", kubeconfig_digest)
         self.clock, self.monotonic = clock or (lambda: datetime.now(UTC)), monotonic or time.monotonic
@@ -213,6 +224,10 @@ class OriginalKubernetesClient(httpx.Client):
         self.identity.current()
         self.aws.read()
         self.config.read()
+        require(self.installation is self._original_installation, "writer_kube_installation_changed")
+        if self.installation is not None:
+            self.installation.current()
+            require(self.installation.scope == self.installation_scope, "writer_kube_installation_changed")
         now, tick = self.clock(), self.monotonic()
         require(
             now >= self.last_wall
@@ -359,6 +374,8 @@ class OriginalKubernetesClient(httpx.Client):
                 self.authenticated
                 and (
                     path in self.get_paths
+                    or self.installation is not None
+                    and path in self.installation.paths().values()
                     or path.startswith(self.pod_prefix)
                     and re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]|[a-z0-9]", pod)
                 ),
@@ -370,7 +387,15 @@ class OriginalKubernetesClient(httpx.Client):
             if path == SELF:
                 require(not self.authenticated and value == SELF_BODY, "writer_kube_identity_review")
             elif path == ACCESS:
-                require(self.authenticated and value == ACCESS_BODY, "writer_kube_access_review")
+                require(
+                    self.authenticated
+                    and (
+                        value == ACCESS_BODY
+                        or self.installation is not None
+                        and value in self.installation.access_reviews().values()
+                    ),
+                    "writer_kube_access_review",
+                )
             else:
                 self._catalog()
                 require(
@@ -476,14 +501,24 @@ class OriginalKubernetesClient(httpx.Client):
             raise Rejected("writer_kube_original_operator_authentication_unavailable") from None
 
     def token_review_access(self):
+        return self._access_review(ACCESS_BODY)
+
+    def installation_access_review(self, key):
+        require(
+            self.installation is not None and key in self.installation.access_reviews(),
+            "writer_kube_fixed_installation_review",
+        )
+        return self._access_review(self.installation.access_reviews()[key])
+
+    def _access_review(self, body):
         try:
-            response = self.post(ACCESS, json=ACCESS_BODY, follow_redirects=False)
+            response = self.post(ACCESS, json=body, follow_redirects=False)
             value = _json(response.content)
             require(
                 response.status_code == 201
                 and value.get("apiVersion") == "authorization.k8s.io/v1"
                 and value.get("kind") == "SelfSubjectAccessReview"
-                and value.get("spec") == ACCESS_BODY["spec"]
+                and value.get("spec") == body["spec"]
                 and not value.get("status", {}).get("evaluationError"),
                 "writer_kube_access_review_unavailable",
             )

@@ -2,6 +2,8 @@
 
 `holder_admission.py` prepares a revision of the existing runner Pod policy for one original writer action. It returns an in-memory proposal. It installs no policy, grants no RBAC, authenticates no creator and creates no catalog action. The existing [startup order](HOLDER_POD_STARTUP.md) and Running/process/token checks still apply.
 
+The later [original installation readback](WRITER_INSTALLATION.md) adds live comparison and shares normalization of documented API defaults: Equivalent match policy, empty selectors and explicit all-scopes rules. Nonempty selectors and changed scope remain differences; original pin hashes are never normalized.
+
 ## Preserve the original policy
 
 The generator requires the current guarded `RunnerHolderPod`, independently reviewed pins for the original policy and binding, and the proposed creator's literal IAM username. It reconstructs the original rules through `admission_objects` and refuses a changed baseline, different binding, weakened failure behavior or unobserved/warned type-check result. The supported `matchPolicy: Equivalent` API default is preserved.

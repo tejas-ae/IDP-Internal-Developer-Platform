@@ -1,6 +1,7 @@
 """Approved Job templates, admission rules and safe existing-Job adoption."""
 
 import json
+from copy import deepcopy
 
 from platform_core.runner_contract import Rejected, digest
 
@@ -13,6 +14,21 @@ ENV_KEYS = [
     "RUNNER_GENERATION",
     "RUNNER_APPROVAL_SHA256",
 ]
+
+
+def normalize_admission_defaults(spec, key):
+    """Compare known API defaults without erasing selectors or changing input."""
+    value = deepcopy(spec)
+    match = value.get(key, {})
+    if match.get("matchPolicy") == "Equivalent":
+        match.pop("matchPolicy")
+    for selector in ("namespaceSelector", "objectSelector"):
+        if match.get(selector) == {}:
+            match.pop(selector)
+    for rule in match.get("resourceRules", []):
+        if rule.get("scope") == "*":
+            rule.pop("scope")
+    return value
 
 
 def job_manifest(namespace, image, approval, approval_sha):

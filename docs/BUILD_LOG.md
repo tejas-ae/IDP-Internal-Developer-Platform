@@ -1006,3 +1006,12 @@ The separate [actual original catalog read](../evidence/service-deletions/holder
 ### Hosted admission source verification
 
 [Run #102](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40258418374) verifies source `6acf924ff36af315639c7b75b9f118e3987deae8`: **3,354 Python cases**, including all 38 new admission cases and 523 disposable PostgreSQL cases, plus **49 Terraform mocks, six application-container checks and 22 holder-image checks**. All reported check-job steps pass; publishing identity is skipped. The [source receipt](../evidence/service-deletions/holder-admission-source-run.json) verifies the original four-report ZIP digest, all 375 archived Git blobs, the final local input map, ten critical source hashes and all report input maps. Counts overlap the local suite. This hosted check does not include the separate actual local API proof or any AWS policy installation. Later evidence/documentation changes no runtime input.
+
+
+## Read the original installation before proposing a change
+
+Add a selector bound to the canonical retained create/preparation records, exact named policy/binding reads and five fixed authorization queries through the original authenticated client. Preserve action-gated holder TokenReview and all persistent-write refusals. Compare against saved UID/definition pins, not a live object adopted as its own baseline.
+
+Actual local file inspection exposes an unsupported assumption in the initial 54-case fixture: the preparation has no terraform ServiceAccount pin. Preserve that evidence boundary, report its current observation with null historical matches and require only the three genuinely recorded anchors. Distinguish identity from current Deny/matcher/type-check configuration. Saved original API responses expose default empty selectors and explicit scope; share a non-mutating normalizer that rejects nonempty selectors and nondefault scope.
+
+Final local units pass **2,856**, including 23 new readback cases and 2 normalization regressions; 523 integration cases are excluded. The overlapping 100-case focused group and lint/format 296 files pass. The [receipt](../evidence/service-deletions/installation-readback-check.json) retains original results and 378 final source inputs. [Readback guide](WRITER_INSTALLATION.md). Actual committed-source audit/hosted verification remain separate. No original action, private history, production policy or shared teardown is created or changed.

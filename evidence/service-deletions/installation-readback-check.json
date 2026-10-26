@@ -1,0 +1,107 @@
+{
+  "recorded_at": "2026-10-26T22:51:19.602231+00:00",
+  "classification": "Actual local retained-file/loopback-TLS tests with simulated original catalog/AWS/Kubernetes answers; live installation audit is separate",
+  "source_sha256": {
+    "src/platform_core/writer_installation.py": "388a98acc6f80b0e736f73d2223eab3c296037c9300d5102fccdc91d83772d0b",
+    "scripts/writer_installation.py": "32b00e117f1ad1bf8717cbef1494eaf1b3cbfa75ec87b454c2b92f89b1ff2f33",
+    "tests/test_writer_installation.py": "c15b0abc7369d992a0a1b6db72540a27a0aa93c926bb5b5e654e1d0d5b271745",
+    "src/platform_core/writer_kubernetes.py": "a0264ade43bdd9939139df451b83323e0acf4ef375330d06aa5274a7015919f9",
+    "tests/test_writer_kubernetes.py": "bee56efd2c9da0bf6b0f03fb735fe5849a6ef5041c66629c966692b8daa01bff",
+    "src/platform_core/runner_jobs.py": "50c3f5e45d06a050be107067426f2ffcd09567c5c64da1c9d58ae88e16c2933a",
+    "src/platform_core/holder_admission.py": "26b95748ca411403980e8030db08d494a2ede0dc9fc37015d30fe3564f198717",
+    "tests/test_holder_admission.py": "85b3bcd366831d7763c089d30d9dd32c627e3deaf108b5b9a62144bca30ba5d9",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_attach.py": "1ac1ec27e4c17ba42031994f4cebf7b37125774e3028340c3f273a8b5fee277b",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b"
+  },
+  "unit": {
+    "tests": 2856,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "tests": 100,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_readback_cases": 23,
+  "new_default_normalization_cases": 2,
+  "excluded_postgresql_integration_cases": 523,
+  "lint_passed": true,
+  "format_passed": true,
+  "formatted_python_files": 296,
+  "retained_final_input_files": 378,
+  "retained_final_input_archive": {
+    "retained_local_file": ".local/ci/installation-readback/final-inputs.tar.gz",
+    "sha256": "96266745c4f2791aa5c433b307d1f42b0d5c30bee3a2da159e6c4d3da86b5c43"
+  },
+  "original_reports": {
+    "focused.xml": {
+      "counts": {
+        "tests": 54,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "cd716448d5aec879e02f48b36eda9bf69aaa4cdcfb5b9907d1902ac93d911321",
+      "retained_local_file": ".local/ci/installation-readback/focused.xml"
+    },
+    "focused-real-shape.xml": {
+      "counts": {
+        "tests": 58,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "eb9c008c2a82c58fc885a71ea85d906c237c2b02c964366635ed1b637c444c12",
+      "retained_local_file": ".local/ci/installation-readback/focused-real-shape.xml"
+    },
+    "focused-defaults.xml": {
+      "counts": {
+        "tests": 100,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "eb50489454efbe6b474c1a3c3b82edd40722f06cc007ad784f8a4d677d80e838",
+      "retained_local_file": ".local/ci/installation-readback/focused-defaults.xml"
+    },
+    "unit.xml": {
+      "counts": {
+        "tests": 2852,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "abbb6033c67ff60c8ba1b89de379349a1c7661b2b64d2b8639ec675a738a2ba9",
+      "retained_local_file": ".local/ci/installation-readback/unit.xml"
+    },
+    "unit-final.xml": {
+      "counts": {
+        "tests": 2856,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "30cab3a7258be326adc51a4decb192a2b529e457a1545083b113f4b6030003c7",
+      "retained_local_file": ".local/ci/installation-readback/unit-final.xml"
+    }
+  },
+  "persistent_cloud_changes": 0,
+  "retained_catalog_writes": 0,
+  "original_actions_created": 0,
+  "real_holder_tokens_reviewed": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The final100-case focused group overlaps the full unit suite:23 new readback cases,37 existing client cases and40 admission cases including2 new normalization regressions.",
+    "An initial54-case focused pass used an unrealistic four-pin fixture. Actual retained-file inspection refused the missing terraform ServiceAccount pin. The real preparation records Namespace/policy/binding only; current SA history is now unrecorded/null, never reconstructed. Intermediate complete input snapshots were not captured.",
+    "The corrected realistic58-case set and pre-default-normalization2852-unit pass are retained. Saved original API responses show explicit scope/empty selectors; normalize only known defaults and reject changed nonempty selectors/Cluster scope.",
+    "Original UID/definition matches, current basic configuration, dated access answers and actual enforcement remain separate. A pinned Warn binding or type-warning policy can match historical identity while failing configuration checks.",
+    "Only two named admission GETs and five exact SSAR bodies are added. Actual holder TokenReview remains original-action gated. No Pod/Secret/policy/RBAC/IAM write route is installed.",
+    "Actual original AWS/EKS readback, current caller access and the no-action catalog result are separate evidence; no current workload health or credit balance is established by these tests.",
+    "Owner captures/video remain deferred; VoiceOver pending; final shared teardown requires explicit approval."
+  ]
+}

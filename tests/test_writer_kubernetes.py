@@ -239,7 +239,7 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
                 }
             elif self.path == kube.ACCESS:
                 result = {
-                    **deepcopy(kube.ACCESS_BODY),
+                    **json.loads(body),
                     "status": {"allowed": state["mode"] != "denied", "denied": state["mode"] == "denied"},
                 }
                 if state["mode"] == "bad_access":
@@ -252,12 +252,31 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
                     "status": {"authenticated": False},
                 }
             else:
-                result = {"kind": "Pod", "apiVersion": "v1"}
+                result = deepcopy(
+                    state.get("objects", {}).get(self.path, {"kind": "Pod", "apiVersion": "v1"})
+                )
+            missing = self.path in state.get("missing", set())
+            if missing:
+                result = {
+                    "apiVersion": "v1",
+                    "kind": "Status",
+                    "status": "Failure",
+                    "reason": "NotFound",
+                    "code": 404,
+                }
             raw = json.dumps(result).encode()
             if state["mode"] == "oversize":
                 raw = b"x" * (kube.LIMIT + 1)
             state["after"](self.path)
-            self.send_response(302 if state["mode"] == "redirect" else 201 if self.command == "POST" else 200)
+            self.send_response(
+                404
+                if missing
+                else 302
+                if state["mode"] == "redirect"
+                else 201
+                if self.command == "POST"
+                else 200
+            )
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(raw)))
             if state["mode"] == "redirect":

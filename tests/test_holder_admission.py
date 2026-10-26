@@ -428,3 +428,14 @@ def test_empty_owned_namespace_is_retained_without_cascade(setup, tmp_path):
     probe.cleanup()
     assert probe.checks["owned_namespace_retained_without_cascade"] is True
     assert all(args[0] != "delete" for args in calls)
+
+
+@pytest.mark.parametrize("change", ["scope", "selector"])
+def test_nondefault_match_constraints_are_not_normalized_away(setup, change):
+    match = setup["policy"]["spec"]["matchConstraints"]
+    if change == "scope":
+        match["resourceRules"][0]["scope"] = "Cluster"
+    else:
+        match["namespaceSelector"] = {"matchLabels": {"foreign": "team"}}
+    with pytest.raises(Rejected, match="original_policy_changed"):
+        setup["render"]()

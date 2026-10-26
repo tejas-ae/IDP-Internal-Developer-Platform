@@ -11,7 +11,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from platform_core.deletion_inventory import checksum, object_pin, require
-from platform_core.runner_jobs import admission_objects
+from platform_core.runner_jobs import admission_objects, normalize_admission_defaults
 from platform_core.writer_pod import IDENTITY_ENV, IDENTITY_MOUNT, IDENTITY_VOLUME, RunnerHolderPod
 
 MODEL = Path(__file__).resolve().parents[2] / "deploy/writer-holder/pod-fields-v1.36.json"
@@ -99,14 +99,6 @@ def admitted_holder_spec(manifest):
     return spec
 
 
-def _without_default(spec, key):
-    value = deepcopy(spec)
-    match = value.get(key, {})
-    if match.get("matchPolicy") == "Equivalent":
-        match.pop("matchPolicy")
-    return value
-
-
 def holder_admission_revision(plan, policy, binding, *, creator, reviewed_pins):
     """Keep the original branch and reserve one action name for the exact holder.
 
@@ -138,7 +130,9 @@ def holder_admission_revision(plan, policy, binding, *, creator, reviewed_pins):
             actual.get("apiVersion") == expected["apiVersion"]
             and actual.get("metadata", {}).get("labels") == expected["metadata"]["labels"]
             and object_pin(actual, expected["kind"], expected["metadata"]["name"], None) == reviewed_pins[key]
-            and _without_default(actual["spec"], "matchConstraints" if key == "policy" else "matchResources")
+            and normalize_admission_defaults(
+                actual["spec"], "matchConstraints" if key == "policy" else "matchResources"
+            )
             == expected["spec"],
             "holder_admission_original_policy_changed",
         )
