@@ -1,0 +1,86 @@
+{
+  "recorded_at": "2026-10-26T23:00:07.173423+00:00",
+  "classification": "Final native-wire local unit/TLS verification; actual AWS/EKS readback is separate",
+  "source_sha256": {
+    "src/platform_core/writer_installation.py": "06c8c90ec50eb0788b2ed07715d6201fb62874667176d3896009e8fdb76764a4",
+    "scripts/writer_installation.py": "32b00e117f1ad1bf8717cbef1494eaf1b3cbfa75ec87b454c2b92f89b1ff2f33",
+    "tests/test_writer_installation.py": "889bf002d0d7bdfeedb87ae4aa8e953a789707a1c63584c36757e7daf42d49be",
+    "src/platform_core/writer_kubernetes.py": "a0264ade43bdd9939139df451b83323e0acf4ef375330d06aa5274a7015919f9",
+    "tests/test_writer_kubernetes.py": "0b0ca3be84f361fc81693f3b3d3913b35b301959e4f2c6c24e04d6db644ef8f1",
+    "src/platform_core/runner_jobs.py": "50c3f5e45d06a050be107067426f2ffcd09567c5c64da1c9d58ae88e16c2933a",
+    "src/platform_core/holder_admission.py": "84acc23fbb432b10466cad798082894969fc20a2387f60dc6d5e4260c3d50183",
+    "tests/test_holder_admission.py": "493896918a6817ef40ec588f71205c088aefb0827c2df505139a88fc2faf6c37",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_attach.py": "1ac1ec27e4c17ba42031994f4cebf7b37125774e3028340c3f273a8b5fee277b",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b"
+  },
+  "unit": {
+    "tests": 2858,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "tests": 102,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_readback_cases": 24,
+  "new_default_normalization_cases": 2,
+  "new_access_wire_cases_outside_readback": 1,
+  "excluded_postgresql_integration_cases": 523,
+  "lint_passed": true,
+  "format_passed": true,
+  "formatted_python_files": 296,
+  "retained_final_input_files": 378,
+  "retained_final_input_archive": {
+    "retained_local_file": ".local/ci/installation-readback/final-inputs.tar.gz",
+    "sha256": "48079449e6bbcd1c42df7d71d00781f1dd7f7b8c9a5b2b443210fd361dde2996"
+  },
+  "original_reports": {
+    "wire-regression.xml": {
+      "counts": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "b978fbd28594b162f126ea0d719298ba127023e54774724dd70d8d5cd5dcf58a",
+      "retained_local_file": ".local/ci/installation-readback/wire-regression.xml"
+    },
+    "focused-wire.xml": {
+      "counts": {
+        "tests": 102,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "c3bf8cf4cd7f6fa247efa4551ab4d9a85589694c87fdc719143af56699a2de83",
+      "retained_local_file": ".local/ci/installation-readback/focused-wire.xml"
+    },
+    "unit-wire.xml": {
+      "counts": {
+        "tests": 2858,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "fbb6eb057e6d38dbe724427dd02ad47023e9172d2a343e7f2198955a99b08fc4",
+      "retained_local_file": ".local/ci/installation-readback/unit-wire.xml"
+    }
+  },
+  "persistent_cloud_changes": 0,
+  "retained_catalog_writes": 0,
+  "real_holder_tokens_reviewed": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The102-case focus overlaps the2858-unit suite:24 reader cases,37 original client cases and41 admission cases. The41 include2 default regressions and1 core-group wire regression.",
+    "The original live run at4caa0e0 authenticates but refuses an allowed access response because its empty group field is omitted by Kubernetes serialization. A local native-response regression reproduces that exact refusal before correction.",
+    "Core-group requests now omit that empty field, including the ten-review proposal. Non-core group names and exact spec/response checks remain unchanged. No authorization scope or permission is changed.",
+    "The actual retained preparation still has no terraform ServiceAccount history pin. Current state can be observed; historical matches remain null and complete original coverage false. No private record is rewritten.",
+    "A passing unit or hosted suite does not establish a successful live audit. Record the corrected actual command and original-input readback separately.",
+    "Owner captures/video remain deferred; VoiceOver pending; final shared teardown requires explicit approval."
+  ]
+}

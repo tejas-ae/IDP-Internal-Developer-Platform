@@ -190,6 +190,16 @@ def test_access_denial_does_not_create_a_grant(installed):
     assert not any(result["access_allowed"].values())
 
 
+def test_native_empty_core_group_omission_preserves_exact_response_checks(installed):
+    s = installed
+    s["omit_empty_group"] = True
+    with s["make"](installation=s["installation"]) as client:
+        result = inspect_installation(client)
+    assert result["all_reviewed_access_allowed"]
+    reviews = [r["body"]["spec"]["resourceAttributes"] for r in s["requests"] if r["path"] == ACCESS]
+    assert all("group" not in a for a in reviews if a["resource"] in {"pods", "secrets"})
+
+
 @pytest.mark.parametrize("files", [True], indirect=True)
 def test_complete_coverage_requires_an_explicit_original_service_account_pin(installed):
     s = installed

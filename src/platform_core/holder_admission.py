@@ -232,7 +232,11 @@ def holder_access_reviews(plan, policy_name, binding_name):
         {
             "apiVersion": "authorization.k8s.io/v1",
             "kind": "SelfSubjectAccessReview",
-            "spec": {"resourceAttributes": a},
+            "spec": {
+                "resourceAttributes": {
+                    name: value for name, value in a.items() if name != "group" or value != ""
+                }
+            },
         }
         for a in attrs
     ]

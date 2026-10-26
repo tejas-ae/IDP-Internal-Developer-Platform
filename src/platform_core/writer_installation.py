@@ -177,7 +177,11 @@ class RetainedHolderInstallation:
             k: {
                 "apiVersion": "authorization.k8s.io/v1",
                 "kind": "SelfSubjectAccessReview",
-                "spec": {"resourceAttributes": v},
+                "spec": {
+                    "resourceAttributes": {
+                        name: value for name, value in v.items() if name != "group" or value != ""
+                    }
+                },
             }
             for k, v in attrs.items()
         }

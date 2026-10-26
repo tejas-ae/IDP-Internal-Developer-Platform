@@ -244,6 +244,10 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
                 }
                 if state["mode"] == "bad_access":
                     result["spec"] = {"foreign": "request"}
+                elif state.get("omit_empty_group"):
+                    attrs = result["spec"]["resourceAttributes"]
+                    if attrs.get("group") == "":
+                        attrs.pop("group", None)
             elif self.path == kube.TOKEN:
                 result = {
                     "apiVersion": "authentication.k8s.io/v1",

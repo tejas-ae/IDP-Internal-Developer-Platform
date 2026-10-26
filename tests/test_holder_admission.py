@@ -210,6 +210,17 @@ def test_create_access_review_is_honest_about_namespace_scope(setup):
     )
 
 
+def test_core_resource_reviews_use_native_omitted_group_form(setup):
+    s = setup
+    reviews = admission.holder_access_reviews(
+        s["plan"], s["policy"]["metadata"]["name"], s["binding"]["metadata"]["name"]
+    )
+    attrs = [r["spec"]["resourceAttributes"] for r in reviews]
+    core = [a for a in attrs if a["resource"] in {"namespaces", "serviceaccounts", "pods", "secrets"}]
+    assert len(core) == 7 and all("group" not in a for a in core)
+    assert all(a["group"] == admission.GROUP for a in attrs if a not in core)
+
+
 @pytest.mark.parametrize(
     "kind,namespace", [("Role", "default"), ("RoleBinding", "default"), ("Namespace", "foreign")]
 )

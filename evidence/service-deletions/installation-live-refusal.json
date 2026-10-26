@@ -1,0 +1,93 @@
+{
+  "recorded_at": "2026-10-26T23:00:07.200250+00:00",
+  "classification": "Actual initial read-only audit refusal and bounded response-shape diagnostic; no policy or permission change",
+  "source_commit": "4caa0e0a49892ba9838d70fe508fe68b26c435e6",
+  "invocation": {
+    "started_at": "2026-10-26T22:51:47.231668+00:00",
+    "finished_at": "2026-10-26T22:51:51.675888+00:00",
+    "elapsed_seconds": 4.444135750003625,
+    "exit_status": 1,
+    "source_commit": "4caa0e0a49892ba9838d70fe508fe68b26c435e6",
+    "aws_binary_sha256": "f88584da896d46411d352b6a349441901280aec30b6a5dfcb27460ef711b7e1f"
+  },
+  "observed": {
+    "status": "original_installation_review_unavailable_no_raw_diagnostics",
+    "runtime_ready": false,
+    "persistent_changes": 0,
+    "shared_teardown": false,
+    "instruction": "Preserve original selections and inspect private inputs; create no replacement action or policy."
+  },
+  "diagnostic": {
+    "status": "diagnostic_stopped",
+    "stage": "installation_readback",
+    "exception_type": "Rejected",
+    "events": [
+      {
+        "stage": "original_catalog",
+        "generation": 2,
+        "actions": 0
+      },
+      {
+        "stage": "operator_authentication",
+        "authenticated": true
+      }
+    ],
+    "exception_chain_types": [
+      "Rejected",
+      "Rejected"
+    ],
+    "guard_code": "writer_kube_access_review_unavailable_no_raw_response",
+    "recorded_at": "2026-10-26T22:53:23.285934+00:00",
+    "source_commit": "4caa0e0a49892ba9838d70fe508fe68b26c435e6"
+  },
+  "access_response_shape": {
+    "recorded_at": "2026-10-26T22:54:25.500493+00:00",
+    "http_status": 201,
+    "api_version_matches": true,
+    "kind_matches": true,
+    "request_attribute_keys": [
+      "group",
+      "namespace",
+      "resource",
+      "verb"
+    ],
+    "response_attribute_keys": [
+      "namespace",
+      "resource",
+      "verb"
+    ],
+    "response_omits_empty_group": true,
+    "other_attributes_match": true,
+    "allowed": true,
+    "evaluation_error_present": false
+  },
+  "private_outputs": {
+    "live.stdout.json": {
+      "retained_local_file": ".local/ci/installation-readback/live.stdout.json",
+      "sha256": "c6a90d5091dbe74138e100e108c43ca4c1d5a92109b5272b6193d744aeeb25bb"
+    },
+    "live.stderr.log": {
+      "retained_local_file": ".local/ci/installation-readback/live.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "live-diagnostic.json": {
+      "retained_local_file": ".local/ci/installation-readback/live-diagnostic.json",
+      "sha256": "a7025814064bc3bdb2b839bdca4fcaffb278461fd0e6f92183e30189ef6cabfd"
+    },
+    "access-shape-summary.json": {
+      "retained_local_file": ".local/ci/installation-readback/access-shape-summary.json",
+      "sha256": "74400772242d4e6d872e012f441b1d0bdb91a432fb2a848a4f16acd298e153d0"
+    },
+    "access-shape.raw-private.json": {
+      "retained_local_file": ".local/ci/installation-readback/access-shape.raw-private.json",
+      "sha256": "6781d38ea0a81a67644168969f6687efbf2ca3d880017e7f8b96eb44b9f95aff"
+    }
+  },
+  "persistent_changes": 0,
+  "shared_teardown": false,
+  "limits": [
+    "The initial command did not complete the installation audit, so no complete identity/configuration/access success is claimed.",
+    "The diagnostic proves authentication and one allowed core-resource review with a native omitted empty group. Raw returned namespace/reason fields remain private.",
+    "The failure is preserved; subsequent corrected source/results must be independently verified."
+  ]
+}
