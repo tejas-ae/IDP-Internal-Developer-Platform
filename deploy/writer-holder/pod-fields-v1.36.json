@@ -1,0 +1,630 @@
+{
+  "kubernetes_minor": "1.36",
+  "source": "Kubernetes v1.36.1 local API /openapi/v3/api/v1",
+  "source_sha256": "1d5d232318b8e918b698af4625967ca90f96e13034c38e45ec56a81bb8018607",
+  "root": "io.k8s.api.core.v1.PodSpec",
+  "objects": {
+    "io.k8s.api.core.v1.Capabilities": {
+      "add": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "drop": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "io.k8s.api.core.v1.Container": {
+      "args": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "command": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "env": {
+        "type": "array",
+        "items": {
+          "ref": "io.k8s.api.core.v1.EnvVar"
+        }
+      },
+      "envFrom": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "image": {
+        "type": "string"
+      },
+      "imagePullPolicy": {
+        "type": "string"
+      },
+      "lifecycle": {
+        "unsupported": true
+      },
+      "livenessProbe": {
+        "unsupported": true
+      },
+      "name": {
+        "type": "string"
+      },
+      "ports": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "readinessProbe": {
+        "unsupported": true
+      },
+      "resizePolicy": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "resources": {
+        "ref": "io.k8s.api.core.v1.ResourceRequirements"
+      },
+      "restartPolicy": {
+        "type": "string"
+      },
+      "restartPolicyRules": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "securityContext": {
+        "ref": "io.k8s.api.core.v1.SecurityContext"
+      },
+      "startupProbe": {
+        "unsupported": true
+      },
+      "stdin": {
+        "type": "boolean"
+      },
+      "stdinOnce": {
+        "type": "boolean"
+      },
+      "terminationMessagePath": {
+        "type": "string"
+      },
+      "terminationMessagePolicy": {
+        "type": "string"
+      },
+      "tty": {
+        "type": "boolean"
+      },
+      "volumeDevices": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "volumeMounts": {
+        "type": "array",
+        "items": {
+          "ref": "io.k8s.api.core.v1.VolumeMount"
+        }
+      },
+      "workingDir": {
+        "type": "string"
+      }
+    },
+    "io.k8s.api.core.v1.EmptyDirVolumeSource": {
+      "medium": {
+        "type": "string"
+      },
+      "sizeLimit": {
+        "type": "string"
+      }
+    },
+    "io.k8s.api.core.v1.EnvVar": {
+      "name": {
+        "type": "string"
+      },
+      "value": {
+        "type": "string"
+      },
+      "valueFrom": {
+        "unsupported": true
+      }
+    },
+    "io.k8s.api.core.v1.KeyToPath": {
+      "key": {
+        "type": "string"
+      },
+      "mode": {
+        "type": "integer"
+      },
+      "path": {
+        "type": "string"
+      }
+    },
+    "io.k8s.api.core.v1.PodSecurityContext": {
+      "appArmorProfile": {
+        "unsupported": true
+      },
+      "fsGroup": {
+        "type": "integer"
+      },
+      "fsGroupChangePolicy": {
+        "type": "string"
+      },
+      "runAsGroup": {
+        "type": "integer"
+      },
+      "runAsNonRoot": {
+        "type": "boolean"
+      },
+      "runAsUser": {
+        "type": "integer"
+      },
+      "seLinuxChangePolicy": {
+        "type": "string"
+      },
+      "seLinuxOptions": {
+        "unsupported": true
+      },
+      "seccompProfile": {
+        "ref": "io.k8s.api.core.v1.SeccompProfile"
+      },
+      "supplementalGroups": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        }
+      },
+      "supplementalGroupsPolicy": {
+        "type": "string"
+      },
+      "sysctls": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "windowsOptions": {
+        "unsupported": true
+      }
+    },
+    "io.k8s.api.core.v1.PodSpec": {
+      "activeDeadlineSeconds": {
+        "type": "integer"
+      },
+      "affinity": {
+        "unsupported": true
+      },
+      "automountServiceAccountToken": {
+        "type": "boolean"
+      },
+      "containers": {
+        "type": "array",
+        "items": {
+          "ref": "io.k8s.api.core.v1.Container"
+        }
+      },
+      "dnsConfig": {
+        "unsupported": true
+      },
+      "dnsPolicy": {
+        "type": "string"
+      },
+      "enableServiceLinks": {
+        "type": "boolean"
+      },
+      "ephemeralContainers": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "hostAliases": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "hostIPC": {
+        "type": "boolean"
+      },
+      "hostNetwork": {
+        "type": "boolean"
+      },
+      "hostPID": {
+        "type": "boolean"
+      },
+      "hostUsers": {
+        "type": "boolean"
+      },
+      "hostname": {
+        "type": "string"
+      },
+      "hostnameOverride": {
+        "type": "string"
+      },
+      "imagePullSecrets": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "initContainers": {
+        "type": "array",
+        "items": {
+          "ref": "io.k8s.api.core.v1.Container"
+        }
+      },
+      "nodeName": {
+        "type": "string"
+      },
+      "nodeSelector": {
+        "type": "map",
+        "values": {
+          "type": "string"
+        }
+      },
+      "os": {
+        "unsupported": true
+      },
+      "overhead": {
+        "type": "map",
+        "values": {
+          "type": "string"
+        }
+      },
+      "preemptionPolicy": {
+        "type": "string"
+      },
+      "priority": {
+        "type": "integer"
+      },
+      "priorityClassName": {
+        "type": "string"
+      },
+      "readinessGates": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "resourceClaims": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "resources": {
+        "ref": "io.k8s.api.core.v1.ResourceRequirements"
+      },
+      "restartPolicy": {
+        "type": "string"
+      },
+      "runtimeClassName": {
+        "type": "string"
+      },
+      "schedulerName": {
+        "type": "string"
+      },
+      "schedulingGates": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "schedulingGroup": {
+        "unsupported": true
+      },
+      "securityContext": {
+        "ref": "io.k8s.api.core.v1.PodSecurityContext"
+      },
+      "serviceAccount": {
+        "type": "string"
+      },
+      "serviceAccountName": {
+        "type": "string"
+      },
+      "setHostnameAsFQDN": {
+        "type": "boolean"
+      },
+      "shareProcessNamespace": {
+        "type": "boolean"
+      },
+      "subdomain": {
+        "type": "string"
+      },
+      "terminationGracePeriodSeconds": {
+        "type": "integer"
+      },
+      "tolerations": {
+        "type": "array",
+        "items": {
+          "ref": "io.k8s.api.core.v1.Toleration"
+        }
+      },
+      "topologySpreadConstraints": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "volumes": {
+        "type": "array",
+        "items": {
+          "ref": "io.k8s.api.core.v1.Volume"
+        }
+      }
+    },
+    "io.k8s.api.core.v1.ProjectedVolumeSource": {
+      "defaultMode": {
+        "type": "integer"
+      },
+      "sources": {
+        "type": "array",
+        "items": {
+          "ref": "io.k8s.api.core.v1.VolumeProjection"
+        }
+      }
+    },
+    "io.k8s.api.core.v1.ResourceRequirements": {
+      "claims": {
+        "type": "array",
+        "items": {
+          "unsupported": true
+        }
+      },
+      "limits": {
+        "type": "map",
+        "values": {
+          "type": "string"
+        }
+      },
+      "requests": {
+        "type": "map",
+        "values": {
+          "type": "string"
+        }
+      }
+    },
+    "io.k8s.api.core.v1.SeccompProfile": {
+      "localhostProfile": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      }
+    },
+    "io.k8s.api.core.v1.SecretVolumeSource": {
+      "defaultMode": {
+        "type": "integer"
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "ref": "io.k8s.api.core.v1.KeyToPath"
+        }
+      },
+      "optional": {
+        "type": "boolean"
+      },
+      "secretName": {
+        "type": "string"
+      }
+    },
+    "io.k8s.api.core.v1.SecurityContext": {
+      "allowPrivilegeEscalation": {
+        "type": "boolean"
+      },
+      "appArmorProfile": {
+        "unsupported": true
+      },
+      "capabilities": {
+        "ref": "io.k8s.api.core.v1.Capabilities"
+      },
+      "privileged": {
+        "type": "boolean"
+      },
+      "procMount": {
+        "type": "string"
+      },
+      "readOnlyRootFilesystem": {
+        "type": "boolean"
+      },
+      "runAsGroup": {
+        "type": "integer"
+      },
+      "runAsNonRoot": {
+        "type": "boolean"
+      },
+      "runAsUser": {
+        "type": "integer"
+      },
+      "seLinuxOptions": {
+        "unsupported": true
+      },
+      "seccompProfile": {
+        "ref": "io.k8s.api.core.v1.SeccompProfile"
+      },
+      "windowsOptions": {
+        "unsupported": true
+      }
+    },
+    "io.k8s.api.core.v1.ServiceAccountTokenProjection": {
+      "audience": {
+        "type": "string"
+      },
+      "expirationSeconds": {
+        "type": "integer"
+      },
+      "path": {
+        "type": "string"
+      }
+    },
+    "io.k8s.api.core.v1.Toleration": {
+      "effect": {
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "operator": {
+        "type": "string"
+      },
+      "tolerationSeconds": {
+        "type": "integer"
+      },
+      "value": {
+        "type": "string"
+      }
+    },
+    "io.k8s.api.core.v1.Volume": {
+      "awsElasticBlockStore": {
+        "unsupported": true
+      },
+      "azureDisk": {
+        "unsupported": true
+      },
+      "azureFile": {
+        "unsupported": true
+      },
+      "cephfs": {
+        "unsupported": true
+      },
+      "cinder": {
+        "unsupported": true
+      },
+      "configMap": {
+        "unsupported": true
+      },
+      "csi": {
+        "unsupported": true
+      },
+      "downwardAPI": {
+        "unsupported": true
+      },
+      "emptyDir": {
+        "ref": "io.k8s.api.core.v1.EmptyDirVolumeSource"
+      },
+      "ephemeral": {
+        "unsupported": true
+      },
+      "fc": {
+        "unsupported": true
+      },
+      "flexVolume": {
+        "unsupported": true
+      },
+      "flocker": {
+        "unsupported": true
+      },
+      "gcePersistentDisk": {
+        "unsupported": true
+      },
+      "gitRepo": {
+        "unsupported": true
+      },
+      "glusterfs": {
+        "unsupported": true
+      },
+      "hostPath": {
+        "unsupported": true
+      },
+      "image": {
+        "unsupported": true
+      },
+      "iscsi": {
+        "unsupported": true
+      },
+      "name": {
+        "type": "string"
+      },
+      "nfs": {
+        "unsupported": true
+      },
+      "persistentVolumeClaim": {
+        "unsupported": true
+      },
+      "photonPersistentDisk": {
+        "unsupported": true
+      },
+      "portworxVolume": {
+        "unsupported": true
+      },
+      "projected": {
+        "ref": "io.k8s.api.core.v1.ProjectedVolumeSource"
+      },
+      "quobyte": {
+        "unsupported": true
+      },
+      "rbd": {
+        "unsupported": true
+      },
+      "scaleIO": {
+        "unsupported": true
+      },
+      "secret": {
+        "ref": "io.k8s.api.core.v1.SecretVolumeSource"
+      },
+      "storageos": {
+        "unsupported": true
+      },
+      "vsphereVolume": {
+        "unsupported": true
+      }
+    },
+    "io.k8s.api.core.v1.VolumeMount": {
+      "mountPath": {
+        "type": "string"
+      },
+      "mountPropagation": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "readOnly": {
+        "type": "boolean"
+      },
+      "recursiveReadOnly": {
+        "type": "string"
+      },
+      "subPath": {
+        "type": "string"
+      },
+      "subPathExpr": {
+        "type": "string"
+      }
+    },
+    "io.k8s.api.core.v1.VolumeProjection": {
+      "clusterTrustBundle": {
+        "unsupported": true
+      },
+      "configMap": {
+        "unsupported": true
+      },
+      "downwardAPI": {
+        "unsupported": true
+      },
+      "podCertificate": {
+        "unsupported": true
+      },
+      "secret": {
+        "unsupported": true
+      },
+      "serviceAccountToken": {
+        "ref": "io.k8s.api.core.v1.ServiceAccountTokenProjection"
+      }
+    }
+  }
+}

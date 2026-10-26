@@ -1,5 +1,7 @@
 # Prepare the holder before opening the operator
 
+The subsequent [admission and access review](HOLDER_ADMISSION.md) prepares the scoped existing-policy revision and tests it against the isolated local API. It applies no production policy or access grant. Original installed-policy readback and live startup remain separate.
+
 `writer_pod.RunnerHolderPod` prepares an original-action Pod and, after reviewed scheduling observations, its private immutable Secret. It makes no Kubernetes requests, writes no files, opens no transport and creates no catalog action. The current retained service has no deletion action; constructing this proposal against that catalog must refuse. Test identities are simulated and never enter the retained catalog.
 
 ## Resolve the identity dependency

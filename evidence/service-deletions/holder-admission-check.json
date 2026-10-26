@@ -1,0 +1,154 @@
+{
+  "recorded_at": "2026-10-26T02:17:22.127910+00:00",
+  "classification": "Actual local Python guard/schema checks with simulated catalog and policy observations; actual local API results are separate",
+  "source_sha256": {
+    "src/platform_core/holder_admission.py": "0b16d03853a08b57c13e2a8cb27c0f3c942c1a3f7062db35bdfb8fad69e3ac2f",
+    "scripts/holder_admission_check.py": "b8300eeebaa6d75010b9e109a227f7f544c8de6f94594a26de732f9d099cce48",
+    "tests/test_holder_admission.py": "7628ac6773909318a7e747939a82141bb07e914f447da150a5c5b323c2a052d3",
+    "deploy/writer-holder/pod-fields-v1.36.json": "a59ee4db4ecb070c67342ea496b9c783b41fddf007854c0fb438868ad06abbcf",
+    "src/platform_core/runner_jobs.py": "f3f002bc58c3c1875846bda01145f8260fec6e741c3ca5931dd4530302c4f769",
+    "src/platform_core/writer_pod.py": "78a9f00e3256a0cb8d9cc6dde8dcb47242a1e9d1b93d7899332c5366a4e30fdb",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_context.py": "9f75e271eb351a3d062569cc4647a37982f35ab895dc063fa69e9f6fa142b9de",
+    "src/platform_core/writer_auth.py": "18cd5641395396ec381e76a1f6a2b73718071cf044a3f1f7f880c9312bd10649",
+    "src/platform_core/writer_attach.py": "1ac1ec27e4c17ba42031994f4cebf7b37125774e3028340c3f273a8b5fee277b"
+  },
+  "unit": {
+    "tests": 2831,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "tests": 38,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_admission_cases": 38,
+  "excluded_postgresql_integration_cases": 523,
+  "lint_passed": true,
+  "format_passed": true,
+  "formatted_python_files": 293,
+  "retained_final_input_files": 375,
+  "retained_final_input_archive": {
+    "retained_local_file": ".local/ci/holder-admission/final-inputs.tar.gz",
+    "sha256": "720ed789838fe27baf70903a798b10ba0838cf3c2aee9ab0660600f803e2e996"
+  },
+  "original_reports": {
+    "focused.xml": {
+      "counts": {
+        "tests": 20,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/focused.xml",
+      "sha256": "546256be947fe8552967d25bbafdfe771ef11e17b8dea6ae79eab6f505f3fd48"
+    },
+    "focused-final.xml": {
+      "counts": {
+        "tests": 20,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/focused-final.xml",
+      "sha256": "877e14da77f0c8fb3859140349a2f8e2be8de6ab9f5310141f1288550dd268da"
+    },
+    "focused-resolved.xml": {
+      "counts": {
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/focused-resolved.xml",
+      "sha256": "83eed6644879092e2d39441f0ac8abedde0b5d76af9f7f1c31497c375e7987a5"
+    },
+    "focused-owned.xml": {
+      "counts": {
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/focused-owned.xml",
+      "sha256": "ce0ee16c1ad30f8bf445659c6d87a394c6eb4af1c11f611c757342eed14c12fd"
+    },
+    "focused-sealed.xml": {
+      "counts": {
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/focused-sealed.xml",
+      "sha256": "492debbc37d00fce2d6a48cd3d2815f391a4a0357e36b2b88f480d81bd8063c5"
+    },
+    "focused-complete.xml": {
+      "counts": {
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/focused-complete.xml",
+      "sha256": "92669d59835058af00eb022cbc06d26db968a42b24c597bf8547cf49bde68e07"
+    },
+    "focused-reviewed.xml": {
+      "counts": {
+        "tests": 38,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/focused-reviewed.xml",
+      "sha256": "deb46db1056523a85101c2fe21426b6f4ef4b3d8dadc614f374ccad11f0b0ed2"
+    },
+    "focused-final-reviewed.xml": {
+      "counts": {
+        "tests": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/focused-final-reviewed.xml",
+      "sha256": "a7ffbe789e56a0334c809e098577220107874c00e47cd80f78756b72887a73e4"
+    },
+    "unit-candidate.xml": {
+      "counts": {
+        "tests": 2823,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/unit-candidate.xml",
+      "sha256": "bc511f4061bf0804c362b04cbfa7f21153c18f3c2b17018427c0d4989afbae89"
+    },
+    "unit-final.xml": {
+      "counts": {
+        "tests": 2831,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "retained_local_file": ".local/ci/holder-admission/unit-final.xml",
+      "sha256": "e443ee39861ca83c95692127ded27261b1b0fdee2b2573ff908a0407afcfb61f"
+    }
+  },
+  "aws_resources_created": 0,
+  "production_policy_changes": 0,
+  "original_action_created": false,
+  "holders_installed": 0,
+  "shared_teardown": false,
+  "limits": [
+    "All 38 new cases overlap the full unit suite. PostgreSQL integration cases are excluded locally and checked separately in hosted CI.",
+    "The initial OpenAPI extraction missed single-entry allOf references: two failures/eighteen passes are retained; corrected twenty-case checks pass. Intermediate complete source snapshots were not captured; the failed model/module are retained.",
+    "Earlier helper reports use a fixed resource-kind inventory and Namespace deletion. Review identified binding-scope and cascade-coverage gaps before publication. Final source scopes bindings, inventories discovered listable resources and never deletes the Namespace.",
+    "The first final-review focused run has one incomplete mocked Pod metadata failure; add the real API namespace field and pass all38. Production policy predicates are unchanged by that fixture correction.",
+    "A separate earlier actual local API run fails its attach assertion because pods/attach was parsed as a named Pod. Correct --subresource=attach and retain its37-pass successor; neither verifies final review safeguards.",
+    "This generator proposes only an original-action policy revision. An IAM username literal is not authentication. Secret contents, installed AWS policy/access, webhook injection, holder tokens and live startup remain unverified.",
+    "Owner captures/video remain deferred; VoiceOver is pending; final shared teardown requires explicit approval."
+  ]
+}
