@@ -1,0 +1,46 @@
+{
+  "catalog_writes": 0,
+  "classification": "Actual read-only original catalog; no original action or holder/admission proposal created",
+  "cloud_requests": 0,
+  "observed": {
+    "catalog_writes": 0,
+    "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+    "cloud_requests": 0,
+    "current_action_observed": false,
+    "deletion_executions": 0,
+    "desired_state": "present",
+    "observed_at": "2026-10-26T02:21:03.336913+00:00",
+    "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+    "reserved_actions": 0,
+    "runtime_ready": false,
+    "service_generation": 2,
+    "shared_teardown": false,
+    "status": "deletion_request_required"
+  },
+  "original_action_created": false,
+  "production_policy_changes": 0,
+  "proposal_refused": "holder_pod_original_action_required",
+  "recorded_at": "2026-10-26T02:21:03.343923+00:00",
+  "shared_teardown": false,
+  "source_commit": "6acf924ff36af315639c7b75b9f118e3987deae8",
+  "source_sha256": {
+    "src/platform_core/holder_admission.py": "0b16d03853a08b57c13e2a8cb27c0f3c942c1a3f7062db35bdfb8fad69e3ac2f",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_pod.py": "78a9f00e3256a0cb8d9cc6dde8dcb47242a1e9d1b93d7899332c5366a4e30fdb"
+  },
+  "private_outputs": {
+    "retained.stdout.json": {
+      "retained_local_file": ".local/ci/holder-admission/retained.stdout.json",
+      "sha256": "f07d1efeb4dbea9897800eee0d400f8b7e01da1aec71420399a4795db93d173d"
+    },
+    "retained.stderr.log": {
+      "retained_local_file": ".local/ci/holder-admission/retained.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "limits": [
+    "No current AWS workload health or account credit observation.",
+    "The earlier 26-table digest comparison is not repeated.",
+    "The missing original action stops proposal construction before image selection, admission rendering or installation."
+  ]
+}
