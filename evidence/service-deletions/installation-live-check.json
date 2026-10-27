@@ -1,0 +1,192 @@
+{
+  "recorded_at": "2026-10-27T11:30:39.748910+00:00",
+  "classification": "Actual authenticated read-only original installation and access observation; no holder startup or enforcement proof",
+  "source_commit": "304969c667374c054e183eeb668dcf7e9e2d1015",
+  "invocation": {
+    "recorded_at": "2026-10-27T11:30:39.748369+00:00",
+    "source_commit": "304969c667374c054e183eeb668dcf7e9e2d1015",
+    "entrypoint": "scripts/writer_installation.py --check",
+    "process_launch": "Direct process replacement without tracing; exit status witnessed by command runner",
+    "exit_status": 2,
+    "aws_binary_sha256": "f88584da896d46411d352b6a349441901280aec30b6a5dfcb27460ef711b7e1f",
+    "stderr_bytes": 0,
+    "duration_measured": false
+  },
+  "observed": {
+    "catalog": {
+      "catalog_writes": 0,
+      "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+      "cloud_requests": 0,
+      "current_action_observed": false,
+      "deletion_executions": 0,
+      "desired_state": "present",
+      "observed_at": "2026-10-27T11:29:40.440169+00:00",
+      "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+      "reserved_actions": 0,
+      "runtime_ready": false,
+      "service_generation": 2,
+      "shared_teardown": false,
+      "status": "deletion_request_required"
+    },
+    "holder_token_reviews": 0,
+    "installation": {
+      "access_allowed": {
+        "create_pods": true,
+        "create_secrets": true,
+        "read_binding": true,
+        "read_policy": true,
+        "update_policy": true
+      },
+      "access_review_requests": 5,
+      "all_original_objects_match": false,
+      "all_recorded_objects_match": true,
+      "all_reviewed_access_allowed": true,
+      "classification": "Dated original installation readback and authorization queries; no admission, permission grant or holder startup",
+      "holder_token_reviews": 0,
+      "objects": {
+        "binding": {
+          "canonical_deny_scope_matches": true,
+          "original_definition_matches": true,
+          "original_pin_recorded": true,
+          "original_uid_matches": true,
+          "present": true
+        },
+        "namespace": {
+          "active": true,
+          "controlled_namespace_labels_match": true,
+          "original_definition_matches": true,
+          "original_pin_recorded": true,
+          "original_uid_matches": true,
+          "present": true
+        },
+        "policy": {
+          "basic_policy_configuration_matches": true,
+          "original_definition_matches": true,
+          "original_pin_recorded": true,
+          "original_uid_matches": true,
+          "present": true,
+          "typecheck_current_and_clear": true
+        },
+        "service_account": {
+          "api_token_automount_disabled": true,
+          "original_definition_matches": null,
+          "original_pin_recorded": false,
+          "original_uid_matches": null,
+          "present": true
+        }
+      },
+      "observed_at": "2026-10-27T11:29:40.067667+00:00",
+      "observed_configuration_checks_passed": true,
+      "original_input_sha256": {
+        "original_preparation_pointer": "76262a6bfdea7abb5bea4e8ff164a26ca1ed91d63772c9a559da842f67d771dc",
+        "original_preparation_selection": "1670a38977cf5ff1d7bd26992f0c3f703462f82724368e742e85665bdc371930",
+        "original_runner_admission": "eaf9d09d7214ada391d0ddc2dd59206c4230faf4fcd6fbc291e1e6ed858ac7ef"
+      },
+      "original_installation_scope_sha256": "505e1975cb65e306faae35ea47bcf2ecbe66abd1eb3f58b7ec29640d52598779",
+      "original_pin_coverage_complete": false,
+      "persistent_changes": 0,
+      "read_requests": 8,
+      "runtime_ready": false,
+      "shared_teardown": false
+    },
+    "kubernetes_api_authenticated": true,
+    "operator_authentication_cli_invocations": 15,
+    "persistent_changes": 0,
+    "python_aws_http_sends": 2,
+    "runtime_ready": false,
+    "shared_teardown": false,
+    "source_sha256": {
+      "scripts/writer_installation.py": "32b00e117f1ad1bf8717cbef1494eaf1b3cbfa75ec87b454c2b92f89b1ff2f33",
+      "src/platform_core/runner_jobs.py": "50c3f5e45d06a050be107067426f2ffcd09567c5c64da1c9d58ae88e16c2933a",
+      "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+      "src/platform_core/writer_installation.py": "06c8c90ec50eb0788b2ed07715d6201fb62874667176d3896009e8fdb76764a4",
+      "src/platform_core/writer_kubernetes.py": "a0264ade43bdd9939139df451b83323e0acf4ef375330d06aa5274a7015919f9"
+    },
+    "status": "original_installation_and_access_observed",
+    "token_review_access_allowed": true
+  },
+  "private_outputs": {
+    "live-wire-invocation.json": {
+      "retained_local_file": ".local/ci/installation-readback/live-wire-invocation.json",
+      "sha256": "7aa1a032606e83b01c890bd7a9cf4e469adb3e4d825339461dd49889d8fde2ab"
+    },
+    "live-wire.stdout.json": {
+      "retained_local_file": ".local/ci/installation-readback/live-wire.stdout.json",
+      "sha256": "c6a90d5091dbe74138e100e108c43ca4c1d5a92109b5272b6193d744aeeb25bb"
+    },
+    "live-wire.stderr.log": {
+      "retained_local_file": ".local/ci/installation-readback/live-wire.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "live-wire-diagnostic.json": {
+      "retained_local_file": ".local/ci/installation-readback/live-wire-diagnostic.json",
+      "sha256": "bb8b272de0cc38f0fb70df781b68f55785055bebd469b0bfc4a61b6d91ca2583"
+    },
+    "live-final-invocation.json": {
+      "retained_local_file": ".local/ci/installation-readback/live-final-invocation.json",
+      "sha256": "2f06ec6feac25070a447cfabbe0cbcd68db7d2affa22211e41a4bb0e209bb6a9"
+    },
+    "live-final.stdout.json": {
+      "retained_local_file": ".local/ci/installation-readback/live-final.stdout.json",
+      "sha256": "c6a90d5091dbe74138e100e108c43ca4c1d5a92109b5272b6193d744aeeb25bb"
+    },
+    "live-final.stderr.log": {
+      "retained_local_file": ".local/ci/installation-readback/live-final.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "entrypoint-diagnostic.json": {
+      "retained_local_file": ".local/ci/installation-readback/entrypoint-diagnostic.json",
+      "sha256": "1c8f1391ec53d25069972049ac143549b358a817ed40369cb4d9716b090f9cc6"
+    },
+    "entrypoint-trace.stdout.log": {
+      "retained_local_file": ".local/ci/installation-readback/entrypoint-trace.stdout.log",
+      "sha256": "ead3178eed5d04134e67fdf3c47d2dff329b6f6a294fe6333162b67e1c6728c5"
+    },
+    "entrypoint-trace.stderr.log": {
+      "retained_local_file": ".local/ci/installation-readback/entrypoint-trace.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "direct-entrypoint-diagnostic.json": {
+      "retained_local_file": ".local/ci/installation-readback/direct-entrypoint-diagnostic.json",
+      "sha256": "cab9522e94ba24b8c38d13dae2fa3e3953f3f2856106bd903044f6e63fceb5b5"
+    },
+    "direct-entrypoint.stdout.json": {
+      "retained_local_file": ".local/ci/installation-readback/direct-entrypoint.stdout.json",
+      "sha256": "e3184f317b1390cd8616f27473bd6ae4eecf16c822535473c28adb6316c68958"
+    },
+    "direct-entrypoint.stderr.log": {
+      "retained_local_file": ".local/ci/installation-readback/direct-entrypoint.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "live-direct-invocation.json": {
+      "retained_local_file": ".local/ci/installation-readback/live-direct-invocation.json",
+      "sha256": "3602b7e0dbd740863e3c60918a352bf595239cb7394b0a5f39cc4eba95186b3a"
+    },
+    "live-direct.stdout.json": {
+      "retained_local_file": ".local/ci/installation-readback/live-direct.stdout.json",
+      "sha256": "4b9cbc40a22b0f4b56b412d3ffde8cbf0233de957db82926baf8848e6de8a6ef"
+    },
+    "live-direct.stderr.log": {
+      "retained_local_file": ".local/ci/installation-readback/live-direct.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "earlier_corrected_source_attempts": {
+    "untraced_subprocess_refusals": 2,
+    "refusal_cause_established": false,
+    "bounded_diagnostic_completed": true,
+    "traced_entrypoint_exit_status": 2,
+    "traced_direct_entrypoint_exit_status": 2,
+    "final_uninstrumented_direct_entrypoint_exit_status": 2
+  },
+  "persistent_changes": 0,
+  "shared_teardown": false,
+  "limits": [
+    "All three recorded Namespace/policy/binding UID and definition pins match. The current ServiceAccount has no historical pin; those historical comparisons remain null. The original preparation is not rewritten.",
+    "Current basic configuration and five installation access queries pass. The separate TokenReview-create access query is allowed, but no holder token is reviewed and no admission enforcement or holder installation is performed.",
+    "The catalog is read before and after. Generation two remains present with no deletion action, execution or reservation. Exit 2 is the expected incomplete-readiness result; it is not a failed transport observation or permission to create an action.",
+    "The final uninstrumented command uses direct process replacement and exits 2. Two earlier untraced subprocess launches refuse with no raw diagnostics. A bounded diagnostic and both traced entry points complete; the earlier refusal cause is unresolved. Every attempt remains retained separately.",
+    "Fifteen operator authentication CLI invocations correspond to one SelfSubjectReview, eight named reads, five installation authorization reviews and one TokenReview access query. Python AWS sends are two metadata/identity reads. These dated observations do not establish continuing health, total account credits or a retained full-table comparison.",
+    "No IAM/policy/RBAC change, Pod/Secret installation, catalog write, holder activation, deletion or shared teardown is performed. Owner portal screenshots/video remain deferred and VoiceOver remains pending."
+  ]
+}

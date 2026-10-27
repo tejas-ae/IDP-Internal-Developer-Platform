@@ -1020,3 +1020,11 @@ Final local units pass **2,856**, including 23 new readback cases and 2 normaliz
 ### Match the native access-review wire form
 
 Preserve the initial actual audit refusal: authentication succeeds, but Kubernetes omits the empty core-group field in an allowed review response. The first TLS fixture had echoed it. Add a failing native-response regression, then omit only that empty field in outgoing original/future-holder review bodies while preserving exact response comparison and every scope boundary. No role or grant is expanded. Final local units pass **2,858**, including 24 reader cases and 3 admission regressions; 523 integration cases are excluded. The overlapping 102-case focus and lint/format 296 files pass. [Corrected source receipt](../evidence/service-deletions/installation-wire-check.json); [actual initial refusal](../evidence/service-deletions/installation-live-refusal.json). Corrected committed-source live/hosted results remain separate.
+
+
+### Observe the original installation
+
+At source `304969c667374c054e183eeb668dcf7e9e2d1015`, the [actual read-only command](../evidence/service-deletions/installation-live-check.json) observes matching original Namespace/policy/binding pins, passing current configuration and six allowed access queries. Preserve the missing ServiceAccount history and generation-two present catalog with zero deletion actions/executions. The direct command exits `2` for incomplete prerequisites. Retain two earlier unclassified corrected-source refusals, the bounded diagnostic and traced results rather than treating every attempt as successful. No policy, grant, workload, original history or catalog is changed.
+
+
+[Hosted run #104](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40435691350) verifies the corrected source with **3,381 Python cases / 49 Terraform mocks / six application-container / 22 holder-image checks**. The [source receipt](../evidence/service-deletions/installation-readback-source-run.json) verifies the artifact digest, all 378 source blobs, final local inputs, eleven critical hashes and every report input map. Counts overlap. All reported check-job steps pass; publishing identity is skipped. Evidence/documentation publication adds no runtime change after the verified source.

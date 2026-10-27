@@ -76,8 +76,8 @@
   "runtime_ready": false,
   "shared_teardown": false,
   "limits": [
-    "The102-case focus overlaps the2858-unit suite:24 reader cases,37 original client cases and41 admission cases. The41 include2 default regressions and1 core-group wire regression.",
-    "The original live run at4caa0e0 authenticates but refuses an allowed access response because its empty group field is omitted by Kubernetes serialization. A local native-response regression reproduces that exact refusal before correction.",
+    "The 102-case focus overlaps the 2,858-unit suite: 24 reader cases, 37 original client cases and 41 admission cases. The 41 include two default regressions and one core-group wire regression.",
+    "The original live run at 4caa0e0 authenticates but refuses an allowed access response because its empty group field is omitted by Kubernetes serialization. A local native-response regression reproduces that exact refusal before correction.",
     "Core-group requests now omit that empty field, including the ten-review proposal. Non-core group names and exact spec/response checks remain unchanged. No authorization scope or permission is changed.",
     "The actual retained preparation still has no terraform ServiceAccount history pin. Current state can be observed; historical matches remain null and complete original coverage false. No private record is rewritten.",
     "A passing unit or hosted suite does not establish a successful live audit. Record the corrected actual command and original-input readback separately.",
