@@ -1,6 +1,7 @@
 """Prepare or publish the checked local holder image to one new action-owned ECR repository."""
 
 import argparse
+import base64
 import fcntl
 import hashlib
 import json
@@ -13,6 +14,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import uuid4
 
 import boto3
 import certifi
@@ -29,6 +31,7 @@ from platform_core.holder_registry import (
     MEDIA,
     PublicationAttempt,
     create_request,
+    local_artifact,
     publication_target,
     registry_auth,
     repository_identity,
@@ -43,6 +46,23 @@ FILES = ["scripts/publish_holder_image.py", "src/platform_core/holder_registry.p
 
 def docker(args, *, timeout=30):
     result = subprocess.run(["docker", *args], capture_output=True, timeout=timeout, close_fds=True)
+    if result.returncode != 0:
+        diagnostic = result.stderr
+        if "--config" in args:
+            config = json.loads((Path(args[args.index("--config") + 1]) / "config.json").read_bytes())
+            for value in config.get("auths", {}).values():
+                token = value.get("auth")
+                if token:
+                    decoded = base64.b64decode(token, validate=True)
+                    diagnostic = diagnostic.replace(token.encode(), b"[REDACTED]").replace(
+                        decoded, b"[REDACTED]"
+                    )
+                    if b":" in decoded:
+                        diagnostic = diagnostic.replace(decoded.split(b":", 1)[1], b"[REDACTED]")
+        durable_save(
+            ROOT / ".local/ci/holder-registry-diagnostics" / (uuid4().hex + ".json"),
+            {"returncode": result.returncode, "sanitized_stderr": diagnostic.decode(errors="replace")[:4096]},
+        )
     require(result.returncode == 0, "holder_registry_docker_step_unresolved")
     return result.stdout
 
@@ -90,6 +110,10 @@ def image_report(path):
         and actual["Config"]["Labels"]["idp.local/holder-image-check"] == value["fixture_id"],
         "holder_registry_original_local_image",
     )
+    with tempfile.TemporaryDirectory(prefix="idp-holder-identity-") as directory:
+        archive = Path(directory) / "image.tar"
+        docker(["image", "save", "--output", str(archive), value["image_id"]], timeout=120)
+        value["artifact_identity"] = local_artifact(actual, archive)
     return value, digest
 
 
@@ -307,7 +331,7 @@ def execute(args):
                         "holder_registry_local_tag_changed",
                     )
                     attempt.dispatch("push")
-                    docker([*prefix, "push", tag], timeout=300)
+                    docker([*prefix, "push", "--platform", "linux/amd64", tag], timeout=300)
                 guard(target["binding"])
                 observed = client.batch_get_image(
                     registryId=target["account"],

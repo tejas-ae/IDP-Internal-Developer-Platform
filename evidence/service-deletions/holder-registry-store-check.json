@@ -1,0 +1,51 @@
+{
+  "recorded_at": "2026-10-28T20:58:15.316210+00:00",
+  "classification": "Content-bound local registry store-identity correction tests; actual exports and registry attempts recorded separately",
+  "unit": {
+    "tests": 3031,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "tests": 49,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_registry_cases": 49,
+  "added_store_diagnostic_cases": 8,
+  "excluded_postgresql_integration_cases": 523,
+  "retained_final_input_files": 388,
+  "source_sha256": {
+    "src/platform_core/holder_registry.py": "57c9420590e382cea12d532e13c387cdd0b9a470c59d2dcb527466fcbedff9e7",
+    "scripts/publish_holder_image.py": "e1fd0e7f5aed72ee3d51262b760982f0762a3b3cc1f3cff60f62fe9326b76aee",
+    "tests/test_holder_registry.py": "f367af76f910e635264824e0abf6a79992c5fe0e5580e9461e2cd0e9082693e9",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+    "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a",
+    "src/platform_core/publication_fence.py": "17de319603f7acbeb44e0a68aca88a02618d481d4bb64503b16020571d3c791e"
+  },
+  "private_final_input_archive_sha256": "c6c0fb43d6608c1de6e23c3fdf08375f37f7e8a60f768f4a245039f06cedaad5",
+  "private_final_input_hashes_sha256": "de32b0ed609da51f31af02aaf9ce343e41980cbcd7fabd1b1aabd49ff278e737",
+  "original_report_sha256": {
+    "registry-final-unit.xml": "5cbad3a82f7cc33f092271803aa0668a225f42b6e1b1abdbed784a148ba7a138",
+    "registry-final-store-focused.xml": "714d30498def8e822d449b95b4da90702c550a9411da20cd88d89db4e4c0b12b",
+    "registry-store-focused.xml": "39583c851c19fed8213fa1452715bb793d7bbc01d54d033498a7c601fd89e51d",
+    "registry-final-lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "registry-final-format.log": "1e4413d82a2694561006cd96547415ca554b53796de924ca0a2188ecee8d3f2a"
+  },
+  "registry_upload_performed": false,
+  "aws_resources_created": 0,
+  "holders_installed": 0,
+  "proofs_admitted": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 49 registry cases include eight added store/diagnostic cases and overlap 3031 passing units; 523 PostgreSQL cases are excluded.",
+    "Both synthetic legacy and OCI-containerd exports verify separate manifest/configuration identities and layer hashes. External registry/catalog/Docker commands are simulated except actual local files, locks and SDK checks.",
+    "The separate actual local export verifies eleven layers and shows this Mac reports a manifest-based image ID. Earlier metadata claiming it hashes configuration is corrected without changing the producer report bytes.",
+    "The first actual Docker push fails before acknowledgement; its original error detail is not retained. The corrected digest model does not establish that missing push cause.",
+    "One explicit additional push needs separate reviewed approval; these tests repeat no cloud write or cleanup and establish no holder readiness."
+  ]
+}

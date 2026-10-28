@@ -1,0 +1,83 @@
+{
+  "recorded_at": "2026-10-28T20:57:44.373799+00:00",
+  "classification": "Actual first artifact repository creation and failed unacknowledged push; read-only diagnosis/export follows",
+  "publisher_source": "266db137e313ce661f3dda11b2f0b3c16ca1599b",
+  "producer_source": "020809d74ca9c1fd0e958e826c80f10e439bec67",
+  "repository_name": "idp/holders/09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+  "repository_created": true,
+  "original_repository_pin_matches": true,
+  "original_attempt_sha256": "e4ad9f1f3695a6f2c9905cef504fe5f17d6d79d4e4f3660acdf3fa815ad9da43",
+  "push_dispatched": true,
+  "push_acknowledged": false,
+  "push_cause_known": false,
+  "original_docker_error_detail_retained": false,
+  "image_readback": {
+    "observed_at": "2026-10-28T20:08:15.204661+00:00",
+    "images_returned": 0,
+    "failures": [
+      "ImageNotFound"
+    ],
+    "repository_policy_error": "RepositoryPolicyNotFoundException"
+  },
+  "identity_policy_simulation": [
+    {
+      "action": "ecr:InitiateLayerUpload",
+      "decision": "allowed",
+      "missing_context": []
+    },
+    {
+      "action": "ecr:UploadLayerPart",
+      "decision": "allowed",
+      "missing_context": []
+    },
+    {
+      "action": "ecr:CompleteLayerUpload",
+      "decision": "allowed",
+      "missing_context": []
+    },
+    {
+      "action": "ecr:PutImage",
+      "decision": "allowed",
+      "missing_context": []
+    },
+    {
+      "action": "ecr:BatchCheckLayerAvailability",
+      "decision": "allowed",
+      "missing_context": []
+    }
+  ],
+  "simulation_is_effective_wire_permission_proof": false,
+  "docker_registry_read": {
+    "observed_at": "2026-10-28T20:49:43.799762+00:00",
+    "returncode": 1,
+    "result": "no such manifest for exact original tag",
+    "registry_uploads": 0
+  },
+  "actual_local_artifact": {
+    "observed_at": "2026-10-28T20:54:10.294055+00:00",
+    "classification": "Actual exported local holder content and Docker store identity; no registry mutation",
+    "producer_source": "020809d74ca9c1fd0e958e826c80f10e439bec67",
+    "producer_report_sha256": "7b6993d1db5119a216ff48762ca13c9088698abce0d27a50fc80c7b0e4e81e61",
+    "artifact_identity": {
+      "engine_image_id": "sha256:fc14ad8e05f8582fc9f4dd5637e65024ce61f6fbb644ceb46d8b746d8ec18b99",
+      "configuration_digest": "sha256:be7e0e8a9a4d445577530caeeee542a62f08f46c1688c0c069ae41b1b91d4918",
+      "manifest_digest": "sha256:fc14ad8e05f8582fc9f4dd5637e65024ce61f6fbb644ceb46d8b746d8ec18b99",
+      "manifest_media_type": "application/vnd.oci.image.manifest.v1+json",
+      "verified_layers": 11
+    },
+    "cloud_changes": 0,
+    "old_image_id_is_configuration_digest_claim_correct": false
+  },
+  "second_push_performed": false,
+  "holders_installed": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "Original repository/create and push dispatch history stays unchanged. No repeated write, image adoption or resource cleanup occurs in the read-only diagnosis.",
+    "Earlier producer/plan receipt labels calling the Docker ID a configuration digest are incorrect for this Mac. Its actual OCI manifest ID and separately verified configuration are recorded here; original report bytes remain retained.",
+    "The configuration-ID assumption would invalidate the old post-push validator. It is not established as the cause of the original Docker push failure, whose error detail was discarded.",
+    "All eleven original exported layers verify; current code also checks compressed layer descriptors and supports classic configuration-based IDs separately. These reads grant no permission and establish no holder readiness.",
+    "The first raw export diagnostic assumes a configuration-based ID and fails. Its corrected diagnosis records both distinct digests and preserves the failed output."
+  ]
+}

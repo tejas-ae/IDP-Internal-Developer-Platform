@@ -44,6 +44,13 @@ def case():
         "runtime_ready": False,
         "checks": {str(i): True for i in range(22)},
     }
+    image["artifact_identity"] = {
+        "engine_image_id": image["image_id"],
+        "configuration_digest": image["image_id"],
+        "manifest_digest": None,
+        "manifest_media_type": None,
+        "verified_layers": 1,
+    }
     target = publication_target(binding, "111122223333", image)
     repository = {
         "registryId": target["account"],
@@ -476,3 +483,125 @@ def test_existing_repository_is_not_adopted_by_prepare(command, tmp_path):
         command["prepare"]()
     assert not list(tmp_path.rglob("plan.json"))
     assert command["creates"] == command["pushes"] == 0
+
+
+@pytest.fixture
+def exported(tmp_path):
+    import gzip
+    import io
+    import tarfile
+
+    from platform_core.holder_registry import local_artifact
+
+    config = {
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {"diff_ids": ["sha256:" + hashlib.sha256(b"original layer").hexdigest()]},
+    }
+    config_raw = json.dumps(config).encode()
+    cfg = "sha256:" + hashlib.sha256(config_raw).hexdigest()
+    layer = gzip.compress(b"original layer", mtime=0)
+    layer_digest = "sha256:" + hashlib.sha256(layer).hexdigest()
+    manifest = {
+        "schemaVersion": 2,
+        "mediaType": MEDIA[1],
+        "config": {"digest": cfg},
+        "layers": [{"digest": layer_digest, "size": len(layer)}],
+    }
+    raw = json.dumps(manifest).encode()
+    digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+
+    def create(backend="containerd", tamper=None):
+        path = tmp_path / ("export-" + str(uuid4()) + ".tar")
+        if backend == "containerd":
+            config_name = "blobs/sha256/" + cfg[7:]
+            layer_name = "blobs/sha256/" + layer_digest[7:]
+            objects = {config_name: config_raw, layer_name: layer, "blobs/sha256/" + digest[7:]: raw}
+            inspect = {"Id": digest, "Descriptor": {"digest": digest, "mediaType": MEDIA[1]}}
+        else:
+            config_name, layer_name = "config.json", "layer.tar"
+            objects = {config_name: config_raw, layer_name: b"original layer"}
+            inspect = {"Id": cfg}
+        if tamper == "layer":
+            objects[layer_name] = b"replaced layer"
+        if tamper == "config":
+            objects[config_name] = config_raw + b" "
+        if tamper == "descriptor":
+            inspect["Descriptor"]["mediaType"] = "application/vnd.oci.image.index.v1+json"
+        objects["manifest.json"] = json.dumps([{"Config": config_name, "Layers": [layer_name]}]).encode()
+        with tarfile.open(path, "w") as archive:
+            for name, value in objects.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(value)
+                archive.addfile(info, io.BytesIO(value))
+        return local_artifact(inspect, path), json.loads(raw), digest, cfg
+
+    return create
+
+
+@pytest.mark.parametrize("backend", ["containerd", "legacy"])
+def test_export_chain_distinguishes_manifest_and_configuration_ids(exported, backend):
+    identity, manifest, digest, cfg = exported(backend)
+    assert identity["configuration_digest"] == cfg
+    assert identity["verified_layers"] == 1
+    assert identity["manifest_digest"] == (digest if backend == "containerd" else None)
+    assert identity["engine_image_id"] == (digest if backend == "containerd" else cfg)
+
+
+@pytest.mark.parametrize("tamper", ["layer", "config", "descriptor"])
+def test_exported_content_or_descriptor_tampering_refuses(exported, tamper):
+    with pytest.raises(Rejected):
+        exported(tamper=tamper)
+
+
+def test_containerd_manifest_config_chain_is_accepted_without_treating_id_as_config(case, exported):
+    identity, manifest, digest, cfg = exported()
+    image = case["image"] | {"image_id": digest, "artifact_identity": identity}
+    target = publication_target(case["binding"], "111122223333", image)
+    response = deepcopy(case["response"])
+    returned = response["images"][0]
+    returned["imageManifest"] = json.dumps(manifest)
+    returned["imageManifestMediaType"] = MEDIA[1]
+    returned["imageId"]["imageDigest"] = digest
+    assert manifest_identity(target, response)["manifest_digest"] == digest
+    assert target["configuration_digest"] == cfg != target["image_id"]
+
+
+def test_same_config_with_a_different_published_manifest_is_not_accepted(case, exported):
+    identity, manifest, digest, cfg = exported()
+    target = publication_target(
+        case["binding"], "111122223333", case["image"] | {"image_id": digest, "artifact_identity": identity}
+    )
+    response = deepcopy(case["response"])
+    returned = response["images"][0]
+    manifest["layers"][0]["digest"] = "sha256:" + "e" * 64
+    raw = json.dumps(manifest)
+    returned.update(imageManifest=raw, imageManifestMediaType=MEDIA[1])
+    returned["imageId"]["imageDigest"] = "sha256:" + hashlib.sha256(raw.encode()).hexdigest()
+    with pytest.raises(Rejected, match="original_manifest_changed"):
+        manifest_identity(target, response)
+
+
+def test_failed_docker_diagnostic_removes_token_and_password(monkeypatch, tmp_path):
+    import subprocess
+
+    from scripts import publish_holder_image as pub
+
+    config = tmp_path / "docker"
+    config.mkdir(mode=0o700)
+    token = base64.b64encode(b"AWS:offline-password").decode()
+    (config / "config.json").write_text(json.dumps({"auths": {"registry.invalid": {"auth": token}}}))
+    monkeypatch.setattr(pub, "ROOT", tmp_path)
+    monkeypatch.setattr(
+        pub.subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(
+            args, 1, b"", ("denied " + token + " offline-password").encode()
+        ),
+    )
+    with pytest.raises(Rejected):
+        pub.docker(["--config", str(config), "push", "registry.invalid/example"])
+    files = list((tmp_path / ".local/ci/holder-registry-diagnostics").glob("*.json"))
+    assert len(files) == 1
+    assert token not in files[0].read_text() and "offline-password" not in files[0].read_text()
+    assert "denied" in files[0].read_text()
