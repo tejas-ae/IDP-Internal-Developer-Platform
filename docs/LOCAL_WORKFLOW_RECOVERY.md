@@ -10,9 +10,9 @@ The original 33-event export still matches the [October 16 independent audit](..
 
 This validates saved completion evidence. It does not recreate live history, restore a database, supply a new credential or establish application health.
 
-## Proposed local continuation
+## Approved local continuation
 
-The first approved window has stopped. A fresh, separately approved window would:
+The first approved window stops. The owner then explicitly approves a fresh local continuation to:
 
 1. Recheck the exact original server, backups, selectors, SQL functions, generation-two catalog and verified SQL-only worker image.
 2. Recheck the original namespace identity, one-day retention, exact missing run, empty running-workflow inventory and unchanged exported completion; replay that export offline again.
@@ -20,4 +20,8 @@ The first approved window has stopped. A fresh, separately approved window would
 4. Start the one SQL-only worker on this service's queue and dispatch its matching workflow. A mismatched claim rolls back inside the database transaction.
 5. Stop at the first `writers_fenced` reservation. Admit no proof and advance no removal step.
 
-The prepared controller's check mode passes without writes. Execution remains pending. This continuation includes no server replacement, history import, AWS/IAM/Kubernetes change, proof admission, resource deletion or shared teardown. Failure preserves its new execution record alongside the first attempt, with no automatic retry or restoration. Final shared teardown still requires fresh explicit approval.
+The prepared controller's check mode passes without writes. The continuation records intent and starts its worker, then times out because the controller omitted the operator's explicit reservation call. That failed journal remains intact. Under the same approved scope, a guarded completion verifies the original running workflow/plan and zero actions, then performs only that unexecuted reservation. It resubmits no request, redispatches no workflow and restarts no worker.
+
+The [actual readback](../evidence/service-deletions/holder-activation-check.json) observes generation three desired absent, delivered outbox, one running SQL-only worker, one reserved `writers_fenced` action and zero writer observations. The worker has no cloud credentials, a read-only filesystem and one read-only SQL password mount. This is a reserved gate, not a successful writer-fencing proof.
+
+No server replacement, history import, AWS/IAM/Kubernetes change, proof admission, resource deletion or shared teardown occurs. Both failed execution records, original exports and backups remain preserved. Final shared teardown still requires fresh explicit approval.

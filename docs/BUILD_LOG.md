@@ -1064,3 +1064,8 @@ The actual local Linux build at `020809d74ca9c1fd0e958e826c80f10e439bec67` passe
 ## Review retained completion after history retention
 
 Source `020809d74ca9c1fd0e958e826c80f10e439bec67` passes [hosted run #106](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40698947061): **3,505 Python / 49 Terraform mock / six application-container / 22 holder-image checks**. The original archive, 385 Git blobs, eight critical hashes and report input maps verify. The actual local activation is a separate failed attempt: the original October 16 completion is older than the observed one-day retention. The unchanged exported history matches the published audit/current catalog and replays successfully offline. A [fresh local continuation](LOCAL_WORKFLOW_RECOVERY.md) passes read-only checks and awaits approval; no history import, proof, cloud change or removal occurs. Earlier diagnostic failures remain preserved.
+
+
+## Reserve the original first writer gate
+
+The fresh local continuation is explicitly approved and records generation-three intent, delivered workflow and the one SQL-only worker. Its controller omits the explicit operator reservation and times out; preserve that failed journal. A guarded completion verifies the same operation/run/plan and performs only the missing first reservation, with no new request, redispatch or restart. [Actual readback](../evidence/service-deletions/holder-activation-check.json) observes one reserved writers_fenced action, zero observations/proofs and zero cloud changes or resource deletions. The gate is ready for later proof; writer fencing itself remains unverified. Original histories/backups and both failed execution records stay intact.
