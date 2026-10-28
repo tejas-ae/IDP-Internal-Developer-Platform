@@ -1,0 +1,55 @@
+{
+  "recorded_at": "2026-10-28T01:45:11.176428+00:00",
+  "classification": "Actual read-only original catalog and missing-action proposal refusal; no live holder or cloud proof",
+  "source_commit": "a578b4df517105368fb3b0c8b928a95bd3d23aca",
+  "source_sha256": {
+    "src/platform_core/writer_pod.py": "78a9f00e3256a0cb8d9cc6dde8dcb47242a1e9d1b93d7899332c5366a4e30fdb",
+    "src/platform_core/writer_startup.py": "8f4a72087a8adefd4eb1610e4343d0018bcf61c6748ee53687a030e999898ad1",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e"
+  },
+  "before": {
+    "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+    "observed_at": "2026-10-28T01:45:11.168116+00:00",
+    "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+    "status": "deletion_request_required",
+    "service_generation": 2,
+    "desired_state": "present",
+    "current_action_observed": false,
+    "runtime_ready": false,
+    "deletion_executions": 0,
+    "reserved_actions": 0,
+    "catalog_writes": 0,
+    "cloud_requests": 0,
+    "shared_teardown": false
+  },
+  "after": {
+    "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+    "observed_at": "2026-10-28T01:45:11.174419+00:00",
+    "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+    "status": "deletion_request_required",
+    "service_generation": 2,
+    "desired_state": "present",
+    "current_action_observed": false,
+    "runtime_ready": false,
+    "deletion_executions": 0,
+    "reserved_actions": 0,
+    "catalog_writes": 0,
+    "cloud_requests": 0,
+    "shared_teardown": false
+  },
+  "refusal_code": "holder_pod_original_action_required",
+  "startup_budget_constructed": false,
+  "image_selected": false,
+  "pods_created": 0,
+  "secrets_created": 0,
+  "cloud_requests": 0,
+  "catalog_writes": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The original generation-two service remains present with no deletion action. No action, historical pin, replacement Pod or private journal is created to satisfy the guard.",
+    "This interval does not recheck current AWS health, credits or earlier full-table digests, and establishes no actual holder startup, authentication or enforcement."
+  ],
+  "private_output_sha256": "62966f708681dd519ffba54d84fd6f470ebf640cbfeee5f3aaa81f5bd7853e7f",
+  "retained_local_file": ".local/ci/holder-startup-window/original-catalog.json"
+}
