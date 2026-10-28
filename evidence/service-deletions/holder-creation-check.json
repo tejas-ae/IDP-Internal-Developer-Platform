@@ -1,0 +1,138 @@
+{
+  "recorded_at": "2026-10-28T13:37:32.792780+00:00",
+  "classification": "Local durable holder creation and exact HTTPS request verification; original catalog/cloud/API responses simulated",
+  "source_sha256": {
+    "src/platform_core/holder_creation.py": "0ab79ced581237c7c297464bb24873c360f55b2c58e5430d4670adacbe921b35",
+    "src/platform_core/writer_kubernetes.py": "32d45b9a344a82945a212a66eb7a93530e245153caf272b93354834514b63302",
+    "src/platform_core/writer_pod.py": "8ec277062d34141b844db34e741435ebf69dfa15bc586a1fc01e610d2d215e70",
+    "src/platform_core/writer_attach.py": "27ec0db14b09f6607869b9c214daf5b9486298c65fcb48689ed769d7f82d1cc4",
+    "tests/test_holder_creation.py": "fff28beb659661aae59ab75a4be5e8a4fb7bc598f1d8de22f7f08df5d956f80f",
+    "tests/test_holder_creation_client.py": "59b699592694eb172feb58866455dc8b47ce704752b7d8debc033622ea05cbee",
+    "tests/test_writer_kubernetes.py": "348307e5529aedafdc53aaea151676aafbe90d84ed5616e6dc60b62a338d3655",
+    "tests/test_writer_pod.py": "04949a74a52ccc287fa6d56511e18c8203380eeb6df5e1c9e3c8d8bf5964806b"
+  },
+  "unit": {
+    "tests": 2982,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_creation_cases": 40,
+  "module_case_totals": {
+    "test_holder_creation": 16,
+    "test_holder_creation_client": 7,
+    "test_writer_kubernetes": 55,
+    "test_writer_pod": 42
+  },
+  "new_case_distribution": {
+    "journal": 16,
+    "pod_client": 12,
+    "secret_client": 7,
+    "native_tty_wire": 5
+  },
+  "excluded_postgresql_integration_cases": 523,
+  "lint_passed": true,
+  "format_passed": true,
+  "formatted_python_files": 286,
+  "retained_final_input_files": 385,
+  "retained_final_input_archive": {
+    "retained_local_file": ".local/ci/holder-creation/final-inputs.tar.gz",
+    "sha256": "9533dd8d59b4e24ad282e3c58863e1708150cea6ed2770e243038c50829b2ea4"
+  },
+  "original_reports": {
+    "focused.xml": {
+      "counts": {
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "5b76341e0a37fab06a98d96bbecdaed5ca422e24b0dbfe82739fa8398c134590",
+      "retained_local_file": ".local/ci/holder-creation/focused.xml"
+    },
+    "claimed.xml": {
+      "counts": {
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "e8fed64504b7d622d0605aa150f279000976b3aefe029f31876ebdfea8e94834",
+      "retained_local_file": ".local/ci/holder-creation/claimed.xml"
+    },
+    "pod-client.xml": {
+      "counts": {
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "7993953bf29786ba12e8ca6e71d5313e55f0b4031f5e2bad97410d5393e9cddc",
+      "retained_local_file": ".local/ci/holder-creation/pod-client.xml"
+    },
+    "secret-client.xml": {
+      "counts": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 7,
+        "skipped": 0
+      },
+      "sha256": "a4f400cb4d593bef8fd706e18c0f4866f03f534a9cb4b4c8b39e5c4f069e4711",
+      "retained_local_file": ".local/ci/holder-creation/secret-client.xml"
+    },
+    "secret-isolated.xml": {
+      "counts": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 7,
+        "skipped": 0
+      },
+      "sha256": "4cd15442bfdb88b04050216681aa4b4dc9f760831252a4543226e5445acc4fd3",
+      "retained_local_file": ".local/ci/holder-creation/secret-isolated.xml"
+    },
+    "secret-versioned.xml": {
+      "counts": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "aa9fa28aabc4ddff8fd20a3839c2dcfb3fe0b5c3155f4208a5f79c819aa51dd7",
+      "retained_local_file": ".local/ci/holder-creation/secret-versioned.xml"
+    },
+    "tty.xml": {
+      "counts": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "81a444f527117273b7c88605490112f01a400abe0298efbdf2b3732a05c8b779",
+      "retained_local_file": ".local/ci/holder-creation/tty.xml"
+    },
+    "unit.xml": {
+      "counts": {
+        "tests": 2982,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "26f274ff3140637eaed328c3fea4af32a4be482351ab08c1139186c4d4109fce",
+      "retained_local_file": ".local/ci/holder-creation/unit.xml"
+    }
+  },
+  "persistent_cloud_changes": 0,
+  "retained_catalog_writes": 0,
+  "real_holder_tokens_reviewed": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "Forty new cases overlap the 2982-unit suite: sixteen journal, twelve Pod-client, seven Secret-client and five native TTY-wire cases. Actual private files/locks, owned fixture CLI processes and local HTTPS use simulated original catalog/cloud/Kubernetes replies.",
+    "Dispatch intent and a single send claim are durably retained before authentication/HTTPS. Unknown replies and later absence never release a resend. A matching candidate without a returned UID is not adopted.",
+    "Only exact Pod/Secret creates through the matching open original-action journal are added. Secret dispatch requires current never-started Pending identity, exact absence and the shared startup budget. No generic write, policy grant, DELETE, reset or automatic remote cleanup is added.",
+    "The first seven Secret fixture cases fail because two fixture families overwrite the same temporary AWS CLI. After isolating those bytes, seven fail because Namespace/ServiceAccount replies omit resourceVersion. Correctly versioned simulated replies then pass all seven without relaxing production guards.",
+    "The v1.36.1 core API omits false tty. Selection and running checks accept that documented absence while preserving raw definition pins; true/untyped values still refuse. Independent live admission and EKS startup remain separate.",
+    "No actual action, Pod, Secret or permission is created by this suite. A separately prepared local activation window remains subject to explicit approval; the live factory/installer and full removal/recovery are unfinished.",
+    "Owner captures/video remain deferred, VoiceOver pending, and final shared teardown requires explicit approval."
+  ]
+}

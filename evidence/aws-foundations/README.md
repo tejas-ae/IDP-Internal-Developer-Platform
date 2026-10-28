@@ -210,3 +210,6 @@ See [the operating guide](../../docs/CLOUD_WORKFLOWS.md) for reproduction and re
 ## Retained public routing dependencies
 
 The separate operator registrar root now retains six identity/webhook resources alongside the existing foundation. The disposable public route is removed after its actual endpoint, denial, replacement and withdrawal experiment. AWS created its load-balancing service-linked role; the independent inventory records that shared role as retained. [Public routing evidence](../continuous-delivery/README.md) separates per-service absence from retained shared resources. This does not authorize final project teardown or establish actual billed cost.
+
+
+The [current operating snapshot](current-operating-check.json) records dated original regional resource/workload metadata and official AWS list-price quotes, with all variable-cost exclusions stated. It changes no resource, observes no billing balance and makes no endpoint-health guarantee. Private reader/output hashes are retained separately; those private readers are not claimed as committed source.

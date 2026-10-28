@@ -49,7 +49,7 @@ class PodStdioHoldingReader(PodHoldingReader):
             and container.get("args") == HOLDER_ARGS
             and container.get("stdin") is True
             and container.get("stdinOnce") is True
-            and container.get("tty") is False
+            and container.get("tty", False) is False
             and not container.get("lifecycle")
             and not container.get("envFrom")
             and all(not v.get("valueFrom") for v in container.get("env", [])),

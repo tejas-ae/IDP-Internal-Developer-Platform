@@ -21,6 +21,7 @@ import yaml
 
 from platform_core.delete_guard import validate_snapshot
 from platform_core.deletion_inventory import checksum, require
+from platform_core.holder_creation import HolderCreationJournal
 from platform_core.local_manifests import service_name
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import _PinnedFile
@@ -29,6 +30,7 @@ from platform_core.writer_installation import RetainedHolderInstallation
 from platform_core.writer_mailbox import quiet_http
 from platform_core.writer_messages import _json
 from platform_core.writer_operator import WriterOperatorCatalog
+from platform_core.writer_pod import RunnerHolderPod
 from platform_core.writer_startup import HolderStartupBudget
 
 SELF = "/apis/authentication.k8s.io/v1/selfsubjectreviews"
@@ -122,6 +124,7 @@ class OriginalKubernetesClient(httpx.Client):
         catalog=None,
         installation=None,
         startup=None,
+        creation=None,
         seconds=900,
         clock=None,
         monotonic=None,
@@ -150,6 +153,10 @@ class OriginalKubernetesClient(httpx.Client):
         self.mutex = threading.Lock()
         self.catalog, self.binding = catalog, None
         self.startup = self._original_startup = startup
+        self.creation = self._original_creation = creation
+        self.creation_scope = None if creation is None else creation.scope
+        self.creation_mutex = threading.Lock()
+        self._pending_create = None
         if catalog is not None:
             require(
                 isinstance(catalog, WriterOperatorCatalog)
@@ -174,6 +181,15 @@ class OriginalKubernetesClient(httpx.Client):
             )
             startup.match(self.binding, startup.selected)
             startup.limit(15)
+        if creation is not None:
+            require(
+                isinstance(creation, HolderCreationJournal)
+                and creation.selection is self.identity.selection
+                and creation.plan.catalog is catalog
+                and creation.fd is not None,
+                "writer_kube_original_creation",
+            )
+            creation._guard()
         caller = reads._call("sts", "get_caller_identity")
         if startup is not None:
             startup.limit(15)
@@ -240,6 +256,10 @@ class OriginalKubernetesClient(httpx.Client):
         self.identity.current()
         self.aws.read()
         self.config.read()
+        require(self.creation is self._original_creation, "writer_kube_creation_changed")
+        if self.creation is not None:
+            require(self.creation.scope == self.creation_scope, "writer_kube_creation_changed")
+            self.creation._guard()
         require(self.startup is self._original_startup, "writer_kube_startup_changed")
         if self.startup is not None:
             self.startup.match(self.binding, self.startup.selected)
@@ -394,6 +414,8 @@ class OriginalKubernetesClient(httpx.Client):
                 self.authenticated
                 and (
                     path in self.get_paths
+                    or self.creation is not None
+                    and path == self._creation_path("secret")
                     or self.installation is not None
                     and path in self.installation.paths().values()
                     or path.startswith(self.pod_prefix)
@@ -416,6 +438,16 @@ class OriginalKubernetesClient(httpx.Client):
                     ),
                     "writer_kube_access_review",
                 )
+            elif self.creation is not None and path in {
+                self._creation_path("pod", collection=True),
+                self._creation_path("secret", collection=True),
+            }:
+                kind = "pod" if path == self._creation_path("pod", collection=True) else "secret"
+                require(
+                    self.authenticated and self._pending_create == (kind, checksum(value)),
+                    "writer_kube_creation_dispatch_required",
+                )
+                self.creation.claim_send(kind, value)
             else:
                 self._catalog()
                 require(
@@ -530,6 +562,90 @@ class OriginalKubernetesClient(httpx.Client):
 
     def token_review_access(self):
         return self._access_review(ACCESS_BODY)
+
+    def _creation_path(self, kind, *, collection=False):
+        plan = self.creation.plan
+        path = f"/api/v1/namespaces/{plan.namespace}/" + {"pod": "pods", "secret": "secrets"}[kind]
+        return path if collection else path + "/" + (plan.name if kind == "pod" else plan.secret_name)
+
+    def _absent_creation(self, kind):
+        response = self.get(self._creation_path(kind), follow_redirects=False)
+        value = _json(response.content)
+        require(
+            response.status_code == 404
+            and value.get("apiVersion") == "v1"
+            and value.get("kind") == "Status"
+            and value.get("reason") == "NotFound"
+            and value.get("code") == 404,
+            "writer_kube_creation_name_not_proven_absent",
+        )
+
+    def _pending_holder(self):
+        plan = self.creation.plan
+        require(plan.selected is not None, "writer_kube_creation_selection_required")
+        observed = []
+        for path in (
+            f"/api/v1/namespaces/{plan.namespace}",
+            f"/api/v1/namespaces/{plan.namespace}/serviceaccounts/terraform",
+            self._creation_path("pod"),
+        ):
+            response = self.get(path, follow_redirects=False)
+            require(response.status_code == 200, "writer_kube_creation_pending_read_unavailable")
+            observed.append(_json(response.content))
+        namespace, account, pod = observed
+        # Reuse the complete Pending/never-started validator without changing the
+        # original selection. Scheduler/defaulted bytes retain their reviewed pin.
+        check = RunnerHolderPod(plan.catalog, plan.image)
+        selected = check.select(
+            namespace,
+            account,
+            pod,
+            plan.selected["context"]["issuer"],
+            reviewed_pod_pin=plan.selected["pod"],
+        )
+        require(selected == plan.selected, "writer_kube_creation_identity_changed")
+
+    def create_holder(self, kind, body):
+        """One exact journaled create; no generic write, resend or remote cleanup."""
+        require(self.creation_mutex.acquire(blocking=False), "writer_kube_creation_busy")
+        try:
+            require(self.creation is not None and kind in {"pod", "secret"}, "writer_kube_original_creation")
+            self._current()
+            record = self.creation._read()
+            slot = record["slots"][kind]
+            require(
+                slot is not None and not slot["dispatched"] and slot["body_sha256"] == checksum(body),
+                "writer_kube_creation_prepared_body_required",
+            )
+            if kind == "secret":
+                require(
+                    self.startup is not None and self.startup.state == "prepared",
+                    "writer_kube_creation_startup_required",
+                )
+                self.startup.match(self.binding, self.creation.plan.selected)
+                self._pending_holder()
+            else:
+                require(self.creation.plan.selected is None, "writer_kube_creation_pod_already_selected")
+            self._absent_creation(kind)
+            if kind == "secret":
+                self.startup.start()
+            self.creation.dispatch(kind, body)
+            self._pending_create = kind, checksum(body)
+            response = self.post(
+                self._creation_path(kind, collection=True), json=body, follow_redirects=False
+            )
+            require(response.status_code == 201, "writer_kube_creation_unacknowledged")
+            self.creation.acknowledge(kind, body, _json(response.content))
+            self._current()
+            return response
+        except BaseException:
+            self.poisoned = True
+            if self._original_startup is not None:
+                self._original_startup.fail()
+            raise
+        finally:
+            self._pending_create = None
+            self.creation_mutex.release()
 
     def installation_access_review(self, key):
         require(

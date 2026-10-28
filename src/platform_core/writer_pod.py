@@ -243,6 +243,18 @@ class RunnerHolderPod:
             "holder_pod_must_never_have_started",
         )
         expected = candidate["spec"]
+        containers = spec.get("containers")
+        require(
+            isinstance(containers, list)
+            and len(containers) == 1
+            and isinstance(containers[0], dict)
+            and containers[0].get("tty", False) is False,
+            "holder_pod_admitted_spec_changed",
+        )
+        # The core API omits this non-pointer bool when false. Keep the raw
+        # observed definition pin; normalize only this known expected default.
+        if "tty" not in containers[0]:
+            expected["containers"][0].pop("tty")
         expected["nodeName"] = spec["nodeName"]
         expected["containers"][0]["env"] += deepcopy(IDENTITY_ENV)
         expected["containers"][0]["volumeMounts"].append(deepcopy(IDENTITY_MOUNT))

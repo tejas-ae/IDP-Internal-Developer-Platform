@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlencode
+from uuid import uuid4
 
 import httpcore
 import httpx
@@ -31,6 +32,7 @@ from test_writer_startup import selection_for
 
 from platform_core import writer_kubernetes as kube
 from platform_core.deletion_inventory import checksum
+from platform_core.holder_creation import HolderCreationJournal
 from platform_core.runner_contract import Rejected
 from platform_core.writer_startup import HolderStartupBudget
 
@@ -257,13 +259,19 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
                     "spec": json.loads(body)["spec"],
                     "status": {"authenticated": False},
                 }
+            elif self.command == "POST" and self.path in state.get("creation_collections", {}):
+                result = deepcopy(json.loads(body))
+                result["metadata"].update(uid=str(uuid4()), resourceVersion="1")
+                path = state["creation_collections"][self.path]
+                state["objects"][path] = deepcopy(result)
+                state["missing"].discard(path)
             else:
                 result = deepcopy(
                     state.get("objects", {}).get(self.path, {"kind": "Pod", "apiVersion": "v1"})
                 )
             missing = self.path in state.get("missing", set())
             if missing:
-                result = {
+                result = state.get("missing_body") or {
                     "apiVersion": "v1",
                     "kind": "Status",
                     "status": "Failure",
@@ -279,6 +287,10 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
                 if missing
                 else 302
                 if state["mode"] == "redirect"
+                else 503
+                if self.command == "POST"
+                and self.path in state.get("creation_collections", {})
+                and state.get("creation_uncertain")
                 else 201
                 if self.command == "POST"
                 else 200
@@ -707,3 +719,128 @@ def test_completed_startup_restores_existing_runtime_request_limits(connection, 
         s["tick"] += 61
         assert client.token_review_access()
     assert limits == [10, 10] and budget.state == "completed"
+
+
+@pytest.fixture
+def creating(connection):
+    s = connection
+    selection = s["identity"]["selection"]
+    plan = kube.RunnerHolderPod(s["catalog"], "registry.test/holder@sha256:" + "d" * 64)
+    journal = HolderCreationJournal(selection, plan, create=True)
+    journal.directory.mkdir(parents=True, mode=0o700)
+    pod = f"/api/v1/namespaces/{plan.namespace}/pods/{plan.name}"
+    secret = f"/api/v1/namespaces/{plan.namespace}/secrets/{plan.secret_name}"
+    s.update(
+        creation=journal,
+        creation_plan=plan,
+        objects={},
+        missing={pod, secret},
+        creation_collections={pod.rsplit("/", 1)[0]: pod, secret.rsplit("/", 1)[0]: secret},
+        pod_path=pod,
+        secret_path=secret,
+    )
+    with journal:
+        s["pod_body"] = journal.prepare_pod()
+        yield s
+
+
+def test_exact_holder_create_consumes_durable_send_before_real_https(creating):
+    s = creating
+    j = s["creation"]
+    observed = []
+
+    def check(path):
+        if path in s["creation_collections"]:
+            record = j._read()
+            observed.append(record["slots"]["pod"]["dispatched"] and record["slots"]["pod"]["send_claimed"])
+
+    s["after"] = check
+    with s["make"](catalog=s["catalog"], creation=j) as client:
+        response = client.create_holder("pod", s["pod_body"])
+        assert response.status_code == 201
+    assert observed == [True]
+    record = j._read()
+    assert record["slots"]["pod"]["acknowledged"]["uid"] == s["objects"][s["pod_path"]]["metadata"]["uid"]
+    assert [r["path"] for r in s["requests"]] == [kube.SELF, s["pod_path"], s["pod_path"].rsplit("/", 1)[0]]
+
+
+def test_uncertain_create_never_resends_or_adopts_a_later_matching_object(creating):
+    s = creating
+    j = s["creation"]
+    s["creation_uncertain"] = True
+    with s["make"](catalog=s["catalog"], creation=j) as client:
+        with pytest.raises(Rejected, match="unacknowledged"):
+            client.create_holder("pod", s["pod_body"])
+    assert s["pod_path"] in s["objects"]
+    with s["make"](catalog=s["catalog"], creation=j) as another:
+        raw = json.loads(another.get(s["pod_path"]).content)
+        assert j.observe("pod", raw)["acknowledged"] is False
+        with pytest.raises(Rejected, match="prepared_body_required"):
+            another.create_holder("pod", s["pod_body"])
+    assert sum(r["method"] == "POST" and r["path"] in s["creation_collections"] for r in s["requests"]) == 1
+
+
+def test_preexisting_name_refuses_before_durable_dispatch(creating):
+    s = creating
+    j = s["creation"]
+    s["missing"].discard(s["pod_path"])
+    s["objects"][s["pod_path"]] = deepcopy(s["pod_body"])
+    with s["make"](catalog=s["catalog"], creation=j) as client:
+        with pytest.raises(Rejected, match="not_proven_absent"):
+            client.create_holder("pod", s["pod_body"])
+    assert j._read()["slots"]["pod"]["dispatched"] is False
+    assert not any(r["path"] in s["creation_collections"] for r in s["requests"])
+
+
+@pytest.mark.parametrize("fault", ["kind", "reason", "code"])
+def test_malformed_not_found_cannot_release_a_create_attempt(creating, fault):
+    s = creating
+    j = s["creation"]
+    s["missing_body"] = {"apiVersion": "v1", "kind": "Status", "reason": "NotFound", "code": 404}
+    s["missing_body"][fault] = "wrong"
+    with s["make"](catalog=s["catalog"], creation=j) as client:
+        with pytest.raises(Rejected, match="not_proven_absent"):
+            client.create_holder("pod", s["pod_body"])
+    assert not j._read()["slots"]["pod"]["dispatched"]
+
+
+def test_uploaded_body_cannot_use_the_internal_create_route(creating):
+    s = creating
+    j = s["creation"]
+    with s["make"](catalog=s["catalog"], creation=j) as client:
+        with pytest.raises(Rejected, match="request_unavailable"):
+            client.post(s["pod_path"].rsplit("/", 1)[0], json=s["pod_body"])
+    assert not j._read()["slots"]["pod"]["dispatched"]
+    assert len(s["requests"]) == 1
+
+
+def test_changed_prepared_bytes_never_dispatch_even_to_the_exact_name(creating):
+    s = creating
+    j = s["creation"]
+    body = deepcopy(s["pod_body"])
+    body["spec"]["containers"][0]["image"] = "wrong:latest"
+    with s["make"](catalog=s["catalog"], creation=j) as client:
+        with pytest.raises(Rejected, match="prepared_body_required"):
+            client.create_holder("pod", body)
+    assert not j._read()["slots"]["pod"]["dispatched"] and len(s["requests"]) == 1
+
+
+def test_the_same_create_cannot_be_sent_twice_after_success(creating):
+    s = creating
+    j = s["creation"]
+    with s["make"](catalog=s["catalog"], creation=j) as client:
+        client.create_holder("pod", s["pod_body"])
+        with pytest.raises(Rejected, match="prepared_body_required"):
+            client.create_holder("pod", s["pod_body"])
+    assert sum(r["method"] == "POST" and r["path"] in s["creation_collections"] for r in s["requests"]) == 1
+
+
+@pytest.mark.parametrize("suffix", ["", "/other", "/../other"])
+def test_creation_selection_does_not_unlock_secret_collections_or_siblings(creating, suffix):
+    s = creating
+    j = s["creation"]
+    base = s["secret_path"].rsplit("/", 1)[0]
+    with s["make"](catalog=s["catalog"], creation=j) as client:
+        with pytest.raises(Rejected, match="request_unavailable"):
+            client.get(base + suffix)
+    assert len(s["requests"]) == 1

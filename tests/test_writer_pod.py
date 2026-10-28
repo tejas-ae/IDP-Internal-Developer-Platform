@@ -427,3 +427,20 @@ def test_late_child_creation_is_reaped_without_sending_a_marker(setup, monkeypat
     assert budget.state == "failed" and attachment.stream is None
     assert attachment.child.poll() is not None and attachment.startup_timer is None
     assert all(p.closed for p in (attachment.child.stdin, attachment.child.stdout, attachment.child.stderr))
+
+
+def test_api_omitted_false_tty_keeps_the_raw_pin_and_running_contract(setup):
+    setup["pod"]["spec"]["containers"][0].pop("tty")
+    before = object_pin(setup["pod"], "Pod", setup["plan"].name, setup["plan"].namespace)
+    sources = setup["sources"]()
+    assert sources.runner_holder.selected["pod"] == before
+    running(setup)
+    assert sources.runner_holder.collect()["context"] == setup["plan"].selected["context"]
+    assert "tty" not in setup["pod"]["spec"]["containers"][0]
+
+
+@pytest.mark.parametrize("value", [None, 0, "false", True])
+def test_tty_omission_does_not_allow_nonfalse_or_untyped_values(setup, value):
+    setup["pod"]["spec"]["containers"][0]["tty"] = value
+    with pytest.raises(Rejected, match="admitted_spec_changed"):
+        setup["select"]()

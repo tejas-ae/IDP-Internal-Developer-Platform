@@ -1,0 +1,114 @@
+{
+  "recorded_at": "2026-10-28T13:37:32.850077+00:00",
+  "classification": "Dated original regional resource/workload metadata and official list-price snapshot; no billing-balance or application-health guarantee",
+  "repository_head_at_observation": "5e2952cc7977ac9cb3a98034aec559c801c358ce",
+  "resource_observed_at": "2026-10-28T03:06:31.788045+00:00",
+  "workload_observed_at": "2026-10-28T03:07:57.432608+00:00",
+  "price_observed_at": "2026-10-28T03:09:24.969291+00:00",
+  "region": "us-east-1",
+  "cluster_status": "ACTIVE",
+  "kubernetes_version": "1.36",
+  "nodegroup": {
+    "status": "ACTIVE",
+    "instance_types": [
+      "m7i.large"
+    ],
+    "capacity_type": "ON_DEMAND",
+    "scaling": {
+      "minSize": 1,
+      "maxSize": 2,
+      "desiredSize": 1
+    }
+  },
+  "instances_by_type_and_state": {
+    "m7i.large:running": 1
+  },
+  "node_ebs_gib": 30,
+  "nat_by_state": {
+    "available": 1
+  },
+  "load_balancers": [
+    {
+      "type": "application",
+      "scheme": "internet-facing",
+      "state": "active"
+    }
+  ],
+  "workloads": {
+    "object_counts": {
+      "Pod": 12,
+      "Job": 1
+    },
+    "pods_by_status": {
+      "Running": 11,
+      "Succeeded": 1
+    },
+    "active_jobs": 0,
+    "persistent_volume_count": 0,
+    "persistent_volume_claim_count": 0
+  },
+  "official_price_quotes": [
+    {
+      "item": "eks_standard",
+      "unit": "Hours",
+      "rate_usd": "0.1000000000",
+      "daily_quantity": "24",
+      "daily_usd": "2.4000000000"
+    },
+    {
+      "item": "m7i_large",
+      "unit": "Hrs",
+      "rate_usd": "0.1008000000",
+      "daily_quantity": "24",
+      "daily_usd": "2.4192000000"
+    },
+    {
+      "item": "nat_gateway",
+      "unit": "Hrs",
+      "rate_usd": "0.0450000000",
+      "daily_quantity": "24",
+      "daily_usd": "1.0800000000"
+    },
+    {
+      "item": "application_load_balancer",
+      "unit": "Hrs",
+      "rate_usd": "0.0225000000",
+      "daily_quantity": "24",
+      "daily_usd": "0.5400000000"
+    },
+    {
+      "item": "node_gp3_30gb",
+      "unit": "GB-Mo",
+      "rate_usd": "0.0800000000",
+      "daily_quantity": "1",
+      "daily_usd": "0.0800000000"
+    }
+  ],
+  "daily_list_price_subtotal_usd": "6.5192000000",
+  "excluded_costs": [
+    "ALB capacity units",
+    "NAT/data transfer",
+    "public IPv4",
+    "S3/ECR/other retained storage",
+    "taxes"
+  ],
+  "private_reader_sha256": {
+    "read-running.py": "710ea2e06ddd028d10d1852b79b8f6c98415405013f46eda7cf4be59fa82804a",
+    "read-workloads.py": "c2ef621f872919397c5efa16d2e4b32d1683a0cfff30624958d5c3d59b007c04",
+    "read-prices.py": "c4d50d6b152664698ba4389c66c5cbbef0bf3263d61507670b385245da476d83"
+  },
+  "private_output_sha256": {
+    "running-raw.json": "cc74beb49791d3c74efab828689e2e3f7bf5fce35b98f9ce28eb0202d0c697d3",
+    "running-summary.json": "ec3643160d69eb9af6f80fa99639ea2303ab9fd9087687289b755e62cabec868",
+    "workloads.stdout.json": "82601489f9dff74731dfb4674a6bad145f49d568c0305b87225b5b233bf63045",
+    "workload-summary.json": "0a30f1dde2e08fad00b1c01433870817f86c5c5cd2cfa2ef1eb3aed9b1943f52",
+    "prices.json": "4000cd80cffebc0e06cbc6247ef3cec14b079110431eb3d939484498a8cd6945"
+  },
+  "persistent_changes": 0,
+  "shared_teardown": false,
+  "limits": [
+    "Private readers use the retained static identity and verified original cluster configuration; reader files are retained locally and are not claimed as committed source.",
+    "One selected VPC/region is observed. Pod Running metadata is not a fresh endpoint success or readiness guarantee. Other regions/account resources and current credit/billing balance are not inventoried.",
+    "The subtotal is a 24-hour list-price calculation for the observed quantities, excluding variable costs, credits and taxes. It is not a bill or an enforced spending cap."
+  ]
+}
