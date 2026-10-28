@@ -1069,3 +1069,8 @@ Source `020809d74ca9c1fd0e958e826c80f10e439bec67` passes [hosted run #106](https
 ## Reserve the original first writer gate
 
 The fresh local continuation is explicitly approved and records generation-three intent, delivered workflow and the one SQL-only worker. Its controller omits the explicit operator reservation and times out; preserve that failed journal. A guarded completion verifies the same operation/run/plan and performs only the missing first reservation, with no new request, redispatch or restart. [Actual readback](../evidence/service-deletions/holder-activation-check.json) observes one reserved writers_fenced action, zero observations/proofs and zero cloud changes or resource deletions. The gate is ready for later proof; writer fencing itself remains unverified. Original histories/backups and both failed execution records stay intact.
+
+
+## Prepare the holder artifact publication
+
+Add a current-action publication command for one dedicated immutable ECR repository. The command verifies the existing checked image/source, records creation and push dispatch before external writes, isolates registry authorization in a temporary private Docker configuration and checks the returned manifest against the local configuration digest. A lost reply preserves the consumed attempt; no automatic cleanup or republish is available. Forty-one focused checks pass with simulated registry/catalog responses and actual local files/locks. Full local units pass **3,023**, excluding 523 PostgreSQL cases. [Local receipt](../evidence/service-deletions/holder-registry-check.json). Actual publication and hosted verification are recorded separately. [Operating guide](HOLDER_IMAGE_PUBLICATION.md).

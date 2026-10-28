@@ -1,0 +1,39 @@
+# Publish the checked holder image
+
+The holder needs a registry manifest digest before its Pod or admission proposal can be finalized. A local Docker image ID identifies its configuration; it is not a registry manifest digest. `scripts/publish_holder_image.py` connects the checked local image to one new repository owned by the current original writer action.
+
+## Prepare the exact destination
+
+The command requires the retained original selection, a current generation-three `writers_fenced` action, the unchanged checked image and committed publication code. It checks the image's input hashes against its original Git source and current bytes, then verifies the cached Linux/amd64 image ID and source/build labels. Build reports contain public metadata and may retain their producer's 0644 mode; private plans and attempts remain 0600.
+
+```sh
+PYTHONPATH=.:src .venv/bin/python scripts/publish_holder_image.py \
+  --prepare \
+  --image-report .local/ci/holder-creation/local-holder-image.json
+```
+
+Preparation authenticates the existing operator, checks the proposed repository absent and saves a private reviewed plan. It creates no AWS resource. The destination is `idp/holders/<original-action-id>`, separate from service and existing Terraform image repositories. The plan fixes region, account, action, source, image ID, immutable tag, AES256 encryption and ownership tags. A pre-existing repository refuses; it is never silently adopted.
+
+## Publish once and read the result
+
+Pass the returned review hash within thirty minutes:
+
+```sh
+PYTHONPATH=.:src .venv/bin/python scripts/publish_holder_image.py \
+  --publish <review-sha256> \
+  --image-report .local/ci/holder-creation/local-holder-image.json
+```
+
+The command rechecks the original catalog and operator, retained plan bytes, private directory and exclusive lock. It saves dispatch before repository creation, records the returned repository identity and creation time, and independently reads back that identity and its tags. It then records one push invocation before starting Docker.
+
+ECR authorization is checked for the expected registry and expiry. The token appears only in memory and an owned temporary Docker configuration with mode 0600, removed on exit. No login command adds credentials to the user's permanent Docker configuration or credential helper. Neither authorization nor passwords enter arguments, attempt journals or evidence. The token itself is a reusable capability until expiry; removing the local file does not revoke it. [AWS authentication and push documentation](https://docs.aws.amazon.com/AmazonECR/latest/userguide/docker-push-ecr-image.html).
+
+After push, a fresh `BatchGetImage` response must match the exact repository and immutable tag. Its returned manifest bytes must hash to the returned digest, use a supported single-image format and reference the checked local configuration digest. The resulting private `result.json` contains the immutable image reference. [AWS manifest API](https://docs.aws.amazon.com/AmazonECR/latest/APIReference/API_BatchGetImage.html).
+
+## Preserve uncertain writes
+
+The canonical directory is `.local/cloud/holder-images/<binding-sha256>/`. Its private plan, attempt and result stay with the original action. Unknown files, replaced locks/directories, changed plans and changed attempt bytes refuse. The filesystem lock coordinates cooperating local operators; it cannot exclude another AWS administrator.
+
+A missing create or push reply is not permission to retry. The dispatched attempt remains consumed, even if the external resource exists or the request failed before reaching AWS. Reinvoking publication refuses instead of creating replacement history or deleting resources. A later reconciliation needs review of the retained original attempt. One recorded Docker invocation can perform its own internal network retries; the journal does not claim a single wire request or cancel an in-flight upload.
+
+This command creates only the dedicated artifact repository and publishes the checked image. It installs no holder, Pod, Secret, admission revision, permission or writer barrier, admits no proof and deletes no resource. The reserved gate remains unproven. Actual publication results and exact-source verification belong in the [evidence index](../evidence/service-deletions/README.md). Final shared teardown requires fresh explicit approval.

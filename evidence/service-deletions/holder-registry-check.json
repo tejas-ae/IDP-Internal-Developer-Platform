@@ -1,0 +1,53 @@
+{
+  "recorded_at": "2026-10-28T19:54:54.561112+00:00",
+  "classification": "Content-bound local holder publication verification; external services and Docker commands simulated",
+  "unit": {
+    "tests": 3023,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_registry_cases": 41,
+  "excluded_postgresql_integration_cases": 523,
+  "source_sha256": {
+    "src/platform_core/holder_registry.py": "b4207f0f14e88fcdfc43e51ae88d3265ce66d16f32ad361a6c66349b168bd06a",
+    "scripts/publish_holder_image.py": "47ae23cb9891adce81e03bb5016abe58e79e4da5021c64c73c6d541f36c12534",
+    "tests/test_holder_registry.py": "55a3b28431248ca63ac77b0c2824d46a8656a4b89a68323670c6013606a18d33",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+    "src/platform_core/cloud_foundation.py": "101f1213fd39b9e9aad4b79e83f0447087781ef60a8ba58c56578a04fe26842a",
+    "src/platform_core/publication_fence.py": "17de319603f7acbeb44e0a68aca88a02618d481d4bb64503b16020571d3c791e"
+  },
+  "retained_final_input_files": 388,
+  "private_final_input_archive_sha256": "7aa1c2011f1bfa276bb3f59b7ee426aebf7d6509abc7db05fbc6b1b322f43737",
+  "private_final_input_hashes_sha256": "2f1e3e7211006e0aed95ac6a5874bb45528eda180ed17d9c08a04c7942b10f59",
+  "original_report_sha256": {
+    "registry-focused.xml": "798d9d408d29dd6ff39dd4f7e202d1b5994083da43e985a6a61ee3ffc42e5dd6",
+    "registry-final-focused.xml": "19f349b4e330a7c6e832298ec68ca1afc36796c8836cf1e2f9dcf612f17afdec",
+    "registry-checked-focused.xml": "7648212f035ca3297d4998f5d81648558e9e47f122ea8fcef4dd7f32b51750b4",
+    "registry-command-focused.xml": "1d5820463efd17b1e526cd3f9c0c4545dd3b93721ec5ba845ebe2fd0d22e043f",
+    "registry-unit.xml": "347f3f1f364a67c1d2aeaee6fc6298db045ef5f405865a3efc824c220106fef8",
+    "registry-lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "registry-format.log": "1e4413d82a2694561006cd96547415ca554b53796de924ca0a2188ecee8d3f2a"
+  },
+  "aws_resources_created": 0,
+  "registry_upload_performed": false,
+  "holders_installed": 0,
+  "proofs_admitted": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 41 new cases overlap 3023 unit cases. The 523 PostgreSQL integrations are excluded from local execution.",
+    "Actual temporary files, private permissions, advisory locks and SDK input/configuration checks use simulated catalog, ECR and Docker responses. No actual push, repository create or holder installation occurs in these tests.",
+    "Earlier focused passes of 32 and 37 cases precede the final 41-case source and are preserved, not added to the total.",
+    "An ECR token is reusable until expiry. Removing its owned temporary Docker configuration neither revokes it nor guarantees cancellation of an in-flight upload.",
+    "The journal records one Docker invocation, not one wire request; Docker can retry internal network operations. Unknown dispatched results refuse automatic republication or cleanup.",
+    "The retained local image has a separate 22-condition actual build receipt at source 020809d74ca9c1fd0e958e826c80f10e439bec67. Actual registry and committed-source hosted results remain separate."
+  ]
+}
