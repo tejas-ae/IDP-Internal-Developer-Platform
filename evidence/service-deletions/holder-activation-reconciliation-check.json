@@ -1,0 +1,91 @@
+{
+  "recorded_at": "2026-10-28T18:53:18.378917+00:00",
+  "classification": "One failed approved local window followed by read-only original-export reconciliation; no second activation performed",
+  "original_attempt": {
+    "started_at": "2026-10-28T18:47:57.224004+00:00",
+    "stopped_at": "2026-10-28T18:47:57.887849+00:00",
+    "stage": "stopped_for_original_state_reconciliation",
+    "failure": "Exact original release workflow/run NOT_FOUND",
+    "original_server_resumed": true,
+    "original_server_image_and_mounts_matched": true,
+    "catalog_writes": 0,
+    "worker_started": false,
+    "cloud_changes": 0,
+    "history_recreated": false,
+    "private_attempt_sha256": "137cf9634de515f3878272546da76dc0572b1d6e3335989baf2679d8579dd0ca"
+  },
+  "retained_catalog": {
+    "catalog_writes": 0,
+    "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+    "cloud_requests": 0,
+    "current_action_observed": false,
+    "deletion_executions": 0,
+    "desired_state": "present",
+    "observed_at": "2026-10-28T18:48:29.810397+00:00",
+    "original_scope_sha256": "a8b7d54df713c75490cbbbdc74740df6e0e46b822d69c5a5bc794dd64285c25f",
+    "reserved_actions": 0,
+    "runtime_ready": false,
+    "service_generation": 2,
+    "shared_teardown": false,
+    "status": "deletion_request_required"
+  },
+  "namespace_observation": {
+    "observed_at": "2026-10-28T18:49:57.725041+00:00",
+    "retention_seconds": 86400,
+    "running_workflows": 0,
+    "original_release_finished_at": "2026-10-16T18:43:53.830874+00:00"
+  },
+  "original_export_review": {
+    "observed_at": "2026-10-28T18:51:30.002191+00:00",
+    "classification": "Read-only original export/catalog comparison and offline deterministic replay; no server history restored",
+    "history_sha256": "9cdf9a95a7a16101966ba034b88cf7cba92c01a4ab15cbd26587ad7aca9a2ec9",
+    "catalog_export_sha256": "8c28f93ef07111484e6ad6babb18a016c12380fc95a6d179a5e2c139f2fb1620",
+    "history_events": 33,
+    "original_run_id_matches": true,
+    "memo_matches_original_catalog": true,
+    "completed_result_matches_original_catalog": true,
+    "retained_audit_hashes_match": true,
+    "offline_replay_passed": true,
+    "catalog_writes": 0,
+    "history_imports": 0,
+    "cloud_changes": 0
+  },
+  "fresh_reconciliation_preflight": {
+    "approval_required": true,
+    "backup_verified": true,
+    "catalog_writes": 0,
+    "checked_at": "2026-10-28T18:52:41.944996+00:00",
+    "cloud_changes": 0,
+    "controller_sha256": "821b7d48d5367f92237fa2cdcdeddb27714a413e5a38b5cfa40679046693e5c0",
+    "generation": 2,
+    "history_verifier_sha256": "ecf87dd8ff8707a241b86c5544edcdbb4fdf2abe5f4560f1db46f3b49f7edad5",
+    "original_temporal_state": "running",
+    "plan_sha256": "350224e4fec87b750531066b54db90f715c1b3802c10e4556eb9fd564888c85f",
+    "retained_release": {
+      "catalog_export_sha256": "8c28f93ef07111484e6ad6babb18a016c12380fc95a6d179a5e2c139f2fb1620",
+      "history_events": 33,
+      "history_restored": false,
+      "history_sha256": "9cdf9a95a7a16101966ba034b88cf7cba92c01a4ab15cbd26587ad7aca9a2ec9",
+      "live_original_history": "NOT_FOUND",
+      "namespace_id_matches_original": true,
+      "offline_replay_passed": true,
+      "result_and_memo_match_current_original_catalog": true,
+      "retention_seconds": 86400,
+      "running_workflows": 0
+    },
+    "worker_verified": true
+  },
+  "approval_boundary": "The one approved window stopped. A fresh local reconciliation window requires explicit approval before recording intent or starting the SQL-only worker. No proof admission, AWS/IAM/Kubernetes change, resource deletion or shared teardown is included.",
+  "private_reconciliation_controller_committed": false,
+  "private_backup_files_verified": true,
+  "source_tests_and_hosted_run_recorded_separately": true,
+  "runtime_ready": false,
+  "original_action_created": false,
+  "shared_teardown": false,
+  "limits": [
+    "One-day retention is observed configuration. Missing history predates restart and is consistent with retention; the exact historical deletion event is not independently observed.",
+    "The original 33-event export remains byte-for-byte consistent with the published October 16 audit. Its result, memo and run match the unchanged original catalog, and offline deterministic replay passes. Nothing is imported into the live server.",
+    "Read-only diagnostics initially fail on a relative SQLite URI, an incorrect catalog timestamp column and the saved operations dictionary shape. Corrected checks pass; earlier attempts remain private.",
+    "The private controller and history verifier hashes describe local preparation, not committed-source hosted coverage. No actual holder, policy, permission denial, removal or recovery lifecycle is established."
+  ]
+}
