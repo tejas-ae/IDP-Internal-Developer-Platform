@@ -19,6 +19,7 @@ from pathlib import Path
 from platform_core.deletion_inventory import checksum, require
 from platform_core.runner_contract import Rejected
 from platform_core.writer_context import PodHoldingReader
+from platform_core.writer_startup import HolderStartupBudget
 from platform_core.writer_stdio import StdioSocket
 from platform_core.writer_tokens import PROJECTED_TOKEN
 
@@ -199,17 +200,36 @@ class KubectlHolderAttachment:
     """
 
     def __init__(
-        self, reader, *, kubectl, kubectl_sha256, aws, aws_sha256, kubeconfig, kubeconfig_sha256, seconds=900
+        self,
+        reader,
+        *,
+        kubectl,
+        kubectl_sha256,
+        aws,
+        aws_sha256,
+        kubeconfig,
+        kubeconfig_sha256,
+        seconds=900,
+        startup=None,
     ):
         require(isinstance(reader, PodStdioHoldingReader), "holder_attach_original_reader")
         require(type(seconds) is int and 1 <= seconds <= 1800, "holder_attach_lifetime")
         self.reader, self.scope, self.seconds = reader, reader.scope, seconds
+        self.startup = self._original_startup = startup
+        if startup is not None:
+            require(
+                isinstance(startup, HolderStartupBudget)
+                and startup.guard == reader.guard
+                and getattr(reader.client, "startup", None) is startup,
+                "holder_attach_original_startup",
+            )
+            startup.match(reader.binding, reader.selected)
         self.kubectl = _PinnedFile(kubectl, kubectl_sha256, executable=True)
         self.aws = _PinnedFile(aws, aws_sha256, executable=True)
         self.kubeconfig = _PinnedFile(kubeconfig, kubeconfig_sha256)
         self._configuration()
         self.used = self.expired = False
-        self.child = self.stream = self.timer = self.stderr_thread = None
+        self.child = self.stream = self.timer = self.startup_timer = self.stderr_thread = None
         self.stderr_bytes, self.stderr_error = 0, False
         self.stop = threading.Event()
         self.connection = None
@@ -270,11 +290,17 @@ class KubectlHolderAttachment:
         )
 
     def _current(self):
+        require(self.startup is self._original_startup, "holder_attach_startup_changed")
+        if self.startup is not None:
+            self.startup.match(self.reader.binding, self.reader.selected)
+            self.startup.limit(60)
         require(self.reader.scope == self.scope, "holder_attach_reader_changed")
         self.reader._current()
         self.kubectl.read()
         self.aws.read()
         self._configuration()
+        if self.startup is not None:
+            self.startup.limit(60)
 
     def _command(self):
         c = self.reader.selected["context"]
@@ -348,10 +374,16 @@ class KubectlHolderAttachment:
         self.expired = True
         self._terminate()
 
+    def _startup_expire(self):
+        if self._original_startup.expire():
+            self._expire()
+
     def __enter__(self):
         require(not self.used, "holder_attach_already_used")
         self.used = True
         try:
+            if self.startup is not None:
+                self.startup.remaining()
             self._current()
             self.reader.collect()
             self._current()
@@ -365,6 +397,10 @@ class KubectlHolderAttachment:
                 close_fds=True,
                 start_new_session=True,
             )
+            if self.startup is not None:
+                self.startup_timer = threading.Timer(self.startup.remaining(), self._startup_expire)
+                self.startup_timer.daemon = True
+                self.startup_timer.start()
             self.timer = threading.Timer(self.seconds, self._expire)
             self.timer.daemon = True
             self.timer.start()
@@ -378,25 +414,34 @@ class KubectlHolderAttachment:
                 "holder_attach_child_unavailable",
             )
             self.stream = StdioSocket(
-                self.child.stdout.fileno(), self.child.stdin.fileno(), side="operator", seconds=self.seconds
+                self.child.stdout.fileno(),
+                self.child.stdin.fileno(),
+                side="operator",
+                seconds=self.seconds,
+                startup=self.startup,
             )
             self.stream.__enter__()
+            self._current()
+            require(not self.expired, "holder_attach_startup_expired")
             self.connection = self.stream.connection
             return self
         except BaseException:
+            if self._original_startup is not None:
+                self._original_startup.fail()
             self.close()
             raise
 
     def close(self):
         errors = []
-        try:
-            if self.timer is not None:
-                self.timer.cancel()
-                if self.timer.ident is not None:
-                    self.timer.join(1)
-                    require(not self.timer.is_alive(), "holder_attach_timer_unresolved")
-        except BaseException as error:
-            errors.append(error)
+        for timer in (self.startup_timer, self.timer):
+            try:
+                if timer is not None:
+                    timer.cancel()
+                    if timer.ident is not None:
+                        timer.join(1)
+                        require(not timer.is_alive(), "holder_attach_timer_unresolved")
+            except BaseException as error:
+                errors.append(error)
         try:
             if self.stream is not None:
                 self.stream.close()

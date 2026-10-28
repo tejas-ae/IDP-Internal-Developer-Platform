@@ -14,6 +14,7 @@ import time
 
 from platform_core.deletion_inventory import require
 from platform_core.runner_contract import Rejected
+from platform_core.writer_startup import HolderStartupBudget
 
 MAGIC = b"idp-holder-stream/1\n"
 CHUNK = 65536
@@ -30,11 +31,18 @@ class StdioSocket:
     Original descriptor blocking flags are restored; caller descriptors stay open.
     """
 
-    def __init__(self, input_fd, output_fd, *, side, seconds=900, ready_seconds=60, max_bytes=MAX_BYTES):
+    def __init__(
+        self, input_fd, output_fd, *, side, seconds=900, ready_seconds=60, max_bytes=MAX_BYTES, startup=None
+    ):
         require(isinstance(side, str) and side in {"operator", "holder"}, "holder_stream_side")
         require(type(seconds) is int and 1 <= seconds <= 1800, "holder_stream_lifetime")
         require(type(ready_seconds) is int and 1 <= ready_seconds <= 120, "holder_stream_ready_window")
         require(type(max_bytes) is int and 1 <= max_bytes <= MAX_BYTES, "holder_stream_transfer_limit")
+        require(
+            startup is None or isinstance(startup, HolderStartupBudget) and side == "operator",
+            "holder_stream_operator_startup",
+        )
+        self.startup = self._original_startup = startup
         require(
             type(input_fd) is int
             and type(output_fd) is int
@@ -70,6 +78,8 @@ class StdioSocket:
         pending = MAGIC
         while pending:
             remaining = min(self._remaining(), self.ready_deadline - time.monotonic())
+            if self.startup is not None:
+                remaining = min(remaining, self.startup.remaining())
             require(remaining > 0, "holder_stream_ready_deadline")
             if self.side == "holder":
                 readable, _, _ = select.select([self.input_fd], [], [], remaining)
@@ -83,6 +93,8 @@ class StdioSocket:
             else:
                 _, writable, _ = select.select([], [self.output_fd], [], remaining)
                 require(bool(writable), "holder_stream_ready_deadline")
+                if self.startup is not None:
+                    self.startup.remaining()
                 try:
                     sent = os.write(self.output_fd, pending)
                 except BlockingIOError:
@@ -94,6 +106,9 @@ class StdioSocket:
         require(not self.used, "holder_stream_already_used")
         self.used = True
         try:
+            require(self.startup is self._original_startup, "holder_stream_startup_changed")
+            if self.startup is not None:
+                self.startup.remaining()
             self.deadline = time.monotonic() + self.seconds
             self.ready_deadline = time.monotonic() + self.ready_seconds
             self.input_fd = os.dup(self.source[0])
@@ -108,12 +123,16 @@ class StdioSocket:
                 self.flags.append((descriptor, os.get_blocking(descriptor)))
                 os.set_blocking(descriptor, False)
             self._marker()
+            if self.startup is not None:
+                self.startup.remaining()
             self.connection, self.peer = socket.socketpair()
             self.peer.setblocking(False)
             self.thread = threading.Thread(target=self._relay, daemon=True)
             self.thread.start()
             return self
         except BaseException:
+            if self._original_startup is not None:
+                self._original_startup.fail()
             self.close()
             raise
 

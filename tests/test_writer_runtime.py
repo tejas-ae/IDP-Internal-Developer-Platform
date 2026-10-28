@@ -39,7 +39,13 @@ def setup(remote_case, certificates):
 
     @contextmanager
     def connection(
-        kind="publisher", *, endpoint_change=None, token_change=None, seconds=900, client_factory=None
+        kind="publisher",
+        *,
+        endpoint_change=None,
+        token_change=None,
+        seconds=900,
+        client_factory=None,
+        startup=None,
     ):
         record = {"tokens": [], "errors": [], "results": []}
         s["connections"].append(record)
@@ -90,6 +96,7 @@ def setup(remote_case, certificates):
                 certificates["server"](),
                 seconds=seconds,
                 monotonic=lambda: s["ticks"]["operator"],
+                startup=startup,
             )
             record["operator"] = operator
             try:

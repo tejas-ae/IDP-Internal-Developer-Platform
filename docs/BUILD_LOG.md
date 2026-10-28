@@ -1028,3 +1028,10 @@ At source `304969c667374c054e183eeb668dcf7e9e2d1015`, the [actual read-only comm
 
 
 [Hosted run #104](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40435691350) verifies the corrected source with **3,381 Python cases / 49 Terraform mocks / six application-container / 22 holder-image checks**. The [source receipt](../evidence/service-deletions/installation-readback-source-run.json) verifies the artifact digest, all 378 source blobs, final local inputs, eleven critical hashes and every report input map. Counts overlap. All reported check-job steps pass; publishing identity is skipped. Evidence/documentation publication adds no runtime change after the verified source.
+
+
+## Keep holder startup on one deadline
+
+Add `HolderStartupBudget` bound to the original action and selected Pod pins. Start its fixed 60-second wall/monotonic window before future immutable Secret dispatch; keep the same instance through client reads, operator opening, attachment, marker delivery and runner TLS/purpose-token authentication. A local marker write cannot acknowledge remote receipt, so authenticated runner readiness completes the window. Protect terminal transitions against concurrent failure and delayed timer callbacks. Failure retains original history and reaps only owned local attachment resources.
+
+Final local verification passes **2,942 unit cases**, including **84 new cases**, with 523 PostgreSQL cases excluded; lint/format pass 283 files. Preserve the initial local-server permission failure, marker-only checkpoint, stale signed fixture token and full-suite module-path collection failure. The [receipt](../evidence/service-deletions/holder-startup-window-check.json) records every report and the 382-file final snapshot. [Operating guide](HOLDER_STARTUP_WINDOW.md). These are cooperative continuation limits with simulated cloud responses, not a hard real-time bound or live EKS startup proof. Exact-source hosted verification is separate; no action, Pod, Secret, policy or shared teardown occurs.

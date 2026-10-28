@@ -31,6 +31,7 @@ from platform_core.writer_exchange import (
 from platform_core.writer_messages import HolderObservationJournal, _hash, _stamp
 from platform_core.writer_remote import HeldWriterAcquisitions, RemoteWriterAcquisitions, _body, remote_ready
 from platform_core.writer_route import connect_route, validate_route
+from platform_core.writer_startup import HolderStartupBudget
 
 PROTOCOL = "idp-holder-runtime/1"
 MAX_COMMANDS = 16
@@ -177,12 +178,13 @@ class _Lifetime:
 class _OperationBudget(_Budget):
     """Every frame/action uses the shorter operation and connection deadline."""
 
-    def __init__(self, clock, monotonic, life):
-        self.life = life
+    def __init__(self, clock, monotonic, life, startup=None):
+        self.life, self.startup = life, startup
         super().__init__(clock, monotonic)
 
     def remaining(self):
-        return min(super().remaining(), self.life.remaining())
+        remaining = min(super().remaining(), self.life.remaining())
+        return remaining if self.startup is None else self.startup.limit(remaining)
 
 
 class OperatorHolderConnection:
@@ -192,7 +194,9 @@ class OperatorHolderConnection:
     command. No metadata file or uploaded flag can substitute for those objects.
     """
 
-    def __init__(self, remote, journal, kind, accepted_socket, context, *, seconds=900, monotonic=None):
+    def __init__(
+        self, remote, journal, kind, accepted_socket, context, *, seconds=900, monotonic=None, startup=None
+    ):
         require(
             isinstance(remote, RemoteWriterAcquisitions)
             and isinstance(journal, HolderObservationJournal)
@@ -218,8 +222,21 @@ class OperatorHolderConnection:
         self.channel, self.life = None, None
         self.sequence, self.used, self.poisoned, self.closed = 0, False, False, False
         self.lock = threading.Lock()
+        self.startup = self._original_startup = startup
+        if startup is not None:
+            require(
+                isinstance(startup, HolderStartupBudget)
+                and kind == "runner"
+                and getattr(remote.verifier.contexts.runner.client, "startup", None) is startup,
+                "holder_runtime_original_startup",
+            )
+            startup.match(self.binding, remote.verifier.contexts.runner.selected)
 
     def _components(self):
+        require(self.startup is self._original_startup, "holder_runtime_startup_changed")
+        if self.startup is not None:
+            self.startup.match(self.binding, self.remote.verifier.contexts.runner.selected)
+            self.startup.limit(60)
         self.remote._components()
         self.journal._components()
         require(
@@ -240,10 +257,12 @@ class OperatorHolderConnection:
         try:
             require(not self.used and not self.closed, "holder_runtime_already_opened")
             self.used = True
+            if self.startup is not None:
+                self.startup.remaining()
             self._components()
             _context(self.context, ssl.PROTOCOL_TLS_SERVER)
             self.life = _Lifetime(self.remote.clock, self.monotonic, self.seconds)
-            budget = _OperationBudget(self.remote.clock, self.monotonic, self.life)
+            budget = _OperationBudget(self.remote.clock, self.monotonic, self.life, self.startup)
             self.socket.settimeout(budget.remaining())
             self.channel = self.context.wrap_socket(self.socket, server_side=True)
             require(
@@ -259,6 +278,8 @@ class OperatorHolderConnection:
                 budget,
             )
             self.life.remaining()
+            if self.startup is not None:
+                self.startup.complete()
             return self
         except BaseException as error:
             self._fail()
@@ -269,6 +290,8 @@ class OperatorHolderConnection:
             self.lock.release()
 
     def _fail(self):
+        if self._original_startup is not None:
+            self._original_startup.fail()
         self.poisoned = self.remote.poisoned = self.journal.poisoned = True
         self.close()
 

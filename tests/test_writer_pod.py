@@ -33,6 +33,7 @@ from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import PodStdioHoldingReader
 from platform_core.writer_bootstrap import OriginalWriterOperator
 from platform_core.writer_pod import IDENTITY_ENV, IDENTITY_MOUNT, IDENTITY_VOLUME, RunnerHolderPod
+from platform_core.writer_startup import HolderStartupBudget
 
 IMAGE = "registry.test/idp/holder@sha256:" + "d" * 64
 
@@ -100,6 +101,40 @@ def endpoint(certificates):
         "server_name": "operator.test",
         "certificate_sha256": certificates["pin"],
     }
+
+
+def running(s):
+    pod = s["pod"]
+    pod["status"] = {
+        "phase": "Running",
+        "conditions": [{"type": k, "status": "True"} for k in ("Ready", "Initialized", "ContainersReady")],
+        "containerStatuses": [
+            {
+                "name": "holder",
+                "ready": True,
+                "started": True,
+                "restartCount": 0,
+                "state": {"running": {"startedAt": pod["metadata"]["creationTimestamp"]}},
+                "containerID": "containerd://" + "c" * 64,
+                "imageID": IMAGE,
+            }
+        ],
+    }
+
+
+def startup_sources(s):
+    sources = s["sources"]()
+    tick = [100.0]
+    budget = HolderStartupBudget(
+        s["plan"].binding,
+        s["plan"].selected,
+        s["catalog"].guard,
+        clock=s["catalog"].clock,
+        monotonic=lambda: tick[0],
+    )
+    sources.runner_holder.client.startup = budget
+    s["s"]["runner"] = sources.runner_holder
+    return sources, budget, tick
 
 
 def test_proposal_contains_no_guessed_identity_or_private_profile(setup):
@@ -280,3 +315,115 @@ def test_remote_route_and_changed_action_cannot_release_configuration(setup, cer
     present({"value": setup["value"]})
     with pytest.raises(Rejected, match="original_binding_required"):
         setup["plan"].configuration(sources, endpoint(certificates), certificates["ca"])
+
+
+def test_operator_and_attachment_consume_the_same_startup_window(setup):
+    sources, budget, tick = startup_sources(setup)
+    budget.start()
+    tick[0] += 40
+    running(setup)
+    with OriginalWriterOperator(
+        setup["selection"], setup["catalog"], sources, create=True, startup=budget
+    ) as operator:
+        assert budget.state == "active" and budget.remaining() == 20
+        tick[0] += 19
+        attachment = setup["s"]["make"](startup=budget)
+        with attachment:
+            assert budget.state == "active" and attachment.startup_timer.is_alive()
+            # Runtime TLS/token completion is exercised by its separate live-pipe tests.
+            budget.complete()
+            attachment._startup_expire()
+            assert not attachment.expired
+            tick[0] += 61
+            assert budget.limit(900) == 900
+            attachment.connection.settimeout(2)
+            attachment.connection.sendall(b"same-window")
+            assert attachment.connection.recv(11) == b"same-window"
+            operator.guard(operator.binding)
+        assert attachment.child.returncode == 0 and not attachment.expired
+    assert not setup["b"]["p_api"].writes and not setup["b"]["r_api"].writes
+    assert not setup["a"]["issuer"].requests
+
+
+@pytest.mark.parametrize("state", ["prepared", "completed"])
+def test_operator_requires_the_active_original_window_before_opening_files(setup, state):
+    sources, budget, _ = startup_sources(setup)
+    if state == "completed":
+        budget.start().complete()
+    operator = OriginalWriterOperator(
+        setup["selection"], setup["catalog"], sources, create=True, startup=budget
+    )
+    running(setup)
+    with pytest.raises(Rejected, match="active_window_required"):
+        operator.__enter__()
+    assert operator.closed and operator.fd is None and budget.state == "failed"
+    assert list(setup["directory"].iterdir()) == []
+
+
+def test_expiry_during_operator_context_read_preserves_partial_history(setup, monkeypatch):
+    sources, budget, tick = startup_sources(setup)
+    running(setup)
+    budget.start()
+    before = deepcopy(setup["value"])
+    transport = sources.runner_holder.client._transport
+    original = transport.handler
+
+    def late(request):
+        result = original(request)
+        tick[0] += 60
+        return result
+
+    monkeypatch.setattr(transport, "handler", late)
+    operator = OriginalWriterOperator(
+        setup["selection"], setup["catalog"], sources, create=True, startup=budget
+    )
+    with pytest.raises(Rejected, match="startup_deadline"):
+        operator.__enter__()
+    assert budget.state == "failed" and operator.closed and operator.fd is None
+    assert list(setup["directory"].iterdir())
+    assert setup["value"] == before
+
+
+def test_two_attachment_observations_cannot_each_get_a_new_startup_window(setup, monkeypatch):
+    sources, budget, tick = startup_sources(setup)
+    running(setup)
+    budget.start()
+    original = sources.runner_holder.collect
+
+    def slow():
+        observed = original()
+        tick[0] += 31
+        return observed
+
+    monkeypatch.setattr(sources.runner_holder, "collect", slow)
+    attachment = setup["s"]["make"](startup=budget)
+    with pytest.raises(Rejected, match="startup_deadline"):
+        attachment.__enter__()
+    assert budget.state == "failed" and attachment.stream is None
+    assert attachment.child.poll() is not None
+    assert all(p.closed for p in (attachment.child.stdin, attachment.child.stdout, attachment.child.stderr))
+    assert not attachment.timer.is_alive() and not attachment.startup_timer.is_alive()
+    with pytest.raises(Rejected, match="already_used"):
+        attachment.__enter__()
+
+
+def test_late_child_creation_is_reaped_without_sending_a_marker(setup, monkeypatch):
+    from platform_core import writer_attach
+
+    _, budget, tick = startup_sources(setup)
+    running(setup)
+    budget.start()
+    original = writer_attach.subprocess.Popen
+
+    def late(*args, **kwargs):
+        child = original(*args, **kwargs)
+        tick[0] += 60
+        return child
+
+    monkeypatch.setattr(writer_attach.subprocess, "Popen", late)
+    attachment = setup["s"]["make"](startup=budget)
+    with pytest.raises(Rejected, match="startup_deadline"):
+        attachment.__enter__()
+    assert budget.state == "failed" and attachment.stream is None
+    assert attachment.child.poll() is not None and attachment.startup_timer is None
+    assert all(p.closed for p in (attachment.child.stdin, attachment.child.stdout, attachment.child.stderr))

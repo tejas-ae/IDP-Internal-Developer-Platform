@@ -29,6 +29,7 @@ from platform_core.writer_installation import RetainedHolderInstallation
 from platform_core.writer_mailbox import quiet_http
 from platform_core.writer_messages import _json
 from platform_core.writer_operator import WriterOperatorCatalog
+from platform_core.writer_startup import HolderStartupBudget
 
 SELF = "/apis/authentication.k8s.io/v1/selfsubjectreviews"
 ACCESS = "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews"
@@ -120,6 +121,7 @@ class OriginalKubernetesClient(httpx.Client):
         *,
         catalog=None,
         installation=None,
+        startup=None,
         seconds=900,
         clock=None,
         monotonic=None,
@@ -147,6 +149,7 @@ class OriginalKubernetesClient(httpx.Client):
         self.authenticated, self.poisoned, self.authentication_calls = False, False, 0
         self.mutex = threading.Lock()
         self.catalog, self.binding = catalog, None
+        self.startup = self._original_startup = startup
         if catalog is not None:
             require(
                 isinstance(catalog, WriterOperatorCatalog)
@@ -162,13 +165,26 @@ class OriginalKubernetesClient(httpx.Client):
                 "writer_kube_current_original_action",
             )
             self._catalog()
+        if startup is not None:
+            require(
+                isinstance(startup, HolderStartupBudget)
+                and catalog is not None
+                and startup.guard == catalog.guard,
+                "writer_kube_original_startup",
+            )
+            startup.match(self.binding, startup.selected)
+            startup.limit(15)
         caller = reads._call("sts", "get_caller_identity")
+        if startup is not None:
+            startup.limit(15)
         require(
             caller["Account"] == self.identity.context["account_id"]
             and caller["Arn"] == self.identity.context["principal_arn"],
             "writer_kube_actual_operator",
         )
         cluster = reads._call("eks", "describe_cluster", name=CLUSTER)["cluster"]
+        if startup is not None:
+            startup.limit(15)
         require(
             cluster["arn"] == f"arn:aws:eks:us-east-1:{caller['Account']}:cluster/{CLUSTER}"
             and cluster["status"] == "ACTIVE"
@@ -224,6 +240,10 @@ class OriginalKubernetesClient(httpx.Client):
         self.identity.current()
         self.aws.read()
         self.config.read()
+        require(self.startup is self._original_startup, "writer_kube_startup_changed")
+        if self.startup is not None:
+            self.startup.match(self.binding, self.startup.selected)
+            self.startup.limit(15)
         require(self.installation is self._original_installation, "writer_kube_installation_changed")
         if self.installation is not None:
             self.installation.current()
@@ -297,7 +317,7 @@ class OriginalKubernetesClient(httpx.Client):
             input=b"",
             env=env,
             capture_output=True,
-            timeout=10,
+            timeout=10 if self.startup is None else self.startup.limit(10),
             close_fds=True,
         )
         require(
@@ -438,10 +458,14 @@ class OriginalKubernetesClient(httpx.Client):
                     (self.clock() - started).total_seconds() <= 15 and self.monotonic() - tick <= 15,
                     "writer_kube_request_deadline",
                 )
+                if self.startup is not None:
+                    self.startup.limit(15)
 
             request.headers["Authorization"] = "Bearer " + self._token()
             budget()
             remaining = min(15 - (self.clock() - started).total_seconds(), 15 - (self.monotonic() - tick))
+            if self.startup is not None:
+                remaining = self.startup.limit(remaining)
             require(remaining > 0, "writer_kube_request_deadline")
             request.extensions["timeout"] = {
                 "connect": min(3, remaining),
@@ -471,6 +495,8 @@ class OriginalKubernetesClient(httpx.Client):
             return response
         except Exception:
             self.poisoned = True
+            if self._original_startup is not None:
+                self._original_startup.fail()
             raise Rejected("writer_kube_request_unavailable_no_raw_credentials_or_response") from None
         finally:
             if response is not None:
@@ -497,6 +523,8 @@ class OriginalKubernetesClient(httpx.Client):
             return self
         except Exception:
             self.poisoned = True
+            if self._original_startup is not None:
+                self._original_startup.fail()
             self.close()
             raise Rejected("writer_kube_original_operator_authentication_unavailable") from None
 
@@ -532,4 +560,6 @@ class OriginalKubernetesClient(httpx.Client):
             return status["allowed"]
         except Exception:
             self.poisoned = True
+            if self._original_startup is not None:
+                self._original_startup.fail()
             raise Rejected("writer_kube_access_review_unavailable_no_raw_response") from None

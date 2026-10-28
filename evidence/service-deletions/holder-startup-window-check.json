@@ -1,0 +1,131 @@
+{
+  "recorded_at": "2026-10-28T01:44:00.833167+00:00",
+  "classification": "Local shared-startup-window verification with real private test files, pipes, owned processes and loopback TLS; cloud/catalog/TokenReview responses simulated",
+  "source_sha256": {
+    "src/platform_core/writer_attach.py": "5ba81295a597ccf018b0604b249897962cfe60f82be7f09c7e5157634635d60d",
+    "src/platform_core/writer_bootstrap.py": "10cb30b04be5869cd651f36b8ab85ce9f203d38579a2cc9523504dc6e2dac763",
+    "src/platform_core/writer_kubernetes.py": "8abc58d1876faced53767744b677d475f7a2513f580da9ef54a427cf25b13b74",
+    "src/platform_core/writer_runtime.py": "91a50a1f2ae369d2c22942e56ebd393f3289ec9d35f7c5d6373ccfb09b35739f",
+    "src/platform_core/writer_startup.py": "8f4a72087a8adefd4eb1610e4343d0018bcf61c6748ee53687a030e999898ad1",
+    "src/platform_core/writer_stdio.py": "503f6b0f2ba3f7d8c8f601c6d4b714b7e354c893e1b4b98dfb21836a80c37fbb",
+    "tests/test_writer_kubernetes.py": "ac4161e8a72399cd82a67fe8290df0c9f083239c247a862161d53b10f8fd868d",
+    "tests/test_writer_pod.py": "b27c32a9fb5d975b3d083984af0aab8732eb01741e54dee7281de671535de3cd",
+    "tests/test_writer_runtime.py": "49ca83106ba6150260d9e21181e38c1dc90d006fe1096fb3980e24ab0c9d6684",
+    "tests/test_writer_startup.py": "54624f1a607da3a8b6987a2f897de61fa80320746137d67d23514ef22e4e5ed7",
+    "tests/test_writer_startup_runtime.py": "6f2fd9fc87314920cd6842443cbe613be8736dda7e510b231d6ba849037b5ae8",
+    "tests/test_writer_startup_stream.py": "24e634639b2baaab8749511f48087eac7ca23e0037d8f13c66f961d5d9dcea52"
+  },
+  "unit": {
+    "tests": 2942,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_startup_cases": 84,
+  "startup_module_case_totals": {
+    "test_writer_startup": 59,
+    "test_writer_startup_stream": 8,
+    "test_writer_startup_runtime": 5,
+    "test_writer_pod": 37,
+    "test_writer_kubernetes": 43,
+    "test_writer_runtime": 32
+  },
+  "new_case_distribution": {
+    "budget_and_state_races": 59,
+    "pipe_marker_timing": 8,
+    "authenticated_runtime": 5,
+    "existing_pod_startup_integration": 6,
+    "existing_kubernetes_client_integration": 6
+  },
+  "excluded_postgresql_integration_cases": 523,
+  "lint_passed": true,
+  "format_passed": true,
+  "formatted_python_files": 283,
+  "retained_final_input_files": 382,
+  "retained_final_input_archive": {
+    "retained_local_file": ".local/ci/holder-startup-window/final-inputs.tar.gz",
+    "sha256": "3213d5d66aff04ebe99187ec455d7d1307bbfe49634f64e84ecc2ded1213605d"
+  },
+  "original_reports": {
+    "focused.xml": {
+      "counts": {
+        "tests": 258,
+        "failures": 0,
+        "errors": 43,
+        "skipped": 0
+      },
+      "sha256": "1176b31c47954700963adf4c6b9155d1fdddc19f86cafcab3e1c3b0989ec4155",
+      "retained_local_file": ".local/ci/holder-startup-window/focused.xml"
+    },
+    "focused-loopback.xml": {
+      "counts": {
+        "tests": 282,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "c59b8fa86a6fd758f1a6d6d1caac3616eb4c9bfd31bad706fb430ebbca84e74d",
+      "retained_local_file": ".local/ci/holder-startup-window/focused-loopback.xml"
+    },
+    "authenticated.xml": {
+      "counts": {
+        "tests": 109,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "201acbd3b1f6ba690cb2d42a9d326f880bab9ced0eeabca2dfe55a9a20f378c9",
+      "retained_local_file": ".local/ci/holder-startup-window/authenticated.xml"
+    },
+    "authenticated-fixture.xml": {
+      "counts": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "6adb81ce250c530158547d7ea2e8a37d2753d5671242c818c722cdb85327959d",
+      "retained_local_file": ".local/ci/holder-startup-window/authenticated-fixture.xml"
+    },
+    "unit.xml": {
+      "counts": {
+        "tests": 8,
+        "failures": 0,
+        "errors": 8,
+        "skipped": 0
+      },
+      "sha256": "01cdb8248b6cf8453aaa09aec7918a0cfee86eaad6045b8e1764bf1248671fe3",
+      "retained_local_file": ".local/ci/holder-startup-window/unit.xml"
+    },
+    "unit-final.xml": {
+      "counts": {
+        "tests": 2942,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "sha256": "2c4d1252bdb24336f8f4cf3758ba8c0778472806546c8124aa4b800643de7d67",
+      "retained_local_file": ".local/ci/holder-startup-window/unit-final.xml"
+    }
+  },
+  "private_diagnostic": {
+    "retained_local_file": ".local/ci/holder-startup-window/runtime-diagnostic.log",
+    "sha256": "01a78c69279b3314a4015a701df0ddb14bed334aa8b3f85dca2c5621cf5b917f",
+    "guard_code": "holder_token_verification_failed_no_token_or_response_logged"
+  },
+  "persistent_cloud_changes": 0,
+  "retained_catalog_writes": 0,
+  "real_holder_tokens_reviewed": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "All 84 new cases overlap the 2942-unit suite. New modules contain 59 budget, eight pipe and five authenticated-runtime cases; existing Pod/client modules add six cases each. Controlled elapsed clocks do not establish a startup benchmark.",
+    "The initial restricted focused invocation passes 215 cases but has 43 local HTTPS fixture permission errors. With loopback access the initial marker-only checkpoint passes 282 cases; its 381-input snapshot is retained separately and it is not verification of the final authenticated design.",
+    "Review finds that local marker delivery cannot acknowledge remote receipt. Final startup remains active through runner TLS/purpose-token authentication and ready-frame send. State transitions use a reentrant lock; delayed startup expiry cannot invalidate completed runtime.",
+    "The first authenticated fixture run passes 108 cases and fails one because the selected test Pod name changed after its signed fixture token had been generated. Regenerating that synthetic token preserves production validation; all five authenticated-runtime cases then pass. Final full-suite verification independently covers every final source input.",
+    "The first full-suite command lacks the repository module path and reports eight collection errors with 518 deselected cases. The corrected Python module invocation passes 2942 cases with 523 integration cases excluded. Every report remains retained; no production check is relaxed.",
+    "The optional budget must be explicitly shared by future trusted orchestration and started before Secret dispatch. It grants no action or write authority, creates no Pod/Secret and supplies no durable creation coordinator or live installer.",
+    "Configured CLI/TLS/HTTP waits consume the remaining allowance and late continuation refuses. Arbitrary DB/OS blockers and later HTTP chunks are not guaranteed to return at exactly 60 seconds; existing metadata SDK bounds remain separate. No hard real-time return or actual EKS startup is claimed.",
+    "Owner screenshots/video remain deferred; VoiceOver is pending; no replacement VPN or shared teardown is performed. Missing historical ServiceAccount evidence is not reconstructed."
+  ]
+}

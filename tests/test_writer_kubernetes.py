@@ -27,10 +27,12 @@ from test_delete_guard import case
 from test_writer_connections import ACCOUNT, ARN, KEY, setup, wired
 from test_writer_connections import files as base_files
 from test_writer_operator import setup as operator_case
+from test_writer_startup import selection_for
 
 from platform_core import writer_kubernetes as kube
 from platform_core.deletion_inventory import checksum
 from platform_core.runner_contract import Rejected
+from platform_core.writer_startup import HolderStartupBudget
 
 HOST = "original.us-east-1.eks.amazonaws.com"
 
@@ -600,3 +602,108 @@ def test_fixture_token_signing_follows_the_injected_client_clock(connection):
     with s["make"]() as client:
         assert client.authenticated and client.authentication_calls == 1
     assert len(s["requests"]) == 1
+
+
+def startup_budget(s):
+    catalog = s["catalog"]
+    return HolderStartupBudget(
+        catalog.binding,
+        selection_for(catalog.binding),
+        catalog.guard,
+        clock=lambda: s["now"],
+        monotonic=lambda: s["tick"],
+    )
+
+
+def test_startup_window_clamps_real_cli_and_https_waits(connection, monkeypatch):
+    s = connection
+    budget = startup_budget(s).start()
+    s["tick"] += 58.75
+    cli, http = [], []
+    original_run = kube.subprocess.run
+
+    def run(*args, **kwargs):
+        cli.append(kwargs["timeout"])
+        return original_run(*args, **kwargs)
+
+    monkeypatch.setattr(kube.subprocess, "run", run)
+    client = s["make"](catalog=s["catalog"], startup=budget)
+    original_handle = client.transport.handle_request
+
+    def handle(request):
+        http.append(dict(request.extensions["timeout"]))
+        return original_handle(request)
+
+    monkeypatch.setattr(client.transport, "handle_request", handle)
+    with client:
+        assert client.token_review_access()
+    assert cli == [1.25, 1.25]
+    assert len(http) == 2 and all(0 < v <= 1.25 for waits in http for v in waits.values())
+    assert budget.state == "active" and budget.remaining() == 1.25
+
+
+def test_startup_expiring_during_cli_authentication_sends_no_https_request(connection, monkeypatch):
+    s = connection
+    budget = startup_budget(s).start()
+    original_run = kube.subprocess.run
+
+    def run(*args, **kwargs):
+        result = original_run(*args, **kwargs)
+        s["tick"] += 60
+        return result
+
+    monkeypatch.setattr(kube.subprocess, "run", run)
+    client = s["make"](catalog=s["catalog"], startup=budget)
+    with pytest.raises(Rejected, match="operator_authentication_unavailable"):
+        client.__enter__()
+    assert not s["requests"] and client.poisoned and budget.state == "failed"
+
+
+def test_late_https_body_refuses_and_consumes_startup_attempt(connection):
+    s = connection
+    budget = startup_budget(s).start()
+    client = s["make"](catalog=s["catalog"], startup=budget)
+    s["after"] = lambda _: s.update(tick=s["tick"] + 60)
+    with pytest.raises(Rejected, match="operator_authentication_unavailable"):
+        client.__enter__()
+    assert len(s["requests"]) == 1 and budget.state == "failed" and client.poisoned
+    with pytest.raises(Rejected):
+        client.token_review_access()
+    assert len(s["requests"]) == 1
+
+
+def test_startup_client_requires_original_action_and_guard(connection):
+    s = connection
+    budget = startup_budget(s)
+    with pytest.raises(Rejected, match="original_startup"):
+        s["make"](startup=budget)
+    assert not s["requests"] and not calls(s)
+
+
+def test_removing_client_startup_guard_refuses_original_attempt(connection):
+    s = connection
+    budget = startup_budget(s).start()
+    client = s["make"](catalog=s["catalog"], startup=budget)
+    client.startup = None
+    with pytest.raises(Rejected, match="operator_authentication_unavailable"):
+        client.__enter__()
+    assert budget.state == "failed" and not s["requests"]
+
+
+def test_completed_startup_restores_existing_runtime_request_limits(connection, monkeypatch):
+    s = connection
+    budget = startup_budget(s)
+    client = s["make"](catalog=s["catalog"], startup=budget)
+    limits = []
+    original_run = kube.subprocess.run
+
+    def run(*args, **kwargs):
+        limits.append(kwargs["timeout"])
+        return original_run(*args, **kwargs)
+
+    monkeypatch.setattr(kube.subprocess, "run", run)
+    with client:
+        budget.start().complete()
+        s["tick"] += 61
+        assert client.token_review_access()
+    assert limits == [10, 10] and budget.state == "completed"

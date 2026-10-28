@@ -27,6 +27,7 @@ from platform_core.writer_context import GithubHoldingReader, WriterHoldingConte
 from platform_core.writer_messages import HolderObservationJournal
 from platform_core.writer_operator import RetainedWriterSelection, WriterOperatorCatalog, _private_json
 from platform_core.writer_remote import RemoteWriterAcquisitions
+from platform_core.writer_startup import HolderStartupBudget
 
 JOURNALS = {
     "publisher-fence.json",
@@ -80,7 +81,7 @@ class OriginalWriterOperator:
     live API/transport installation remains separate from this composition seam.
     """
 
-    def __init__(self, selection, catalog, sources, *, create=False):
+    def __init__(self, selection, catalog, sources, *, create=False, startup=None):
         require(
             isinstance(selection, RetainedWriterSelection)
             and isinstance(catalog, WriterOperatorCatalog)
@@ -92,11 +93,24 @@ class OriginalWriterOperator:
         self.create, self.used, self.closed = create, False, False
         self.fd = self.directory = self.binding = self.directory_identity = None
         self.source_scope = None
+        self.startup = self._original_startup = startup
+        if startup is not None:
+            require(
+                isinstance(startup, HolderStartupBudget)
+                and startup.guard == catalog.guard
+                and getattr(sources.runner_holder.client, "startup", None) is startup,
+                "writer_bootstrap_original_startup",
+            )
+            startup.match(catalog.binding, sources.runner_holder.selected)
 
     def __repr__(self):
         return f"OriginalWriterOperator(open={self.fd is not None}, closed={self.closed})"
 
     def _selection(self):
+        require(self.startup is self._original_startup, "writer_bootstrap_startup_changed")
+        if self.startup is not None:
+            self.startup.match(self.catalog.binding, self.sources.runner_holder.selected)
+            self.startup.limit(60)
         self.selection.current()
         require(self.selection.expected == self.catalog.expected, "writer_bootstrap_original_catalog")
         self.catalog._current()
@@ -181,6 +195,8 @@ class OriginalWriterOperator:
         require(not self.used and not self.closed, "writer_bootstrap_already_used")
         self.used = True
         try:
+            if self.startup is not None:
+                self.startup.remaining()
             self._selection()
             observed = self.catalog.inspect()
             require(observed["current_action_observed"], "writer_bootstrap_original_action_required")
@@ -286,6 +302,8 @@ class OriginalWriterOperator:
             self.guard(self.binding)
             return self
         except BaseException:
+            if self._original_startup is not None:
+                self._original_startup.fail()
             self.close()
             raise
 
