@@ -1,0 +1,40 @@
+{
+  "recorded_at": "2026-10-29T12:35:05.328202+00:00",
+  "classification": "Actual explicitly approved projection correction; policy acknowledged but exact holder dry-run denied before Pod creation",
+  "approved_review_sha256": "d3dcb6fb497f70e335162b02182fdc007d3ce000f09a3720a42b6c86a7739dfe",
+  "execution_record_sha256": "bba5988621270ea58343953adbe865b8f930e5d19d55efa9896f2c7c5e8665c1",
+  "original_failed_window_unchanged": true,
+  "policy_uid": "74868df9-16e5-4318-b99f-391466c6f50f",
+  "policy_generation": 3,
+  "observed_generation": 3,
+  "typechecking_clear": true,
+  "policy_spec_sha256": "431c183cbffb86d1d3544082a942870580fe7a8d8d9c9d6dd14678155c335e4e",
+  "exact_holder_server_dry_run_allowed": false,
+  "holder_pod_created": false,
+  "holder_creation_directory_exists": false,
+  "holder_secret_created": false,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "additional_observations": {
+    "identity_labels": {
+      "eks.amazonaws.com/pod-identity": "enabled"
+    },
+    "credential_volume_position": 0,
+    "original_volume_order": [
+      "eks-pod-identity-token",
+      "input",
+      "work",
+      "tmp"
+    ],
+    "scheduled_topology_labels": {
+      "topology.kubernetes.io/region": "us-east-1",
+      "topology.kubernetes.io/zone": "us-east-1a"
+    }
+  },
+  "limits": [
+    "The generic policy refusal does not identify every failed conjunct. Later read-only probes remain denied even with explicit projection fields.",
+    "Provider metadata and volume order contradict the prior exact model. Scheduling labels are a later binding observation; the held executable image is unchanged.",
+    "No automatic replay, Secret, IAM/RBAC grant, writer proof, deletion or shared teardown is included."
+  ]
+}

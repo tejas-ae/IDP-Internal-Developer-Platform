@@ -18,7 +18,7 @@ from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import _PinnedFile
 from platform_core.writer_operator import RetainedWriterSelection, _private_json
-from platform_core.writer_pod import RunnerHolderPod
+from platform_core.writer_pod import RunnerHolderPod, admitted_holder_labels
 
 
 def _serialized(method):
@@ -283,11 +283,13 @@ class HolderCreationJournal:
             "holder_creation_original_dispatch",
         )
         name = self.plan.name if kind == "pod" else self.plan.secret_name
+        expected_labels = admitted_holder_labels(body) if kind == "pod" else body["metadata"].get("labels")
         require(
             returned.get("apiVersion") == "v1"
+            and returned.get("metadata", {}).get("labels") == expected_labels
             and all(
                 returned.get("metadata", {}).get(k) == body["metadata"].get(k)
-                for k in ("labels", "annotations", "ownerReferences", "finalizers")
+                for k in ("annotations", "ownerReferences", "finalizers")
             ),
             "holder_creation_response_metadata",
         )

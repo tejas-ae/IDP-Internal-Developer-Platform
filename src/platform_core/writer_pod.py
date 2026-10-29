@@ -27,6 +27,8 @@ from platform_core.writer_operator import WriterOperatorCatalog
 IDENTITY_DIRECTORY = "/var/run/secrets/pods.eks.amazonaws.com/serviceaccount"
 IDENTITY_TOKEN_MIN_SECONDS = 79200
 IDENTITY_TOKEN_MAX_SECONDS = 86400
+IDENTITY_LABELS = {"eks.amazonaws.com/pod-identity": "enabled"}
+TOPOLOGY_LABEL_KEYS = {"topology.kubernetes.io/region", "topology.kubernetes.io/zone"}
 IDENTITY_VOLUME = {
     "name": "eks-pod-identity-token",
     "projected": {
@@ -82,6 +84,27 @@ def identity_projection_seconds(spec):
     expected["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = seconds
     require(selected[0] == expected, "holder_pod_identity_projection")
     return seconds
+
+
+def admitted_holder_labels(manifest, *, topology=None):
+    """Exact CREATE labels, plus bounded scheduling labels in a reviewed Pod pin.
+
+    The installer independently compares any scheduling labels with the actual
+    assigned Node before reviewing that pin. These labels grant no authority.
+    """
+    topology = {} if topology is None else topology
+    require(
+        isinstance(topology, dict)
+        and (
+            not topology
+            or set(topology) == TOPOLOGY_LABEL_KEYS
+            and topology["topology.kubernetes.io/region"] == "us-east-1"
+            and isinstance(topology["topology.kubernetes.io/zone"], str)
+            and re.fullmatch(r"us-east-1[a-f]", topology["topology.kubernetes.io/zone"])
+        ),
+        "holder_pod_scheduling_labels",
+    )
+    return deepcopy(manifest["metadata"]["labels"]) | IDENTITY_LABELS | deepcopy(topology)
 
 
 class RunnerHolderPod:
@@ -241,7 +264,13 @@ class RunnerHolderPod:
         require(
             actual.get("apiVersion") == "v1"
             and not meta.get("ownerReferences")
-            and all(meta.get(k) == candidate["metadata"][k] for k in ("labels", "annotations")),
+            and isinstance(meta.get("labels"), dict)
+            and meta["labels"]
+            == admitted_holder_labels(
+                candidate,
+                topology={k: v for k, v in meta["labels"].items() if k in TOPOLOGY_LABEL_KEYS},
+            )
+            and meta.get("annotations") == candidate["metadata"]["annotations"],
             "holder_pod_owned_metadata",
         )
         # Include nodeName in the final pin: scheduling must precede profile bytes.
@@ -291,7 +320,7 @@ class RunnerHolderPod:
         projection["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
             identity_projection_seconds(spec)
         )
-        expected["volumes"].append(projection)
+        expected["volumes"].insert(0, projection)
         # These API defaults still remain part of the independently reviewed pin.
         if "serviceAccount" in spec:
             expected["serviceAccount"] = "terraform"

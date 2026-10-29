@@ -1,0 +1,53 @@
+{
+  "recorded_at": "2026-10-29T12:35:16.180855+00:00",
+  "classification": "Content-bound local provider metadata, volume-order, acknowledgement and scheduled selection correction; no cloud write by tests",
+  "unit": {
+    "tests": 3070,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "tests": 200,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_mutation_cases": 16,
+  "excluded_postgresql_integration_cases": 523,
+  "retained_final_input_files": 389,
+  "source_sha256": {
+    "src/platform_core/writer_pod.py": "0571b5e871d8dd53d05c955b98934044b9faae95f147cdd0bd1eadd721859ec6",
+    "src/platform_core/holder_admission.py": "286a1d7360ca0f301fe7bc8ef256951c6cd8e06946809fce18b37e411260ec24",
+    "src/platform_core/holder_creation.py": "4a31abe465f12b6646d47abdb8b2ccbaa7b267d03cb4e3695104dfad21d6ec64",
+    "scripts/holder_admission_check.py": "62537e10c6c53cc610501cd408395aa6539138ef1ee147bf7e2f2b5338f66fb8",
+    "tests/test_writer_pod.py": "acd156f3cffda06a448a187a4627104911e61d5c2c18933062a78aac41bea5ba",
+    "tests/test_holder_admission.py": "05043041a1868576159b0fec92f35b0578919e5dec8996b0022093ee2957bfda",
+    "tests/test_holder_creation.py": "0c0934f3ab21e0c84f8ab323943913bf636b5a9d1f0cfb115d99450353d15f0d",
+    "tests/test_writer_kubernetes.py": "7e6b86dc5c2a24a3ead32cea41f1c0dd042b734de854101410202905b1c3e62e",
+    "tests/fixtures/eks-pod-identity-projection.json": "986ef0a34cdaa8ed98c9ea04f4fbf2d35eaa489dedd5c2602829d195b7cc1e0b",
+    "deploy/writer-holder/pod-fields-v1.36.json": "a59ee4db4ecb070c67342ea496b9c783b41fddf007854c0fb438868ad06abbcf"
+  },
+  "private_final_archive_sha256": "df7403b901a4604667b0186ba509a43d25bcb108218ddd40fe67bb43b6c2a785",
+  "private_final_hash_map_sha256": "cd5f2e702eaf364c4e2f25cad657397ac17549feb95e0f2216643eecbe49ade2",
+  "report_sha256": {
+    "mutation-regression.xml": "9c6788ddfe3add6c2a0d63f1aa0f2eb35f2dcfa48ba29492646354241075c9b9",
+    "mutation-focused.xml": "b22633b3d55bb95075298e1eb03be8accaa4dc9b44021ebc508333d2eda7ad78",
+    "mutation-focused-final.xml": "f9d0313ff9041d9f0a4dd10bedffc4176986f778fa933a1d9d3267bc97c00d00",
+    "mutation-unit.xml": "419c7d71bff45b4791909fadbd6b7487300a7b43f2b90a7e4e653ae5ab50ae74",
+    "mutation-lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "mutation-format.log": "1e4413d82a2694561006cd96547415ca554b53796de924ca0a2188ecee8d3f2a"
+  },
+  "retained_holder_image_inputs_unchanged": true,
+  "policy_updates_performed_by_tests": 0,
+  "holders_installed": 0,
+  "proofs_admitted": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 16 new cases overlap 200 focused and 3070 unit cases; 523 PostgreSQL integrations are excluded.",
+    "The captured-mutation regression initially fails. The first focus also records loopback permission errors and a real CREATE-acknowledgement mismatch; the final focus passes with local HTTPS enabled.",
+    "CREATE labels require only the exact provider addition; scheduled labels remain bounded and raw-pinned. The installer independently matches them against the assigned Node.",
+    "No source test performs a live policy update, Pod/Secret installation, proof or deletion. Actual local API, hosted and EKS results remain separate evidence."
+  ]
+}

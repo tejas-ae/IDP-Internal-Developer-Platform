@@ -34,6 +34,7 @@ from platform_core import writer_kubernetes as kube
 from platform_core.deletion_inventory import checksum
 from platform_core.holder_creation import HolderCreationJournal
 from platform_core.runner_contract import Rejected
+from platform_core.writer_pod import admitted_holder_labels
 from platform_core.writer_startup import HolderStartupBudget
 
 HOST = "original.us-east-1.eks.amazonaws.com"
@@ -262,6 +263,8 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
             elif self.command == "POST" and self.path in state.get("creation_collections", {}):
                 result = deepcopy(json.loads(body))
                 result["metadata"].update(uid=str(uuid4()), resourceVersion="1")
+                if result.get("kind") == "Pod":
+                    result["metadata"]["labels"] = admitted_holder_labels(result)
                 path = state["creation_collections"][self.path]
                 state["objects"][path] = deepcopy(result)
                 state["missing"].discard(path)

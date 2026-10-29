@@ -20,7 +20,7 @@ import yaml
 
 from platform_core.cloud_bootstrap import ROOT
 from platform_core.deletion_inventory import checksum, object_pin, require
-from platform_core.writer_pod import IDENTITY_ENV, IDENTITY_MOUNT, IDENTITY_VOLUME
+from platform_core.writer_pod import IDENTITY_ENV, IDENTITY_LABELS, IDENTITY_MOUNT, IDENTITY_VOLUME
 
 PREFIX = [
     "kubectl",
@@ -72,16 +72,16 @@ def negative_cases(holder, creator):
     add("service_account", lambda p: p["spec"].update(serviceAccountName="default", serviceAccount="default"))
     add("api_token", lambda p: p["spec"].update(automountServiceAccountToken=True))
     add("host_network", lambda p: p["spec"].update(hostNetwork=True))
-    add("optional_configuration", lambda p: p["spec"]["volumes"][1]["secret"].update(optional=True))
+    add("optional_configuration", lambda p: p["spec"]["volumes"][2]["secret"].update(optional=True))
     add(
         "purpose_audience",
-        lambda p: p["spec"]["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"].update(
+        lambda p: p["spec"]["volumes"][1]["projected"]["sources"][0]["serviceAccountToken"].update(
             audience="foreign"
         ),
     )
     add(
         "extra_projection",
-        lambda p: p["spec"]["volumes"][0]["projected"]["sources"].append({"secret": {"name": "other"}}),
+        lambda p: p["spec"]["volumes"][1]["projected"]["sources"].append({"secret": {"name": "other"}}),
     )
     add("host_mount", lambda p: p["spec"]["volumes"].append({"name": "host", "hostPath": {"path": "/"}}))
     add(
@@ -94,23 +94,30 @@ def negative_cases(holder, creator):
     for name, seconds in (("identity_lifetime_short", 79199), ("identity_lifetime_long", 86401)):
         add(
             name,
-            lambda p, seconds=seconds: p["spec"]["volumes"][-1]["projected"]["sources"][0][
+            lambda p, seconds=seconds: p["spec"]["volumes"][0]["projected"]["sources"][0][
                 "serviceAccountToken"
             ].update(expirationSeconds=seconds),
         )
     add(
         "identity_audience",
-        lambda p: p["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"].update(
+        lambda p: p["spec"]["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"].update(
             audience="foreign"
         ),
     )
     add("identity_mount", lambda p: p["spec"]["containers"][0]["volumeMounts"][-1].update(mountPath="/other"))
     add(
         "purpose_lifetime",
-        lambda p: p["spec"]["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"].update(
+        lambda p: p["spec"]["volumes"][1]["projected"]["sources"][0]["serviceAccountToken"].update(
             expirationSeconds=601
         ),
     )
+    add("identity_label_missing", lambda p: p["metadata"]["labels"].pop("eks.amazonaws.com/pod-identity"))
+    add(
+        "identity_label_wrong",
+        lambda p: p["metadata"]["labels"].update({"eks.amazonaws.com/pod-identity": "disabled"}),
+    )
+    add("extra_label", lambda p: p["metadata"]["labels"].update({"other": "value"}))
+    add("identity_volume_order", lambda p: p["spec"]["volumes"].append(p["spec"]["volumes"].pop(0)))
     cases.append(("foreign_creator", deepcopy(holder), creator + "-other"))
     return cases
 
@@ -324,6 +331,7 @@ class LocalProbe:
             self.typed(entry)
         holder = deepcopy(f["holder"])
         holder["spec"] = f["admitted_holder_spec"]
+        holder["metadata"]["labels"].update(IDENTITY_LABELS)
         submitter = "system:serviceaccount:" + ns + ":submitter"
         for _ in range(40):
             if self.dry(f["job"], submitter) and self.dry(holder, f["creator"], denied=True):
@@ -356,7 +364,7 @@ class LocalProbe:
         self.check("reviewed_holder_allowed", True)
         for seconds in (79200, 82346):
             changed = deepcopy(holder)
-            changed["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"][
+            changed["spec"]["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"][
                 "expirationSeconds"
             ] = seconds
             self.check("identity_lifetime_allowed_" + str(seconds), self.dry(changed, f["creator"]))
@@ -388,7 +396,8 @@ class LocalProbe:
         job_pod["spec"]["containers"][0]["volumeMounts"].append(
             {**IDENTITY_MOUNT, "mountPath": IDENTITY_MOUNT["mountPath"].rstrip("/")}
         )
-        job_pod["spec"]["volumes"].append(deepcopy(IDENTITY_VOLUME))
+        job_pod["spec"]["volumes"].insert(0, deepcopy(IDENTITY_VOLUME))
+        job_pod["metadata"]["labels"] = deepcopy(IDENTITY_LABELS)
         self.check("original_controller_pod_allowed", self.dry(job_pod, controller))
         job_pod["metadata"]["name"] = holder["metadata"]["name"]
         self.check("reserved_name_cannot_fall_back_to_runner", self.dry(job_pod, controller, denied=True))

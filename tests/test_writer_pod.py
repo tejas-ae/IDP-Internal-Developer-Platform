@@ -32,7 +32,13 @@ from platform_core.deletion_inventory import checksum, object_pin
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import PodStdioHoldingReader
 from platform_core.writer_bootstrap import OriginalWriterOperator
-from platform_core.writer_pod import IDENTITY_ENV, IDENTITY_MOUNT, IDENTITY_VOLUME, RunnerHolderPod
+from platform_core.writer_pod import (
+    IDENTITY_ENV,
+    IDENTITY_MOUNT,
+    IDENTITY_VOLUME,
+    RunnerHolderPod,
+    admitted_holder_labels,
+)
 from platform_core.writer_startup import HolderStartupBudget
 
 IMAGE = "registry.test/idp/holder@sha256:" + "d" * 64
@@ -48,11 +54,12 @@ def setup(bootstrap_case):
     pod["metadata"].update(
         uid=str(uuid4()), resourceVersion="1", creationTimestamp=b["a"]["issuer"].now.isoformat()
     )
+    pod["metadata"]["labels"] = admitted_holder_labels(pod)
     spec = pod["spec"]
     spec["nodeName"] = "simulated-original-node"
     spec["containers"][0]["env"] += deepcopy(IDENTITY_ENV)
     spec["containers"][0]["volumeMounts"].append(deepcopy(IDENTITY_MOUNT))
-    spec["volumes"].append(deepcopy(IDENTITY_VOLUME))
+    spec["volumes"].insert(0, deepcopy(IDENTITY_VOLUME))
     pod["status"] = {
         "phase": "Pending",
         "conditions": [{"type": "PodScheduled", "status": "True"}],
@@ -247,7 +254,7 @@ def test_a_waiting_status_cannot_hide_an_earlier_process(setup, override):
         lambda s: s["containers"][0].update(stdin=False),
         lambda s: s["containers"][0].update(envFrom=[{"secretRef": {"name": "other"}}]),
         lambda s: s["containers"].append(deepcopy(s["containers"][0])),
-        lambda s: s["volumes"][1]["secret"].update(optional=True),
+        lambda s: s["volumes"][2]["secret"].update(optional=True),
         lambda s: s["volumes"].append({"name": "host", "hostPath": {"path": "/"}}),
         lambda s: s["containers"][0]["env"].append({"name": "AWS_ACCESS_KEY_ID", "value": "other"}),
         lambda s: s.update(serviceAccountName="default"),
@@ -452,18 +459,18 @@ def test_observed_eks_projection_selects_without_replacing_its_raw_pin(setup):
     s = setup
     observed = json.loads((Path(__file__).parent / "fixtures/eks-pod-identity-projection.json").read_text())
     spec = s["pod"]["spec"]
-    spec["volumes"][-1] = deepcopy(observed["volume"])
+    spec["volumes"][0] = deepcopy(observed["volume"])
     spec["containers"][0]["volumeMounts"][-1] = deepcopy(observed["mount"])
     before = object_pin(s["pod"], "Pod", s["plan"].name, s["plan"].namespace)
     selected = s["select"]()
     assert selected["pod"] == before
-    assert spec["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] == 82346
+    assert spec["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] == 82346
 
 
 @pytest.mark.parametrize("seconds", [79200, 82346, 86400])
 def test_identity_lifetime_range_keeps_the_exact_observed_definition(setup, seconds):
     s = setup
-    token = s["pod"]["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]
+    token = s["pod"]["spec"]["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"]
     token["expirationSeconds"] = seconds
     before = object_pin(s["pod"], "Pod", s["plan"].name, s["plan"].namespace)
     assert s["select"]()["pod"] == before
@@ -473,7 +480,7 @@ def test_identity_lifetime_range_keeps_the_exact_observed_definition(setup, seco
 @pytest.mark.parametrize("seconds", [79199, 86401, 600, None, True, 82346.0, "82346"])
 def test_identity_lifetime_outside_the_reviewed_default_window_refuses(setup, seconds):
     s = setup
-    s["pod"]["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
+    s["pod"]["spec"]["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
         seconds
     )
     with pytest.raises(Rejected, match="identity_token_lifetime"):
@@ -483,7 +490,7 @@ def test_identity_lifetime_outside_the_reviewed_default_window_refuses(setup, se
 @pytest.mark.parametrize("field,value", [("audience", "foreign"), ("path", "other")])
 def test_identity_lifetime_variation_does_not_allow_projection_retargeting(setup, field, value):
     s = setup
-    token = s["pod"]["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]
+    token = s["pod"]["spec"]["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"]
     token.update(expirationSeconds=82346)
     token[field] = value
     with pytest.raises(Rejected, match="identity_projection"):
@@ -492,6 +499,59 @@ def test_identity_lifetime_variation_does_not_allow_projection_retargeting(setup
 
 def test_identity_lifetime_variation_does_not_allow_an_extra_projection(setup):
     s = setup
-    s["pod"]["spec"]["volumes"][-1]["projected"]["sources"].append({"secret": {"name": "foreign"}})
+    s["pod"]["spec"]["volumes"][0]["projected"]["sources"].append({"secret": {"name": "foreign"}})
     with pytest.raises(Rejected, match="identity_projection"):
         s["select"]()
+
+
+def test_captured_eks_label_and_prepend_mutations_select_without_erasing_the_pin(setup):
+    from pathlib import Path
+
+    s = setup
+    observed = json.loads((Path(__file__).parent / "fixtures/eks-pod-identity-projection.json").read_text())
+    pod = s["pod"]
+    pod["metadata"]["labels"].update(observed["identity_labels"] | observed["scheduled_topology_labels"])
+    volumes = pod["spec"]["volumes"]
+    volumes[:] = [v for v in volumes if v["name"] != "eks-pod-identity-token"]
+    volumes.insert(observed["volume_position"], deepcopy(observed["volume"]))
+    before = object_pin(pod, "Pod", s["plan"].name, s["plan"].namespace)
+    assert s["select"]()["pod"] == before
+    assert pod["spec"]["volumes"][0] == observed["volume"]
+
+
+@pytest.mark.parametrize("change", ["missing", "wrong", "extra", "action"])
+def test_provider_label_does_not_relax_other_owned_labels(setup, change):
+    labels = setup["pod"]["metadata"]["labels"]
+    if change == "missing":
+        labels.pop("eks.amazonaws.com/pod-identity")
+    elif change == "wrong":
+        labels["eks.amazonaws.com/pod-identity"] = "disabled"
+    elif change == "extra":
+        labels["other"] = "value"
+    else:
+        labels["writer-action"] = str(uuid4())
+    with pytest.raises(Rejected, match="owned_metadata"):
+        setup["select"]()
+
+
+@pytest.mark.parametrize(
+    "topology",
+    [
+        {"topology.kubernetes.io/region": "us-east-1"},
+        {"topology.kubernetes.io/zone": "us-east-1a"},
+        {"topology.kubernetes.io/region": "us-west-2", "topology.kubernetes.io/zone": "us-east-1a"},
+        {"topology.kubernetes.io/region": "us-east-1", "topology.kubernetes.io/zone": "us-east-1z"},
+        {"topology.kubernetes.io/region": "us-east-1", "topology.kubernetes.io/zone": None},
+    ],
+)
+def test_invalid_scheduling_labels_refuse_even_with_a_reviewed_pin(setup, topology):
+    setup["pod"]["metadata"]["labels"].update(topology)
+    with pytest.raises(Rejected, match="scheduling_labels"):
+        setup["select"]()
+
+
+def test_appending_the_identity_volume_no_longer_matches_the_captured_mutation(setup):
+    volumes = setup["pod"]["spec"]["volumes"]
+    volumes.append(volumes.pop(0))
+    with pytest.raises(Rejected, match="admitted_spec_changed"):
+        setup["select"]()

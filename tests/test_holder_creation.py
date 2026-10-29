@@ -264,3 +264,25 @@ def test_action_loss_stops_before_creating_any_local_history(setup):
     with pytest.raises(Rejected):
         journal.__enter__()
     assert journal.closed and list(s["creation_directory"].iterdir()) == []
+
+
+@pytest.mark.parametrize("change", ["missing", "wrong", "extra", "topology"])
+def test_creation_ack_requires_only_the_exact_create_time_provider_labels(setup, change):
+    s = setup
+    with s["creation"](create=True) as journal:
+        body = journal.prepare_pod()
+        journal.dispatch("pod", body)
+        journal.claim_send("pod", body)
+        returned = deepcopy(s["pod"])
+        labels = returned["metadata"]["labels"]
+        if change == "missing":
+            labels.pop("eks.amazonaws.com/pod-identity")
+        elif change == "wrong":
+            labels["eks.amazonaws.com/pod-identity"] = "disabled"
+        elif change == "extra":
+            labels["other"] = "value"
+        else:
+            labels["topology.kubernetes.io/zone"] = "us-east-1a"
+        with pytest.raises(Rejected, match="response_metadata"):
+            journal.acknowledge("pod", body, returned)
+        assert record(s)["slots"]["pod"]["acknowledged"] is None

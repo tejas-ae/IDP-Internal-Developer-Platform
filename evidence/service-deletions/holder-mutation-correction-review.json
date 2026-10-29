@@ -1,0 +1,36 @@
+{
+  "recorded_at": "2026-10-29T12:35:16.186083+00:00",
+  "classification": "Actual read-only review of the provider metadata and volume-order correction; stored policy remains generation three",
+  "review_sha256": "85da8208a1b60415de9c9cd6ad7597c86dcd334299f063e5c85378d4a9681cc4",
+  "private_controller_sha256": "1155026bc6d10809c6c3bc48c1ceb529e522e48cddc76cd4a6e62cccf2e301e0",
+  "current_policy_spec_sha256": "431c183cbffb86d1d3544082a942870580fe7a8d8d9c9d6dd14678155c335e4e",
+  "proposed_policy_spec_sha256": "57ac207cef7332c9732ff06de136b834ce2d355b4dc057ad0df010aeaccba641",
+  "previous_failed_projection_window_sha256": "bba5988621270ea58343953adbe865b8f930e5d19d55efa9896f2c7c5e8665c1",
+  "initial_native_failed_window_sha256": "8a75da71feb8e606dd6c58cd3d41071c0a333bc5170bdfdcd5f9cddc43d5fad8",
+  "only_holder_predicate_changes": true,
+  "ordinary_runner_expressions_unchanged": true,
+  "binding_and_job_policy_unchanged": true,
+  "exact_original_pod_body_unchanged": true,
+  "provider_mutations": {
+    "identity_labels": {
+      "eks.amazonaws.com/pod-identity": "enabled"
+    },
+    "scheduled_topology_checked_against_assigned_node": true,
+    "volume_position": 0
+  },
+  "server_policy_schema_dry_run_passed": true,
+  "current_pod_and_secret_names_absent": true,
+  "holder_creation_directory_absent": true,
+  "policy_updates_performed": 0,
+  "pods_created": 0,
+  "secrets_created": 0,
+  "permission_grants": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "The prepared correction is unapplied. It needs fresh version checks and explicit approval because both earlier one-update windows are consumed.",
+    "A schema dry-run is not actual holder admission. All 44 retained executable-image inputs remain unchanged; no new image upload is required.",
+    "The first review helper refuses before cloud reads after comparing the wrong prior record. Its source/output remain retained; the corrected read-only guard succeeds without replaying any write."
+  ]
+}

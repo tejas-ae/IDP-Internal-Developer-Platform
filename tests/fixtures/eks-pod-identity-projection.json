@@ -30,5 +30,20 @@
       "name": "AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE",
       "value": "/var/run/secrets/pods.eks.amazonaws.com/serviceaccount/eks-pod-identity-token"
     }
-  ]
+  ],
+  "additional_mutations_observed_at": "2026-10-29T12:14:18.395141+00:00",
+  "identity_labels": {
+    "eks.amazonaws.com/pod-identity": "enabled"
+  },
+  "volume_position": 0,
+  "source_volume_order": [
+    "eks-pod-identity-token",
+    "input",
+    "work",
+    "tmp"
+  ],
+  "scheduled_topology_labels": {
+    "topology.kubernetes.io/region": "us-east-1",
+    "topology.kubernetes.io/zone": "us-east-1a"
+  }
 }

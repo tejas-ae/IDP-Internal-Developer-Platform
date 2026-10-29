@@ -20,6 +20,7 @@ from platform_core.writer_pod import (
     IDENTITY_TOKEN_MIN_SECONDS,
     IDENTITY_VOLUME,
     RunnerHolderPod,
+    admitted_holder_labels,
 )
 
 MODEL = Path(__file__).resolve().parents[2] / "deploy/writer-holder/pod-fields-v1.36.json"
@@ -108,8 +109,8 @@ def admitted_holder_spec(manifest, *, identity_token_seconds=IDENTITY_TOKEN_MAX_
     )
     spec["containers"][0]["env"] += deepcopy(IDENTITY_ENV)
     spec["containers"][0]["volumeMounts"].append(deepcopy(IDENTITY_MOUNT))
-    spec["volumes"].append(deepcopy(IDENTITY_VOLUME))
-    spec["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
+    spec["volumes"].insert(0, deepcopy(IDENTITY_VOLUME))
+    spec["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
         identity_token_seconds
     )
     spec.update(
@@ -177,7 +178,7 @@ def holder_admission_revision(plan, policy, binding, *, creator, reviewed_pins):
     manifest = plan.manifest()
     expected_spec = admitted_holder_spec(manifest)
     # Only the EKS credential token varies. The separate purpose token stays exact.
-    expected_spec["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
+    expected_spec["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
         _IntegerRange(IDENTITY_TOKEN_MIN_SECONDS, IDENTITY_TOKEN_MAX_SECONDS)
     )
     model = _model()
@@ -190,7 +191,7 @@ def holder_admission_revision(plan, policy, binding, *, creator, reviewed_pins):
             "request.namespace == " + _literal(plan.namespace),
             "object.metadata.namespace == " + _literal(plan.namespace),
             "object.metadata.name == " + _literal(plan.name),
-            "object.metadata.labels == " + _literal(metadata["labels"]),
+            "object.metadata.labels == " + _literal(admitted_holder_labels(manifest)),
             "object.metadata.annotations == " + _literal(metadata["annotations"]),
             "(!has(object.metadata.ownerReferences) || object.metadata.ownerReferences.size() == 0)",
             "(!has(object.metadata.finalizers) || object.metadata.finalizers.size() == 0)",

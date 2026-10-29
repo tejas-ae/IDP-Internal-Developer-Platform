@@ -1096,3 +1096,11 @@ The approved native window acknowledges the existing policy at generation two an
 ## Verify the corrected projection before the live update
 
 The real isolated Kubernetes API probe passes all 45 conditions with simulated provider injection, preserving ordinary runner controls and denial cases. All workload submissions are dry-run; only exact owned fixture objects are removed, with its empty Namespace retained. The independently verified hosted source passes 3,577 Python cases, 49 Terraform mocks, six application and 22 holder-image checks. Its original artifact digest, 389 Git inputs and report maps agree. [Source receipt](../evidence/service-deletions/holder-projection-source-run.json). The existing live policy remains at generation two; the [corrective review](EKS_IDENTITY_PROJECTION.md) is prepared separately and no holder Pod or Secret has been created.
+
+
+## Keep provider labels and volume order in the model
+
+The approved token-range correction updates the policy to generation three, then the exact holder dry-run still refuses before Pod creation. Preserve this second failed window. Read-only runner metadata and the maintained webhook expose two further differences: the provider's identity label and prepended credential volume. Correct admission, Pending selection and CREATE acknowledgement together, keeping the submitted Pod body unchanged. Scheduled topology labels remain a separate Node-checked observation. The 200-case focus passes after preserving the captured-field regression, initial loopback restriction and acknowledgement mismatch. The [new review](EKS_IDENTITY_PROJECTION.md#provider-mutation-correction-prepared-for-review) remains unapplied, with no Secret, permission grant, proof, deletion or teardown.
+
+
+Full local verification of this correction passes **3,070 units**, including 16 new cases, with 523 integrations excluded. Ten critical source hashes and 389 final inputs remain retained in the [local receipt](../evidence/service-deletions/holder-mutation-check.json). The actual generation-three refusal and fresh EKS read-only review have separate receipts.

@@ -456,15 +456,15 @@ def test_only_the_credential_projection_has_a_bounded_lifetime(setup):
     policy = setup["render"]()["policy"]
     expression = policy["spec"]["variables"][-1]["expression"]
     assert (
-        "variables.p.volumes[3].projected.sources[0].serviceAccountToken.expirationSeconds >= 79200"
+        "variables.p.volumes[0].projected.sources[0].serviceAccountToken.expirationSeconds >= 79200"
         in expression
     )
     assert (
-        "variables.p.volumes[3].projected.sources[0].serviceAccountToken.expirationSeconds <= 86400"
+        "variables.p.volumes[0].projected.sources[0].serviceAccountToken.expirationSeconds <= 86400"
         in expression
     )
     assert (
-        "variables.p.volumes[0].projected.sources[0].serviceAccountToken.expirationSeconds == 600"
+        "variables.p.volumes[1].projected.sources[0].serviceAccountToken.expirationSeconds == 600"
         in expression
     )
     assert (
@@ -477,13 +477,21 @@ def test_only_the_credential_projection_has_a_bounded_lifetime(setup):
 def test_expected_admitted_spec_retains_the_reviewed_credential_lifetime(setup, seconds):
     result = admission.admitted_holder_spec(setup["plan"].manifest(), identity_token_seconds=seconds)
     assert (
-        result["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"]
-        == seconds
+        result["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] == seconds
     )
-    assert result["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] == 600
+    assert result["volumes"][1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] == 600
 
 
 @pytest.mark.parametrize("seconds", [79199, 86401, True, None, "82346"])
 def test_expected_spec_cannot_relax_the_credential_lifetime_bound(setup, seconds):
     with pytest.raises(Rejected, match="identity_lifetime"):
         admission.admitted_holder_spec(setup["plan"].manifest(), identity_token_seconds=seconds)
+
+
+def test_create_rule_expects_the_captured_provider_label_before_scheduling(setup):
+    expression = setup["render"]()["policy"]["spec"]["variables"][-1]["expression"]
+    assert '"eks.amazonaws.com/pod-identity":"enabled"' in expression
+    assert "topology.kubernetes.io" not in expression
+    manifest = setup["plan"].manifest()
+    assert "eks.amazonaws.com/pod-identity" not in manifest["metadata"]["labels"]
+    assert [v["name"] for v in manifest["spec"]["volumes"]] == ["holder-purpose", "holder-config", "tmp"]
