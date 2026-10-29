@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-10-29T03:30:47.102328+00:00",
+  "classification": "Actual read-only corrective policy review; no second stored update",
+  "review_sha256": "d3dcb6fb497f70e335162b02182fdc007d3ce000f09a3720a42b6c86a7739dfe",
+  "previous_policy_spec_sha256": "173ad47b1e3581e5abc1e284fc11f835c1107a9886a723acbcf53db156db86db",
+  "proposed_policy_spec_sha256": "431c183cbffb86d1d3544082a942870580fe7a8d8d9c9d6dd14678155c335e4e",
+  "original_failed_window_sha256": "8a75da71feb8e606dd6c58cd3d41071c0a333bc5170bdfdcd5f9cddc43d5fad8",
+  "private_controller_sha256": "323d3e9b7d56696a4bfaf6840e21a67b6d30e35f64a98f958615ce2984bd746d",
+  "credential_projection_window_seconds": [
+    79200,
+    86400
+  ],
+  "only_holder_predicate_changes": true,
+  "ordinary_runner_expressions_unchanged": true,
+  "binding_and_job_policy_unchanged": true,
+  "exact_original_pod_body_unchanged": true,
+  "current_pod_and_secret_names_absent": true,
+  "server_policy_schema_dry_run_passed": true,
+  "policy_updates_performed": 0,
+  "pods_created": 0,
+  "secrets_created": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "The stored generation-two policy remains in place. A corrective stored update needs the reviewed scope, fresh version preconditions and explicit approval.",
+    "Only the credential-token mount/lifetime predicate changes; audiences, paths, modes, source count, image, creator, process, purpose token and ordinary runner branch remain constrained.",
+    "This server schema dry-run establishes no future generation type checking or holder admission. Actual isolated local API evidence is a separate 45-condition report."
+  ]
+}

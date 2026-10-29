@@ -29,3 +29,19 @@ Selection validates the observed bounded value and keeps its **exact raw definit
 The earlier synthetic tests constructed provider fields from the same constants as the implementation. They therefore repeated the incorrect assumptions. A new captured-field regression fails on the old validator and passes after correction. Boundary, wrong-audience/path, extra-projection and purpose-token cases preserve the security checks. The isolated local API probe adds both bounded positive cases and five negative cases; all workload submissions remain server dry-run.
 
 The existing generation-two policy remains in place during diagnosis. A corrective policy proposal and completion of the already approved unstarted-Pod setup need a fresh reviewed scope before another stored update. Original policy observations, the failed window, current ServiceAccount evidence and creation histories are preserved. No shared teardown is authorized.
+
+
+## Corrective window prepared for review
+
+The corrected source passes **3,054 local units**, including 23 new cases, and an overlapping 106-case focus. Its actual isolated local API probe passes **45 conditions**, including the bounded lifetime cases, unchanged ordinary runner controls and five new denial cases. Ten exact owned test objects are removed; its empty test Namespace is retained, and all workload creates use server dry-run.
+
+The real EKS corrective review passes server policy schema dry-run. Only the existing holder predicate changes; the ordinary runner expressions, binding, Job policy and exact already-approved Pod request body are unchanged. The stored generation-two policy remains untouched during this review.
+
+Proposed policy spec SHA-256: `431c183cbffb86d1d3544082a942870580fe7a8d8d9c9d6dd14678155c335e4e`.
+
+Corrective review SHA-256: `d3dcb6fb497f70e335162b02182fdc007d3ce000f09a3720a42b6c86a7739dfe`.
+
+The proposed window performs one corrective update to the same existing policy, then completes the still-unexecuted, already-approved creation of one scheduled Pending holder Pod. Its required configuration Secret stays absent; no holder process may start. No Secret, IAM/RBAC grant, writer proof, resource deletion or shared teardown is included. A failure preserves the original failed window and this separate corrective attempt without automatic replay or cleanup.
+
+
+[Hosted source verification](../evidence/service-deletions/holder-projection-source-run.json) now passes 3,577 Python cases, 49 Terraform mocks, six application and 22 holder-image checks for source `87ab398d1e554738cd06d6f512168c5a5a277661`. All 389 archived inputs match Git and every report input map agrees. This is independent of the [45-condition local API probe](../evidence/service-deletions/holder-projection-api-check.json) and the [read-only real EKS corrective review](../evidence/service-deletions/holder-projection-correction-review.json). None of those checks performs the proposed stored correction.
