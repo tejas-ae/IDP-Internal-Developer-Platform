@@ -71,3 +71,6 @@ The proposed window performs one conditional update to the same policy, checks a
 
 
 [Final local verification](../evidence/service-deletions/holder-mutation-check.json) passes **3,070 units**, including 16 added cases and the overlapping 200-case focus, with 523 PostgreSQL integrations excluded. Ten critical hashes and all 389 final source inputs are retained. [Actual generation-three attempt](../evidence/service-deletions/holder-projection-native-attempt-check.json) and [fresh read-only review](../evidence/service-deletions/holder-mutation-correction-review.json) remain distinct from those source tests.
+
+
+The [actual isolated API probe](../evidence/service-deletions/holder-mutation-api-check.json) now passes **49 conditions** at committed source `72b79c8498aa8159603fe82ecd7462a99ab0c6b8`, with simulated EKS injection and IAM usernames. It covers the corrected exact provider label/volume order, four added denials and preserved ordinary runner controls. All workload submissions are server dry-run; ten exact owned fixture objects are removed while their empty Namespace is retained. This establishes local API enforcement of the model, not actual EKS holder admission. [Hosted run #110](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40874616155) is in progress; no successful hosted result is claimed yet.
