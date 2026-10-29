@@ -25,6 +25,8 @@ from platform_core.writer_exchange import _canonical, _client_endpoint
 from platform_core.writer_operator import WriterOperatorCatalog
 
 IDENTITY_DIRECTORY = "/var/run/secrets/pods.eks.amazonaws.com/serviceaccount"
+IDENTITY_TOKEN_MIN_SECONDS = 79200
+IDENTITY_TOKEN_MAX_SECONDS = 86400
 IDENTITY_VOLUME = {
     "name": "eks-pod-identity-token",
     "projected": {
@@ -52,7 +54,34 @@ IDENTITY_ENV = [
         "value": IDENTITY_DIRECTORY + "/eks-pod-identity-token",
     },
 ]
-IDENTITY_MOUNT = {"name": "eks-pod-identity-token", "mountPath": IDENTITY_DIRECTORY + "/", "readOnly": True}
+IDENTITY_MOUNT = {"name": "eks-pod-identity-token", "mountPath": IDENTITY_DIRECTORY, "readOnly": True}
+
+
+def identity_projection_seconds(spec):
+    """Validate the provider's projection while preserving its observed TTL."""
+    require(isinstance(spec, dict), "holder_pod_identity_projection")
+    volumes = spec.get("volumes", [])
+    require(isinstance(volumes, list), "holder_pod_identity_projection")
+    selected = [v for v in volumes if isinstance(v, dict) and v.get("name") == IDENTITY_VOLUME["name"]]
+    require(len(selected) == 1, "holder_pod_identity_projection")
+    projected = selected[0].get("projected", {})
+    require(isinstance(projected, dict), "holder_pod_identity_projection")
+    sources = projected.get("sources", [])
+    require(
+        isinstance(sources, list) and len(sources) == 1 and isinstance(sources[0], dict),
+        "holder_pod_identity_projection",
+    )
+    token = sources[0].get("serviceAccountToken", {})
+    require(isinstance(token, dict), "holder_pod_identity_projection")
+    seconds = token.get("expirationSeconds")
+    require(
+        type(seconds) is int and IDENTITY_TOKEN_MIN_SECONDS <= seconds <= IDENTITY_TOKEN_MAX_SECONDS,
+        "holder_pod_identity_token_lifetime",
+    )
+    expected = deepcopy(IDENTITY_VOLUME)
+    expected["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = seconds
+    require(selected[0] == expected, "holder_pod_identity_projection")
+    return seconds
 
 
 class RunnerHolderPod:
@@ -258,7 +287,11 @@ class RunnerHolderPod:
         expected["nodeName"] = spec["nodeName"]
         expected["containers"][0]["env"] += deepcopy(IDENTITY_ENV)
         expected["containers"][0]["volumeMounts"].append(deepcopy(IDENTITY_MOUNT))
-        expected["volumes"].append(deepcopy(IDENTITY_VOLUME))
+        projection = deepcopy(IDENTITY_VOLUME)
+        projection["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
+            identity_projection_seconds(spec)
+        )
+        expected["volumes"].append(projection)
         # These API defaults still remain part of the independently reviewed pin.
         if "serviceAccount" in spec:
             expected["serviceAccount"] = "terraform"

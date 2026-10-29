@@ -25,3 +25,6 @@ The preceding approval covers one additional artifact push and explicitly exclud
 A failure may leave the action-specific policy exception or an unready Pod for reviewed reconciliation. The original records stay intact; no automatic retry, rollback, Pod/namespace deletion or shared teardown is included. The missing Secret is a startup dependency among cooperating administrators, not protection against another authorized cluster writer.
 
 Running holder startup, private profile delivery, old/later credential capture and effective writer fencing remain subsequent work. No screenshots are needed yet. Final shared teardown requires fresh explicit approval.
+
+
+The owner approves the native window. The existing policy updates to generation two with clear observed type checking, then denies the exact-holder server dry-run before any Pod is created. [Actual attempt](../evidence/service-deletions/holder-native-install-attempt-check.json). Read-only diagnosis finds an observed mount-path and token-lifetime mismatch with the synthetic model. The [operator-side correction](EKS_IDENTITY_PROJECTION.md) preserves exact audiences/paths and a bounded requested lifetime; no second stored update has run. The original failed window remains intact.

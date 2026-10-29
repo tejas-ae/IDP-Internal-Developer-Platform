@@ -444,3 +444,54 @@ def test_tty_omission_does_not_allow_nonfalse_or_untyped_values(setup, value):
     setup["pod"]["spec"]["containers"][0]["tty"] = value
     with pytest.raises(Rejected, match="admitted_spec_changed"):
         setup["select"]()
+
+
+def test_observed_eks_projection_selects_without_replacing_its_raw_pin(setup):
+    from pathlib import Path
+
+    s = setup
+    observed = json.loads((Path(__file__).parent / "fixtures/eks-pod-identity-projection.json").read_text())
+    spec = s["pod"]["spec"]
+    spec["volumes"][-1] = deepcopy(observed["volume"])
+    spec["containers"][0]["volumeMounts"][-1] = deepcopy(observed["mount"])
+    before = object_pin(s["pod"], "Pod", s["plan"].name, s["plan"].namespace)
+    selected = s["select"]()
+    assert selected["pod"] == before
+    assert spec["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] == 82346
+
+
+@pytest.mark.parametrize("seconds", [79200, 82346, 86400])
+def test_identity_lifetime_range_keeps_the_exact_observed_definition(setup, seconds):
+    s = setup
+    token = s["pod"]["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]
+    token["expirationSeconds"] = seconds
+    before = object_pin(s["pod"], "Pod", s["plan"].name, s["plan"].namespace)
+    assert s["select"]()["pod"] == before
+    assert token["expirationSeconds"] == seconds
+
+
+@pytest.mark.parametrize("seconds", [79199, 86401, 600, None, True, 82346.0, "82346"])
+def test_identity_lifetime_outside_the_reviewed_default_window_refuses(setup, seconds):
+    s = setup
+    s["pod"]["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
+        seconds
+    )
+    with pytest.raises(Rejected, match="identity_token_lifetime"):
+        s["select"]()
+
+
+@pytest.mark.parametrize("field,value", [("audience", "foreign"), ("path", "other")])
+def test_identity_lifetime_variation_does_not_allow_projection_retargeting(setup, field, value):
+    s = setup
+    token = s["pod"]["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]
+    token.update(expirationSeconds=82346)
+    token[field] = value
+    with pytest.raises(Rejected, match="identity_projection"):
+        s["select"]()
+
+
+def test_identity_lifetime_variation_does_not_allow_an_extra_projection(setup):
+    s = setup
+    s["pod"]["spec"]["volumes"][-1]["projected"]["sources"].append({"secret": {"name": "foreign"}})
+    with pytest.raises(Rejected, match="identity_projection"):
+        s["select"]()

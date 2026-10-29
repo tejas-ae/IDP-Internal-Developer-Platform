@@ -91,6 +91,26 @@ def negative_cases(holder, creator):
     add("foreign_name", lambda p: p["metadata"].update(name=p["metadata"]["name"] + "-other"))
     add("foreign_action", lambda p: p["metadata"]["labels"].update({"writer-action": str(uuid4())}))
     add("extra_annotation", lambda p: p["metadata"]["annotations"].update({"other": "value"}))
+    for name, seconds in (("identity_lifetime_short", 79199), ("identity_lifetime_long", 86401)):
+        add(
+            name,
+            lambda p, seconds=seconds: p["spec"]["volumes"][-1]["projected"]["sources"][0][
+                "serviceAccountToken"
+            ].update(expirationSeconds=seconds),
+        )
+    add(
+        "identity_audience",
+        lambda p: p["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"].update(
+            audience="foreign"
+        ),
+    )
+    add("identity_mount", lambda p: p["spec"]["containers"][0]["volumeMounts"][-1].update(mountPath="/other"))
+    add(
+        "purpose_lifetime",
+        lambda p: p["spec"]["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"].update(
+            expirationSeconds=601
+        ),
+    )
     cases.append(("foreign_creator", deepcopy(holder), creator + "-other"))
     return cases
 
@@ -334,6 +354,12 @@ class LocalProbe:
         else:
             raise RuntimeError("holder_probe_revision_not_enforced")
         self.check("reviewed_holder_allowed", True)
+        for seconds in (79200, 82346):
+            changed = deepcopy(holder)
+            changed["spec"]["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"][
+                "expirationSeconds"
+            ] = seconds
+            self.check("identity_lifetime_allowed_" + str(seconds), self.dry(changed, f["creator"]))
         for name, body, actor in negative_cases(holder, f["creator"]):
             self.check("deny_" + name, self.dry(body, actor, denied=True))
         self.check("original_job_allowed_after_revision", self.dry(f["job"], submitter))

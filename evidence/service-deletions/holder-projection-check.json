@@ -1,0 +1,57 @@
+{
+  "recorded_at": "2026-10-29T03:26:03.808470+00:00",
+  "classification": "Content-bound local correction of observed EKS projection expectations; no cloud write",
+  "unit": {
+    "tests": 3054,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "tests": 106,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_projection_cases": 23,
+  "excluded_postgresql_integration_cases": 523,
+  "retained_final_input_files": 389,
+  "source_sha256": {
+    "src/platform_core/writer_pod.py": "c540ba28df59c5c7b97b08bebc1d20ebf60a166803ba2ea5aa787ce188cec3ed",
+    "src/platform_core/holder_admission.py": "8289a948da1e5be52de0d786bc3c1ded96e82de3b18fd0728226095b2cd708db",
+    "scripts/holder_admission_check.py": "6d89daf5d67b8c3cd07a4dba57f1e4f95c52a2a762c7664bd9e424c396bcc39c",
+    "tests/test_writer_pod.py": "04f8a8a8515e0a374efa1f1d3cbe5ede865ffc7e6098f93d8de442a7f672b94b",
+    "tests/test_holder_admission.py": "221345e928669c35eb680994728c7ac49c13f314067e9eed06368d666031fd15",
+    "tests/fixtures/eks-pod-identity-projection.json": "5625204014d2d37560b0d7af9357e3a4d271217ef5897b931c123fccd0ee7b71",
+    "src/platform_core/writer_kubernetes.py": "32d45b9a344a82945a212a66eb7a93530e245153caf272b93354834514b63302",
+    "deploy/writer-holder/pod-fields-v1.36.json": "a59ee4db4ecb070c67342ea496b9c783b41fddf007854c0fb438868ad06abbcf"
+  },
+  "private_final_archive_sha256": "4f397178dc6d020449c094df307f988606d251b17e6feec325bf6cc718bc6fa1",
+  "private_final_hash_map_sha256": "e6d4ae2cc7f941fce47c26b2cb66c544e7815d24adb5666577d167547bc5c84d",
+  "report_sha256": {
+    "projection-regression.xml": "d4eaefec0a32fe607ec1b221415989cc85592267137a2ff65a033519ec8690dc",
+    "projection-focused.xml": "d5e87fbc03a120b1d2c3c7b3a330e3b57e976ab3a6220d2d68cb38b50375f842",
+    "projection-unit.xml": "a4be4a693f7a3ab2c540a7e2aadd1e992487398894c24ea08d5e82e838ad0d16",
+    "projection-lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "projection-format.log": "1e4413d82a2694561006cd96547415ca554b53796de924ca0a2188ecee8d3f2a"
+  },
+  "credential_projection_window_seconds": [
+    79200,
+    86400
+  ],
+  "purpose_projection_seconds": 600,
+  "retained_holder_image_inputs_unchanged": true,
+  "policy_updates_performed_by_tests": 0,
+  "aws_resources_created": 0,
+  "holders_installed": 0,
+  "proofs_admitted": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 23 new cases overlap 106 focused and 3054 unit cases. PostgreSQL integrations are excluded; no actual policy correction occurs in these tests.",
+    "The captured-field regression fails against the old selection model. Its failure report is preserved; final source/archive hashes bind the corrected cases separately.",
+    "The selected observed lifetime remains in the raw Pod definition pin. Exact audience, path, source count, mode, process, image, creator and purpose-token constraints are preserved.",
+    "AWS published webhook default jitter bounds support the selected 22\u201324 hour policy window; they do not prove the managed EKS implementation version or future provider behavior.",
+    "Actual isolated local API and committed-source hosted checks remain separate receipts. The first live generation-two policy remains installed and denies the holder; no Pod/Secret or proof exists."
+  ]
+}

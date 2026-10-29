@@ -8,15 +8,29 @@ import hashlib
 import json
 import re
 from copy import deepcopy
+from dataclasses import dataclass
 from pathlib import Path
 
 from platform_core.deletion_inventory import checksum, object_pin, require
 from platform_core.runner_jobs import admission_objects, normalize_admission_defaults
-from platform_core.writer_pod import IDENTITY_ENV, IDENTITY_MOUNT, IDENTITY_VOLUME, RunnerHolderPod
+from platform_core.writer_pod import (
+    IDENTITY_ENV,
+    IDENTITY_MOUNT,
+    IDENTITY_TOKEN_MAX_SECONDS,
+    IDENTITY_TOKEN_MIN_SECONDS,
+    IDENTITY_VOLUME,
+    RunnerHolderPod,
+)
 
 MODEL = Path(__file__).resolve().parents[2] / "deploy/writer-holder/pod-fields-v1.36.json"
 MODEL_SHA256 = "a59ee4db4ecb070c67342ea496b9c783b41fddf007854c0fb438868ad06abbcf"
 GROUP = "admissionregistration.k8s.io"
+
+
+@dataclass(frozen=True)
+class _IntegerRange:
+    lower: int
+    upper: int
 
 
 def _literal(value):
@@ -38,6 +52,14 @@ def _fields(expression, expected, shape, model):
     fields refuse generation. This is tied to the reviewed 1.36 API schema;
     server type checking and negative admission probes remain mandatory.
     """
+    if isinstance(expected, _IntegerRange):
+        require(
+            shape.get("type") == "integer"
+            and type(expected.lower) is type(expected.upper) is int
+            and expected.lower <= expected.upper,
+            "holder_admission_integer_range",
+        )
+        return f"{expression} >= {expected.lower} && {expression} <= {expected.upper}"
     if "ref" in shape:
         fields = model["objects"][shape["ref"]]
         require(isinstance(expected, dict) and set(expected) <= set(fields), "holder_admission_fields")
@@ -76,12 +98,20 @@ def _fields(expression, expected, shape, model):
     return expression + " == " + _literal(expected)
 
 
-def admitted_holder_spec(manifest):
+def admitted_holder_spec(manifest, *, identity_token_seconds=IDENTITY_TOKEN_MAX_SECONDS):
     """Expected CREATE-time EKS projection and API defaults, never a live observation."""
     spec = deepcopy(manifest["spec"])
+    require(
+        type(identity_token_seconds) is int
+        and IDENTITY_TOKEN_MIN_SECONDS <= identity_token_seconds <= IDENTITY_TOKEN_MAX_SECONDS,
+        "holder_admission_identity_lifetime",
+    )
     spec["containers"][0]["env"] += deepcopy(IDENTITY_ENV)
     spec["containers"][0]["volumeMounts"].append(deepcopy(IDENTITY_MOUNT))
     spec["volumes"].append(deepcopy(IDENTITY_VOLUME))
+    spec["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
+        identity_token_seconds
+    )
     spec.update(
         serviceAccount="terraform",
         preemptionPolicy="PreemptLowerPriority",
@@ -146,6 +176,10 @@ def holder_admission_revision(plan, policy, binding, *, creator, reviewed_pins):
     )
     manifest = plan.manifest()
     expected_spec = admitted_holder_spec(manifest)
+    # Only the EKS credential token varies. The separate purpose token stays exact.
+    expected_spec["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] = (
+        _IntegerRange(IDENTITY_TOKEN_MIN_SECONDS, IDENTITY_TOKEN_MAX_SECONDS)
+    )
     model = _model()
     exact = _fields("variables.p", expected_spec, {"ref": model["root"]}, model)
     metadata = manifest["metadata"]

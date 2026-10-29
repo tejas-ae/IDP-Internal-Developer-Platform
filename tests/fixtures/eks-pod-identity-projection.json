@@ -1,0 +1,34 @@
+{
+  "classification": "Credential projection fields observed on the existing original EKS runner Pod; no token bytes or credentials",
+  "observed_at": "2026-10-29T02:44:24.069278+00:00",
+  "mount": {
+    "mountPath": "/var/run/secrets/pods.eks.amazonaws.com/serviceaccount",
+    "name": "eks-pod-identity-token",
+    "readOnly": true
+  },
+  "volume": {
+    "name": "eks-pod-identity-token",
+    "projected": {
+      "defaultMode": 420,
+      "sources": [
+        {
+          "serviceAccountToken": {
+            "audience": "pods.eks.amazonaws.com",
+            "expirationSeconds": 82346,
+            "path": "eks-pod-identity-token"
+          }
+        }
+      ]
+    }
+  },
+  "environment": [
+    {
+      "name": "AWS_CONTAINER_CREDENTIALS_FULL_URI",
+      "value": "http://169.254.170.23/v1/credentials"
+    },
+    {
+      "name": "AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE",
+      "value": "/var/run/secrets/pods.eks.amazonaws.com/serviceaccount/eks-pod-identity-token"
+    }
+  ]
+}

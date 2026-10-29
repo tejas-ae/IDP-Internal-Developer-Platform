@@ -450,3 +450,40 @@ def test_nondefault_match_constraints_are_not_normalized_away(setup, change):
         match["namespaceSelector"] = {"matchLabels": {"foreign": "team"}}
     with pytest.raises(Rejected, match="original_policy_changed"):
         setup["render"]()
+
+
+def test_only_the_credential_projection_has_a_bounded_lifetime(setup):
+    policy = setup["render"]()["policy"]
+    expression = policy["spec"]["variables"][-1]["expression"]
+    assert (
+        "variables.p.volumes[3].projected.sources[0].serviceAccountToken.expirationSeconds >= 79200"
+        in expression
+    )
+    assert (
+        "variables.p.volumes[3].projected.sources[0].serviceAccountToken.expirationSeconds <= 86400"
+        in expression
+    )
+    assert (
+        "variables.p.volumes[0].projected.sources[0].serviceAccountToken.expirationSeconds == 600"
+        in expression
+    )
+    assert (
+        "/var/run/secrets/pods.eks.amazonaws.com/serviceaccount/"
+        not in expression.split("volumeMounts")[1].split("volumes")[0]
+    )
+
+
+@pytest.mark.parametrize("seconds", [79200, 82346, 86400])
+def test_expected_admitted_spec_retains_the_reviewed_credential_lifetime(setup, seconds):
+    result = admission.admitted_holder_spec(setup["plan"].manifest(), identity_token_seconds=seconds)
+    assert (
+        result["volumes"][-1]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"]
+        == seconds
+    )
+    assert result["volumes"][0]["projected"]["sources"][0]["serviceAccountToken"]["expirationSeconds"] == 600
+
+
+@pytest.mark.parametrize("seconds", [79199, 86401, True, None, "82346"])
+def test_expected_spec_cannot_relax_the_credential_lifetime_bound(setup, seconds):
+    with pytest.raises(Rejected, match="identity_lifetime"):
+        admission.admitted_holder_spec(setup["plan"].manifest(), identity_token_seconds=seconds)

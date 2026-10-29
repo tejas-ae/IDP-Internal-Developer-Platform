@@ -1,0 +1,51 @@
+{
+  "recorded_at": "2026-10-29T03:24:12.848547+00:00",
+  "classification": "Actual approved native policy update and blocked holder dry-run; no Pod creation",
+  "review_sha256": "6dfa437f1790c0fc2e4e1a49ddbbeff88696d4bf4661c135f5fac2096f37672c",
+  "private_attempt_sha256": "8a75da71feb8e606dd6c58cd3d41071c0a333bc5170bdfdcd5f9cddc43d5fad8",
+  "policy_updates_acknowledged": 1,
+  "policy_generation": 2,
+  "observed_generation": 2,
+  "typechecking_clear": true,
+  "installed_policy_spec_sha256": "173ad47b1e3581e5abc1e284fc11f835c1107a9886a723acbcf53db156db86db",
+  "holder_dry_run_denied": true,
+  "holder_exists": false,
+  "pods_created": 0,
+  "secrets_created": 0,
+  "iam_changes": 0,
+  "rbac_grants": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "provider_observation": {
+    "observed_at": "2026-10-29T02:44:24.069278+00:00",
+    "credential_mount": {
+      "mountPath": "/var/run/secrets/pods.eks.amazonaws.com/serviceaccount",
+      "name": "eks-pod-identity-token",
+      "readOnly": true
+    },
+    "credential_projection": {
+      "name": "eks-pod-identity-token",
+      "projected": {
+        "defaultMode": 420,
+        "sources": [
+          {
+            "serviceAccountToken": {
+              "audience": "pods.eks.amazonaws.com",
+              "expirationSeconds": 82346,
+              "path": "eks-pod-identity-token"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "first_regression_report_sha256": "d4eaefec0a32fe607ec1b221415989cc85592267137a2ff65a033519ec8690dc",
+  "runtime_ready": false,
+  "limits": [
+    "The generation-two policy is acknowledged and type checked, but its exact-holder dry-run is denied. The generic denial does not identify every failed conjunct.",
+    "Observed original runner fields contradict two fixed assumptions: canonical mount path and requested token lifetime 82346. No token bytes or credentials are retained in the public fixture.",
+    "The failed regression report is preserved. Its pre-fix runtime exists at a0c43d5; final input snapshots and verification are recorded separately.",
+    "No second policy update or real Pod/Secret creation occurs during diagnosis. The current policy is left in place for reviewed reconciliation; no automatic rollback or cleanup runs."
+  ]
+}
