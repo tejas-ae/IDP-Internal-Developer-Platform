@@ -1,0 +1,40 @@
+{
+  "observed_at": "2026-10-29T00:34:28.264532+00:00",
+  "classification": "Actual published single-platform holder artifact with independent exact-tag and digest readback; no holder installation",
+  "publisher_source": "bc19bc74f3f4f1ce9eedcd78f130bca7ee98ada9",
+  "image_source": "020809d74ca9c1fd0e958e826c80f10e439bec67",
+  "repository_name": "idp/holders/09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+  "image_tag": "source-020809d74ca9c1fd0e958e826c80f10e439bec67",
+  "original_action_id": "09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+  "repository_incarnation_matches_original_ack": true,
+  "mutability": "IMMUTABLE",
+  "encryption": "AES256",
+  "artifact_identity": {
+    "configuration_digest": "sha256:be7e0e8a9a4d445577530caeeee542a62f08f46c1688c0c069ae41b1b91d4918",
+    "engine_image_id": "sha256:fc14ad8e05f8582fc9f4dd5637e65024ce61f6fbb644ceb46d8b746d8ec18b99",
+    "manifest_digest": "sha256:fc14ad8e05f8582fc9f4dd5637e65024ce61f6fbb644ceb46d8b746d8ec18b99",
+    "manifest_media_type": "application/vnd.oci.image.manifest.v1+json",
+    "verified_layers": 11
+  },
+  "manifest_digest": "sha256:fc14ad8e05f8582fc9f4dd5637e65024ce61f6fbb644ceb46d8b746d8ec18b99",
+  "read_by_tag_and_digest_match": true,
+  "published_image_bytes": 121935198,
+  "image_pushed_at": "2026-10-28T20:32:14.651000-04:00",
+  "original_failed_attempt_preserved": true,
+  "original_failed_attempt_sha256": "e4ad9f1f3695a6f2c9905cef504fe5f17d6d79d4e4f3660acdf3fa815ad9da43",
+  "explicit_additional_push_review_sha256": "6ad1b8f45beaf3fd09019e5a51edbd0847ae6a306c73b97d02b0594eb9118300",
+  "additional_push_invocations": 1,
+  "additional_repository_creations": 0,
+  "policy_changes": 0,
+  "holders_installed": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The original push fails and remains unacknowledged. The owner explicitly approves one additional invocation; its separate record and successful current manifest are retained. No cause is attributed to the first failed push.",
+    "The local Docker ID is an OCI manifest digest on this Mac. Its configuration has a different digest; all eleven local compressed/uncompressed layers and the exact manifest/configuration chain verify. Earlier labels are corrected without overwriting original build reports.",
+    "Registry availability and byte identity do not establish EKS pulling, scheduling, identity projection, holder authentication, credential fencing or service removal.",
+    "Image bytes are one observed stored size, not a billing total. Original infrastructure, identities, private catalog and journals remain in place."
+  ]
+}

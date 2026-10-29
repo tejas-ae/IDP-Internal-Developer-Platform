@@ -21,3 +21,7 @@ A separately prepared local controller can complete one explicitly approved addi
 It preserves the original failed journal and records its new attempt separately before invoking Docker. It creates no repository, changes no permission/policy, installs no holder, admits no proof and deletes no resource. The returned manifest must hash to the exact exported local manifest and reference the separately verified configuration. A further failure preserves both attempts and diagnostic evidence; there is no automatic loop or cleanup.
 
 The prepared check and explicit approval are separate from execution. Final shared teardown still requires fresh approval.
+
+## Recorded continuation
+
+The owner explicitly approves one additional push. Its separate retained record completes successfully, and an independent read by tag and digest returns the exact local OCI manifest/configuration chain. The original failed journal remains byte-for-byte unchanged. [Actual publication receipt](../evidence/service-deletions/holder-registry-published-check.json). No new repository, policy, holder, proof or deletion occurs during that continuation. The first failure cause remains unknown; success does not retroactively supply its missing diagnostic.

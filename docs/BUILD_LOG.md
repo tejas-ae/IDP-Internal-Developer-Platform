@@ -1079,3 +1079,10 @@ Add a current-action publication command for one dedicated immutable ECR reposit
 ## Verify Docker store identities before publication
 
 The first actual artifact attempt creates its dedicated repository, then fails during Docker push with no acknowledged image. Preserve that journal and the missing original diagnostic detail. Actual export reveals that this Docker store returns an OCI manifest ID; configuration has a different digest. Correct the reader to verify both identities and all layer hashes, keep explicit Linux/amd64 push selection and add credential-redacted failure diagnostics. [Local correction receipt](../evidence/service-deletions/holder-registry-store-check.json): **3,031 units**, including **49 registry cases**, eight added; 523 PostgreSQL cases excluded. Hosted run #107 verifies the earlier source with 3,546 Python/49 Terraform/six application/22 holder checks; it does not cover the later store finding. [Recovery review](HOLDER_PUSH_RECOVERY.md). No additional push, policy, holder or proof occurs yet.
+
+
+## Read back the published artifact and prepare admission
+
+One explicitly approved additional push succeeds against the original repository/tag, using corrected Linux/amd64 manifest/configuration checks. [Independent readback](../evidence/service-deletions/holder-registry-published-check.json) matches both tag/digest and the original repository/failed-attempt hash. Corrected source `bc19bc74f3f4f1ce9eedcd78f130bca7ee98ada9` passes hosted run #108: **3,554 Python/49 Terraform/six application/22 holder checks**, with all 388 Git inputs verified.
+
+The actual EKS [native review](HOLDER_NATIVE_INSTALLATION.md) passes creator lookup, ten authorization questions and policy schema dry-run, preserving the old policy and its denial of the proposed holder. A concrete one-policy/one-unstarted-Pod window is prepared, with approval pending. The initial guarded read refusal remains unclassified and preserved; the safely traced repeat succeeds. No policy, Pod, Secret, proof or deletion is performed by preparation.

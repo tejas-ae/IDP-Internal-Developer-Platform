@@ -1,0 +1,43 @@
+{
+  "recorded_at": "2026-10-29T01:15:18.549988+00:00",
+  "classification": "Actual original-action installation preparation, authenticated access and server dry-run; unapplied review",
+  "binding_sha256": "634e4b04e013658560171b6b4ed9163562802ba94df83ba5356dd62f6186d962",
+  "original_action_id": "09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+  "published_holder_manifest_digest": "sha256:fc14ad8e05f8582fc9f4dd5637e65024ce61f6fbb644ceb46d8b746d8ec18b99",
+  "original_policy_and_binding_pins_match": true,
+  "actual_creator_whoami_matches_retained_iam_user": true,
+  "holder_access_reviews": 10,
+  "all_access_reviews_allowed": true,
+  "historical_service_account_pin_recorded": false,
+  "current_service_account_pin_recorded_separately": true,
+  "policy_server_schema_dry_run_passed": true,
+  "old_policy_denies_holder_dry_run": true,
+  "old_policy_definition_and_generation_unchanged": true,
+  "new_generation_async_typechecking_proven": false,
+  "policy_spec_sha256": "173ad47b1e3581e5abc1e284fc11f835c1107a9886a723acbcf53db156db86db",
+  "review_sha256": "6dfa437f1790c0fc2e4e1a49ddbbeff88696d4bf4661c135f5fac2096f37672c",
+  "private_controller_sha256": "6b48a5db20030d71c89fd9c1d6b464cf1dc2143ee8484218c143e7ed9b08f2d8",
+  "proposal_scope": {
+    "existing_pod_policy_updates": 1,
+    "same_namespace_unstarted_pods": 1,
+    "secret_creations": 0,
+    "iam_changes": 0,
+    "rbac_grants": 0,
+    "binding_changes": 0,
+    "job_policy_changes": 0,
+    "proofs_admitted": 0,
+    "resource_deletions": 0,
+    "shared_teardown": false
+  },
+  "installed_policy_updates": 0,
+  "pods_created": 0,
+  "secrets_created": 0,
+  "runtime_ready": false,
+  "limits": [
+    "Authorization reviews are dated metadata, not a permission grant or actual holder execution. Server policy dry-run validates schema without establishing asynchronous type checking of a future stored generation.",
+    "The ServiceAccount has no historical preparation pin. A separately observed current pin is retained without filling that historical gap.",
+    "The first preparation attempt refuses a guarded GET with no diagnosed cause; its failed output remains. The subsequent safely traced read completes without a recorded guard exception.",
+    "The proposed Pod deliberately requires an absent configuration Secret. It must remain scheduled Pending and never started; selection still requires independent expected-definition and original-UID review. This dependency does not exclude another authorized administrator from creating that Secret.",
+    "Apply requires separate explicit approval after the prior push-only scope. Failure may retain an action-specific policy exception or unready Pod; no automatic cleanup, rollback, repeated create or proof is included."
+  ]
+}
