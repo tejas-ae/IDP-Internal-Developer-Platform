@@ -1104,3 +1104,8 @@ The approved token-range correction updates the policy to generation three, then
 
 
 Full local verification of this correction passes **3,070 units**, including 16 new cases, with 523 integrations excluded. Ten critical source hashes and 389 final inputs remain retained in the [local receipt](../evidence/service-deletions/holder-mutation-check.json). The actual generation-three refusal and fresh EKS read-only review have separate receipts.
+
+
+## Reach the approved unstarted holder boundary
+
+[Hosted run #110](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40874616155) verifies the corrected source with 3,593 Python / 49 Terraform mock / six application / 22 holder-image checks; all 389 source inputs and original report digests agree. After fresh owner approval, the live existing-policy correction reaches generation four, both admission probes pass and one unchanged Pod request returns its acknowledged UID. [Independent readback](../evidence/service-deletions/holder-native-installed-check.json) verifies scheduled Pending, never started, matching main Node topology and missing required Secret. The Secret slot remains unprepared. Both failed windows remain intact. No permission grant, writer proof, resource deletion or shared teardown occurs; live runtime/source assembly remains open.

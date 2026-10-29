@@ -28,3 +28,10 @@ Running holder startup, private profile delivery, old/later credential capture a
 
 
 The owner approves the native window. The existing policy updates to generation two with clear observed type checking, then denies the exact-holder server dry-run before any Pod is created. [Actual attempt](../evidence/service-deletions/holder-native-install-attempt-check.json). Read-only diagnosis finds an observed mount-path and token-lifetime mismatch with the synthetic model. The [operator-side correction](EKS_IDENTITY_PROJECTION.md) preserves exact audiences/paths and a bounded requested lifetime; no second stored update has run. The original failed window remains intact.
+
+
+## Actual unstarted holder installed
+
+After the owner's fresh scoped approval and successful hosted verification, one existing-policy update reaches generation four with clear type checking. Actual EKS positive and changed-argument negative dry-runs pass; the unchanged original Pod request is created once and its returned UID is acknowledged. [Independent readback](../evidence/service-deletions/holder-native-installed-check.json) verifies the same selected definition, scheduled Pending status, never-started process, matching Ready main Node topology and absent required Secret. The creation journal's Secret slot remains unprepared. Both earlier failed windows stay byte-for-byte unchanged.
+
+The approved stop is reached. No Secret, IAM/RBAC grant, writer proof, resource deletion or shared teardown occurs. Actual source/client/runtime assembly, private profile delivery, held credential acquisition and writer barriers remain separate unfinished work. Scheduled Pending is installation evidence, not running readiness or effective permission proof.
