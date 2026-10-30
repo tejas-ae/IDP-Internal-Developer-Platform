@@ -461,3 +461,23 @@ def test_client_default_selector_cannot_hide_unrelated_pods(drain_case):
     ) as client:
         with pytest.raises(Rejected, match="filtered_or_redirected_read"):
             RunnerDrainReader(client).collect(drain_case[0]["service_id"])
+
+
+def test_validated_typed_list_supplies_only_omitted_item_type_fields(drain_case):
+    for key in ("jobs_before", "jobs_after", "pods"):
+        for item in drain_case[2][key]["items"]:
+            item.pop("kind")
+            item.pop("apiVersion")
+    before = deepcopy(drain_case[2])
+    result = check(drain_case)
+    assert result["original_jobs"] == result["terminated_pods"] == 1
+    assert drain_case[2] == before
+
+
+@pytest.mark.parametrize(
+    "field,value", [("kind", "Secret"), ("kind", None), ("apiVersion", "apps/v1"), ("apiVersion", None)]
+)
+def test_typed_list_never_overrides_an_explicit_wrong_item_type(drain_case, field, value):
+    drain_case[2]["pods"]["items"][0][field] = value
+    with pytest.raises(Rejected):
+        check(drain_case)

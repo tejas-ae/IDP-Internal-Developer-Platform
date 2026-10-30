@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 from platform_core.cloud_runner import validate_selected
 from platform_core.delete_guard import canonical_uuid, fresh, validate_snapshot
-from platform_core.deletion_inventory import checksum, require
+from platform_core.deletion_inventory import checksum, object_pin, require
 from platform_core.runner_jobs import verify_existing_job
 from platform_core.workflow_models import ActivityRef, OperationRef
 
@@ -32,7 +32,15 @@ def complete_list(value, kind):
         and (remaining is None or type(remaining) is int and remaining == 0),
         "runner_drain_incomplete_list",
     )
-    return value["items"]
+    # Native typed lists can omit TypeMeta on their nested items. The validated
+    # envelope supplies only missing fields; explicit mismatches still refuse.
+    items = []
+    api_version = "batch/v1" if kind == "Job" else "v1"
+    for item in value["items"]:
+        require(isinstance(item, dict) and item.get("kind", kind) == kind, "runner_drain_object_kind")
+        require(item.get("apiVersion", api_version) == api_version, "runner_drain_object_api")
+        items.append({"kind": kind, "apiVersion": api_version, **deepcopy(item)})
+    return items
 
 
 class RunnerDrainReader:
@@ -149,7 +157,7 @@ def terminated_pod(pod, now):
             require(valid, "runner_drain_container_finish_time")
 
 
-def runner_work_preconditions(binding, snapshot, physical, now=None):
+def runner_work_preconditions(binding, snapshot, physical, now=None, *, holder=None):
     """Return narrower check names that cannot substitute for complete fencing proof."""
     now = now or datetime.now(UTC)
     validate_snapshot(binding, snapshot, now)
@@ -221,8 +229,29 @@ def runner_work_preconditions(binding, snapshot, physical, now=None):
             "runner_drain_job_not_complete",
         )
     pods = object_map(complete_list(physical["pods"], "Pod"), "Pod", namespace)
+    holder_uid = None
+    if holder is not None:
+        # The original holder is deliberately alive while testing its held
+        # credentials. Keep it in the raw inventory; never exempt by label/name.
+        from platform_core.writer_attach import PodStdioHoldingReader
+
+        require(
+            isinstance(holder, PodStdioHoldingReader)
+            and holder.binding == binding
+            and holder.selected["context"]["pod_name"] == "writer-holder-" + binding["action_id"],
+            "runner_drain_original_holder_required",
+        )
+        holder.collect()
+        pin = holder.selected["pod"]
+        holder_uid = pin["uid"]
+        require(
+            holder_uid in pods and object_pin(pods[holder_uid], "Pod", pin["name"], namespace) == pin,
+            "runner_drain_original_holder_inventory",
+        )
     owned = {uid: 0 for uid in selected}
-    for pod in pods.values():
+    for pod_uid, pod in pods.items():
+        if pod_uid == holder_uid:
+            continue
         owners = pod["metadata"].get("ownerReferences", [])
         require(
             isinstance(owners, list)
@@ -239,12 +268,15 @@ def runner_work_preconditions(binding, snapshot, physical, now=None):
         terminated_pod(pod, now)
         owned[uid] += 1
     require(all(owned.values()), "runner_drain_retained_pods_missing")
+    if holder is not None:
+        holder.collect()
     return {
         "binding": deepcopy(binding),
         "observed_at": now.isoformat(),
         "namespace": namespace,
         "original_jobs": len(after),
-        "terminated_pods": len(pods),
+        "terminated_pods": len(pods) - int(holder_uid is not None),
+        **({"original_live_holder_pods": 1} if holder_uid is not None else {}),
         "observation_sha256": checksum(physical),
         "checks": {"original_runner_jobs_complete": True, "retained_runner_pods_terminated": True},
     }

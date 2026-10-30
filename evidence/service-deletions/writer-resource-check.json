@@ -1,0 +1,73 @@
+{
+  "recorded_at": "2026-10-30T00:25:21.844570+00:00",
+  "classification": "Content-bound local original-resource transport, original-operator policy adapter and complete-holder inventory wiring; external services simulated",
+  "unit": {
+    "tests": 3118,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "tests": 258,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_resource_cases": 48,
+  "module_totals": {
+    "test_writer_sources": 30,
+    "test_runner_holder_drain": 11,
+    "test_runner_drain": 99,
+    "test_writer_kubernetes": 57,
+    "test_writer_bootstrap": 31,
+    "test_writer_barriers": 30
+  },
+  "added_case_groups": {
+    "resource_transport_and_binding": 30,
+    "original_holder_inventory": 11,
+    "fixed_namespace_collection_routes": 2,
+    "native_typed_list_context": 5
+  },
+  "excluded_postgresql_integration_cases": 523,
+  "retained_final_input_files": 393,
+  "source_sha256": {
+    "src/platform_core/writer_sources.py": "297532ee604101222f39f3874ed6dfc1a8c02a5d9017ad4c87227c88c096287d",
+    "scripts/writer_sources.py": "03b8a21aded1679634831e79b3d3dc7f3c76f5927db85df5e53a88070a7b4a27",
+    "tests/test_writer_sources.py": "2f4f7e87f947d5b20ee77bf57e18134b91f3d41a6d3a2486da8eaed9dca97ee6",
+    "src/platform_core/runner_drain.py": "547aa8d006bb524b8957df70024f1f3aedde5c38e854d97ebda4adfc1f0fe811",
+    "src/platform_core/writer_barriers.py": "325791c6ae7deafd065db93f2fc69b06da3b3330cdfca31a71681ae6bcf1b993",
+    "src/platform_core/writer_bootstrap.py": "69b4cf0a17da2dacc4898e2d161783ac5a50ec9e8394e7f49e90c80954db6e64",
+    "src/platform_core/writer_kubernetes.py": "cfc4a5e7cec775967a0e67cf297c33b53ec462b56a142b65c4c0917630ce7307",
+    "tests/test_runner_holder_drain.py": "c948713eec06751ea613144fffb729c56f34cef328dde431b908fd046531f3f3",
+    "tests/test_runner_drain.py": "6d94e443b6487b504c99e7bc3fa62b5e2f115ac1a5f10fd9ec5d4307ed6cb0c7",
+    "tests/test_writer_kubernetes.py": "7667c68cb14f8292a8fc5f01e80d978b590eadde248a5fdd8b940fbe168c3986",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+    "src/platform_core/writer_readers.py": "40677509d446871de0862bd93de5c96023e56ba2fe125dd65990d87916d288fc"
+  },
+  "private_final_archive_sha256": "7b5a6c00c1de9e4e83c073b19555047a58dd72fc112da5ecc56bb40a75ee6a1f",
+  "private_final_hash_map_sha256": "c763fb4aae56f62b8d389f0c8d644ac352086f4e64865e3d6ee09acfed4adb79",
+  "report_sha256": {
+    "focused-first.xml": "e7bf4e4f3a41ed4b26fd98c2306ebf742a518803c4d9195dc37471d209112343",
+    "focused-final.xml": "8af93d90435677e6b76b53b4ffa2ba47e644e226571f1a4f56390bbead807c55",
+    "wiring-focused.xml": "151c33fe28e6810c655f8019542d95a76ebd841e466ad4b4909ac84df285f7ab",
+    "list-regression.xml": "06cc9e0a4640838e1048e2ed43d0894e2ad4ca839efeffaa830119020b1eedc2",
+    "wiring-focused-final.xml": "eeee462c2048c016864f7c8954d7a13ec15be18d448d1f899c0009bc0f8350ab",
+    "unit.xml": "d9b3783d9a7a084ba63bfa3a3e6ace9a274b32d85ec2c7f60fc049e3c0866ae5",
+    "unit-final.xml": "1fb13d5b2af206f0afc6b2937bb2c5abfe0873f481a00de832ab114622851fc3",
+    "lint-final.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "format-final.log": "7d5676735e72aeace4deaf518d63d3b46ff71d60fab4c86359dbf6b3c9f04874"
+  },
+  "retained_holder_image_inputs_unchanged": true,
+  "live_policy_writes_by_tests": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 48 added cases overlap 258 focused and 3118 unit cases; 523 PostgreSQL cases are excluded.",
+    "Real private files, original child journals, CLI subprocesses and loopback HTTPS use dummy credentials and simulated AWS/GitHub/Kubernetes data. Policy writes and uncertain replies in these tests are simulated.",
+    "The first broad suite passes 3113 cases before the native list-format gap is exposed. The new omission regression then fails; its original report remains retained.",
+    "Only the selected live holder can be distinguished from completed original Job Pods. It stays in raw inventory; name/label assertions, changed identities and unready holders still refuse.",
+    "Actual source reads and namespace collection have separate dated receipts. No Secret, workflow dispatch, grant, holder startup, proof or cloud cleanup occurs in these tests."
+  ]
+}

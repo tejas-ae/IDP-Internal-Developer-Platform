@@ -31,7 +31,16 @@ class WriterBarriers:
     """
 
     def __init__(
-        self, binding, publisher, runner, publications, jobs, deployment_selection, deployment_reader
+        self,
+        binding,
+        publisher,
+        runner,
+        publications,
+        jobs,
+        deployment_selection,
+        deployment_reader,
+        *,
+        runner_holder=None,
     ):
         validate_binding(binding)
         require(
@@ -52,14 +61,29 @@ class WriterBarriers:
         self.publications, self.jobs = publications, jobs
         self.deployment_selection = deepcopy(deployment_selection)
         self.deployment_reader = deployment_reader
+        self.runner_holder = self._original_runner_holder = runner_holder
         self.targets = checksum(self._targets())
         self.poisoned = False
         self._current()
 
     def _targets(self):
-        return {"publisher": self.publisher.selected, "runner": self.runner.selected}
+        return {
+            "publisher": self.publisher.selected,
+            "runner": self.runner.selected,
+            **({"holder": self.runner_holder.selected} if self.runner_holder is not None else {}),
+        }
 
     def _current(self):
+        require(self.runner_holder is self._original_runner_holder, "writer_barriers_holder_changed")
+        if self.runner_holder is not None:
+            from platform_core.writer_attach import PodStdioHoldingReader
+
+            require(
+                isinstance(self.runner_holder, PodStdioHoldingReader)
+                and self.runner_holder.binding == self.binding
+                and self.runner_holder.guard == self.publisher.guard,
+                "writer_barriers_original_holder",
+            )
         require(
             self.publisher.binding == self.runner.binding == self.binding
             and self.publisher.guard == self.runner.guard
@@ -97,7 +121,9 @@ class WriterBarriers:
             "publications": publication_work_preconditions(
                 self.binding, snapshot, publications, self.publications.repository_id, now
             ),
-            "runner_work": runner_work_preconditions(self.binding, snapshot, jobs, now),
+            "runner_work": runner_work_preconditions(
+                self.binding, snapshot, jobs, now, holder=self.runner_holder
+            ),
             "deployment_writers": deployment_writer_preconditions(
                 self.binding, snapshot, self.deployment_selection, deployment, now
             ),

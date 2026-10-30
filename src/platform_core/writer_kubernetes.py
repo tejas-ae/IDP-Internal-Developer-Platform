@@ -236,6 +236,8 @@ class OriginalKubernetesClient(httpx.Client):
         self.get_paths = {
             f"/api/v1/namespaces/{namespace}",
             f"/api/v1/namespaces/{namespace}/serviceaccounts/terraform",
+            f"/api/v1/namespaces/{namespace}/pods",
+            f"/apis/batch/v1/namespaces/{namespace}/jobs",
             f"/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/{service_name(sid)}",
         }
         self.pod_prefix = f"/api/v1/namespaces/{namespace}/pods/"

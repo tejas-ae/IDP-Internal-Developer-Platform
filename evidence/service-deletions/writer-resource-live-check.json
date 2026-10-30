@@ -1,0 +1,43 @@
+{
+  "observed_at": "2026-10-29T23:43:13.919750+00:00",
+  "classification": "Actual read-only source selection from reviewed working-tree bytes",
+  "source_commit_at_start": "9acaad3fe1cdad45f9f386a0530e0e8ce55dc5a4",
+  "source_state": "new_uncommitted_module",
+  "source_sha256": {
+    "src/platform_core/writer_sources.py": "297532ee604101222f39f3874ed6dfc1a8c02a5d9017ad4c87227c88c096287d",
+    "scripts/writer_sources.py": "03b8a21aded1679634831e79b3d3dc7f3c76f5927db85df5e53a88070a7b4a27",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+    "src/platform_core/writer_readers.py": "40677509d446871de0862bd93de5c96023e56ba2fe125dd65990d87916d288fc",
+    "src/platform_core/runner_fence.py": "7cdf3dd38d7ac5160f36766d7e93cc5760e47dda1961990520ac99bb9263fdca",
+    "src/platform_core/publication_fence.py": "17de319603f7acbeb44e0a68aca88a02618d481d4bb64503b16020571d3c791e",
+    "src/platform_core/runner_association.py": "5cbca5028957f7dd6174b3f07647f8a31cb0cd7fae61b1e689ffde0f1c41662b"
+  },
+  "returncode": 0,
+  "result": {
+    "catalog_writes": 0,
+    "classification": "Actual original identity/resource reads; no running holder or permission proof",
+    "cli_commands": 33,
+    "cli_internal_http_count_observed": false,
+    "grants_issued": 0,
+    "holders_started": 0,
+    "identity_state_sha256": "4e4b8472e692b01ef7f3ca56993d25bfe6d3ee26d0426fcfb979ea366f33c500",
+    "identity_state_version_selected": true,
+    "observed_at": "2026-10-29T23:43:13.854802+00:00",
+    "original_publisher_ownership_matches": true,
+    "policy_writes": 0,
+    "proofs_admitted": 0,
+    "resource_selections_sha256": "1aadff1fd2f4b2276ba16bb99351656dd23ab6521fc904370bbdb7f5818fd3c7",
+    "runner_role_state_and_association_match": true,
+    "runtime_ready": false,
+    "secrets_created": 0,
+    "shared_teardown": false,
+    "status": "original_resource_selections_checked"
+  },
+  "cloud_writes": 0,
+  "shared_teardown": false,
+  "limits": [
+    "This observation runs reviewed working-tree bytes before their commit; its original source hashes are retained and agree with the later tested implementation.",
+    "The 33 calls are logical CLI commands, not an observed HTTP request count. No holder connectivity, effective denial, state reservation or current billing balance is established.",
+    "The CLI check creates no operator histories, policies, grants, workflow, Secret or holder. Original runtime/source-session orchestration remains unfinished."
+  ]
+}

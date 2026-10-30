@@ -1,0 +1,52 @@
+{
+  "observed_at": "2026-10-30T00:20:05.772224+00:00",
+  "classification": "Actual unfiltered original namespace reads and expected pre-start readiness refusal",
+  "jobs": 1,
+  "pods": 2,
+  "holder_uid": "04b91dfc-64c2-465f-bbad-889bb7c1a91d",
+  "holder_pending": true,
+  "original_holder_definition_pin_matches": true,
+  "drain_ready": false,
+  "drain_refusal_reason": "writer_context_pod_not_running",
+  "seconds": 4.054,
+  "captured_parent_type_context": {
+    "jobs_before": {
+      "kind": "JobList",
+      "apiVersion": "batch/v1",
+      "item_count": 1,
+      "all_item_type_fields_omitted": true
+    },
+    "jobs_after": {
+      "kind": "JobList",
+      "apiVersion": "batch/v1",
+      "item_count": 1,
+      "all_item_type_fields_omitted": true
+    },
+    "pods": {
+      "kind": "PodList",
+      "apiVersion": "v1",
+      "item_count": 2,
+      "all_item_type_fields_omitted": true
+    }
+  },
+  "initial_raw_capture_sha256": "20b42598507bf6f349497ebe1025bb87f5d1ee9220749f38452f7e0e48306b06",
+  "final_private_observation_sha256": "905c76442b75e83dc8e87c32a36a77f805ed4c06ec771ff8edc0f6437a70ec05",
+  "private_reader_sha256": "784d30a65408ade564b21ed19fa90d9ad5abb862334c6db91568eb470dab5036",
+  "implementation_sha256": {
+    "src/platform_core/runner_drain.py": "547aa8d006bb524b8957df70024f1f3aedde5c38e854d97ebda4adfc1f0fe811",
+    "src/platform_core/writer_kubernetes.py": "cfc4a5e7cec775967a0e67cf297c33b53ec462b56a142b65c4c0917630ce7307",
+    "src/platform_core/writer_attach.py": "27ec0db14b09f6607869b9c214daf5b9486298c65fcb48689ed769d7f82d1cc4",
+    "src/platform_core/writer_context.py": "9f75e271eb351a3d062569cc4647a37982f35ab895dc063fa69e9f6fa142b9de"
+  },
+  "cloud_writes": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "shared_teardown": false,
+  "runtime_ready": false,
+  "limits": [
+    "The initial helper stops while pinning an untyped nested item. A separate raw capture confirms omitted TypeMeta, and the first unit regression reproduces the failure. No stored resource is changed by these reads.",
+    "Only omitted fields are inferred from validated typed envelopes in copied working views. Explicit wrong/null types are rejected; decoded raw evidence remains unchanged.",
+    "The final read validates the original completed Job inventory before reaching the intended Pending-holder stop. It is not a successful drain, running-holder or permission-denial proof.",
+    "The 4.054-second observation includes client construction and checks. It is a single measured read, not a comparative performance result."
+  ]
+}

@@ -410,6 +410,19 @@ def test_real_httpx_response_is_usable_by_original_readers(connection):
         assert response.request.method == "GET" and response.request.url.path == path
 
 
+@pytest.mark.parametrize("resource", ["pods", "jobs"])
+def test_original_namespace_inventory_routes_are_read_only_and_unfiltered(connection, resource):
+    s = connection
+    ns = "idp-run-" + s["catalog"].binding["service_id"].replace("-", "")
+    path = ("/api/v1/" if resource == "pods" else "/apis/batch/v1/") + "namespaces/" + ns + "/" + resource
+    with s["make"]() as client:
+        assert client.get(path).status_code == 200
+        count = len(calls(s))
+        with pytest.raises(Rejected):
+            client.get(path + "?labelSelector=reviewed")
+        assert len(calls(s)) == count
+
+
 @pytest.mark.parametrize(
     "operation",
     ["put", "patch", "delete", "foreign_origin", "foreign_namespace", "query", "impersonation", "host"],

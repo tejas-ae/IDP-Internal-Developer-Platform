@@ -273,6 +273,7 @@ class OriginalWriterOperator:
                 s.jobs,
                 s.deployment_selection,
                 s.deployment_reader,
+                runner_holder=runner,
             )
             self.acquisitions = WriterAcquisitions(
                 self.directory,

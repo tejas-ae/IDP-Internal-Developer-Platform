@@ -1155,3 +1155,12 @@ The [actual isolated API probe](holder-mutation-api-check.json) passes **49 cond
 ## Verify the actual unstarted holder
 
 The owner approves the prepared provider-mutation window after hosted verification. It succeeds: one policy update at generation four, passing real EKS positive/negative admission probes and one acknowledged Pod creation. The [actual result and independent readback](holder-native-installed-check.json) retain the CREATE/scheduled definition hashes under the same returned UID, verify Ready main Node topology and observe scheduled Pending with no process start. The required Secret is absent and its journal slot remains unprepared. Both earlier failed windows are unchanged. No IAM/RBAC grant, proof, resource deletion or shared teardown occurs. Runtime/source assembly, private profile delivery and actual writer barriers remain unfinished.
+
+
+## Connect authenticated resource sources
+
+[Local source verification](writer-resource-check.json) passes **3,118 units**, including **48 new cases**, with an overlapping **258-case focus** and 523 PostgreSQL cases excluded. It retains twelve critical hashes, all 393 final inputs, the failing typed-list regression and the earlier 3,113-case broad result before that gap was found. Real private files, original child journals, CLI processes and local HTTPS use simulated external services. Exact policy adapters remain unbound in check mode; simulated tests verify original dispatch and lost-reply reconciliation. All 44 retained executable-image inputs remain unchanged.
+
+The [actual resource check](writer-resource-live-check.json) validates the original caller, roles, repository, current identity-state version and complete cluster association inventory in 33 logical CLI commands. It runs recorded working-tree bytes; hashes agree with the later tested implementation, and a later source/hosted receipt binds them to Git separately. It creates no operator history, policy, grant, workflow, Secret or holder.
+
+The [actual complete inventory](writer-holder-inventory-live-check.json) preserves the first helper refusal and separately captured typed-list omission, then records one Job/two Pods and the expected Pending-holder refusal. Only omitted item type fields come from validated envelopes in a copied view; raw evidence is unchanged and explicit wrong/null types still fail. The original holder remains visible and its exact pin matches. This is no running-holder, completed drain or permission proof. [Guide](../../docs/WRITER_RESOURCE_SOURCES.md).
