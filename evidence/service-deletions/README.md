@@ -1183,3 +1183,10 @@ The [local handoff receipt](publisher-probe-check.json) binds 3,150 passing unit
 
 
 [Hosted run #112](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41020517188) now passes **3,673 Python / 49 Terraform mock / six application / 22 holder-image checks** at source `a1ec1fffae6ea8687c24f26643494e6da614f868`. The [source receipt](publisher-probe-source-run.json) checks the original archive digest, all 395 Git blobs, six local critical hashes and every original report input map. Its complete mailbox matrix passes the bounded sequence assertions with simulated services. Original [Terraform](publisher-probe-source-terraform-check.json), [application](publisher-probe-source-image-check.json) and [holder-image](publisher-probe-source-holder-image-check.json) report bytes remain unchanged. The larger offline holder closure is tested without publication or installation. Actual cloud denial and startup remain separate.
+
+
+## Read runner state through the original held session
+
+The [local runner-state receipt](runner-state-check.json) binds **3,183 units**, 33 new cases, the overlapping 191-case wiring group and all 398 final inputs. Real TLS/private journals/CLI processes use simulated services to test allowed baselines, old/later denial, missing/changed objects, uncertain replies and callback drift. The original optional state-check records do not replace acquisitions or admit proof.
+
+The separately dated [actual operator control read](runner-state-live-control-check.json) validates one complete versioned/encrypted 2,577-byte current service object after original caller/resource selection. It records 34 logical CLI commands; raw state and account/bucket/version values stay private. This is an operator observation, not actual runner execution, denial, native exclusion or lifecycle proof. [Scope and image boundary](../../docs/RUNNER_STATE_PROBES.md). Committed-source hosted verification remains separate.

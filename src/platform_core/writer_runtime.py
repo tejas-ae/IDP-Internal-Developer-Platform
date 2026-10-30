@@ -253,9 +253,10 @@ class OperatorHolderConnection:
     def _token(self, budget):
         token = _receive(self.channel, TOKEN_LIMIT, budget).decode("ascii")
         _bearer(token)
-        self.remote.verifier.verify(self.kind, token)
+        authentication = self.remote.verifier.verify(self.kind, token)
         del token
         budget.remaining()
+        return authentication
 
     def open(self):
         require(self.lock.acquire(blocking=False), "holder_runtime_busy")
@@ -479,6 +480,7 @@ class HolderRuntime:
         userspace_proxy=None,
         connected_socket=None,
         publisher_api=None,
+        runner_state_api=None,
     ):
         require(
             isinstance(holder, HeldWriterAcquisitions) and callable(token_provider), "holder_runtime_holder"
@@ -507,6 +509,9 @@ class HolderRuntime:
         require(publisher_api is None or callable(publisher_api), "holder_runtime_publisher_api")
         self.publisher_api = publisher_api
         self.publisher_probes = None
+        require(runner_state_api is None or callable(runner_state_api), "holder_runtime_runner_state_api")
+        self.runner_state_api = runner_state_api
+        self.runner_state_probe = None
         self.results = []
 
     @contextmanager
@@ -555,6 +560,13 @@ class HolderRuntime:
             _send(channel, reply, BODY_LIMIT, budget)
             completion = _receive(channel, BODY_LIMIT, budget)
             holder.confirm(envelope["sample"], completion)
+        elif envelope.get("command") == "runner_state_read":
+            require(holder.kind == "runner", "holder_runtime_runner_only")
+            from platform_core.runner_state_probe import HeldRunnerStateProbe
+
+            if self.runner_state_probe is None:
+                self.runner_state_probe = HeldRunnerStateProbe(holder, self.runner_state_api)
+            completion = self.runner_state_probe.execute(self, channel, request, budget)
         elif envelope.get("command") == "publisher_probe":
             from platform_core.publisher_probe_handoff import HeldPublisherProbes
 

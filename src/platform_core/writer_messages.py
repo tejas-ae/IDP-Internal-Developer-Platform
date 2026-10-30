@@ -173,7 +173,17 @@ class HolderObservationJournal:
             require(
                 isinstance(d, dict)
                 and set(d)
-                == {"schema", "binding", "targets_sha256", "holder_selection_sha256", "observations"}
+                in (
+                    {"schema", "binding", "targets_sha256", "holder_selection_sha256", "observations"},
+                    {
+                        "schema",
+                        "binding",
+                        "targets_sha256",
+                        "holder_selection_sha256",
+                        "observations",
+                        "runner_state",
+                    },
+                )
                 and type(d["schema"]) is int
                 and d["schema"] == 1
                 and d["binding"] == self.binding
@@ -183,6 +193,10 @@ class HolderObservationJournal:
                 and len(d["observations"]) <= 16,
                 "holder_message_journal_scope",
             )
+            if "runner_state" in d:
+                from platform_core.runner_state_probe import validate_state_checks
+
+                validate_state_checks(d["runner_state"], self.binding, self.holder_scope)
             identifiers, challenges = set(), set()
             for key, row in d["observations"].items():
                 require(
@@ -269,6 +283,10 @@ class HolderObservationJournal:
             require(
                 all(row["state"] == "observed" for row in journal["observations"].values()),
                 "holder_message_pending_observation",
+            )
+            require(
+                all(row["state"] == "observed" for row in journal.get("runner_state", {}).values()),
+                "holder_message_pending_state_read",
             )
             require(len(journal["observations"]) < 16, "holder_message_capacity")
             current = self._current(kind, sample)

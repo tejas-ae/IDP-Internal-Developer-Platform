@@ -1,0 +1,112 @@
+{
+  "recorded_at": "2026-10-30T21:47:12.851021+00:00",
+  "classification": "Local original held-runner state-read handoff and original-operator control reader; real TLS/private files/CLI processes with simulated external services",
+  "unit": {
+    "tests": 3183,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_state_cases": 33,
+  "module_totals": {
+    "test_runner_state_probe": 33,
+    "test_writer_runtime": 32,
+    "test_writer_messages": 64,
+    "test_writer_sources": 30,
+    "test_publisher_probe_handoff": 32
+  },
+  "overlapping_wiring_cases": 191,
+  "excluded_postgresql_integration_cases": 523,
+  "retained_final_input_files": 398,
+  "source_sha256": {
+    "src/platform_core/runner_state_probe.py": "77a2f922fc7f58ba20d360fdba4ace2f451c82f7df21fd3625b50773a50323c3",
+    "src/platform_core/runner_state_sources.py": "22b347f983e1045fc514a13378d3390ec07fdc42419c8e6383210e248c01ed1f",
+    "src/platform_core/writer_messages.py": "3a6b9a64f361e743395fded68f0c9d2139cf758dd073c6b8b70e04fe2223aa58",
+    "src/platform_core/writer_runtime.py": "7db2a01ac40fe1ba5b7e8414038e8c9d1bddc723a6279bf9a4857dee7a244278",
+    "tests/test_runner_state_probe.py": "414de9baeedbedcf854d01b0d6da1c780e2cadb36fe221e73f74ab453cd9d161",
+    "src/platform_core/writer_sources.py": "297532ee604101222f39f3874ed6dfc1a8c02a5d9017ad4c87227c88c096287d",
+    "src/platform_core/writer_session.py": "bac31c68dcfddf88b4ac09bca9fb657306ae1eb669fa0eb7e2dd3e20c1780482",
+    "src/platform_core/state_reservation.py": "cc2e97cbffe463f9f8552e5bcdf9fdd1d322d4bfe462059724d1f3db158e75ea",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18"
+  },
+  "private_final_input_archive_sha256": "3e9ade9ec17f8cfddf44dda832b8e53467a5d7d4f8f44ca844ad0a0e832c2c58",
+  "private_final_hash_map_sha256": "27ce30da165208232d657f71937e60abd91e9cc24616b9e978545b08ac92d03e",
+  "report_sha256": {
+    "focused-second.xml": "d6010480e77fda0ba5d5252869d2e8dcdbf2654fa6feab8c3709feac2595c7f1",
+    "wiring.xml": "fddac8d5eeb99c86e6afecb4f6ac95f1068dd70822ef5f9e8a1beeb408cd9337",
+    "focused-first.xml": "98a3c0103a4911c70048da2da50d43e5e88e9ed491bd35c5d5af1b8e98b5eea8",
+    "focused-third.xml": "fa737dc0778ed257b579559fa80a19289bfd1eca52f2ad134ecc1cd78838f01d",
+    "focused-fourth.xml": "5206a2c18e82808b6de4a5e6117caec76c05496ecb8c52b0e9c1c7da83e25d61",
+    "unit.xml": "80c74e3576688172f60b9c3fb6d8b0e681641ccd3e1a700baf03bb20e419d038",
+    "unit-final.xml": "e842585e188fa54d77de4cf927fd3c81816e578348d0607d6e8722b50ad1e62b",
+    "lint-final.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "format-final.log": "9a5619a25c32a8f39f0bb1d9b3330bd6f749c97aacc71a5270b01ece69d70e7f"
+  },
+  "earlier_results": {
+    "focused-first.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "focused-second.xml": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused-third.xml": {
+      "tests": 8,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "focused-fourth.xml": {
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "wiring.xml": {
+      "tests": 190,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "unit.xml": {
+      "tests": 3183,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "current_packaging_selection": {
+    "module_count": 38,
+    "runtime_file_count": 39,
+    "input_checksum_count": 49,
+    "container_result_separate": true
+  },
+  "live_runner_requests": 0,
+  "cloud_writes": 0,
+  "holding_workflow_dispatches": 0,
+  "secrets_created": 0,
+  "image_publications": 0,
+  "existing_pod_changes": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 33 added cases and 191 selected-module cases overlap the 3183 final units. 523 PostgreSQL integration cases are excluded locally; committed-source hosted results remain separate.",
+    "TLS sockets, original private journals, actual maintained session objects and fixture CLI processes use simulated AWS/GitHub/catalog/issuer responses. No real runner credential, role fence, holder start or state read runs in those tests.",
+    "The first setup mistakenly treats a tuple fixture as a mapping. Two later fixture failures assume insertion order in canonically sorted records. Their original reports remain; they are not positive AWS observations. Complete intermediate source archives were not captured for each early attempt.",
+    "The first broad run also passes 3183 cases. The final source strengthens callback-drift tracking so the test observes any runner API invocation, then all 3183 cases pass again with a separately retained final 398-input archive.",
+    "Results are filtered before persistence and saved returned before later identity, TokenReview, current-object and deadline checks. Missing/changed objects, expired credentials, wrong ranges and unknown failures cannot establish observed denial.",
+    "An independently authorized operator current-object callback supplies fresh controls. The concrete original frozen-identity reader is implemented and tested separately; a saved pin or this class alone cannot authenticate arbitrary caller-supplied data.",
+    "Current GET, fixed owner/key/range and encrypted complete versioned service state are checked. The held runner GET never targets identity-state or lock keys, chooses a historical version, writes/deletes/unlocks state or establishes continuous exclusion.",
+    "The retained earlier image cannot execute the new runner command. A verified executable and concretely reviewed image/installation update remain necessary; no previous installation approval is reused and no original history is reset.",
+    "Actual operator service-state readback is a separate dated observation with its own hashes. Live runner denial, TLS/profile startup, independent permission proof, accepted-work reconciliation and lifecycle verification remain unfinished.",
+    "Final portal captures/video remain deferred; VoiceOver pending; shared teardown requires explicit owner approval."
+  ]
+}

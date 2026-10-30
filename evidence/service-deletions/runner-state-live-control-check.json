@@ -1,0 +1,47 @@
+{
+  "recorded_at": "2026-10-30T21:47:12.879408+00:00",
+  "observed_at": "2026-10-30T21:38:29.335513+00:00",
+  "classification": "Actual retained operator read of the current original service-state object; not a runner permission check",
+  "source_state": "recorded working tree; later committed-source verification separate",
+  "source_sha256": {
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/runner_state_probe.py": "77a2f922fc7f58ba20d360fdba4ace2f451c82f7df21fd3625b50773a50323c3",
+    "src/platform_core/runner_state_sources.py": "22b347f983e1045fc514a13378d3390ec07fdc42419c8e6383210e248c01ed1f",
+    "src/platform_core/state_reservation.py": "cc2e97cbffe463f9f8552e5bcdf9fdd1d322d4bfe462059724d1f3db158e75ea",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_sources.py": "297532ee604101222f39f3874ed6dfc1a8c02a5d9017ad4c87227c88c096287d"
+  },
+  "private_observation_sha256": "78e6d25c6542a7571eee874717115ac39b074198b1428eb876243b590d90b5a9",
+  "private_reader_sha256": "fd15c5ed1847c48ff935e8fe8f93ecaed191e94168521b2c87a1f5b65dc3795f",
+  "scope_sha256": "19d24cfdbcd58f0c47bc66657b95d20880a98ddadcefd7dc2d6049dbf6f81e27",
+  "object": {
+    "version_id_sha256": "9183df67847d5a07df58f5104ab7dd33c896b91661e85052f51ffee5a00bd0c7",
+    "etag_sha256": "be7ea7fbc7ce0caa18ba18676148f883065aa6dbdaa18a36d08ec395d15a1424",
+    "raw_sha256": "f5a2a13aa57f09cb386cf9f96116198cd4b5cc538540c347f29f3197b4dfb980",
+    "content_sha256": "e259aa8f3f2445ec03e0b54501d52791e4c92a336dd1b8f65d292d56d912ad80",
+    "bytes": 2577
+  },
+  "read_seconds": 0.542388,
+  "logical_cli_commands": 34,
+  "internal_http_count_observed": false,
+  "current_service_key_only": true,
+  "version_id_requested": false,
+  "range_bounds_complete_object": true,
+  "server_side_encryption": "AES256",
+  "actual_runner_read_performed": false,
+  "catalog_writes": 0,
+  "cloud_writes": 0,
+  "holders_started": 0,
+  "secrets_created": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "This is an actual retained operator read, not a held-runner read, permission-denial result or native lock observation.",
+    "The full versioned current service object passes its ownership/shape checks. Raw state, account/bucket identifiers, version and ETag values stay private; only bounded hashes and counts are published.",
+    "The read interval is one observation including its guards, not a performance benchmark. CLI-internal HTTP retries/request counts are not observed.",
+    "The recorded working-tree implementation hashes match the tested code. A later exact-source hosted receipt must bind them to Git independently."
+  ]
+}
