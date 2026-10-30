@@ -45,3 +45,10 @@ The hash of a raw AWS response is reported by the holder; it is not an independe
 The earlier runner runtime source from the retained image also passes a separate local acquisition/identity-observation compatibility check against the updated operator. This is source-level protocol evidence with simulated services, not a live container or state-denial check. The immutable running-image publication and original scheduled Pod are untouched. Current packaging has a larger source closure; it is tested separately and is not uploaded automatically.
 
 Actual TLS material, profile delivery, startup orchestration, runner state-denial commands, accepted-work reconciliation and continuous native handoff still need completion before live activation. No real workflow, Secret, AWS write, permission change, holder startup, proof or removal occurs in this implementation's tests. Final screenshots/video stay deferred; final shared teardown requires explicit owner approval.
+
+
+## Exact committed-source verification
+
+[Run #112](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41020517188) passes **3,673 Python tests**, including the 32 new handoff cases and 523 disposable PostgreSQL cases, plus **49 Terraform mock, six application and 22 holder-image checks**. The [receipt](../evidence/service-deletions/publisher-probe-source-run.json) verifies the original artifact digest, all 395 archived Git inputs, six local critical hashes and every report input map. All reported check-job steps succeed; publishing identity is skipped. The complete hosted mailbox matrix also passes its 35-command/42-request and bounded frame/journal assertions. These groups overlap local checks.
+
+The current offline container packages 36 modules/37 runtime files with 47 checked inputs. It is not uploaded or substituted for the retained immutable image. The earlier unclassified local stop remains unresolved history; these passing runs do not establish repeated live reliability. No holding workflow dispatch, Secret, writer session, policy write, proof or service removal occurs in this verification.
