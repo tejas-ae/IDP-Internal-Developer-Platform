@@ -1,0 +1,49 @@
+{
+  "recorded_at": "2026-10-30T21:57:31.526331+00:00",
+  "observed_at": "2026-10-30T21:53:22.192267+00:00",
+  "classification": "Actual read-only installed Pod Identity agent settings; documented cache behavior is a separate source-based startup constraint",
+  "addon_version": "v1.3.10-eksbuild.3",
+  "addon_status": "ACTIVE",
+  "configured_values_empty": true,
+  "agent_image_tag": "v0.1.37",
+  "daemonset_uid": "0ff2a71b-e3f8-444c-aecc-7214965e106f",
+  "daemonset_generation": 1,
+  "cache_override_argument_absent": true,
+  "observed_argument_names": [
+    "--port",
+    "--cluster-name",
+    "--probe-port"
+  ],
+  "observed_environment_names": [
+    "AWS_REGION"
+  ],
+  "schema_supports_agent_additional_args": true,
+  "configuration_schema_sha256": "ea96d37f74773cf444e1c556f023c8afbc6d51559c7cb4e983af5364cb45bf0b",
+  "private_observation_sha256": "7abe53b9af0ad7e6b67f8f523e5d06fbf08e1201dd19fdcfc58d9661ec6ca278",
+  "private_reader_sha256": "3fb54e4ce799464309288ae0401a9a78ef40044f6d4a13bfd3bbf7d329c9961a",
+  "published_reference": {
+    "source": "https://raw.githubusercontent.com/aws/eks-pod-identity-agent/v0.1.37/cmd/server.go",
+    "default_max_cache_entries": 2000,
+    "default_renewal_retention_seconds": 10800,
+    "documented_disable_value": 0
+  },
+  "provider_reference": {
+    "source": "https://docs.aws.amazon.com/eks/latest/userguide/pod-id-assign-target-role.html#caching-considerations",
+    "documented_credentials_without_target_role_hours": 6
+  },
+  "planned_holder_connection_seconds": 900,
+  "fresh_later_issuance_within_window_verified": false,
+  "pod_identity_credentials_requested": 0,
+  "settings_changed": 0,
+  "pods_restarted": 0,
+  "iam_changes": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "The addon/schema and stored DaemonSet are actual read-only observations. The upstream tag/source and AWS cache lifetimes are published reference material, not runtime credential observations.",
+    "No explicit cache override is present. This does not independently observe cache entries or prove the exact binary implementation from an OCI digest; the installed image tag matches the referenced upstream version.",
+    "The 900-second connection budget cannot be used as evidence of fresh later credentials. An explicit cache-aware method still needs concrete review and live verification before a one-shot acquisition.",
+    "The initial read reaches local serialization with SDK datetime objects; its save fails and outputs remain retained. The repeated read normalizes only timestamps and succeeds without a stored AWS change.",
+    "No addon update, rollout, role/trust/association change, endpoint override, credential issuance or holder startup is performed."
+  ]
+}

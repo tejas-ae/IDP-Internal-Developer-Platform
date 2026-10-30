@@ -40,3 +40,13 @@ Actual TLS material, startup/profile orchestration, independent denial evidence,
 [Local verification](../evidence/service-deletions/runner-state-check.json) passes **3,183 units**, including 33 new cases and an overlapping 191-case wiring group; 523 PostgreSQL integrations are excluded. The final 398 inputs and nine critical hashes are retained. Earlier fixture/setup failures and the first passing broad run remain separate.
 
 The [actual operator control read](../evidence/service-deletions/runner-state-live-control-check.json) validates the complete current **2,577-byte** service-state object after original caller/resource selection. It performs 34 logical CLI commands in total, with internal HTTP counts unobserved. Raw state and account/bucket/version values stay private. This recorded working-tree read is not a live runner-denial result; committed-source hosted verification is separate.
+
+
+The separate [credential-cache preflight](RUNNER_CREDENTIAL_CACHE.md) now observes installed agent defaults and identifies a fresh-issuance constraint before live startup. A later agent call cannot automatically be counted as a newly issued session within the 900-second holder lifetime. No cache configuration or identity is changed.
+
+
+## Exact committed-source verification
+
+[Run #113](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41133721775) passes **3,706 Python tests**, including all 33 new cases and 523 disposable PostgreSQL cases, plus **49 Terraform mock, six application and 22 holder-image checks**. The [receipt](../evidence/service-deletions/runner-state-source-run.json) verifies the original artifact digest, all 398 Git inputs, nine local critical hashes and every report input map. Seven implementation hashes in the actual operator-read receipt also match this source. All reported check-job steps pass; publishing identity is skipped. Counts overlap local results.
+
+The current offline holder packages 38 modules/39 runtime files with 49 checked inputs. It is not published or installed. The simulated old/later state sequence and publisher mailbox regression both pass; actual runner requests, live permission denial, credential-cache readiness and lifecycle proof remain separate.

@@ -75,3 +75,6 @@ The [approved isolated image execution](HOLDER_IMAGE_CACHE.md#actual-result-octo
 
 
 The later [publisher command handoff](PUBLISHER_PROBE_HANDOFF.md) now connects the original probe journal to fixed job-local ECR execution over the authenticated publisher connection. Real credentials and fixture bytes stay in the job. Complete live orchestration, runner state checks and the remaining independent proof boundaries stay open; no startup approval is inferred from source verification.
+
+
+The [runner credential-cache preflight](RUNNER_CREDENTIAL_CACHE.md) is an additional live-startup gate. The installed agent has no explicit cache override; referenced defaults exceed the holder window. Complete and review a cache-aware fresh-issuance method before consuming old/later acquisition records. No shared agent setting or identity is changed by the inspection.
