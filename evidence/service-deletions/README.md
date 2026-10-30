@@ -1170,3 +1170,8 @@ The [actual complete inventory](writer-holder-inventory-live-check.json) preserv
 
 
 The [refreshed startup metadata](writer-startup-readiness-check.json) still observes the selected Pending holder with its required Secret absent, zero holding workflow runs/fetch Secrets for this action and no original operator/delivery/trust directory. Its image digest is not observed in the node's image list, which is not exhaustive cache-absence proof. The [isolated --help review](holder-image-cache-review.json) proposes one new owned namespace and one check Pod on that existing node. Namespace server dry-run and a non-persistent default-namespace compatibility probe pass. No live object is created by preparation. [Exact scope and failure boundaries](../../docs/HOLDER_IMAGE_CACHE.md).
+
+
+## Execute the retained image without starting a writer
+
+The explicitly approved [isolated image check](holder-image-cache-check.json) acknowledges one namespace/Pod, executes the exact published manifest with `--help`, and observes exit zero with no restart. The controller's complete stored-spec/target-dry-run comparison passes. Independent reads verify the same UIDs, full current Pod pin, command/security/resource settings, Ready original node and absence of API token/IRSA/EKS role association. Both check objects remain. The original holder stays Pending/never-started with its required Secret absent; no writer proof or resource removal is established. [Boundaries](../../docs/HOLDER_IMAGE_CACHE.md#actual-result-october-30).

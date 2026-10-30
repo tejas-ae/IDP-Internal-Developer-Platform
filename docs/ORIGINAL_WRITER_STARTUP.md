@@ -69,3 +69,6 @@ The later [job-side fetcher/manual workflow implementation](PUBLISHER_PROFILE_HA
 
 
 The later [original resource connection](WRITER_RESOURCE_SOURCES.md) supplies actual frozen-identity publisher/runner API reads, current state and cluster association collectors. It can build the source bundle and bind its exact policy adapters to the same open operator's dispatched records. The original assembly now passes its selected runner reader into the complete inventory check, retaining the live holder separately from completed Job Pods. Actual resource reads and pre-start inventory collection succeed; live profile/session orchestration and startup remain unfinished.
+
+
+The [approved isolated image execution](HOLDER_IMAGE_CACHE.md#actual-result-october-30) now runs the unchanged manifest with `--help` successfully on the selected main node. Independent readback verifies the retained check objects and original holder still Pending/never-started, with no required Secret. This resolves the observed image/runtime compatibility check before timed startup; TLS material, private profile/session orchestration and the original shared startup window remain unfinished.
