@@ -1,0 +1,34 @@
+{
+  "action_fetch_secret_count": 0,
+  "classification": "Actual read-only next-startup metadata; no activation",
+  "github_tool_sha256": "02d2d4a85241c6a8c0b77ebb1ec76fc723caf7fb128e00915b306b968847cba1",
+  "grants_issued": 0,
+  "held_image_observed_in_node_image_list": false,
+  "holder_selected_pending_never_started": true,
+  "holder_uid": "04b91dfc-64c2-465f-bbad-889bb7c1a91d",
+  "holders_started": 0,
+  "node_image_list_entries": 30,
+  "observed_at": "2026-10-30T04:59:02.507199+00:00",
+  "policy_writes": 0,
+  "required_secret_absent": true,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "secrets_created": 0,
+  "shared_teardown": false,
+  "source_image_manifest_sha256": "sha256:fc14ad8e05f8582fc9f4dd5637e65024ce61f6fbb644ceb46d8b746d8ec18b99",
+  "workflow_active": true,
+  "workflow_dispatches": 0,
+  "workflow_id": 395272294,
+  "workflow_run_count": 0,
+  "original_directory_presence": {
+    "writer-actions": false,
+    "writer-delivery": false,
+    "writer-trust": false
+  },
+  "previous_private_observation_sha256": "d6b97410594ea058f941c774829866576a2f49ff82765e01135b5f1df209cadb",
+  "limits": [
+    "This is read-only dated metadata, not a grant, workflow dispatch, image execution or activation approval.",
+    "A missing digest in the node-reported image list is not an exhaustive cache-absence proof.",
+    "The retained holder remains selected Pending/never started and its required Secret is absent. No operator, delivery or trust directory exists at this observation."
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "recorded_at": "2026-10-30T05:01:22.802262+00:00",
+  "classification": "Unapplied isolated image-cache check review; retained verification holder remains unstarted",
+  "review_sha256": "0787e4e9f09dc8c76b2c5d270054945bdddc6f43f7b7fc8982a65b1b61bf7d2a",
+  "private_controller_sha256": "70821bd447a8e29bb1669196368a7b14e0baa32200da2e4503bdc301bcfe377e",
+  "namespace": "idp-holder-check-09a59d709af2",
+  "pod": "image-check-09a59d709af2",
+  "namespace_manifest_sha256": "ed0e9d88ca6353f3f260f1c16927225aef426076cf509fd08d93734390f726ef",
+  "pod_manifest_sha256": "e3da531e740451a3df0fac57ee39d3b55248d8b75bf2b9d2594b0f1bf882c6f6",
+  "retained_holder_pin": {
+    "definition_sha256": "0246f3a441d379e076d1a79664af7e0cc21e324fb73419eeab1c5dadeaeca029",
+    "kind": "Pod",
+    "name": "writer-holder-09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+    "namespace": "idp-run-cbc248c47b7e4a1e85c5f74c1cc91c61",
+    "uid": "04b91dfc-64c2-465f-bbad-889bb7c1a91d"
+  },
+  "image_manifest_sha256": "sha256:fc14ad8e05f8582fc9f4dd5637e65024ce61f6fbb644ceb46d8b746d8ec18b99",
+  "entrypoint": [
+    "/opt/idp/.venv/bin/python",
+    "/opt/idp/scripts/writer_holder.py"
+  ],
+  "arguments": [
+    "--help"
+  ],
+  "active_deadline_seconds": 120,
+  "namespace_server_dry_run_passed": true,
+  "pod_compatibility_server_dry_run_passed": true,
+  "pod_compatibility_dry_run_namespace": "default",
+  "namespaces_proposed": 1,
+  "pods_proposed": 1,
+  "namespace_and_pod_creations_performed": 0,
+  "retained_holder_changes": 0,
+  "secrets_created": 0,
+  "iam_changes": 0,
+  "rbac_grants": 0,
+  "existing_policy_changes": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "required_hosted_run_id": 40979640183,
+  "required_hosted_source": "e637d5a56f933562d9a6a3cee848da491ff859b1",
+  "limits": [
+    "The new target namespace does not exist yet. Pod compatibility dry-run uses default only after checking that its default ServiceAccount has no IRSA annotation or EKS association; this is not a claim of target-namespace admission.",
+    "After one namespace create, the actual target Pod must pass its own server dry-run before the sole Pod create. A failure can leave the owned namespace or check Pod for reviewed reconciliation.",
+    "The check requests the unchanged digest-pinned image, fixed --help command, nonroot/read-only container, bounded resources and no API token or AWS role association. It never releases the retained holder Secret.",
+    "The reported node image list did not contain the digest. That observation does not prove the node has no cached representation; the proposed actual image execution checks the pull/runtime path.",
+    "No cleanup is automatic. Both test objects remain; final shared teardown still requires explicit approval."
+  ],
+  "existing_node_pin_sha256": "e4e4ecfe1027956d2bc181a9152ed0246c86b5c639a71058d58c79e46f922858",
+  "existing_node_uid": "21ba32b1-f688-40d9-9ce9-3633fe20c782",
+  "existing_node_group": "idp-development-main",
+  "review_checked_at": "2026-10-30T05:00:24.803634+00:00",
+  "complete_stored_spec_must_match_target_dry_run": true,
+  "required_hosted_verification_passed": true
+}

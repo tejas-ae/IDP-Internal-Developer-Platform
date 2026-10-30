@@ -45,3 +45,9 @@ The corrected actual read observes **one Job and two Pods**. It verifies the sel
 
 
 [Final local verification](../evidence/service-deletions/writer-resource-check.json) passes **3,118 units**, including 48 new cases and an overlapping 258-case focus, with 523 PostgreSQL integrations excluded. All 393 final inputs and twelve critical hashes remain retained. [Actual resource reads](../evidence/service-deletions/writer-resource-live-check.json) and [actual complete inventory/refusal](../evidence/service-deletions/writer-holder-inventory-live-check.json) are separate observations. The retained holder image's 44 inputs are unchanged; no new image upload or startup is performed. Hosted results are recorded separately.
+
+
+The next [isolated image-check proposal](HOLDER_IMAGE_CACHE.md) uses the same existing node and exact published image to exercise `--help` before releasing the original holder's timed Secret. Read-only preparation creates no live object, grant or startup. The earlier resource and inventory checks are independent of this unapplied proposal.
+
+
+[Hosted run #111](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/40979640183) passes **3,641 Python / 49 Terraform mock / six application / 22 holder-image checks** at source `e637d5a56f933562d9a6a3cee848da491ff859b1`. The [source receipt](../evidence/service-deletions/writer-resource-source-run.json) verifies the original artifact digest, all 393 archived Git inputs, twelve local critical hashes and every original report input map. Its 258 focused-module cases include the 48 added cases and overlap local verification; 523 integrations use disposable PostgreSQL. Implementation hashes from both separate actual-read receipts also match this verified commit. Hosted checks perform no actual cloud change or holder startup.
