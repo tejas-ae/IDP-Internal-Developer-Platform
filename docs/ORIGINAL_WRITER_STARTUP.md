@@ -72,3 +72,6 @@ The later [original resource connection](WRITER_RESOURCE_SOURCES.md) supplies ac
 
 
 The [approved isolated image execution](HOLDER_IMAGE_CACHE.md#actual-result-october-30) now runs the unchanged manifest with `--help` successfully on the selected main node. Independent readback verifies the retained check objects and original holder still Pending/never-started, with no required Secret. This resolves the observed image/runtime compatibility check before timed startup; TLS material, private profile/session orchestration and the original shared startup window remain unfinished.
+
+
+The later [publisher command handoff](PUBLISHER_PROBE_HANDOFF.md) now connects the original probe journal to fixed job-local ECR execution over the authenticated publisher connection. Real credentials and fixture bytes stay in the job. Complete live orchestration, runner state checks and the remaining independent proof boundaries stay open; no startup approval is inferred from source verification.

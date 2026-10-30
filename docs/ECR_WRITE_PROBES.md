@@ -2,7 +2,7 @@
 
 The owner chose to continue without Tailscale. No account, client enrollment or network-provider setup is a prerequisite. The [earlier route proposal](PRIVATE_HOLDER_ROUTE.md) stays optional historical preparation; no replacement VPN is selected automatically. Actual remote reachability and holder installation remain unverified.
 
-`platform_core.ecr_write_probes.PublisherWriteProbes` prepares fixed requests using the original action coordinator and actual frozen `WriterSession` objects. `EcrProbeJournal` retains one-shot intent/results beside the original acquisition journal. This is a trusted in-process seam. The remote holder runtime currently supports acquisition and identity observation; it does not yet carry these write commands. Do not move publisher keys to the Mac to bridge that gap.
+`platform_core.ecr_write_probes.PublisherWriteProbes` prepares fixed requests using the original action coordinator and actual frozen `WriterSession` objects. `EcrProbeJournal` retains one-shot intent/results beside the original acquisition journal. This is a trusted in-process seam. The later [publisher handoff](PUBLISHER_PROBE_HANDOFF.md) now carries these fixed commands over the same authenticated connection, with real credentials and fixture bytes retained in the job. Its local simulated-service checks do not establish actual AWS denial.
 
 ## Validate the operation before testing permission
 

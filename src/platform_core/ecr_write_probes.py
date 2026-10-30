@@ -104,7 +104,12 @@ class EcrCli:
 
 class PublisherWriteProbes:
     def __init__(self, journal, old_session, *, api, monotonic=None):
-        require(isinstance(journal, EcrProbeJournal) and callable(api), "ecr_probe_original_components")
+        from platform_core.publisher_probe_handoff import HeldProbeJournal
+
+        require(
+            isinstance(journal, (EcrProbeJournal, HeldProbeJournal)) and callable(api),
+            "ecr_probe_original_components",
+        )
         self.journal, self.old, self.api = journal, old_session, api
         self.monotonic = monotonic or time.monotonic
         self.scope = {
@@ -133,6 +138,11 @@ class PublisherWriteProbes:
         return receipt
 
     def _before_barriers(self):
+        from platform_core.publisher_probe_handoff import HeldProbeJournal
+
+        if isinstance(self.journal, HeldProbeJournal):
+            self.journal.before_barriers()
+            return
         c = self.journal.coordinator
         with c._lock():
             _, publisher, runner = c._current("publisher")
@@ -337,13 +347,18 @@ class PublisherWriteProbes:
         """Run one fixed request; only an explicit AWS access-denied code matches."""
         _label(name)
         require(operation in WRITES and sample in {"old", "later"}, "ecr_probe_denial_selection")
-        c = self.journal.coordinator
-        with c._lock():
-            c._current("publisher")
-            require(
-                c.publisher.journal["steps"].get("identity", {}).get("state") == "observed",
-                "ecr_probe_denial_requires_barrier",
-            )
+        from platform_core.publisher_probe_handoff import HeldProbeJournal
+
+        if isinstance(self.journal, HeldProbeJournal):
+            self.journal.denial_allowed()
+        else:
+            c = self.journal.coordinator
+            with c._lock():
+                c._current("publisher")
+                require(
+                    c.publisher.journal["steps"].get("identity", {}).get("state") == "observed",
+                    "ecr_probe_denial_requires_barrier",
+                )
         if operation == "InitiateLayerUpload":
             body = {}
         elif operation in {"UploadLayerPart", "CompleteLayerUpload"}:

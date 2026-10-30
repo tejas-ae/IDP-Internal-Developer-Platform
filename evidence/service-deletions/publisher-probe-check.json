@@ -1,0 +1,157 @@
+{
+  "recorded_at": "2026-10-30T07:29:58.607584+00:00",
+  "classification": "Content-bound local authenticated publisher ECR handoff; real TLS, journals and tar bytes; external services simulated",
+  "unit": {
+    "tests": 3150,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_handoff_cases": 32,
+  "module_totals": {
+    "test_publisher_probe_handoff": 32,
+    "test_ecr_write_probes": 66,
+    "test_writer_runtime": 32,
+    "test_writer_mailbox": 42
+  },
+  "overlapping_wiring_cases": 172,
+  "excluded_postgresql_integration_cases": 523,
+  "retained_final_input_files": 395,
+  "private_final_archive_sha256": "51e50fc8ff4a756c0cf74ca413a42f67dd7664a6448e55bafe574aee76029f11",
+  "private_final_hash_map_sha256": "729e408514554c02c8fbefa47d2460af5341868f3480ce19cfd96defb2687bb5",
+  "source_sha256": {
+    "src/platform_core/publisher_probe_handoff.py": "5122a4d354687653ea02e356d0996966d8d11162333d5ddf694aa08f9769d5ca",
+    "src/platform_core/ecr_probe_journal.py": "9c21b0be8e870230f7b81cc35068f68565e181be418181fd75cd5c99ad93b906",
+    "src/platform_core/ecr_write_probes.py": "6ca1909b849a369287bee1d298d3eb9e590715fa976efd91bbd0c213be29fd26",
+    "src/platform_core/writer_runtime.py": "77d66adcd3e416b2945995c9ff37ae4717d4dc64b7f8bb7880504a1cae52b73e",
+    "src/platform_core/writer_mailbox.py": "297f8a687008b8f4c9268f770a49a11e9d09a1a1e3539b95ab6265cee22a070b",
+    "tests/test_publisher_probe_handoff.py": "4e448c02adc9b722613d1c1d8a76b82674793ef4f51a500d8768965ba7914c55"
+  },
+  "report_sha256": {
+    "focused-extended.xml": "2b619ac7746fb6e0995bb460a4df75ca05dccab33fa93fb218dbf9bd604b5481",
+    "focused-first.xml": "7793993725790bd7b04d8a418d40e3e9570fc124282e97f32149e5a4d9b99e81",
+    "format.log": "3c1445d7d048f5113aab0d89b9f0a2b5160bea98859c08651eb369ed281ec976",
+    "legacy-runner.xml": "d4b8f5351e7d0a7a26af5e36d6eac8d1346473de16e0636ba8dc9457e1487db1",
+    "lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "mailbox-matrix-final.xml": "167f93412248436b10c780b8f464267c6498b76b2496baa91fafb9a402ab5e44",
+    "mailbox-matrix-first.xml": "9b3fe9834e10bc6e0db95bab302c2a947b09d91eadc1690b5ed0c161dcac831f",
+    "mailbox-traced.xml": "d116702bd077f42cf9c505a5f166e360215dc49095211f440aff9c3e3f906a01",
+    "result-regression.xml": "8aa739b2b28250e31ac556482094740e403fd1e738997e537cede2ba36563cd9",
+    "unit-traced.xml": "7c314caec5b413b040efca9fbf866b4edfb8b7cd886c306556f83d90710a89c6",
+    "unit.xml": "9c9de2e0046c5c8778b60046eb0878f150666bf8562691d8ed467d263453063f",
+    "wiring-first.xml": "8f5de6d31683b2de35fba16c18904be1e6e5b1a5f0bc89dc7e7ada5739d3bf0e"
+  },
+  "complete_mailbox_matrix": {
+    "operator_sequence": 35,
+    "registry_calls": 42,
+    "mailbox_requests_at_close": 3776,
+    "largest_mailbox_sequence": 208,
+    "mailbox_stream_bytes": 339971,
+    "mailbox_http_requests": 3776,
+    "original_probe_journal_bytes": 86447,
+    "failure_codes": [],
+    "commands": 31,
+    "individual_ecr_requests": 42,
+    "denial_observations": 16,
+    "old_and_later_sessions": true,
+    "identity_and_repository_barriers": true,
+    "large_request_bodies_retained_in_holder": true,
+    "actual_aws_requests": 0
+  },
+  "earlier_runner_runtime_compatibility": {
+    "tests": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "retained_runtime_source_sha256": "91a50a1f2ae369d2c22942e56ebd393f3289ec9d35f7c5d6373ccfb09b35739f",
+    "private_plugin_sha256": "54efef8018e302c34655d7d038a4640db7c0d4414001f3fe0d5fb5143ea2b359",
+    "classification": "Earlier runtime source acts as runner client against updated operator over real local TLS; external services simulated; not a live container check"
+  },
+  "retained_published_image": {
+    "original_input_count": 44,
+    "unchanged_current_inputs": 42,
+    "changed_current_paths": [
+      "src/platform_core/writer_mailbox.py",
+      "src/platform_core/writer_runtime.py"
+    ],
+    "published_manifest_and_existing_pod_untouched": true,
+    "future_image_packaging_is_separate": true
+  },
+  "current_holder_packaging": {
+    "module_count": 36,
+    "runtime_file_count": 37,
+    "input_checksum_count": 47
+  },
+  "earlier_results": {
+    "initial_focused": {
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "response_filter_regression": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "first_wiring": {
+      "tests": 120,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "extended_focus": {
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "original_128_block_matrix": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "capacity_matrix_before_fixture_close_fix": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "initial_broad_suite": {
+      "tests": 3150,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "traced_mailbox": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "live_aws_requests": 0,
+  "workflow_dispatches": 0,
+  "secrets_created": 0,
+  "policy_writes": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 32 added cases and selected-module groups overlap the 3150 units. 523 PostgreSQL integration cases are excluded locally; a later committed-source hosted run is separate.",
+    "The complete local mailbox sequence records 31 commands/42 simulated ECR calls, including 16 denial results, over unchanged authenticated TLS. Mock S3 timing and dummy credentials do not establish actual cloud latency or permissions.",
+    "The malformed-result regression proves an unexpected field could be written before validation. The corrected boundary filters result fields before persistence; its original failing report and prior implementation remain retained.",
+    "The first matrix fails with the old 128-block bound; its internal fault code is not retained. A subsequent 512-block run completes the command sequence but fails test transport shutdown. After fixture shutdown is corrected, an initial broad run still has one unclassified matrix stop (3149 pass/1 fail). The later traced isolated and full suites pass with no captured failure code. No reliable cause is asserted for the earlier broad-run stop, and repeated live reliability is unverified.",
+    "Complete intermediate input archives were not captured for every early attempt. The two broad source snapshots, original reports and selected earlier implementations remain retained; the final 395-input archive matches this receipt.",
+    "An additional existing runner test passes using its retained earlier runtime source file against the updated operator. This checks only acquisition/identity wire compatibility with simulated services and current unchanged protocol dependencies; it does not install a container or prove runner state-read denial.",
+    "The original immutable image and acknowledged Pending Pod are not replaced. Current operator/publisher code changes two earlier image input files; the new image packaging closure is not uploaded automatically. No original action/delivery/trust directory is initialized here.",
+    "Raw response hashes and session observations are authenticated holder reports, not independent cloud observations. Permission-denial and runtime readiness flags remain false; actual startup, runner state checks, accepted-work reconciliation and lifecycle proof remain open.",
+    "Owner captures/video remain deferred; VoiceOver pending; final shared teardown requires explicit owner approval."
+  ]
+}

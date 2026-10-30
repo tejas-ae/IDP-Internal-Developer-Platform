@@ -34,7 +34,12 @@ from platform_core.writer_route import connect_route, validate_route
 from platform_core.writer_startup import HolderStartupBudget
 
 PROTOCOL = "idp-holder-runtime/1"
-MAX_COMMANDS = 16
+MAX_COMMANDS = 64
+RUNNER_MAX_COMMANDS = 16
+
+
+def _capacity(kind):
+    return MAX_COMMANDS if kind == "publisher" else RUNNER_MAX_COMMANDS
 
 
 class OperatorHolderListener:
@@ -310,7 +315,7 @@ class OperatorHolderConnection:
             )
             self._components()
             self.life.remaining()
-            require(self.sequence < MAX_COMMANDS, "holder_runtime_capacity")
+            require(self.sequence < _capacity(self.kind), "holder_runtime_capacity")
             self.sequence += 1
             budget = _OperationBudget(self.remote.clock, self.monotonic, self.life)
             _send(
@@ -473,6 +478,7 @@ class HolderRuntime:
         monotonic=None,
         userspace_proxy=None,
         connected_socket=None,
+        publisher_api=None,
     ):
         require(
             isinstance(holder, HeldWriterAcquisitions) and callable(token_provider), "holder_runtime_holder"
@@ -498,6 +504,9 @@ class HolderRuntime:
         self.seconds, self.monotonic = seconds, monotonic or time.monotonic
         self.used = False
         self.lock = threading.Lock()
+        require(publisher_api is None or callable(publisher_api), "holder_runtime_publisher_api")
+        self.publisher_api = publisher_api
+        self.publisher_probes = None
         self.results = []
 
     @contextmanager
@@ -546,6 +555,13 @@ class HolderRuntime:
             _send(channel, reply, BODY_LIMIT, budget)
             completion = _receive(channel, BODY_LIMIT, budget)
             holder.confirm(envelope["sample"], completion)
+        elif envelope.get("command") == "publisher_probe":
+            from platform_core.publisher_probe_handoff import HeldPublisherProbes
+
+            require(holder.kind == "publisher", "holder_runtime_publisher_only")
+            if self.publisher_probes is None:
+                self.publisher_probes = HeldPublisherProbes(holder, self.publisher_api)
+            completion = self.publisher_probes.execute(self, channel, request, budget)
         else:
             require(
                 envelope.get("command") == "observe_session"
@@ -597,7 +613,7 @@ class HolderRuntime:
                     self._token(channel, budget)
                     ready = _body(_receive(channel, BODY_LIMIT, budget))
                     _expected(ready, "ready", 0, holder.kind, holder.binding, holder.scope)
-                    for sequence in range(1, MAX_COMMANDS + 2):
+                    for sequence in range(1, _capacity(holder.kind) + 2):
                         prompt = _body(_receive(channel, BODY_LIMIT, life))
                         if prompt.get("command") == "finish":
                             _expected(prompt, "finish", sequence, holder.kind, holder.binding, holder.scope)
@@ -615,7 +631,7 @@ class HolderRuntime:
                                 "commands_completed": len(self.results),
                                 "permission_denial_verified": False,
                             }
-                        require(sequence <= MAX_COMMANDS, "holder_runtime_capacity")
+                        require(sequence <= _capacity(holder.kind), "holder_runtime_capacity")
                         _expected(prompt, "authenticate", sequence, holder.kind, holder.binding, holder.scope)
                         budget = _OperationBudget(holder.clock, self.monotonic, life)
                         self._token(channel, budget)

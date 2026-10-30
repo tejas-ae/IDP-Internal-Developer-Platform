@@ -1175,3 +1175,8 @@ The [refreshed startup metadata](writer-startup-readiness-check.json) still obse
 ## Execute the retained image without starting a writer
 
 The explicitly approved [isolated image check](holder-image-cache-check.json) acknowledges one namespace/Pod, executes the exact published manifest with `--help`, and observes exit zero with no restart. The controller's complete stored-spec/target-dry-run comparison passes. Independent reads verify the same UIDs, full current Pod pin, command/security/resource settings, Ready original node and absence of API token/IRSA/EKS role association. Both check objects remain. The original holder stays Pending/never-started with its required Secret absent; no writer proof or resource removal is established. [Boundaries](../../docs/HOLDER_IMAGE_CACHE.md#actual-result-october-30).
+
+
+## Execute publisher probes in the holding job
+
+The [local handoff receipt](publisher-probe-check.json) binds 3,150 passing units, 32 new cases, the overlapping 172-case wiring group and all 395 final inputs. The complete simulated-service mailbox sequence retains real TLS and original journals while executing 31 probe commands/42 ECR requests, including 16 old/later denials at both barriers. Genuine layer bytes, manifests and actual session objects remain in the job. The earlier response-field regression, transport/fixture failures and unclassified first broad-run stop remain explicit; the later traced suite passes. A separate earlier runner-source compatibility case is local protocol evidence only. [Scope and limits](../../docs/PUBLISHER_PROBE_HANDOFF.md). Committed-source hosted verification and actual cloud proof remain separate.

@@ -135,7 +135,11 @@ class EcrProbeJournal:
         value = _json(raw)
         require(
             isinstance(value, dict)
-            and set(value) == {"schema", "binding", "target_sha256", "requests"}
+            and set(value)
+            in (
+                {"schema", "binding", "target_sha256", "requests"},
+                {"schema", "binding", "target_sha256", "requests", "commands"},
+            )
             and type(value["schema"]) is int
             and value["schema"] == 1
             and value["binding"] == self.binding
@@ -144,6 +148,10 @@ class EcrProbeJournal:
             and len(value["requests"]) <= 48,
             "ecr_probe_original_journal_changed",
         )
+        if "commands" in value:
+            from platform_core.publisher_probe_handoff import validate_commands
+
+            validate_commands(value["commands"], self.binding, value["requests"])
         for key, row in value["requests"].items():
             require(
                 isinstance(row, dict)
@@ -212,6 +220,9 @@ class EcrProbeJournal:
             isinstance(session, WriterSession) and sample in {"old", "later"},
             "ecr_probe_actual_session_required",
         )
+        return self._context(sample, budget, session.verify)
+
+    def _context(self, sample, budget, observation):
         self._components()
         c = self.coordinator
         role, publisher, runner = c._current("publisher")
@@ -224,7 +235,7 @@ class EcrProbeJournal:
 
         remote_ready(c)
         acquisition = slots.get("publisher:" + sample, {})
-        actual = session.verify()
+        actual = observation()
         require(
             acquisition.get("state") == "observed"
             and actual["kind"] == "publisher"
@@ -285,6 +296,10 @@ class EcrProbeJournal:
                     for v in d["requests"].values()
                 ),
                 "ecr_probe_unresolved_original_request",
+            )
+            require(
+                all(v["state"] == "checked" for v in d.get("commands", {}).values()),
+                "ecr_probe_unresolved_remote_command",
             )
             require(len(d["requests"]) < 48, "ecr_probe_capacity")
             context = self.context(session, sample, budget)

@@ -66,3 +66,8 @@ The [publisher mailbox contract](PUBLISHER_MAILBOX.md) adds `--mailbox <private-
 The [original operator assembly](ORIGINAL_WRITER_STARTUP.md) now constructs the controller/context/verifier/journal graph under one original local lock. It does not start this listener or a transport. Trusted orchestration must supply the reviewed live clients/selections and finish owned transports before releasing the assembly lock. Reopening retains original dispatches and reconstructs no credentials; real operator invocation remains unfinished.
 
 The [private publisher fetcher/manual workflow](PUBLISHER_PROFILE_HANDOFF.md#implemented-fetcher-and-manual-workflow) now checks a pre-dispatch grant, observed job/check run, TLS anchors and bounded payload before this holder starts. It shares the original job metadata validator and narrows the local mailbox deadline to profile expiry. The manual workflow source is published without dispatch; original operator grant/publication/secret delivery and actual hosted connectivity remain unfinished.
+
+
+## Publisher write-command extension
+
+The [fixed publisher handoff](PUBLISHER_PROBE_HANDOFF.md) adds four deliberate commands over the existing authenticated connection. It retains actual sessions and large request bodies in the job, with original command/request records on the operator. Publisher capacity is 64 commands; runner capacity remains 16. The four-object mailbox permits 512 bounded blocks per direction without changing its deadline, request ceiling or capabilities. Simulated-service checks and the earlier runner-source compatibility check do not establish live startup or permission denial.
