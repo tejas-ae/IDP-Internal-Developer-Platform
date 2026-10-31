@@ -1,0 +1,108 @@
+{
+  "recorded_at": "2026-10-31T03:14:26.374525+00:00",
+  "classification": "Local retained image-selection to timed configuration handoff; actual private records/loopback HTTPS with simulated external systems",
+  "unit": {
+    "tests": 3303,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_selection_cases": 31,
+  "new_selection_module_cases": 26,
+  "new_https_cases": 5,
+  "prior_https_module_cases": 72,
+  "module_totals": {
+    "test_holder_startup_selection": 26,
+    "test_holder_creation": 20,
+    "test_holder_image_revision": 49,
+    "test_holder_image_update": 25,
+    "test_writer_kubernetes": 77,
+    "test_writer_pod": 67,
+    "test_writer_startup": 59
+  },
+  "overlapping_selected_cases": 323,
+  "selection_group": {
+    "tests": 120,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "https_group": {
+    "tests": 77,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "excluded_postgresql_integration_cases": 523,
+  "retained_final_input_files": 404,
+  "source_sha256": {
+    "src/platform_core/holder_startup_selection.py": "83e065426293e01b7ea8bc4da822c0ad1bbf76cb50a5c0a90091fb86a8b2444d",
+    "src/platform_core/holder_creation.py": "74a5582f74fb9abaf868fd0e6a279f000cf051aa40e09fd3a8344edb24d92fbf",
+    "src/platform_core/holder_image_revision.py": "331509eae45e63aae402716ef72c56cd9dc07d1d091c3ae3474e3ae767413b9d",
+    "src/platform_core/holder_image_update.py": "d483da288be84edc729f97e1c3f30c9e9198563bfe0264ed0e882616d7ba4144",
+    "src/platform_core/writer_kubernetes.py": "91cf724b1d3d9e90cee495674ce1fd05303614d1810792dcbb808dd04e2aaef2",
+    "src/platform_core/writer_pod.py": "c0a93c8057847ec24ac243a9ca84587657b2c567b515b775229b3dccaba2b4a8",
+    "src/platform_core/writer_startup.py": "8f4a72087a8adefd4eb1610e4343d0018bcf61c6748ee53687a030e999898ad1",
+    "tests/test_holder_startup_selection.py": "833c2c8aa66529b4868370593b314fe65a36f3547914ee353fa41404a215f72b",
+    "tests/test_writer_kubernetes.py": "af92e6b6c1ded3501a8fbda29b3166998bcc3108af84e2ec9f400fcdf4f4acc3"
+  },
+  "private_final_input_archive_sha256": "87b095f0da51e72249cff900405e8c39213edd2c1fd820d477c4409caa62cd05",
+  "private_final_input_map_sha256": "7a96099a9790a60620118c9fe175cd9c9d6687ab8a84f9369f536c4443cb2545",
+  "report_sha256": {
+    "unit.xml": "132d6a99b121bc4c255eb4af26cd49abf968ac76d82d41525719d0d1e43f3c5d",
+    "unit.log": "a108f9a8cda7c4b4c75365345480dfd4a708bda0f56741bcf3eb6243708c745c",
+    "selection-final.xml": "0ccf583b9cb5e714bb583ceb51f16f24d6b6352a79755084cf579e7f5dab67a2",
+    "selection-final.log": "3189791952c59cb60b15100ab2b65f0d270f865d18c141dc8b3b1f81fcd005af",
+    "selection-first.xml": "8c7e98c68b1a7f8257e67339e2b3678e4158a6ff01a03d61b8cc7857ba055fca",
+    "selection-first.log": "68fb9e389a8b433fc496826996eced8b5dcd4f4ea7b24c713a70095d843702e6",
+    "https-first.xml": "6f4833add53fbf2b8470e75cb9ec33663c28e5375f526d80b52c8e468328e032",
+    "https-first.log": "7cfafefcfde7f504aaf6196ae9f35e926d2d09b088566c859a95a9d8f1b9140b",
+    "https-second.xml": "3231d14471752757666dad3d6df1f07e480e0db58c55765b9c96a14264b75688",
+    "https-second.log": "9510afb55b08eb9b4c931379fa22298323631d280274836019a108565bab7dac",
+    "https-final.xml": "9c93df092b4bf8f71e4750df409671025a404ecafb549f8cdf94d3607a8af318",
+    "https-final.log": "6a4285546c3dc24ff94fd69cb2b0dccfe23a45cb082fbd673e480efe8733f486",
+    "lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "format.log": "39ba2fefd1f4b6dc8bdffa1fb1509f7cc0859f36cc9bc3ec791e7103301593fb"
+  },
+  "earlier_results": {
+    "selection-first.xml": {
+      "tests": 37,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "https-first.xml": {
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "https-second.xml": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "cloud_writes": 0,
+  "image_publications": 0,
+  "pod_updates": 0,
+  "secrets_created": 0,
+  "holders_started": 0,
+  "sessions_acquired": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 31 new cases and focused groups overlap 3303 local units. The 523 PostgreSQL integration cases are excluded locally; exact-source hosted verification is separate.",
+    "Real private creation/update records and actual loopback HTTPS use simulated catalog/AWS/Kubernetes replies. Public profile construction uses the revised selected source; the HTTPS Secret fixture intentionally carries synthetic configuration and creates no process.",
+    "The original creation scope and Pod slot stay unchanged. Optional holder_update metadata is saved atomically with the Secret body hash, without profile or CA data. Oversized combined records refuse before file replacement.",
+    "Only acknowledged, independently verified delivery plus fresh unstarted-Pod/absent-Secret observations can adopt the new plan. Original plan sources, lost replies, partial/unsent/started responses, changed review/identity and absent proof refuse; an existing update prevents old-plan fallback.",
+    "Restoring private metadata reconstructs historical selected definition and verifies the immutable update file plus request/response/observation semantics. It makes no new live Pending observation, starts no process and renews no deadline. Existing intent/send slots still prevent replay.",
+    "The startup client pins the adopted selection, matches the new budget and rechecks actual Pending identity/Secret absence before dispatch. The old update client is invalidated after adoption. Synthetic creation leaves the budget active; runner TLS/token completion is not performed by that fixture.",
+    "The first targeted HTTPS attempt stops at returned-Secret metadata because the test fixture lacks its collection endpoint. The completed fixture then passes five cases and the full 77-case group. Preserve the failed XML/log; intermediate complete source archives were not captured. The earlier 37-case group predates the final nine restore/size cases.",
+    "Actual publication and permission/admission review, administrative coordination, cache handling, original-holder startup/authentication, writer denial, native handoff and removal/recovery remain unverified. No fresh cloud health or billing balance is inferred.",
+    "Final portal captures/video remain deferred; VoiceOver remains pending; shared teardown still requires explicit owner approval."
+  ]
+}

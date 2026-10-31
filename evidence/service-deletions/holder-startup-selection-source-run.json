@@ -1,0 +1,80 @@
+{
+  "recorded_at": "2026-10-31T03:14:38.384615+00:00",
+  "classification": "Exact-source hosted retained selection/configuration handoff and backend/container regressions; no live startup",
+  "source_commit": "dd060821c578f7aba4f45f41ce53675bb8fe5f48",
+  "run_id": 41158480311,
+  "run_number": 116,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41158480311",
+  "conclusion": "success",
+  "job_id": 124410455789,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41158480311/job/124410455789",
+  "identity_job_skipped": true,
+  "python_tests": {
+    "tests": 3826,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_selection_cases": 31,
+  "module_totals": {
+    "test_holder_startup_selection": 26,
+    "test_holder_creation": 20,
+    "test_holder_image_revision": 49,
+    "test_holder_image_update": 25,
+    "test_writer_kubernetes": 77,
+    "test_writer_pod": 67,
+    "test_writer_startup": 59
+  },
+  "postgresql_integration_cases": 523,
+  "terraform_mock_cases": 49,
+  "application_container_checks": 6,
+  "holder_image_checks": 22,
+  "artifact": {
+    "id": 13025423965,
+    "digest": "sha256:465afa02d5538f038dda00b7f8df7d6b0c8cf1397b9ca1edcb3988fde2b18005",
+    "zip_sha256": "465afa02d5538f038dda00b7f8df7d6b0c8cf1397b9ca1edcb3988fde2b18005"
+  },
+  "source_archive": {
+    "files": 404,
+    "sha256": "1a4028fa30942cf6dd114d8ace8a8a12961f8d04c1ca2d66b7938797ccc88ef1"
+  },
+  "source_sha256": {
+    "src/platform_core/holder_startup_selection.py": "83e065426293e01b7ea8bc4da822c0ad1bbf76cb50a5c0a90091fb86a8b2444d",
+    "src/platform_core/holder_creation.py": "74a5582f74fb9abaf868fd0e6a279f000cf051aa40e09fd3a8344edb24d92fbf",
+    "src/platform_core/holder_image_revision.py": "331509eae45e63aae402716ef72c56cd9dc07d1d091c3ae3474e3ae767413b9d",
+    "src/platform_core/holder_image_update.py": "d483da288be84edc729f97e1c3f30c9e9198563bfe0264ed0e882616d7ba4144",
+    "src/platform_core/writer_kubernetes.py": "91cf724b1d3d9e90cee495674ce1fd05303614d1810792dcbb808dd04e2aaef2",
+    "src/platform_core/writer_pod.py": "c0a93c8057847ec24ac243a9ca84587657b2c567b515b775229b3dccaba2b4a8",
+    "src/platform_core/writer_startup.py": "8f4a72087a8adefd4eb1610e4343d0018bcf61c6748ee53687a030e999898ad1",
+    "tests/test_holder_startup_selection.py": "833c2c8aa66529b4868370593b314fe65a36f3547914ee353fa41404a215f72b",
+    "tests/test_writer_kubernetes.py": "af92e6b6c1ded3501a8fbda29b3166998bcc3108af84e2ec9f400fcdf4f4acc3"
+  },
+  "report_sha256": {
+    "tests.xml": "d284e0bae3b573217c42b2166f030e2fb071410219e1c19655de9a3631ea38fa",
+    "image-check.json": "0bb83ee9b3e3c3f6362f096f236c0472cbcd45f752cdab849ca4b08f236c4428",
+    "holder-image-check.json": "ca51954bd6286668e11b320cde2ed1db078545b48d01b624706745a3b5dd61f2",
+    "terraform-check.json": "04249f2c3c020260f086cd162d9c3bfcd4b772d237cd5edce43b4c08a9c3bd32"
+  },
+  "holder_packaging": {
+    "modules": 38,
+    "runtime_files": 39,
+    "input_checksums": 49
+  },
+  "cloud_writes": 0,
+  "image_publications": 0,
+  "pod_updates": 0,
+  "secrets_created": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "New cases overlap the Python total. Cluster observations are simulated; actual private creation journals and immutable original-plan checks are exercised.",
+    "All original report input hashes match the full archived Git source, which also matches the retained final local input map.",
+    "Offline images are checked without publication or holder installation. The journal, scoped client and shared status checker are operator-only and do not change the holder runtime import closure.",
+    "The retained selection and timed configuration path use simulated services. Restoring historical selection does not refresh Pending status, renew a deadline or replay an already-consumed Secret attempt. Actual startup and lifecycle proof remain open.",
+    "Current cloud health, credit balance, actual runner denial and full lifecycle completion remain outside these checks. Portal captures/video remain deferred; final shared teardown needs explicit owner approval."
+  ]
+}
