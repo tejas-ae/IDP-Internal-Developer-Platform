@@ -1,0 +1,21 @@
+{
+  "classification": "Local publisher failure diagnostics verification; simulated failures, no cloud actions",
+  "recorded_at": "2026-10-31T04:48:54.526179+00:00",
+  "checks": {
+    "tests": 62,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_cases": 4,
+  "report_sha256": "b0b244f4ee0580f3eb92cba958d1e265ab6a4734ca4a021fc12ccca08be395da",
+  "source_sha256": {
+    "scripts/writer_publisher.py": "ed06191f275bf77ba6e1303bb3ed9d573d95c5441d955a99c34a1e8504b3429d",
+    "tests/test_writer_publisher_diagnostics.py": "5dda5e1dd370eca6dcdeb32e499b41c1353dfffb76d5ec33319fe1a93f13309b"
+  },
+  "initial_collection_failure": "New test imported the script before its path was configured; corrected to an explicit per-test import fixture. No tests or cloud actions ran in that initial attempt.",
+  "limits": [
+    "The hosted failure cause remains unclassified; fixed diagnostics improve the next observation without changing acceptance, retries, credential issuance or permissions.",
+    "These checks do not rerun the failed workflow or authorize another window. Hosted verification is separate."
+  ]
+}

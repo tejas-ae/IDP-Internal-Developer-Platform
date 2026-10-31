@@ -1,5 +1,7 @@
 # Resolve credential caching before live startup
 
+The owner-approved cache-only window has now executed once during the approved live writer attempt. Its temporary apply and subsequent default restoration both pass provider/native readback. The holding job fails before runner startup; [actual execution](../evidence/service-deletions/live-writer-window-execution.json) records two verified agent updates and zero writer credential acquisitions. Default configuration is restored. This consumed window must not be reapplied; the preparation details below remain historical.
+
 The later runner sample must represent newly issued credentials, not a newly constructed Python object around the old response. The collector already rejects the old fingerprint. The current holder connection lasts 900 seconds, so credential refresh behavior must be reviewed before consuming its one-shot acquisition records.
 
 ## Observed installation
@@ -12,7 +14,7 @@ From these settings and references, fresh later credentials **cannot be assumed 
 
 ## Required next boundary
 
-Prepare and validate an explicit cache-aware issuance method together with the pending runner executable/installation update and TLS/profile orchestration. This affects a shared component and was not covered by the earlier image-cache or unstarted-Pod approval. The owner has now approved the exact cache-only window below. Neither update has executed; apply it when live verification is ready, then restore defaults afterward.
+Prepare and validate an explicit cache-aware issuance method together with the runner executable/installation and TLS/profile orchestration. This affects a shared component and was not covered by the earlier image-cache or unstarted-Pod approval. The exact cache-only proposal below was separately approved and subsequently executed/restored as recorded above. It establishes no actual fresh credential issuance.
 
 Keep the original role, trust, association, holder identity and acquisition histories. Do not call a cached response a new session, extend deadlines to manufacture readiness, recreate an identity, or consume a fresh action to hide a failed acquisition. Actual old/later fingerprints and session lifetimes must still be observed through the original authenticated path.
 
