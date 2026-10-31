@@ -33,8 +33,10 @@ from test_writer_startup import selection_for
 from platform_core import writer_kubernetes as kube
 from platform_core.deletion_inventory import checksum
 from platform_core.holder_creation import HolderCreationJournal
+from platform_core.holder_image_revision import HolderImageRevision
+from platform_core.holder_image_update import HolderImageUpdateJournal
 from platform_core.runner_contract import Rejected
-from platform_core.writer_pod import admitted_holder_labels
+from platform_core.writer_pod import IDENTITY_ENV, IDENTITY_MOUNT, IDENTITY_VOLUME, admitted_holder_labels
 from platform_core.writer_startup import HolderStartupBudget
 
 HOST = "original.us-east-1.eks.amazonaws.com"
@@ -222,6 +224,9 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
         def do_POST(self):
             self.respond()
 
+        def do_PATCH(self):
+            self.respond()
+
         def respond(self):
             body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
             state["requests"].append(
@@ -260,6 +265,26 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
                     "spec": json.loads(body)["spec"],
                     "status": {"authenticated": False},
                 }
+            elif self.command == "PATCH" and self.path == state.get("pod_path"):
+                update = state["image_update"]
+                retained = update._read(custody=True)
+                assert retained["dispatched"] and retained["send_claimed"]
+                assert retained["returned"] is None
+                assert json.loads(body) == update.request["body"]
+                current = state["objects"][self.path]
+                assert current["metadata"]["uid"] == retained["request"]["body"][0]["value"]
+                assert current["metadata"]["resourceVersion"] == retained["request"]["body"][1]["value"]
+                assert current["spec"]["containers"][0]["image"] == retained["request"]["body"][2]["value"]
+                if state.get("image_update_mode") == "conflict":
+                    result = {"apiVersion": "v1", "kind": "Status", "reason": "Conflict", "code": 409}
+                else:
+                    current["spec"]["containers"][0]["image"] = update.revision.image
+                    current["metadata"]["resourceVersion"] = "2"
+                    result = deepcopy(current)
+                    if state.get("image_update_mode") == "wrong_uid":
+                        result["metadata"]["uid"] = str(uuid4())
+                    if state.get("image_update_mode") == "running_reply":
+                        result["status"]["phase"] = "Running"
             elif self.command == "POST" and self.path in state.get("creation_collections", {}):
                 result = deepcopy(json.loads(body))
                 result["metadata"].update(uid=str(uuid4()), resourceVersion="1")
@@ -285,9 +310,15 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
             if state["mode"] == "oversize":
                 raw = b"x" * (kube.LIMIT + 1)
             state["after"](self.path)
+            if self.command == "PATCH" and state.get("image_update_mode") == "lost":
+                self.close_connection = True
+                self.connection.close()
+                return
             self.send_response(
                 404
                 if missing
+                else 409
+                if self.command == "PATCH" and state.get("image_update_mode") == "conflict"
                 else 302
                 if state["mode"] == "redirect"
                 else 503
@@ -735,6 +766,202 @@ def test_completed_startup_restores_existing_runtime_request_limits(connection, 
         s["tick"] += 61
         assert client.token_review_access()
     assert limits == [10, 10] and budget.state == "completed"
+
+
+@pytest.fixture
+def updating(connection):
+    s = connection
+    selected = selection_for(s["catalog"].binding)
+    repo = f"{ACCOUNT}.dkr.ecr.us-east-1.amazonaws.com/idp/holders/" + s["catalog"].binding["action_id"]
+    plan = kube.RunnerHolderPod(s["catalog"], repo + "@sha256:" + "a" * 64)
+    namespace = {
+        "apiVersion": "v1",
+        "kind": "Namespace",
+        "metadata": {
+            "name": plan.namespace,
+            "uid": selected["namespace"]["uid"],
+            "resourceVersion": "1",
+            "labels": {"idp-runner": "controlled"},
+        },
+        "status": {"phase": "Active"},
+    }
+    account = {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "metadata": {
+            "name": "terraform",
+            "namespace": plan.namespace,
+            "uid": selected["service_account"]["uid"],
+            "resourceVersion": "1",
+        },
+        "automountServiceAccountToken": False,
+    }
+    pod = plan.manifest()
+    pod["metadata"].update(uid=selected["pod"]["uid"], resourceVersion="1")
+    pod["metadata"]["labels"] = admitted_holder_labels(pod)
+    pod["spec"]["nodeName"] = "original-fixture-node"
+    pod["spec"]["containers"][0]["env"] += deepcopy(IDENTITY_ENV)
+    pod["spec"]["containers"][0]["volumeMounts"].append(deepcopy(IDENTITY_MOUNT))
+    pod["spec"]["volumes"].insert(0, deepcopy(IDENTITY_VOLUME))
+    pod["status"] = {"phase": "Pending", "conditions": [{"type": "PodScheduled", "status": "True"}]}
+    from platform_core.deletion_inventory import object_pin
+
+    issuer = selected["context"]["issuer"]
+    plan.select(
+        namespace, account, pod, issuer, reviewed_pod_pin=object_pin(pod, "Pod", plan.name, plan.namespace)
+    )
+    creation = HolderCreationJournal(s["identity"]["selection"], plan, create=True)
+    creation.directory.mkdir(parents=True, mode=0o700)
+    with creation:
+        body = creation.prepare_pod()
+        creation.dispatch("pod", body)
+        creation.claim_send("pod", body)
+        creation.acknowledge("pod", body, pod)
+        revision = HolderImageRevision(
+            creation, repo + "@sha256:" + "b" * 64, namespace, account, pod, issuer, secret=None
+        )
+        update = HolderImageUpdateJournal(revision, create=True)
+        update.directory.mkdir(parents=True, mode=0o700)
+        pod_path = f"/api/v1/namespaces/{plan.namespace}/pods/{plan.name}"
+        secret_path = f"/api/v1/namespaces/{plan.namespace}/secrets/{plan.secret_name}"
+        s.update(
+            creation=creation,
+            image_update=update,
+            pod_path=pod_path,
+            secret_path=secret_path,
+            missing={secret_path},
+            objects={
+                f"/api/v1/namespaces/{plan.namespace}": namespace,
+                f"/api/v1/namespaces/{plan.namespace}/serviceaccounts/terraform": account,
+                pod_path: pod,
+            },
+        )
+        with update:
+            yield s
+
+
+def update_client(s):
+    return s["make"](catalog=s["catalog"], creation=s["creation"], image_update=s["image_update"])
+
+
+def update_record(s):
+    return json.loads((s["image_update"].directory / "update.json").read_bytes())
+
+
+def test_image_update_crosses_real_https_once_and_verifies_fresh_definition(updating):
+    s = updating
+    before = (s["creation"].directory / "creation.json").read_bytes()
+    with update_client(s) as client:
+        observed = client.update_holder_image()
+        assert observed["update_delivery_verified"] is True and observed["startup_authorized"] is False
+    assert [r["method"] for r in s["requests"]].count("PATCH") == 1
+    assert [r["method"] for r in s["requests"]].count("GET") == 8
+    assert (s["creation"].directory / "creation.json").read_bytes() == before
+    assert s["creation"]._read()["slots"]["secret"] is None
+    assert update_record(s)["returned"]["body_complete"] is True
+
+
+@pytest.mark.parametrize("mode", ["lost", "conflict", "wrong_uid", "running_reply"])
+def test_uncertain_image_update_is_retained_without_http_resend(updating, mode):
+    s = updating
+    s["image_update_mode"] = mode
+    with update_client(s) as client:
+        with pytest.raises(Rejected):
+            client.update_holder_image()
+        assert client.poisoned
+    record = update_record(s)
+    assert record["dispatched"] and record["send_claimed"] and record["observation"] is None
+    assert (record["returned"] is None) is (mode == "lost")
+    with update_client(s) as another:
+        with pytest.raises(Rejected):
+            another.update_holder_image()
+    assert [r["method"] for r in s["requests"]].count("PATCH") == 1
+
+
+@pytest.mark.parametrize("mode", ["catalog", "deadline", "started", "secret"])
+def test_returned_image_response_survives_later_refusal(updating, mode):
+    s = updating
+
+    def after(path):
+        if path != s["pod_path"] or not any(r["method"] == "PATCH" for r in s["requests"]):
+            return
+        if mode == "catalog":
+            s["snapshot"]["complete"] = False
+        elif mode == "deadline":
+            s["tick"] += 60
+        elif mode == "started":
+            s["objects"][s["pod_path"]]["status"]["phase"] = "Running"
+        elif mode == "secret":
+            s["missing"].discard(s["secret_path"])
+            s["objects"][s["secret_path"]] = {"apiVersion": "v1", "kind": "Secret"}
+
+    with update_client(s) as client:
+        s["after"] = after
+        with pytest.raises(Rejected):
+            client.update_holder_image()
+    record = update_record(s)
+    assert record["dispatched"] and record["send_claimed"]
+    assert record["returned"] is not None and record["observation"] is None
+    assert [r["method"] for r in s["requests"]].count("PATCH") == 1
+
+
+def test_direct_patch_cannot_bypass_image_update_or_consume_its_send(updating):
+    s = updating
+    proposed = s["image_update"].request
+    with update_client(s) as client:
+        count = len(calls(s))
+        with pytest.raises(Rejected):
+            client.patch(
+                proposed["path"],
+                content=json.dumps(proposed["body"]).encode(),
+                headers={"Content-Type": proposed["content_type"]},
+            )
+        assert len(calls(s)) == count
+    assert len(s["requests"]) == 1 and not update_record(s)["send_claimed"]
+
+
+def test_image_update_send_is_consumed_before_fresh_operator_authentication(updating):
+    s = updating
+
+    def after(path):
+        if path == s["secret_path"]:
+            state = json.loads(s["cli_path"].read_bytes())
+            state["mode"] = "lost"
+            s["cli_path"].write_text(json.dumps(state))
+
+    with update_client(s) as client:
+        s["after"] = after
+        with pytest.raises(Rejected):
+            client.update_holder_image()
+    record = update_record(s)
+    assert record["dispatched"] and record["send_claimed"] and record["returned"] is None
+    assert all(r["method"] != "PATCH" for r in s["requests"])
+
+
+def test_image_update_guard_cannot_be_removed_from_an_authenticated_client(updating):
+    s = updating
+    client = update_client(s)
+    client.image_update = None
+    with pytest.raises(Rejected):
+        client.__enter__()
+    assert not s["requests"] and not update_record(s)["dispatched"]
+
+
+@pytest.mark.parametrize("mode", ["version", "secret", "started"])
+def test_changed_pre_send_observation_refuses_without_update_intent(updating, mode):
+    s = updating
+    if mode == "version":
+        s["objects"][s["pod_path"]]["metadata"]["resourceVersion"] = "3"
+    elif mode == "started":
+        s["objects"][s["pod_path"]]["status"]["phase"] = "Running"
+    else:
+        s["missing"].discard(s["secret_path"])
+        s["objects"][s["secret_path"]] = {"apiVersion": "v1", "kind": "Secret"}
+    with update_client(s) as client:
+        with pytest.raises(Rejected):
+            client.update_holder_image()
+    assert not update_record(s)["dispatched"]
+    assert all(r["method"] != "PATCH" for r in s["requests"])
 
 
 @pytest.fixture

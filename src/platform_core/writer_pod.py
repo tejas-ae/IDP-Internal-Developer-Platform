@@ -107,6 +107,37 @@ def admitted_holder_labels(manifest, *, topology=None):
     return deepcopy(manifest["metadata"]["labels"]) | IDENTITY_LABELS | deepcopy(topology)
 
 
+def validate_pending_holder(pod):
+    """Check scheduled and never-started status without a catalog or API call."""
+    spec, status = pod.get("spec", {}), pod.get("status", {})
+    require(
+        status.get("phase") == "Pending"
+        and isinstance(spec.get("nodeName"), str)
+        and bool(spec["nodeName"])
+        and any(
+            c.get("type") == "PodScheduled" and c.get("status") == "True"
+            for c in status.get("conditions", [])
+        )
+        and not status.get("initContainerStatuses")
+        and not status.get("ephemeralContainerStatuses"),
+        "holder_pod_scheduled_pending_required",
+    )
+    states = status.get("containerStatuses", [])
+    require(
+        states == []
+        or len(states) == 1
+        and states[0].get("name") == "holder"
+        and type(states[0].get("restartCount")) is int
+        and states[0]["restartCount"] == 0
+        and states[0].get("started", False) is False
+        and states[0].get("ready") is False
+        and not states[0].get("containerID")
+        and not states[0].get("lastState")
+        and set(states[0].get("state", {})) == {"waiting"},
+        "holder_pod_must_never_have_started",
+    )
+
+
 class RunnerHolderPod:
     """Select a scheduled, never-started Pod before making its private profile.
 
@@ -258,7 +289,7 @@ class RunnerHolderPod:
         self._current()
         require(self.selected is None, "holder_pod_already_selected")
         candidate, actual = self.manifest(), deepcopy(pod)
-        meta, spec, status = actual.get("metadata", {}), actual.get("spec", {}), actual.get("status", {})
+        meta, spec = actual.get("metadata", {}), actual.get("spec", {})
         pin = object_pin(actual, "Pod", self.name, self.namespace)
         require(pin == reviewed_pod_pin and canonical_uuid(pin["uid"]), "holder_pod_reviewed_definition")
         require(
@@ -274,32 +305,7 @@ class RunnerHolderPod:
             "holder_pod_owned_metadata",
         )
         # Include nodeName in the final pin: scheduling must precede profile bytes.
-        require(
-            status.get("phase") == "Pending"
-            and isinstance(spec.get("nodeName"), str)
-            and bool(spec["nodeName"])
-            and any(
-                c.get("type") == "PodScheduled" and c.get("status") == "True"
-                for c in status.get("conditions", [])
-            )
-            and not status.get("initContainerStatuses")
-            and not status.get("ephemeralContainerStatuses"),
-            "holder_pod_scheduled_pending_required",
-        )
-        states = status.get("containerStatuses", [])
-        require(
-            states == []
-            or len(states) == 1
-            and states[0].get("name") == "holder"
-            and type(states[0].get("restartCount")) is int
-            and states[0]["restartCount"] == 0
-            and states[0].get("started", False) is False
-            and states[0].get("ready") is False
-            and not states[0].get("containerID")
-            and not states[0].get("lastState")
-            and set(states[0].get("state", {})) == {"waiting"},
-            "holder_pod_must_never_have_started",
-        )
+        validate_pending_holder(actual)
         expected = candidate["spec"]
         containers = spec.get("containers")
         require(

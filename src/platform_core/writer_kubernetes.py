@@ -6,6 +6,7 @@ the original current catalog action. This client creates no Pod, grant or role.
 
 import base64
 import hashlib
+import json
 import os
 import re
 import ssl
@@ -22,6 +23,7 @@ import yaml
 from platform_core.delete_guard import validate_snapshot
 from platform_core.deletion_inventory import checksum, require
 from platform_core.holder_creation import HolderCreationJournal
+from platform_core.holder_image_update import HolderImageUpdateJournal
 from platform_core.local_manifests import service_name
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import _PinnedFile
@@ -125,6 +127,7 @@ class OriginalKubernetesClient(httpx.Client):
         installation=None,
         startup=None,
         creation=None,
+        image_update=None,
         seconds=900,
         clock=None,
         monotonic=None,
@@ -157,6 +160,9 @@ class OriginalKubernetesClient(httpx.Client):
         self.creation_scope = None if creation is None else creation.scope
         self.creation_mutex = threading.Lock()
         self._pending_create = None
+        self.image_update = self._original_image_update = image_update
+        self.image_update_scope = None if image_update is None else image_update.scope
+        self._pending_image_update = None
         if catalog is not None:
             require(
                 isinstance(catalog, WriterOperatorCatalog)
@@ -190,6 +196,16 @@ class OriginalKubernetesClient(httpx.Client):
                 "writer_kube_original_creation",
             )
             creation._guard()
+        if image_update is not None:
+            require(
+                isinstance(image_update, HolderImageUpdateJournal)
+                and image_update.creation is creation
+                and creation is not None
+                and image_update.revision.original.catalog is catalog
+                and startup is None,
+                "writer_kube_original_image_update",
+            )
+            image_update._read()
         caller = reads._call("sts", "get_caller_identity")
         if startup is not None:
             startup.limit(15)
@@ -261,6 +277,10 @@ class OriginalKubernetesClient(httpx.Client):
         require(self.creation is self._original_creation, "writer_kube_creation_changed")
         if self.creation is not None:
             require(self.creation.scope == self.creation_scope, "writer_kube_creation_changed")
+        require(self.image_update is self._original_image_update, "writer_kube_image_update_changed")
+        if self.image_update is not None:
+            require(self.image_update.scope == self.image_update_scope, "writer_kube_image_update_changed")
+            self.image_update._current()
             self.creation._guard()
         require(self.startup is self._original_startup, "writer_kube_startup_changed")
         if self.startup is not None:
@@ -425,6 +445,25 @@ class OriginalKubernetesClient(httpx.Client):
                 ),
                 "writer_kube_fixed_service_read",
             )
+        elif request.method == "PATCH":
+            require(
+                self.authenticated
+                and self.image_update is not None
+                and len(request.content) <= 65536
+                and request.headers.get("content-type") == "application/json-patch+json",
+                "writer_kube_scoped_image_update_required",
+            )
+            proposed = {
+                "method": "PATCH",
+                "path": path,
+                "content_type": request.headers["content-type"],
+                "body": _json(request.content),
+            }
+            require(
+                self._pending_image_update == checksum(proposed) and proposed == self.image_update.request,
+                "writer_kube_image_update_dispatch_required",
+            )
+            self.image_update.claim_send(proposed)
         else:
             require(request.method == "POST" and len(request.content) <= 65536, "writer_kube_reviews_only")
             value = _json(request.content)
@@ -484,6 +523,7 @@ class OriginalKubernetesClient(httpx.Client):
                 "writer_kube_no_stream_auth_or_redirect_override",
             )
             self._route(request)
+            image_update = self.image_update if request.method == "PATCH" else None
             started, tick = self.clock(), self.monotonic()
 
             def budget():
@@ -514,6 +554,23 @@ class OriginalKubernetesClient(httpx.Client):
             )
             if response.is_stream_consumed:
                 raw = response.content
+            elif image_update is not None:
+                body = bytearray()
+                try:
+                    for block in response.iter_raw():
+                        body.extend(block)
+                        require(len(body) <= LIMIT, "writer_kube_response_limit")
+                        # Bound reads without consulting mutable catalog state
+                        # before the returned bytes have durable local custody.
+                        require(
+                            0 <= (self.clock() - started).total_seconds() <= 15
+                            and 0 <= self.monotonic() - tick <= 15,
+                            "writer_kube_request_deadline",
+                        )
+                    raw = bytes(body)
+                except Exception:
+                    image_update.record_response(response.status_code, bytes(body[:LIMIT]), complete=False)
+                    raise
             else:
                 body = bytearray()
                 for block in response.iter_raw():
@@ -525,6 +582,8 @@ class OriginalKubernetesClient(httpx.Client):
             response._content = raw
             response.close()
             self.cookies.clear()
+            if image_update is not None:
+                image_update.record_response(response.status_code, raw)
             budget()
             return response
         except Exception:
@@ -647,6 +706,61 @@ class OriginalKubernetesClient(httpx.Client):
             raise
         finally:
             self._pending_create = None
+            self.creation_mutex.release()
+
+    def _image_update_observations(self):
+        plan = self.image_update.revision.original
+        observed = []
+        for path in (
+            f"/api/v1/namespaces/{plan.namespace}",
+            f"/api/v1/namespaces/{plan.namespace}/serviceaccounts/terraform",
+            self._creation_path("pod"),
+        ):
+            response = self.get(path, follow_redirects=False)
+            require(response.status_code == 200, "writer_kube_image_update_read_unavailable")
+            observed.append(_json(response.content))
+        self._absent_creation("secret")
+        return dict(
+            namespace=observed[0],
+            service_account=observed[1],
+            pod=observed[2],
+            issuer=plan.selected["context"]["issuer"],
+            secret=None,
+        )
+
+    def update_holder_image(self):
+        """One recorded image-only PATCH, followed by independent fixed reads.
+
+        A true delivery result permits no Secret installation or holder startup.
+        The caller must have separately reviewed publication and live authority.
+        """
+        require(self.creation_mutex.acquire(blocking=False), "writer_kube_creation_busy")
+        try:
+            require(self.image_update is not None, "writer_kube_original_image_update")
+            self._current()
+            update = self.image_update
+            update.revision.check_before_send(**self._image_update_observations())
+            proposed = update.revision.request()
+            update.dispatch(proposed)
+            self._pending_image_update = checksum(proposed)
+            self.patch(
+                proposed["path"],
+                content=json.dumps(proposed["body"]).encode(),
+                headers={"Content-Type": proposed["content_type"]},
+                follow_redirects=False,
+            )
+            require(
+                update._acknowledged(update._read()["returned"]), "writer_kube_image_update_unacknowledged"
+            )
+            observed = update.observe_updated(**self._image_update_observations())
+            require(observed["update_delivery_verified"], "writer_kube_image_update_unverified")
+            self._current()
+            return observed
+        except BaseException:
+            self.poisoned = True
+            raise
+        finally:
+            self._pending_image_update = None
             self.creation_mutex.release()
 
     def installation_access_review(self, key):
