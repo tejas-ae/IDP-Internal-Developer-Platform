@@ -8,6 +8,8 @@ The narrow correction accepts `queued` or `pending` only for future steps that h
 
 The retained runner image keeps its original manifest and source provenance. Of its 49 inputs, only the shared context module differs; AST comparison finds only `github_holding_job` changed, with all other module content unchanged. No image is republished. Future recovery must explicitly reconcile the corrected operator/publisher source with the separately retained runner image; actual paired live compatibility is not established by these tests. A recovery procedure preserving the consumed delivery attempt is still required before another live window.
 
+[Hosted correction verification](../evidence/service-deletions/publisher-pending-steps-source-run.json) now passes **3,847 Python / 49 Terraform mock / six application / 22 holder-image checks** at `a483d22fc8f7cf398611f2cfab75836b6e4301af`, including all ten new cases. The artifact digest, all 405 source inputs and every original report input map agree. The local read-only watcher reaches its time limit while CI continues; collection resumes for the same passing run without rerunning it. No additional diagnostic or live job is dispatched.
+
 ## Original diagnostic proposal
 
 The [first live holding job](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41169491480) fails before the operator can bind it. Its old entrypoint hides the reason. Agent defaults are restored, the original Pod is still never started with its required Secret absent, and all three service fences remain absent. [Actual execution](../evidence/service-deletions/live-writer-window-execution.json). Do not rerun that job, renew its grant or clear its delivery history.
