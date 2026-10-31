@@ -1,0 +1,33 @@
+{
+  "recorded_at": "2026-10-31T16:29:32.234633+00:00",
+  "classification": "Local explicit pre-profile publisher recovery; private files and locks real, all external services simulated",
+  "checks": {
+    "tests": 87,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_recovery_cases": 13,
+  "report_sha256": "9aef17cba03d7ba4b1ab214038e91abe49c2525a70f68b5d41f82636e4105ecc",
+  "source_sha256": {
+    "src/platform_core/writer_delivery.py": "6620e49668788c917f2850275098dccf70d194e98a2ff223e5bdfb857c8e51de",
+    "src/platform_core/writer_delivery_recovery.py": "9a9b4c88333bb3a1f2b5f721cadddc412a5c6e1e29461f0237d718fa1b4fa62f",
+    "tests/test_writer_delivery.py": "da5468fa32b467782a2c09ed8b061d302f4079495dbef80224814c235dfb1d86"
+  },
+  "behavior": [
+    "Original parent remains locked, hash-pinned and unchanged; a separate fixed recovery directory records its parent hash and new nonce.",
+    "Original run must be acknowledged, terminal failure at attempt one, before any payload; grant must be structurally valid and expired.",
+    "New creation requires the original Pod acknowledgement, selected same UID, untouched Secret slot and no operator/acquisition history.",
+    "Existing one-shot secret/dispatch/publication methods remain in force. A reply reusing the old run ID is retained as returned, rejected and never resent.",
+    "Integration constructs the original operator and publishes a profile bound to the distinct simulated job; no real writer credential or holder is used."
+  ],
+  "initial_integration_failure": "The simulated API omitted the selected holder read paths. The isolated transport was corrected; the original failed report is retained separately.",
+  "external_mutations": 0,
+  "live_recovery_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "This library preparation is not approval to sign/install a real new grant, dispatch a workflow, start a holder, change policies or remove resources.",
+    "Native Pending/Secret-absence checks and the existing timed startup path remain required before actual release. Recovery does not authorize reconnecting or reconstructing a credential session.",
+    "Live controller integration, exact-source hosted verification, image/source pairing review and a concrete newly approved live window remain separate. Earlier passing overlapping test reports are not added to this final count."
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-10-31T16:19:10.829918+00:00",
+  "same_original_pod_uid": true,
+  "fresh_pending_never_started_verified": true,
+  "required_secret_absent": true,
+  "original_creation_journal_unchanged": true,
+  "service_fences_absent": true,
+  "external_mutations": 0,
+  "secrets_prepared": 0,
+  "holders_started": 0,
+  "shared_teardown": false,
+  "classification": "Actual read-only original recovery prerequisites",
+  "pod_uid": "04b91dfc-64c2-465f-bbad-889bb7c1a91d",
+  "pod_definition_sha256": "4716789fd5216d42466f191486b2dd2e7caeea595c6be34adf20b0e695b5eb84",
+  "runtime_ready": false
+}

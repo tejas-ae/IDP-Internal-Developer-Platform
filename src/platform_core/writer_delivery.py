@@ -185,6 +185,9 @@ class PublisherDelivery:
     def __repr__(self):
         return f"PublisherDelivery(open={self.fd is not None}, private_records=True)"
 
+    def _directory_path(self, binding):
+        return self.selection.root / ".local/cloud/writer-delivery" / checksum(binding)
+
     def _local(self):
         require(not self.closed and self.fd is not None, "publisher_delivery_not_open")
         self.selection.current()
@@ -193,7 +196,7 @@ class PublisherDelivery:
             "publisher_delivery_original_scope",
         )
         require(
-            self.directory == self.selection.root / ".local/cloud/writer-delivery" / checksum(self.binding)
+            self.directory == self._directory_path(self.binding)
             and self.directory.resolve() == self.directory,
             "publisher_delivery_original_path",
         )
@@ -299,7 +302,7 @@ class PublisherDelivery:
                 "publisher_delivery_original_action_required",
             )
             self.binding = deepcopy(self.catalog.binding)
-            self.directory = self.selection.root / ".local/cloud/writer-delivery" / checksum(self.binding)
+            self.directory = self._directory_path(self.binding)
             require(self.directory.resolve() == self.directory, "publisher_delivery_original_path")
             info = self.directory.lstat()
             require(
@@ -458,6 +461,9 @@ class PublisherDelivery:
             lambda value: require(value["acknowledged"], "publisher_delivery_secret_ack"),
         )
 
+    def _validate_run_id(self, run):
+        require(type(run) is int and run > 0, "publisher_delivery_run_reply")
+
     def dispatch(self):
         grant = self.grant()
         row = self._read()
@@ -490,6 +496,7 @@ class PublisherDelivery:
 
         def valid(value):
             run = value.get("workflow_run_id")
+            self._validate_run_id(run)
             require(
                 type(run) is int
                 and value

@@ -18,6 +18,8 @@ import test_writer_probe_credentials
 import writer_holder
 from botocore.awsrequest import AWSResponse
 from botocore.config import Config
+from test_holder_creation import pod_case
+from test_holder_creation import setup as creation_case
 from test_writer_bootstrap import (
     acquisition_case,
     attachment_case,
@@ -37,7 +39,9 @@ from test_writer_operator import present
 
 from platform_core import writer_delivery as delivery
 from platform_core.deletion_inventory import checksum
+from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
+from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
 from platform_core.writer_exchange import _canonical
 from platform_core.writer_mailbox_signing import prepare_mailboxes
 from platform_core.writer_profile_fetch import NATIVE, HostedExecution, validate_payload
@@ -83,12 +87,15 @@ elif path.endswith('/git/ref/heads/main'):
     result={{'ref':'refs/heads/main','object':{{'type':'commit','sha':s['source']}}}}
 elif 'actions/secrets?' in path:
     result={{'total_count':len(s['secrets']),'secrets':s['secrets']}}
+elif path.endswith('/actions/runs/123'):
+    result={{'id':123,'run_attempt':s.get('old_attempt',1),'status':'completed','conclusion':s.get('old_conclusion','failure'),'head_sha':s['source'],'head_branch':'main','event':'workflow_dispatch','path':'.github/workflows/writer-probes.yml'}}
 elif path.endswith('/dispatches'):
     s['dispatches']+=1
     assert json.loads(raw)['return_run_details'] is True
     if s['mode']=='dispatch_lost':
         save();sys.exit(2)
-    result={{'workflow_run_id':123,'run_url':'https://api.github.com/repos/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/123','html_url':'https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/123'}}
+    rid=123 if s['mode']=='same_old_run' else 122+s['dispatches']
+    result={{'workflow_run_id':rid,'run_url':'https://api.github.com/repos/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/'+str(rid),'html_url':'https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/'+str(rid)}}
     if s['mode']=='bad_urls': result['html_url']='https://github.com/foreign/repository/actions/runs/123'
 else: raise AssertionError(path)
 save();print(json.dumps(result))
@@ -524,3 +531,247 @@ def test_unsafe_s3_transport_refuses_before_grant_or_delivery_files(setup, tmp_p
     with pytest.raises(Rejected, match="single_attempt"):
         s["make"](create=True)
     assert not list(s["directory"].iterdir()) and not gh(s)["calls"]
+
+
+@pytest.fixture
+def recovery_setup(setup, creation_case, monkeypatch):
+    s, c = setup, creation_case
+    assert s["b"]["selection"] is c["selection"]
+    with c["creation"](create=True) as creation:
+        body = creation.prepare_pod()
+        creation.dispatch("pod", body)
+        creation.claim_send("pod", body)
+        creation.acknowledge("pod", body, c["pod"])
+        c["select"]()
+        with s["make"](create=True) as parent:
+            ready(s, parent)
+        path = s["directory"] / "delivery.json"
+        row = json.loads(path.read_bytes())
+        # Simulate the prior run's expired signed grant before selecting its pin.
+        old_time = s["b"]["catalog"].clock().replace(microsecond=0) - timedelta(seconds=900)
+        monkeypatch.setattr(
+            botocore.auth,
+            "get_current_datetime",
+            lambda remove_tzinfo=True: old_time.replace(tzinfo=None) if remove_tzinfo else old_time,
+        )
+        key = f"holder-bootstrap/{checksum(creation.binding)}/{row['nonce']}/publisher.json"
+        row["grant"].update(
+            created_at=old_time.isoformat(),
+            expires_at=(old_time + timedelta(seconds=600)).isoformat(),
+            url=s["sdk"].generate_presigned_url(
+                "get_object",
+                Params={
+                    "Bucket": row["scope"]["bucket"],
+                    "Key": key,
+                    "ExpectedBucketOwner": row["scope"]["owner"],
+                },
+                ExpiresIn=600,
+                HttpMethod="GET",
+            ),
+        )
+        durable_save(path, row)
+        monkeypatch.setattr(
+            botocore.auth,
+            "get_current_datetime",
+            lambda remove_tzinfo=True: (
+                s["b"]["catalog"].clock().replace(tzinfo=None) if remove_tzinfo else s["b"]["catalog"].clock()
+            ),
+        )
+        raw = path.read_bytes()
+        directory = c["selection"].root / ".local/cloud/writer-delivery-recovery" / checksum(creation.binding)
+        directory.mkdir(parents=True, mode=0o700)
+
+        def make(**kw):
+            return RecoveredPublisherDelivery(
+                c["selection"],
+                s["b"]["catalog"],
+                s["github"],
+                s["sdk"],
+                row["scope"]["bucket"],
+                row["scope"]["owner"],
+                s["source"],
+                s["endpoint"],
+                s["certificates"]["ca"],
+                original_creation=creation,
+                parent_sha256=kw.pop("parent_sha256", hashlib.sha256(raw).hexdigest()),
+                **kw,
+            )
+
+        s.update(recovery=make, parent_bytes=raw, recovery_directory=directory, creation=creation)
+        yield s
+
+
+def test_recovery_retains_parent_and_records_a_distinct_grant_and_dispatch(recovery_setup):
+    s = recovery_setup
+    with s["recovery"](create=True) as child:
+        grant = ready(s, child)
+        row = child._read()
+        assert row["steps"]["dispatch"]["response"]["workflow_run_id"] == 124
+        assert row["nonce"] != json.loads(s["parent_bytes"])["nonce"]
+        assert row["scope"]["recovery_parent_sha256"] == hashlib.sha256(s["parent_bytes"]).hexdigest()
+        assert grant.remaining() > 30
+    assert (s["directory"] / "delivery.json").read_bytes() == s["parent_bytes"]
+    assert gh(s)["dispatches"] == gh(s)["secret_writes"] == 2
+    with s["recovery"]() as child:
+        with pytest.raises(Rejected, match="no_resend"):
+            child.dispatch()
+    assert gh(s)["dispatches"] == 2
+
+
+@pytest.mark.parametrize(
+    "fault", ["success", "rerun", "operator_history", "secret_attempt", "parent_changed"]
+)
+def test_recovery_refuses_unsafe_parent_or_prior_progress(recovery_setup, fault):
+    s = recovery_setup
+    if fault in {"success", "rerun"}:
+        data = gh(s)
+        data["old_conclusion" if fault == "success" else "old_attempt"] = (
+            "success" if fault == "success" else 2
+        )
+        s["path"].write_text(json.dumps(data))
+    elif fault == "operator_history":
+        (s["b"]["directory"] / "acquisitions.json").write_text("{}")
+    elif fault == "secret_attempt":
+        # Even an uncompleted original configuration slot blocks a fresh attempt.
+        original = s["creation"]._read
+
+        def changed():
+            row = original()
+            row["slots"]["secret"] = {"state": "partial"}
+            return row
+
+        s["creation"]._read = changed
+    else:
+        (s["directory"] / "delivery.json").write_bytes(s["parent_bytes"] + b" ")
+    before = gh(s)["dispatches"]
+    with pytest.raises((Rejected, ValueError)):
+        with s["recovery"](create=True):
+            pass
+    assert gh(s)["dispatches"] == before
+
+
+def test_recovery_rejects_a_replayed_parent_run_reply_without_resend(recovery_setup):
+    s = recovery_setup
+    mode(s, "same_old_run")
+    with s["recovery"](create=True) as child:
+        prepare(s, child)
+        child.install_secret()
+        with pytest.raises(Rejected, match="unresolved_no_resend"):
+            child.dispatch()
+        row = child._read()
+        assert row["steps"]["dispatch"]["state"] == "returned"
+        assert row["steps"]["dispatch"]["response"]["workflow_run_id"] == 123
+        with pytest.raises(Rejected):
+            child.dispatch()
+    assert gh(s)["dispatches"] == 2
+
+
+def test_recovery_keeps_the_parent_lock_until_close(recovery_setup):
+    import fcntl
+
+    s = recovery_setup
+    with s["recovery"](create=True):
+        with (s["directory"] / "delivery.lock").open("r+b") as handle:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    assert (s["directory"] / "delivery.json").read_bytes() == s["parent_bytes"]
+
+
+@pytest.mark.parametrize("fault", ["publish_intent", "uncertain_dispatch", "nonce", "unexpired"])
+def test_recovery_rejects_invalid_history_even_with_its_reviewed_hash(recovery_setup, fault):
+    s = recovery_setup
+    path = s["directory"] / "delivery.json"
+    row = json.loads(path.read_bytes())
+    if fault == "publish_intent":
+        row["steps"]["publish"] = {"state": "dispatched"}
+    elif fault == "uncertain_dispatch":
+        row["steps"]["dispatch"]["state"] = "dispatched"
+    elif fault == "nonce":
+        from uuid import uuid4
+
+        row["nonce"] = str(uuid4())
+    else:
+        now = s["b"]["catalog"].clock().replace(microsecond=0)
+        key = f"holder-bootstrap/{checksum(s['creation'].binding)}/{row['nonce']}/publisher.json"
+        row["grant"].update(
+            created_at=now.isoformat(),
+            expires_at=(now + timedelta(seconds=600)).isoformat(),
+            url=s["sdk"].generate_presigned_url(
+                "get_object",
+                Params={
+                    "Bucket": row["scope"]["bucket"],
+                    "Key": key,
+                    "ExpectedBucketOwner": row["scope"]["owner"],
+                },
+                ExpiresIn=600,
+                HttpMethod="GET",
+            ),
+        )
+    durable_save(path, row)
+    before = gh(s)["dispatches"]
+    with pytest.raises(Rejected, match="preprofile_parent_required"):
+        with s["recovery"](create=True, parent_sha256=hashlib.sha256(path.read_bytes()).hexdigest()):
+            pass
+    assert gh(s)["dispatches"] == before
+
+
+def test_recovery_publishes_only_for_the_new_job_with_original_operator(recovery_setup):
+    from dataclasses import replace
+
+    import httpx
+    from test_writer_pod import running
+
+    from platform_core.writer_attach import PodStdioHoldingReader
+    from platform_core.writer_context import GithubHoldingReader
+
+    s = recovery_setup
+    b = s["b"]
+    with s["recovery"](create=True) as child:
+        ready(s, child)
+        b["a"]["contexts"]["publisher"]["run_id"] = "124"
+        github = b["s"]["gh"]
+        github.run["id"] = github.attempt["id"] = 124
+        github.job["run_id"] = 124
+        selected = deepcopy(b["source"].publisher_holder.selected)
+        selected["context"]["run_id"] = "124"
+        publisher = GithubHoldingReader(
+            child.binding, selected, github, b["catalog"].guard, clock=b["catalog"].clock
+        )
+        # Only the test's provider observation changes; no real holder starts.
+        objects = b["s"]["objects"]
+        running({"pod": objects["pod"]})
+        plan = s["creation"].active_plan()
+        paths = {
+            "namespace": f"/api/v1/namespaces/{plan.namespace}",
+            "service_account": f"/api/v1/namespaces/{plan.namespace}/serviceaccounts/terraform",
+            "pod": f"/api/v1/namespaces/{plan.namespace}/pods/{plan.name}",
+        }
+
+        def read(request):
+            assert request.method == "GET"
+            key = next(k for k, v in paths.items() if v == request.url.path)
+            return httpx.Response(200, json=deepcopy(objects[key]))
+
+        client = test_writer_probe_credentials.ORIGINAL_CLIENT(
+            base_url="https://eks.invalid", transport=httpx.MockTransport(read)
+        )
+        runner = PodStdioHoldingReader(
+            child.binding,
+            s["creation"].active_plan().selected,
+            client,
+            b["catalog"].guard,
+            clock=b["catalog"].clock,
+        )
+        sources = replace(b["source"], publisher_holder=publisher, runner_holder=runner)
+        with delivery.OriginalWriterOperator(b["selection"], b["catalog"], sources, create=True) as op:
+            pair = prepare_mailboxes(
+                child.binding,
+                child.scope["bucket"],
+                child.scope["owner"],
+                op.guard,
+                s["sdk"],
+                clock=b["catalog"].clock,
+            )
+            assert child.publish(op, pair.holder)["VersionId"] == "version-1"
+            assert s["payload"]["profile"]["context"]["run_id"] == "124"
+    assert (s["directory"] / "delivery.json").read_bytes() == s["parent_bytes"]
