@@ -1,0 +1,78 @@
+{
+  "recorded_at": "2026-10-31T01:13:38.143792+00:00",
+  "classification": "Exact-source hosted durable image delivery and backend/container regressions; no actual image update",
+  "source_commit": "e0c31db682a1d2d94ac102c031b7c20e9725ead6",
+  "run_id": 41153059499,
+  "run_number": 115,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41153059499",
+  "conclusion": "success",
+  "job_id": 124393739384,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41153059499/job/124393739384",
+  "identity_job_skipped": true,
+  "python_tests": {
+    "tests": 3795,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_delivery_cases": 40,
+  "module_totals": {
+    "test_holder_image_update": 25,
+    "test_writer_kubernetes": 72,
+    "test_holder_image_revision": 49,
+    "test_writer_pod": 67,
+    "test_holder_creation": 20
+  },
+  "postgresql_integration_cases": 523,
+  "terraform_mock_cases": 49,
+  "application_container_checks": 6,
+  "holder_image_checks": 22,
+  "artifact": {
+    "id": 13024386774,
+    "digest": "sha256:b293d35d6b0880b429ede437d3d03d3257f5805be94503ffa91f180f7f485f62",
+    "zip_sha256": "b293d35d6b0880b429ede437d3d03d3257f5805be94503ffa91f180f7f485f62"
+  },
+  "source_archive": {
+    "files": 402,
+    "sha256": "28e7113073ccd3274a45931bc9c989e8f53a4df30d9ad9cf63d76dc42d689a03"
+  },
+  "source_sha256": {
+    "src/platform_core/holder_image_update.py": "d483da288be84edc729f97e1c3f30c9e9198563bfe0264ed0e882616d7ba4144",
+    "src/platform_core/holder_image_revision.py": "331509eae45e63aae402716ef72c56cd9dc07d1d091c3ae3474e3ae767413b9d",
+    "src/platform_core/writer_kubernetes.py": "df9f15a920f1183ac3e989aff445fcf5b777b025a210eea1070efeb378fdb6c4",
+    "src/platform_core/writer_pod.py": "c0a93c8057847ec24ac243a9ca84587657b2c567b515b775229b3dccaba2b4a8",
+    "src/platform_core/holder_creation.py": "4a31abe465f12b6646d47abdb8b2ccbaa7b267d03cb4e3695104dfad21d6ec64",
+    "src/platform_core/writer_attach.py": "27ec0db14b09f6607869b9c214daf5b9486298c65fcb48689ed769d7f82d1cc4",
+    "src/platform_core/writer_messages.py": "3a6b9a64f361e743395fded68f0c9d2139cf758dd073c6b8b70e04fe2223aa58",
+    "tests/test_holder_image_update.py": "17cb97a35f27f58547978b00c17bfd4681ce52be5a153d55683562fe6ceb2c76",
+    "tests/test_writer_kubernetes.py": "6c9e5d4d1e91829c34f32b4a98beb9970eba7c82ae117a5b4e5a0f2ee8efd4f8"
+  },
+  "report_sha256": {
+    "tests.xml": "5db9ea336a8589907b6ffa2ae87c28d0f79bd093a8c2446301cb15972b35d5d0",
+    "image-check.json": "5104face85d007b5d983c97293f1a54fd342984f9be5ff5b8740f4f025497623",
+    "holder-image-check.json": "51f2dc41aa0531140471cf00b9f21d6eb2df747182e7e43469becb1a9fcbc291",
+    "terraform-check.json": "58d9c364abd33e27ef5d603856b56b17c568ab5f605fc45924ef23a23afc64a5"
+  },
+  "holder_packaging": {
+    "modules": 38,
+    "runtime_files": 39,
+    "input_checksums": 49
+  },
+  "cloud_writes": 0,
+  "image_publications": 0,
+  "pod_updates": 0,
+  "secrets_created": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "New cases overlap the Python total. Cluster observations are simulated; actual private creation journals and immutable original-plan checks are exercised.",
+    "All original report input hashes match the full archived Git source, which also matches the retained final local input map.",
+    "Offline images are checked without publication or holder installation. The journal, scoped client and shared status checker are operator-only and do not change the holder runtime import closure.",
+    "The original-action journal and scoped sender use simulated services. A matching later observation cannot replace a missing acknowledgement; verified delivery cannot authorize startup or resolve other pending lifecycle work.",
+    "Current cloud health, credit balance, actual runner denial and full lifecycle completion remain outside these checks. Portal captures/video remain deferred; final shared teardown needs explicit owner approval."
+  ]
+}

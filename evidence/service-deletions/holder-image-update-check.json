@@ -1,0 +1,99 @@
+{
+  "recorded_at": "2026-10-31T01:13:13.528874+00:00",
+  "classification": "Local durable original-action image delivery through actual loopback HTTPS/private files; simulated catalog, AWS and Kubernetes responses",
+  "unit": {
+    "tests": 3272,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_delivery_cases": 40,
+  "new_journal_cases": 25,
+  "new_https_cases": 15,
+  "prior_https_module_cases": 57,
+  "module_totals": {
+    "test_holder_image_update": 25,
+    "test_writer_kubernetes": 72,
+    "test_holder_image_revision": 49,
+    "test_writer_pod": 67,
+    "test_holder_creation": 20
+  },
+  "overlapping_selected_module_cases": 233,
+  "final_journal_pod_group": {
+    "tests": 141,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "final_https_group": {
+    "tests": 72,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "excluded_postgresql_integration_cases": 523,
+  "retained_final_input_files": 402,
+  "source_sha256": {
+    "src/platform_core/holder_image_update.py": "d483da288be84edc729f97e1c3f30c9e9198563bfe0264ed0e882616d7ba4144",
+    "src/platform_core/holder_image_revision.py": "331509eae45e63aae402716ef72c56cd9dc07d1d091c3ae3474e3ae767413b9d",
+    "src/platform_core/writer_kubernetes.py": "df9f15a920f1183ac3e989aff445fcf5b777b025a210eea1070efeb378fdb6c4",
+    "src/platform_core/writer_pod.py": "c0a93c8057847ec24ac243a9ca84587657b2c567b515b775229b3dccaba2b4a8",
+    "src/platform_core/holder_creation.py": "4a31abe465f12b6646d47abdb8b2ccbaa7b267d03cb4e3695104dfad21d6ec64",
+    "src/platform_core/writer_attach.py": "27ec0db14b09f6607869b9c214daf5b9486298c65fcb48689ed769d7f82d1cc4",
+    "src/platform_core/writer_messages.py": "3a6b9a64f361e743395fded68f0c9d2139cf758dd073c6b8b70e04fe2223aa58",
+    "tests/test_holder_image_update.py": "17cb97a35f27f58547978b00c17bfd4681ce52be5a153d55683562fe6ceb2c76",
+    "tests/test_writer_kubernetes.py": "6c9e5d4d1e91829c34f32b4a98beb9970eba7c82ae117a5b4e5a0f2ee8efd4f8"
+  },
+  "private_final_input_archive_sha256": "2a6aac5509ebc563c909b29432e721c061251f18a3a77f183cdf66e8653379f4",
+  "private_final_input_map_sha256": "8253d00ef6c8a19e2be1eea0203b62f4d27f0a66af5787479d6829aec7f3fc03",
+  "report_sha256": {
+    "unit.xml": "1d3a12fbf30f20b100c7771a5ea9f0674b39280100f2a5ce1dd43b5ae4924623",
+    "unit.log": "53b6112f5f23939a7e727e69a36a4cea2765742bc1f928e7b2defff77bd3cf18",
+    "journal-final.xml": "26e9d06962e61f824ce32e9f8f20f714e906658621d5ac47385cda73afd5308d",
+    "journal-final.log": "38ebee055a15a60e9ec3377fadcb6e5a39d2a526f8cf4699b30ea5c78c0cc8cb",
+    "https-final.xml": "ae8b84edc1ed5f1174a8d7292e98fbd0c99aac4c77cb95af5ced69fdfddf27d7",
+    "https-final.log": "5ee34b0f19a7b79e7503b7b8bb0103a72fd6ae244a5c6e706ec75b7d4d3391f9",
+    "journal.xml": "838c8d21c5693dad0b02e3263deff8f1c261aaa07353bdac439a388b0877f32b",
+    "journal.log": "6cce4f9b5799140d3e1dc89b68c70b8f72f70609578f13cd606e92c2ad9b4b71",
+    "https.xml": "a8da9abcbea8d6118e8a534fe84c36ca90e0245a293c716c0f491ed0d26b9902",
+    "https.log": "2848b015a2849f3ce8e4bdc54af7b05d9924e315c4491d2f9fd7d4e5e0a21a04",
+    "lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "format.log": "052421aab453b9c0087aea55ba6398d3ed1325ff894fc2cdfa61e9c4c66cb127",
+    "earlier-attempts.json": "567886524fdd1a36f014ad9d4a7278b13a3e1c97a735cc9e6e439e25625e333f"
+  },
+  "earlier_module_reports": {
+    "journal": {
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "https": {
+      "tests": 69,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "live_kubernetes_updates": 0,
+  "image_publications": 0,
+  "cloud_writes": 0,
+  "secrets_created": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 40 new cases and selected groups overlap the 3272 units. The 523 PostgreSQL cases are excluded locally; hosted verification is separate.",
+    "Actual loopback TLS, pinned fixture CLI processes and private durable files use simulated external systems. The original live creation journal, Pod, Secret, roles, policies and service remain untouched.",
+    "The first journal stop correctly refused a symlink through O_NOFOLLOW but raised OSError rather than the expected Rejected; explicit lstat validation now refuses before opening. That early outcome is noted from console output, without claiming a retained complete intermediate source archive.",
+    "Earlier 21-case journal and 69-case HTTPS reports precede shared response-status validation and the final cases. They remain separate from the final 402-input source and final passing reports.",
+    "The original creation journal supplies the cross-process lock and shared mutex. A separate canonical private update record retains exact request, dispatched intent, claimed send, bounded returned custody and independent observation without changing original creation bytes.",
+    "Intent precedes transport; a sole send is consumed before fresh operator authentication. Lost replies and a matching later Pod cannot authorize resend or manufacture acknowledgement. HTTP conflict, wrong identity/image/version and invalid or started-Pod responses remain unverified.",
+    "Returned bounded metadata/hash is saved under local file-integrity checks before later original-action/deadline guards. Incomplete or over-budget body custody cannot acknowledge delivery. Raw responses, diagnostics and credentials stay out of the update journal.",
+    "Only the exact journaled conditional image PATCH is enabled by the dedicated client method. Fresh namespace/identity/Pod/Secret reads surround the attempt; the existing origin, TLS, identity and timeout checks remain. Arbitrary PATCH is refused.",
+    "A delivery result never authorizes startup or changes the original selected plan. Actual publication provenance, PATCH permission/admission review, administrative coordination, effective-plan transition, cached ECR token proof, fresh runner issuance and full lifecycle verification remain unfinished.",
+    "No fresh cloud health or billing balance is inferred. Earlier actual readbacks retain their dated sources; portal captures/video remain deferred and final shared teardown requires explicit owner approval."
+  ]
+}
