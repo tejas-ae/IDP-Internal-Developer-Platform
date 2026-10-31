@@ -1,0 +1,79 @@
+{
+  "recorded_at": "2026-10-31T00:34:07.036243+00:00",
+  "classification": "Exact-source hosted image-revision proposal and backend/container regressions; no actual image update",
+  "source_commit": "c81ca29535fd0e6eada53fd8335559024ea5f119",
+  "run_id": 41149536537,
+  "run_number": 114,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41149536537",
+  "conclusion": "success",
+  "job_id": 124382488701,
+  "job_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41149536537/job/124382488701",
+  "identity_job_skipped": true,
+  "python_tests": {
+    "tests": 3755,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_revision_cases": 49,
+  "module_totals": {
+    "test_holder_image_revision": 49,
+    "test_holder_creation": 20,
+    "test_writer_pod": 67,
+    "test_writer_kubernetes": 57,
+    "test_runner_state_probe": 33,
+    "test_publisher_probe_handoff": 32
+  },
+  "postgresql_integration_cases": 523,
+  "terraform_mock_cases": 49,
+  "application_container_checks": 6,
+  "holder_image_checks": 22,
+  "artifact": {
+    "id": 13023265363,
+    "digest": "sha256:382e7be7986e375bcab01ae381acc91d7bca2e9d5e948be37c942ff18eed82ec",
+    "zip_sha256": "382e7be7986e375bcab01ae381acc91d7bca2e9d5e948be37c942ff18eed82ec"
+  },
+  "source_archive": {
+    "files": 400,
+    "sha256": "88ad75ac9514736e53e8c3139ef5886dc1a721f29cc2e3aae0876adaebbb4414"
+  },
+  "source_sha256": {
+    "src/platform_core/holder_image_revision.py": "331509eae45e63aae402716ef72c56cd9dc07d1d091c3ae3474e3ae767413b9d",
+    "tests/test_holder_image_revision.py": "9c04ef50d5104144e5f8b83e6773b809693fb4f5f7824db902c5cdb64fb8c922",
+    "src/platform_core/holder_creation.py": "4a31abe465f12b6646d47abdb8b2ccbaa7b267d03cb4e3695104dfad21d6ec64",
+    "src/platform_core/writer_pod.py": "0571b5e871d8dd53d05c955b98934044b9faae95f147cdd0bd1eadd721859ec6",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/writer_kubernetes.py": "cfc4a5e7cec775967a0e67cf297c33b53ec462b56a142b65c4c0917630ce7307"
+  },
+  "actual_retained_reader_implementation_hashes_match": true,
+  "actual_retained_reader_implementation_hash_count": 6,
+  "actual_retained_reader_receipt_sha256": "6b128c1f9765abeca50d1f0814625f71bce2275ca26c66db90d55a4e571ee98a",
+  "report_sha256": {
+    "tests.xml": "6a06d8401b44e90619e60c8d65a928e5f388725d2f063805ac1955c0e609a4ca",
+    "image-check.json": "80932ca763a27cc3e614598b95edadb37d7f1572a99684003c90175ca6ea030e",
+    "holder-image-check.json": "1df8aba6dc47a7e654977bf9922ad4df2eaa630dd6e5ca1e6d41188203c8ce90",
+    "terraform-check.json": "5985607d01ecc3b9759c99ce628b8c3d0c3e12965bda795417605594e0bf1272"
+  },
+  "holder_packaging": {
+    "modules": 38,
+    "runtime_files": 39,
+    "input_checksums": 49
+  },
+  "cloud_writes": 0,
+  "image_publications": 0,
+  "pod_updates": 0,
+  "secrets_created": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "New cases overlap the Python total. Cluster observations are simulated; actual private creation journals and immutable original-plan checks are exercised.",
+    "All original report input hashes match the full archived Git source, which also matches the retained final local input map.",
+    "Offline images are checked without publication or holder installation. The revision helper is operator-only and does not change the holder runtime import closure.",
+    "The proposal has no durable delivery or network sender. A matching later observation does not acknowledge a write, authorize startup or resolve lost delivery.",
+    "Current cloud health, credit balance, actual runner denial and full lifecycle completion remain outside these checks. Portal captures/video remain deferred; final shared teardown needs explicit owner approval."
+  ]
+}
