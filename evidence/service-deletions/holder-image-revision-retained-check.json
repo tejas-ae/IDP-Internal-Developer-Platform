@@ -1,0 +1,51 @@
+{
+  "recorded_at": "2026-10-31T00:24:09.522908+00:00",
+  "observed_at": "2026-10-31T00:23:36.370780+00:00",
+  "classification": "Fresh actual read-only original holder and retained isolated help-object observation; no new execution",
+  "verified_source_candidate": "c81ca29535fd0e6eada53fd8335559024ea5f119",
+  "execution_checkout": "f17a296bd989a66c20c02573ce14a2769a3c7ca4",
+  "source_sha256": {
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/runner_association.py": "5cbca5028957f7dd6174b3f07647f8a31cb0cd7fae61b1e689ffde0f1c41662b",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+    "src/platform_core/writer_operator.py": "3d21ab062089259e4fbbe6c74610617008ac778da1c8651bba1e06a9646e0a9e",
+    "src/platform_core/writer_pod.py": "0571b5e871d8dd53d05c955b98934044b9faae95f147cdd0bd1eadd721859ec6",
+    "src/platform_core/writer_sources.py": "297532ee604101222f39f3874ed6dfc1a8c02a5d9017ad4c87227c88c096287d"
+  },
+  "implementation_matches_final_local_inputs": true,
+  "private_observation_sha256": "8e382b1d1a7200307d922275bda004897b2f7a507185d99f23f2cccb0cad2631",
+  "private_reader_sha256": "cbaf15cb4432d5e19de2fbd93f105dfe8492d47b92ea95f2d9961083717b1b35",
+  "original_holder_pin_sha256": "1e37d0182155653da20f38a6b0ab04b50a5e069b20e6fef06e0818becda4394a",
+  "original_holder_scheduled_pending_never_started": true,
+  "original_required_secret_observed_absent": true,
+  "retained_help_pod_phase": "Succeeded",
+  "retained_help_exit_code": 0,
+  "retained_help_restart_count": 0,
+  "same_existing_ready_node": true,
+  "retained_help_default_api_token_disabled": true,
+  "retained_help_aws_association_absent": true,
+  "logical_kubectl_reads": 8,
+  "total_aws_http_count_observed": false,
+  "earlier_metadata_save": {
+    "result": "Failed on a misspelled implementation-file path after read checks; no completed receipt",
+    "script_sha256": "cd745fe3eb9be9be93faeea0ca2e95a036ef485b9edca3a050f849a113884445",
+    "stderr_sha256": "3551f230a5684cde34585d466f5718bc4169e8c128fbfca8ea91bd409c8fbbd5"
+  },
+  "cloud_writes": 0,
+  "image_publications": 0,
+  "pod_updates": 0,
+  "secrets_created": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "This is a new observation of retained objects. The isolated help Pod executed earlier; no help command or original holder is started by this readback.",
+    "Only the original old image and original selected holder definition are observed. The new proposal is not executed, and no new image, Secret or writer session is installed.",
+    "Independent node/namespace/account/association checks remain separate from service endpoint health, writer denial, state locks, complete lifecycle proof or billing balance.",
+    "All six implementation hashes match the final local source input map. Hosted source verification is a separate receipt; private reader/controller execution is not a hosted container result.",
+    "The first final metadata save failed on an incorrect source filename; that script and diagnostic are retained. The corrected readback succeeds without a cloud mutation.",
+    "Portal screenshots/video remain deferred; final shared teardown requires explicit owner approval."
+  ]
+}

@@ -1199,3 +1199,5 @@ The separate [actual agent-settings read](runner-cache-readiness-check.json) obs
 ## Retained holder image revision
 
 The [local image-revision check](holder-image-revision-check.json) binds an in-memory image-only proposal to its tested source and original private creation records. Conditional UID/version/image tests and complete later-observation checks preserve the same unstarted Pod and original history. External cluster observations remain simulated. [Scope and remaining delivery work](../../docs/HOLDER_IMAGE_REVISION.md). No image is published, Pod updated, Secret created or startup enabled by this component.
+
+A separate [actual retained-object read](holder-image-revision-retained-check.json) observes the original scheduled holder still Pending/never-started and its required Secret absent at `2026-10-31T00:23:36.370780+00:00`. The earlier isolated help objects remain, with successful recorded exit and no new execution. Eight logical Kubernetes reads plus association inventory make no cloud change. Six implementation hashes match the local input map; the first misspelled metadata path and corrected successful read remain distinct attempts.
