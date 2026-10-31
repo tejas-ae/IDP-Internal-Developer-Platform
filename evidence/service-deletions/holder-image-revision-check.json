@@ -1,0 +1,83 @@
+{
+  "recorded_at": "2026-10-31T00:21:48.785486+00:00",
+  "classification": "Local in-memory original holder image revision; actual private creation files with simulated cluster observations",
+  "unit": {
+    "tests": 3232,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_revision_cases": 49,
+  "module_totals": {
+    "test_holder_image_revision": 49,
+    "test_holder_creation": 20,
+    "test_writer_pod": 67,
+    "test_writer_kubernetes": 57,
+    "test_runner_state_probe": 33,
+    "test_publisher_probe_handoff": 32
+  },
+  "overlapping_selected_cases": 258,
+  "excluded_postgresql_integration_cases": 523,
+  "retained_final_input_files": 400,
+  "source_sha256": {
+    "src/platform_core/holder_image_revision.py": "331509eae45e63aae402716ef72c56cd9dc07d1d091c3ae3474e3ae767413b9d",
+    "tests/test_holder_image_revision.py": "9c04ef50d5104144e5f8b83e6773b809693fb4f5f7824db902c5cdb64fb8c922",
+    "src/platform_core/holder_creation.py": "4a31abe465f12b6646d47abdb8b2ccbaa7b267d03cb4e3695104dfad21d6ec64",
+    "src/platform_core/writer_pod.py": "0571b5e871d8dd53d05c955b98934044b9faae95f147cdd0bd1eadd721859ec6",
+    "src/platform_core/deletion_inventory.py": "eea7074611200779828b66959a53738bf4742e39497ec85862cb5d9ae9ff8a18",
+    "src/platform_core/writer_kubernetes.py": "cfc4a5e7cec775967a0e67cf297c33b53ec462b56a142b65c4c0917630ce7307"
+  },
+  "private_input_archive_sha256": "f779e597ded14987c27768c080d24f56d622bdce1d958605ee9954cbc04676cf",
+  "private_input_map_sha256": "351eb6ced34f7b942ccfc0cd23e8d3a1de34689547c0ca94117737b52eb31dc6",
+  "report_sha256": {
+    "unit-final.xml": "f9382e16b970e03f6d9643120b13d93b4b6408acc941841d5a2ccaa832c04679",
+    "unit-final.log": "8467e8b2b45e37a1b996552006994ac2e53fca53c1d021e45b811bfe3e39e355",
+    "unit.xml": "812a2daf319e51a92b7343b31e227ac30ac98a9abfd6ece710f0bb46dfe548d8",
+    "unit.log": "af75a5992bc611353ba3b56597d69f8bbfac987a640be30ebae0827d1e1f40d8",
+    "unit-regression-first.xml": "0a959bb1934c13ab0fe4a4a52d099948d9c3634d2ab953ef06d5d684781d618e",
+    "unit-regression-first.log": "2a2765aff5bde9d3bec2e11810399a0d47ef840054f7357c3cba918bdd452f46",
+    "source-policy-repeat.xml": "816f89d63ca02529408ddbe0ee8654c20da8a0480e9690e4bac49763b3adedc2",
+    "source-policy-repeat.log": "216864a7aad8bd2eb77dadb0d0a15f2cbc6786de090c9d65bb84ed378dd476ca",
+    "lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "format.log": "9510eff24460b2c7c1aa2f30e914441ec3333da92e848837fa2b9d0117fc6c1b",
+    "earlier-attempts.json": "044b15402566d68f2762ea11cc8953a7ddf8ebaa40dd6c8de1b4425b9df9edfd"
+  },
+  "earlier_collection_result": {
+    "tests": 8,
+    "failures": 0,
+    "errors": 8,
+    "skipped": 0
+  },
+  "earlier_regression_result": {
+    "tests": 3232,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "isolated_original_policy_repeat": {
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "cloud_writes": 0,
+  "image_publications": 0,
+  "pod_updates": 0,
+  "secrets_created": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "limits": [
+    "The 49 new cases and selected-module group overlap the 3232 units. PostgreSQL integration is excluded locally; hosted checks must be verified separately.",
+    "The first focused attempt inspected nested fixture keys incorrectly. The second reached 36 passes before a waiting-state fixture omitted ready:false. Intermediate source archives were not retained for those attempts; their outcomes are noted privately rather than presented as successful proof.",
+    "A first broad launch used the pytest executable directly and stopped at collection with eight missing scripts imports. Its original XML/log remain. The repository's python -m pytest invocation then checks the same captured final source successfully.",
+    "The first module-entry broad run passes 3231 cases and stops one existing original policy-source test on delete_guard_stale_observation. That case then passes alone. The unchanged full source passes on one subsequent full run; no reliable cause for the initial freshness stop is established and no production time guard is weakened.",
+    "The helper performs no API call and trusts observations supplied by the operator. None represents an observed absent Secret, not an authenticated read by this class.",
+    "Both immutable image references must remain in the same original-action ECR repository. This is a scope check, not publication or source provenance.",
+    "UID, resource-version and old-image tests guard a conditional image-only request. Independent readback must retain full expected definition, original identities/node and never-started status. The original creation record/selection stay unchanged.",
+    "The helper has no durable update attempt, request sender or effective-plan transition. Inspection cannot acknowledge delivery, resolve an uncertain response or authorize startup. Existing clients continue to reject arbitrary PATCH.",
+    "Actual image publication/update, credential-cache resolution, startup, denial and full lifecycle completion remain open. Portal captures/video remain deferred; final shared teardown requires explicit owner approval."
+  ]
+}
