@@ -47,6 +47,8 @@ Reopening the configuration journal verifies the pinned update file, original cr
 
 ## Remaining live boundary
 
+The [actual image installation and independent readback](../evidence/service-deletions/live-holder-image-installed-check.json) now verify one conditional update on the same original Pod, its new definition and absent Secret. The existing retained-selection component accepts the new definition in memory without changing the original creation journal or starting a budget. This closes the image-delivery boundary; profile/session orchestration and actual authenticated startup remain open. The earlier publication and first pre-dispatch connectivity failure stay separately recorded.
+
 The retained-selection/configuration handoff is implemented locally; the original live startup controller, publication provenance, permission/admission review and runtime authentication remain unfinished. Serialize administrative changes during any eventual live window: an absent Secret is a startup dependency, not protection against another authorized writer. Restoring metadata never grants another startup attempt or reuses a consumed live approval.
 
 Recheck actual PATCH permission and current admission match rules separately. The retained Pod policy proposal matches `CREATE`; its original creator/image exception is not evidence about UPDATE enforcement or authority. Do not infer that an update is protected, permitted or blocked from a successful creation check, and do not widen shared policy automatically.
