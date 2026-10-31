@@ -1,0 +1,44 @@
+{
+  "recorded_at": "2026-10-31T03:28:17.667769+00:00",
+  "observed_at": "2026-10-31T03:26:40.159606+00:00",
+  "classification": "Prepared cache-only operational window; SDK parameter validation and actual native readback, no update",
+  "cluster": "idp-development",
+  "region": "us-east-1",
+  "addon": "eks-pod-identity-agent",
+  "addon_version": "v1.3.10-eksbuild.3",
+  "original_configuration": {},
+  "temporary_configuration": {
+    "agent": {
+      "additionalArgs": {
+        "--max-cache-size": "0"
+      }
+    }
+  },
+  "restore_configuration": {},
+  "apply_conflict_handling": "PRESERVE",
+  "restore_conflict_handling": "OVERWRITE",
+  "scope_sha256": "8ce1ffaa3c885e99586e97230b041b84c628ea97fc4f07ec1a7cc5e3fb6d74a5",
+  "controller_sha256": "78b376849d1af43172e7736ea3bbbae40483113b194721967f7f5b071bb6a746",
+  "original_daemonset_spec_sha256": "088576e87d18408950cdd604ed661ce25ef8631b5d4d085aeee1508faf9e5495",
+  "sdk_requests_validated": 2,
+  "original_agent_ready": true,
+  "current_agent_count": 1,
+  "approval_status": "not approved",
+  "updates_permitted_by_proposal": 2,
+  "agent_rollouts_proposed": 2,
+  "credential_issuance_verified": false,
+  "cloud_writes": 0,
+  "credentials_requested": 0,
+  "holder_starts": 0,
+  "iam_changes": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "This changes only the existing credential-agent configuration on the same add-on version, and later restores default settings; each accepted change causes its managed DaemonSet rollout.",
+    "The default restoration request uses an empty configuration object with OVERWRITE only after the applied generation/spec and configuration still match; unrelated shared-resource drift stops the controller.",
+    "The prepared controller records a consumed request before each one-shot SDK update and retains its returned update ID before polling. Unknown or failed updates require reconciliation; no automatic resend or cleanup.",
+    "No update, rollout or credential request has executed. Disabling the local cache does not itself prove fresh later issuance; original authenticated session checks still have to observe it.",
+    "The native schema supports additionalArgs. The --max-cache-size flag is supported by source matching the installed image tag; independent upstream-to-OCI binary provenance is not established here.",
+    "This is a targeted operational preflight rather than a new runtime feature or hosted test run. Earlier source verification remains unchanged. No Secret, original holder, IAM/RBAC, policy, resource removal or shared teardown is included."
+  ]
+}

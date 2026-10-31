@@ -12,8 +12,27 @@ From these settings and references, fresh later credentials **cannot be assumed 
 
 ## Required next boundary
 
-Prepare and validate an explicit cache-aware issuance method together with the pending runner executable/installation update and TLS/profile orchestration. If changing the managed agent configuration is proposed, review the exact addon version, original values, rollout impact, complete observed arguments and preservation/restoration behavior first. This would affect a shared component and is not covered by the earlier image-cache or unstarted-Pod approval. No such update is prepared for execution here.
+Prepare and validate an explicit cache-aware issuance method together with the pending runner executable/installation update and TLS/profile orchestration. This affects a shared component and is not covered by the earlier image-cache or unstarted-Pod approval. The cache-only operational window below is prepared but is not approved or executed.
 
 Keep the original role, trust, association, holder identity and acquisition histories. Do not call a cached response a new session, extend deadlines to manufacture readiness, recreate an identity, or consume a fresh action to hide a failed acquisition. Actual old/later fingerprints and session lifetimes must still be observed through the original authenticated path.
 
 This inspection issues no Pod Identity credential, changes no setting, restarts no Pod and performs no shared teardown. Final screenshots/video stay deferred while implementation continues.
+
+## Prepared cache-only window
+
+The [targeted operational review](../evidence/service-deletions/runner-cache-window-review.json) rechecks the actual installed agent: version `v1.3.10-eksbuild.3`, empty advanced configuration, unchanged DaemonSet and one Ready instance. Both proposed SDK requests pass parameter validation; the controller passes syntax checking and its read-only native preflight. No runtime feature, extra lesson or repeated full regression run is added for this operational preparation.
+
+One proposed window permits exactly two updates of the same add-on/version in `idp-development`, `us-east-1`:
+
+| Update | Configuration | Conflict handling |
+| --- | --- | --- |
+| Temporary verification setting | `{"agent":{"additionalArgs":{"--max-cache-size":"0"}}}` | `PRESERVE` |
+| Restore the original default settings after verification | `{}` | `OVERWRITE`, gated on the applied configuration, generation and full specification still matching |
+
+AWS documents `agent.additionalArgs` and managed-agent rollout for argument changes. Each proposed update replaces the agent Pods through that managed rollout and can briefly interrupt new credential requests. [AWS agent configuration](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-agent-config-ipv6.html). Matching agent source supports disabling its cache with a zero capacity; this enables the experiment but does not establish that later credentials are fresh. The original collector must still observe a different actual fingerprint. [Agent source](https://raw.githubusercontent.com/aws/eks-pod-identity-agent/v0.1.37/cmd/server.go).
+
+Restoration removes the sole temporary advanced setting, returning to the original default configuration. AWS supports resetting advanced settings with an empty configuration. Any unrelated change or uncertain update stops rather than being overwritten or retried. [AWS advanced-configuration reset](https://aws.amazon.com/blogs/containers/amazon-eks-add-ons-advanced-configuration/).
+
+The reviewed controller records each consumed send before the SDK call, uses no automatic SDK retry, retains the returned update ID before polling, and verifies the original DaemonSet identity/version/specification and Ready status. Restoration requires the first update to be verified and the applied generation/specification to remain unchanged. Original roles, associations, permissions, holder Pod, required Secret and all retained histories stay outside this window. No direct deletion or final shared teardown is authorized.
+
+The previous one-Pod approvals excluded this shared-agent change. Explicit approval of this concrete cache-only window is required before either update; the controller refuses without its matching approval record. Failure can leave the temporary setting in place for reviewed reconciliation.
