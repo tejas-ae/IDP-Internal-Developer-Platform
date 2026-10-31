@@ -8,6 +8,8 @@ The actual publisher cause is unclassified: its original catch-all output hides 
 
 ## Original reviewed scope
 
+[Hosted verification](../evidence/service-deletions/publisher-diagnostics-source-run.json) now passes 3,830 Python / 49 Terraform mock / six application / 22 holder-image checks at the diagnostic correction's exact source, with all 405 Git inputs and original artifact/report digests verified. It performs no additional live window and does not change the actual failed-job result above.
+
 This window connects the existing holder, workflow, TLS and probe components for the original service `cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61`, generation three, action `09a59d70-9af2-4b47-bf9c-c2385993ec0a`. It stops before proof admission or resource removal. The original Pod is already scheduled and unstarted; its image-only update is separately [verified](../evidence/service-deletions/live-holder-image-installed-check.json).
 
 The [operational controller](../evidence/service-deletions/live-writer-window-controller.py) defaults to an explicit `review` or `run` operation. Review performs actual reads and retains a private scope. Run requires a separate explicit owner approval matching that scope and the exact controller hash. Existing runtime inputs must match hosted source `dd060821c578f7aba4f45f41ce53675bb8fe5f48`; the actual published main commit is pinned before dispatch. Documentation-only descendants are permitted, while runtime changes stop the controller.

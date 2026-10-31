@@ -1,0 +1,52 @@
+{
+  "recorded_at": "2026-10-31T05:01:35.308486+00:00",
+  "classification": "Exact-source hosted publisher failure diagnostics and backend/container regressions; no additional live window",
+  "source_commit": "59474ee72a0979523de334747eb01801869a0617",
+  "run_id": 41170147399,
+  "run_number": 117,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41170147399",
+  "conclusion": "success",
+  "job_id": 124446150409,
+  "identity_job_skipped": true,
+  "python_tests": {
+    "tests": 3830,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_diagnostic_cases": 4,
+  "terraform_mock_cases": 49,
+  "application_container_checks": 6,
+  "holder_image_checks": 22,
+  "artifact_id": 13031176887,
+  "artifact_digest_verified": true,
+  "artifact_zip_sha256": "abe276128962c3382f60e85e5bb23ea05deeede803b92c02b38c583ce2a9f9ca",
+  "source_archive": {
+    "files": 405,
+    "sha256": "4833d0240eeb2fbfa00d86ec32cdbff25c6439a93bfd5adc2d58c8ad1a6426f3"
+  },
+  "source_sha256": {
+    "scripts/writer_publisher.py": "ed06191f275bf77ba6e1303bb3ed9d573d95c5441d955a99c34a1e8504b3429d",
+    "tests/test_writer_publisher_diagnostics.py": "5dda5e1dd370eca6dcdeb32e499b41c1353dfffb76d5ec33319fe1a93f13309b"
+  },
+  "report_sha256": {
+    "tests.xml": "463da2043c79e622550e48ed4878514fe60c5165ba35dfcfff57611a6955e38d",
+    "image-check.json": "28df71aa40adce2c55e2144b007d2bfb8ed88b4c21759f913da42e40a4300773",
+    "holder-image-check.json": "387ba83a81ce46415b46b5d45700e15c2aa154e0d733fb034207d09bae3639e2",
+    "terraform-check.json": "4bfa0ad8458002970eec15ad2887940d1b50b4348700a64596dd3c617e8b83d2"
+  },
+  "cloud_writes": 0,
+  "workflow_dispatches": 0,
+  "image_publications": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "New cases overlap the full Python count. The four new cases exercise fixed-code reporting and private-string suppression with simulated failures; no new live rejection reason is observed.",
+    "All 405 archived inputs match the exact Git source. Critical local hashes and every original Terraform/container input map agree; original report bytes and artifact digest are verified.",
+    "The failed original holding run and consumed cache/live windows are separate historical operations. This push-triggered verification does not rerun them or establish their failure cause.",
+    "Current holder authentication, held credential issuance/denials, continuous native lock handoff and removal/recovery remain unfinished. No cleanup or final shared teardown is authorized by these tests."
+  ]
+}
