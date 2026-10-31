@@ -1,0 +1,34 @@
+{
+  "recorded_at": "2026-10-31T17:39:56.223902+00:00",
+  "classification": "Local retained-parent continuation and read-only creation-gate verification; all external services simulated",
+  "tests": 113,
+  "failures": 0,
+  "errors": 0,
+  "new_continuation_cases": 26,
+  "junit_sha256": "8cd9dc2bcbf13a58968c6f041c45d8f9468ab84b1fc18acbf9c31feb84fc8ee4",
+  "source_sha256": {
+    "src/platform_core/writer_delivery_recovery.py": "baefcf3b4069bb0f22b3851bbf48e08b0c2aaa5e47ad7d4d2248907147daf0a6",
+    "tests/test_writer_delivery.py": "9e9e425f0a3a9b752c7473b45817d2ea8d594aa4d6d393083604f6c2f31ab01a"
+  },
+  "checks": [
+    "A separate successor retains and locks every ancestor without moving or clearing history",
+    "Lineage hashes bind each predecessor, with bounded unique selection and canonical derived paths",
+    "All ancestors require checked pre-profile dispatches, expired grants and fresh failed attempt-one jobs",
+    "Reused ancestor job replies are retained before rejection and cannot be resent",
+    "Changed parent bytes, inventory, replacement locks, busy locks, prior configuration and operator progress reject before delivery",
+    "Read-only inspection uses the same creation gates and source checks without creating a child directory or job",
+    "A second simulated successor preserves the complete chain"
+  ],
+  "cloud_writes": 0,
+  "workflow_dispatches": 0,
+  "holder_starts": 0,
+  "writer_credentials_requested": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "The 26 new cases overlap the 113 focused cases. Earlier overlapping 61/109-case reports remain retained; an initial collection command names a nonexistent test module and is corrected before the final successful report. Counts are not added.",
+    "Real private files, OS locks, CLI subprocesses and SDK serialization use simulated services and identities. No live continuation has run.",
+    "The original first delivery, failed recovery and their consumed approvals remain unchanged. Native holder selection and verified image-update adoption are still required before an actual configuration write."
+  ]
+}

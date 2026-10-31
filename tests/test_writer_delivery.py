@@ -87,14 +87,15 @@ elif path.endswith('/git/ref/heads/main'):
     result={{'ref':'refs/heads/main','object':{{'type':'commit','sha':s['source']}}}}
 elif 'actions/secrets?' in path:
     result={{'total_count':len(s['secrets']),'secrets':s['secrets']}}
-elif path.endswith('/actions/runs/123'):
-    result={{'id':123,'run_attempt':s.get('old_attempt',1),'status':'completed','conclusion':s.get('old_conclusion','failure'),'head_sha':s['source'],'head_branch':'main','event':'workflow_dispatch','path':'.github/workflows/writer-probes.yml'}}
+elif '/actions/runs/' in path and path.rsplit('/',1)[-1].isdigit():
+    rid=int(path.rsplit('/',1)[-1]);assert 123<=rid<=122+s['dispatches']
+    result={{'id':rid,'run_attempt':s.get('old_attempt',1) if rid==123 else s.get('prior_attempt',1),'status':s.get('prior_status','completed') if rid!=123 else 'completed','conclusion':s.get('old_conclusion','failure') if rid==123 else s.get('prior_conclusion','failure'),'head_sha':s['source'],'head_branch':'main','event':'workflow_dispatch','path':'.github/workflows/writer-probes.yml'}}
 elif path.endswith('/dispatches'):
     s['dispatches']+=1
     assert json.loads(raw)['return_run_details'] is True
     if s['mode']=='dispatch_lost':
         save();sys.exit(2)
-    rid=123 if s['mode']=='same_old_run' else 122+s['dispatches']
+    rid=s.get('reply_id',123 if s['mode']=='same_old_run' else 122+s['dispatches'])
     result={{'workflow_run_id':rid,'run_url':'https://api.github.com/repos/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/'+str(rid),'html_url':'https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/'+str(rid)}}
     if s['mode']=='bad_urls': result['html_url']='https://github.com/foreign/repository/actions/runs/123'
 else: raise AssertionError(path)
@@ -775,3 +776,265 @@ def test_recovery_publishes_only_for_the_new_job_with_original_operator(recovery
             assert child.publish(op, pair.holder)["VersionId"] == "version-1"
             assert s["payload"]["profile"]["context"]["run_id"] == "124"
     assert (s["directory"] / "delivery.json").read_bytes() == s["parent_bytes"]
+
+
+def expire_simulated_grant(s, path, monkeypatch):
+    """Arrange an expired simulated history before selecting its immutable hash."""
+    row = json.loads(path.read_bytes())
+    now = s["b"]["catalog"].clock()
+    earlier = now.replace(microsecond=0) - timedelta(seconds=900)
+    monkeypatch.setattr(
+        botocore.auth,
+        "get_current_datetime",
+        lambda remove_tzinfo=True: earlier.replace(tzinfo=None) if remove_tzinfo else earlier,
+    )
+    key = f"holder-bootstrap/{checksum(s['creation'].binding)}/{row['nonce']}/publisher.json"
+    row["grant"].update(
+        created_at=earlier.isoformat(),
+        expires_at=(earlier + timedelta(seconds=600)).isoformat(),
+        url=s["sdk"].generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": row["scope"]["bucket"],
+                "Key": key,
+                "ExpectedBucketOwner": row["scope"]["owner"],
+            },
+            ExpiresIn=600,
+            HttpMethod="GET",
+        ),
+    )
+    durable_save(path, row)
+    monkeypatch.setattr(
+        botocore.auth,
+        "get_current_datetime",
+        lambda remove_tzinfo=True: now.replace(tzinfo=None) if remove_tzinfo else now,
+    )
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@pytest.fixture
+def continuation_setup(recovery_setup, monkeypatch):
+    s = recovery_setup
+    with s["recovery"](create=True) as prior:
+        ready(s, prior)
+    path = s["recovery_directory"] / "delivery.json"
+    s["current_prior_grant"] = json.loads(path.read_bytes())["grant"]
+    previous = expire_simulated_grant(s, path, monkeypatch)
+    directory = (
+        s["b"]["selection"].root
+        / ".local/cloud/writer-delivery-continuations"
+        / checksum(s["creation"].binding)
+        / previous
+    )
+    directory.mkdir(parents=True, mode=0o700)
+    s.update(chain=(previous,), prior_path=path, prior_bytes=path.read_bytes(), next_directory=directory)
+    return s
+
+
+def test_continuation_preserves_both_parents_and_records_a_distinct_job(continuation_setup):
+    s = continuation_setup
+    with s["recovery"](create=True, recovery_chain=s["chain"]) as child:
+        ready(s, child)
+        row = child._read()
+        assert child.directory == s["next_directory"]
+        assert row["scope"]["recovery_parent_sha256"] == s["chain"][-1]
+        assert row["steps"]["dispatch"]["response"]["workflow_run_id"] == 125
+        assert row["nonce"] not in {
+            json.loads(s["prior_bytes"])["nonce"],
+            json.loads(s["parent_bytes"])["nonce"],
+        }
+    assert s["prior_path"].read_bytes() == s["prior_bytes"]
+    assert (s["directory"] / "delivery.json").read_bytes() == s["parent_bytes"]
+    with s["recovery"](recovery_chain=s["chain"]) as child:
+        with pytest.raises(Rejected, match="no_resend"):
+            child.dispatch()
+    assert gh(s)["dispatches"] == 3
+
+
+def test_continuation_holds_all_ancestor_locks_until_close(continuation_setup):
+    import fcntl
+
+    s = continuation_setup
+    with s["recovery"](create=True, recovery_chain=s["chain"]):
+        for folder in (s["directory"], s["recovery_directory"]):
+            with (folder / "delivery.lock").open("r+b") as handle:
+                with pytest.raises(BlockingIOError):
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    for folder in (s["directory"], s["recovery_directory"]):
+        with (folder / "delivery.lock").open("r+b") as handle:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+@pytest.mark.parametrize(
+    "fault", ["success", "rerun", "running", "changed_pin", "operator_history", "secret_attempt"]
+)
+def test_continuation_rejects_unsafe_prior_run_or_progress(continuation_setup, fault):
+    s = continuation_setup
+    if fault in {"success", "rerun", "running"}:
+        d = gh(s)
+        d[{"success": "prior_conclusion", "rerun": "prior_attempt", "running": "prior_status"}[fault]] = {
+            "success": "success",
+            "rerun": 2,
+            "running": "in_progress",
+        }[fault]
+        s["path"].write_text(json.dumps(d))
+    elif fault == "changed_pin":
+        s["prior_path"].write_bytes(s["prior_bytes"] + b" ")
+    elif fault == "operator_history":
+        (s["b"]["directory"] / "acquisitions.json").write_text("{}")
+    else:
+        original = s["creation"]._read
+
+        def progressed():
+            row = original()
+            row["slots"]["secret"] = {"state": "partial"}
+            return row
+
+        s["creation"]._read = progressed
+    before = gh(s)["dispatches"]
+    with pytest.raises((Rejected, ValueError)):
+        with s["recovery"](create=True, recovery_chain=s["chain"]):
+            pass
+    assert gh(s)["dispatches"] == before
+
+
+@pytest.mark.parametrize("fault", ["lineage", "published", "uncertain", "duplicate_run", "unexpired"])
+def test_continuation_rejects_invalid_prior_even_when_its_hash_is_reviewed(continuation_setup, fault):
+    s = continuation_setup
+    row = json.loads(s["prior_path"].read_bytes())
+    if fault == "lineage":
+        row["scope"]["recovery_parent_sha256"] = "f" * 64
+    elif fault == "published":
+        row["steps"]["publish"] = {"state": "dispatched"}
+    elif fault == "uncertain":
+        row["steps"]["dispatch"]["state"] = "dispatched"
+    elif fault == "duplicate_run":
+        row["steps"]["dispatch"]["response"]["workflow_run_id"] = 123
+    else:
+        # Use the original correctly signed current grant, retained from the first child.
+        row["grant"] = s["current_prior_grant"]
+    durable_save(s["prior_path"], row)
+    h = hashlib.sha256(s["prior_path"].read_bytes()).hexdigest()
+    directory = s["next_directory"].parent / h
+    directory.mkdir(mode=0o700)
+    before = gh(s)["dispatches"]
+    with pytest.raises(Rejected):
+        with s["recovery"](create=True, recovery_chain=(h,)):
+            pass
+    assert gh(s)["dispatches"] == before
+
+
+@pytest.mark.parametrize("reply", [123, 124])
+def test_continuation_retains_a_reused_ancestor_reply_without_resend(continuation_setup, reply):
+    s = continuation_setup
+    d = gh(s)
+    d["reply_id"] = reply
+    s["path"].write_text(json.dumps(d))
+    with s["recovery"](create=True, recovery_chain=s["chain"]) as child:
+        prepare(s, child)
+        child.install_secret()
+        with pytest.raises(Rejected, match="unresolved_no_resend"):
+            child.dispatch()
+        row = child._read()
+        assert (
+            row["steps"]["dispatch"]["state"] == "returned"
+            and row["steps"]["dispatch"]["response"]["workflow_run_id"] == reply
+        )
+        with pytest.raises(Rejected):
+            child.dispatch()
+    assert gh(s)["dispatches"] == 3
+
+
+@pytest.mark.parametrize("chain", [[], ("f" * 64,) * 2, ("invalid",), ("f" * 64,) * 9])
+def test_continuation_refuses_invalid_chain_selection(continuation_setup, chain):
+    s = continuation_setup
+    before = gh(s)["dispatches"]
+    with pytest.raises(Rejected, match="chain_selection"):
+        s["recovery"](create=True, recovery_chain=chain)
+    assert gh(s)["dispatches"] == before
+
+
+def test_continuation_extends_a_second_failed_child_without_moving_history(continuation_setup, monkeypatch):
+    s = continuation_setup
+    with s["recovery"](create=True, recovery_chain=s["chain"]) as child:
+        ready(s, child)
+    path = s["next_directory"] / "delivery.json"
+    next_hash = expire_simulated_grant(s, path, monkeypatch)
+    previous = path.read_bytes()
+    directory = s["next_directory"].parent / next_hash
+    directory.mkdir(mode=0o700)
+    with s["recovery"](create=True, recovery_chain=(*s["chain"], next_hash)) as child:
+        ready(s, child)
+        assert child._read()["steps"]["dispatch"]["response"]["workflow_run_id"] == 126
+        assert child.directory == directory
+    assert (
+        path.read_bytes() == previous
+        and s["prior_path"].read_bytes() == s["prior_bytes"]
+        and (s["directory"] / "delivery.json").read_bytes() == s["parent_bytes"]
+    )
+
+
+def test_continuation_parent_inspection_never_creates_a_child(continuation_setup):
+    s = continuation_setup
+    s["next_directory"].rmdir()
+    before = gh(s)["dispatches"]
+    candidate = s["recovery"](create=True, recovery_chain=s["chain"])
+    report = candidate.inspect_parents()
+    assert report["directory"] == s["next_directory"] and not s["next_directory"].exists()
+    assert report["parents"] == [
+        {"sha256": hashlib.sha256(s["parent_bytes"]).hexdigest(), "run_id": 123},
+        {"sha256": s["chain"][0], "run_id": 124},
+    ]
+    assert gh(s)["dispatches"] == before
+    assert (s["directory"] / "delivery.json").read_bytes() == s["parent_bytes"] and s[
+        "prior_path"
+    ].read_bytes() == s["prior_bytes"]
+    with pytest.raises(Rejected, match="inspection_once"):
+        candidate.inspect_parents()
+
+
+def test_continuation_parent_inspection_applies_original_configuration_gate(continuation_setup):
+    s = continuation_setup
+    original = s["creation"]._read
+
+    def progressed():
+        row = original()
+        row["slots"]["secret"] = {"state": "partial"}
+        return row
+
+    s["creation"]._read = progressed
+    with pytest.raises(Rejected, match="unstarted_original_required"):
+        s["recovery"](create=True, recovery_chain=s["chain"]).inspect_parents()
+    assert not list(s["next_directory"].iterdir()) and gh(s)["dispatches"] == 2
+
+
+@pytest.mark.parametrize("fault", ["bytes", "inventory", "lock_replacement"])
+def test_continuation_rechecks_ancestor_files_before_delivery(continuation_setup, fault):
+    s = continuation_setup
+    with s["recovery"](create=True, recovery_chain=s["chain"]) as child:
+        if fault == "bytes":
+            s["prior_path"].write_bytes(s["prior_bytes"] + b" ")
+        elif fault == "inventory":
+            (s["recovery_directory"] / "unexpected.json").write_text("{}")
+        else:
+            lock = s["recovery_directory"] / "delivery.lock"
+            lock.unlink()
+            lock.write_bytes(b"")
+            lock.chmod(0o600)
+        with pytest.raises(Rejected):
+            child.prepare_grant()
+    assert gh(s)["dispatches"] == gh(s)["secret_writes"] == 2
+
+
+def test_continuation_busy_ancestor_releases_earlier_locks(continuation_setup):
+    import fcntl
+
+    s = continuation_setup
+    with (s["recovery_directory"] / "delivery.lock").open("r+b") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(Rejected, match="parent_busy"):
+            with s["recovery"](create=True, recovery_chain=s["chain"]):
+                pass
+    with (s["directory"] / "delivery.lock").open("r+b") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    assert not list(s["next_directory"].iterdir()) and gh(s)["dispatches"] == 2
