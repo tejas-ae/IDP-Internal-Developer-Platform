@@ -352,6 +352,14 @@ def test_manual_workflow_has_only_reviewed_hosted_holder_capabilities():
     assert steps[0]["with"] == {"ref": "${{ github.sha }}", "persist-credentials": "false"}
     assert steps[-1]["name"] == "Hold the original writer session"
     assert steps[-1]["env"]["IDP_HOLDER_FETCH_GRANT"] == "${{ secrets[inputs.bootstrap_secret] }}"
+    assert value["on"]["workflow_dispatch"]["inputs"]["diagnostic_only"] == {
+        "description": "Inspect stored grant structure and this job without storage or writer access",
+        "required": "false",
+        "type": "boolean",
+        "default": "false",
+    }
+    assert steps[-1]["env"]["IDP_PUBLISHER_DIAGNOSTIC_ONLY"] == "${{ inputs.diagnostic_only }}"
+    assert "--diagnose" in steps[-1]["run"] and "*) exit 2" in steps[-1]["run"]
     assert not any("upload-artifact" in step.get("uses", "") for step in steps)
     assert all("${{" not in step.get("run", "") for step in steps)
 
@@ -441,3 +449,113 @@ def test_payload_published_before_its_grant_is_refused(setup):
     with pytest.raises(Rejected, match="unresolved_no_retry"):
         setup["make"]().fetch(writer_holder.build_holder)
     assert not setup["s"]["issuer"].requests
+
+
+def test_expired_grant_diagnostic_never_uses_the_url_or_weakens_live_expiry(setup, monkeypatch):
+    s = setup
+    raw = _canonical(s["grant_value"])
+    future = datetime.fromisoformat(s["grant_value"]["expires_at"]) + timedelta(seconds=1)
+    with pytest.raises(Rejected, match="profile_grant_expired"):
+        fetch.FetchGrant(raw, clock=lambda: future)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("diagnostic must not enter fetch, transport or holder runtime")
+
+    for name in ("PublisherProfileFetcher", "S3MailboxSocket", "build_holder"):
+        monkeypatch.setattr(writer_publisher, name, forbidden)
+    result = writer_publisher.bootstrap_diagnostic(
+        raw,
+        s["execution"].binding,
+        s["execution"].nonce,
+        s["name"],
+        reader=s["reader"],
+        clock=lambda: future,
+    )
+    assert result["historical_grant_structure_validated"] and result["grant_expired_now"]
+    assert result["native_environment_validated"] and result["job_metadata_validated"]
+    assert (
+        result["storage_url_used"]
+        is result["writer_credentials_requested"]
+        is result["holder_started"]
+        is False
+    )
+    assert len(s["jobs"]) == 1 and not s["calls"] and not s["s"]["issuer"].requests
+    public = json.dumps(result)
+    assert s["grant_value"]["url"] not in public and s["grant_value"]["owner"] not in public
+
+
+def test_cli_diagnostic_cannot_enter_the_live_fetch_path(setup, monkeypatch, capsys):
+    s = setup
+    for key, value in {
+        "IDP_HOLDER_FETCH_GRANT": _canonical(s["grant_value"]).decode(),
+        "IDP_HOLDER_BINDING": s["execution"].binding,
+        "IDP_HOLDER_NONCE": s["execution"].nonce,
+        "IDP_HOLDER_SECRET_NAME": s["name"],
+    }.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(writer_publisher, "GithubReader", lambda repository: s["reader"])
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("live fetch is forbidden")
+
+    monkeypatch.setattr(writer_publisher, "PublisherProfileFetcher", forbidden)
+    assert writer_publisher.main(["--diagnose"]) == 0
+    output = capsys.readouterr()
+    result = json.loads(output.out)
+    assert not output.err and result["diagnostic_only"] and result["job_metadata_validated"]
+    assert not s["calls"] and not s["s"]["issuer"].requests
+
+
+@pytest.mark.parametrize(
+    "status, public_status", [("pending", "pending"), ("private-url-value", "unexpected")]
+)
+def test_diagnostic_reports_provider_step_mismatch_without_accepting_it(setup, status, public_status):
+    s = setup
+
+    class Reader:
+        repository = fetch.REPOSITORY
+
+        def read(self, path):
+            value = s["reader"].read(path)
+            value["jobs"][0]["steps"][-1]["status"] = status
+            value["jobs"][0]["steps"][-1]["name"] = "private-step-name"
+            return value
+
+    result = writer_publisher.bootstrap_diagnostic(
+        _canonical(s["grant_value"]), s["execution"].binding, s["execution"].nonce, s["name"], reader=Reader()
+    )
+    assert result["job_metadata_validated"] is False
+    assert result["job_rejection_reason"] == "writer_context_later_step_started"
+    assert result["steps"][-1]["status"] == public_status
+    assert "private-url-value" not in json.dumps(result) and "private-step-name" not in json.dumps(result)
+    assert not s["calls"] and not s["s"]["issuer"].requests
+
+
+def test_diagnostic_native_mismatch_stops_before_job_read(setup, monkeypatch):
+    s = setup
+    monkeypatch.setenv("GITHUB_JOB", "other-job")
+    with pytest.raises(Rejected, match="profile_fetch_native_environment"):
+        writer_publisher.bootstrap_diagnostic(
+            _canonical(s["grant_value"]),
+            s["execution"].binding,
+            s["execution"].nonce,
+            s["name"],
+            reader=s["reader"],
+        )
+    assert not s["jobs"] and not s["calls"] and not s["s"]["issuer"].requests
+
+
+def test_diagnostic_malformed_private_grant_is_not_logged(monkeypatch, capsys):
+    raw = '{"created_at":"private-value"} '
+    monkeypatch.setenv("IDP_HOLDER_FETCH_GRANT", raw)
+    assert writer_publisher.main(["--diagnose"]) == 1
+    output = capsys.readouterr()
+    assert not output.out and raw not in output.err and "private-value" not in output.err
+    assert json.loads(output.err)["reason"] == "profile_grant_shape"
+
+
+def test_diagnostic_and_live_check_modes_cannot_be_combined(monkeypatch):
+    monkeypatch.setenv("IDP_HOLDER_FETCH_GRANT", "unconsumed")
+    with pytest.raises(SystemExit) as error:
+        writer_publisher.main(["--check", "--diagnose"])
+    assert error.value.code == 2

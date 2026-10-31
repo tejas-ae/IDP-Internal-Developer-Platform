@@ -1,0 +1,34 @@
+{
+  "recorded_at": "2026-10-31T13:51:02.990528+00:00",
+  "classification": "Local diagnostic-only publisher bootstrap checks; no additional job dispatched",
+  "checks": {
+    "tests": 69,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_cases": 7,
+  "report_sha256": "8beb671f8c5662c2f1e02560d2cdcad51703ab6cec75f81837ab6682965e03a6",
+  "source_sha256": {
+    "scripts/writer_publisher.py": "708f43c149d0d98afc020e173ea580455ad04827dd3c87d33f7fa74324b0285d",
+    ".github/workflows/writer-probes.yml": "fe1b17eaacc8833a828bdd3ce0c6f464b3394195a1bae0ef87248f66dd49677d",
+    "tests/test_writer_profile_fetch.py": "d8af4ff3fdba78c04f4529b23d279e097c9cf6bf631bf9505abdde7754aa5e7f"
+  },
+  "controller_sha256": "877cfd7ac2b7bb5cb578da0ee7c869806c8688ccfab913518b114eef06f1f3bc",
+  "behavior": {
+    "uses_existing_expired_grant_structure_only": true,
+    "requests_own_job_metadata_only": true,
+    "storage_urls_followed": 0,
+    "writer_credentials_requested": 0,
+    "holder_starts": 0,
+    "aws_calls": 0,
+    "secret_writes": 0,
+    "workflow_dispatches": 0
+  },
+  "limits": [
+    "Historical grant parsing uses only its original timestamp for offline structure validation; actual expiry is reported separately and no fetcher/runtime receives that historical-clock object. Normal mode still rejects expired grants.",
+    "Job metadata results are diagnostic observations, never holder authentication, writer readiness, SQL proof or lifecycle completion. Dynamic private names and unexpected status text are not printed.",
+    "These are isolated simulated provider tests. The original hosted failure remains unclassified until an additional explicitly reviewed diagnostic job is executed. Existing failed delivery records and consumed approvals stay unchanged.",
+    "The dispatcher requires matching owner approval, source-bound passing hosted verification and the existing expired-secret metadata. It sends one diagnostic-only request without renewal, secret replacement, credential issuance, cache/IAM changes or resource removal."
+  ]
+}

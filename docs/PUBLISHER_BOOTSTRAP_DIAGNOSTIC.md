@@ -1,0 +1,31 @@
+# Inspect publisher bootstrap without starting a holder
+
+The [first live holding job](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41169491480) fails before the operator can bind it. Its old entrypoint hides the reason. Agent defaults are restored, the original Pod is still never started with its required Secret absent, and all three service fences remain absent. [Actual execution](../evidence/service-deletions/live-writer-window-execution.json). Do not rerun that job, renew its grant or clear its delivery history.
+
+## One diagnostic job
+
+The existing manual `writer-probes.yml` workflow now accepts optional `diagnostic_only`, default `false`. With the input explicitly `true`, its same holding step runs `writer_publisher.py --diagnose`. This preserves the native workflow/job names used by the production checks; normal dispatches continue through their original path. Permissions are unchanged, but diagnostic mode never requests a purpose token, cloud writer credentials, storage objects or a holder connection.
+
+The diagnostic reuses the existing action-specific secret from the failed job. It creates or updates no secret and signs no new capability. The expired grant is parsed only for historical serialization/shape checks at its original timestamp. Actual expiry is reported separately. That historical-clock object never enters a fetcher or runtime, and normal live mode still rejects expired grants.
+
+After checking the actual native environment, the command makes one read of its **own new job's** metadata. It applies the unchanged strict holding-job validator and reports a fixed rejection code if metadata disagrees. Bounded output includes only known status/conclusion strings, step numbers and presence flags; it omits private grant bytes, URLs, names, account identifiers and arbitrary exception text. A completed diagnostic can report `job_metadata_validated: false`; that is an observed mismatch, not passing holder authentication or writer readiness.
+
+## Reviewed dispatch boundary
+
+The [one-shot dispatcher](../evidence/service-deletions/publisher-bootstrap-diagnostic-controller.py) requires a separate owner approval for exactly one additional diagnostic run. The previous approval allowed one live window and is consumed. Its read-only preflight must observe:
+
+- The same original failed run, terminal at attempt one.
+- The unchanged original private delivery record, with its secret/dispatch acknowledged and no payload publication.
+- The existing named repository secret's metadata, and the original grant already expired.
+- The fixed repository/main/workflow and a passing source-bound normal verification run.
+- Current runtime bytes identical to that verified source. Documentation-only descendants are allowed; the exact dispatched commit is retained before the one CLI request.
+
+Only then can an approved invocation record its consumed intent and issue one `workflow_dispatch` with `diagnostic_only: "true"`. An unavailable reply stays uncertain; it is not resent or replaced by an adopted run. The returned run identity is retained and independently read back. The original delivery record stays unchanged.
+
+This scope permits **one diagnostic workflow dispatch and readback only**. It includes no AWS call, cache rollout, secret write/renewal, original holder startup, service policy, proof admission, resource deletion or shared teardown. Existing workflow permissions do not become evidence of actual issuer use. No bootstrap profile is published. Even an accidental normal-mode invocation would encounter the original expired grant rather than receive a renewed capability; the reviewed dispatcher always sends the explicit diagnostic input.
+
+## Verification
+
+[Local verification](../evidence/service-deletions/publisher-bootstrap-diagnostic-check.json) passes 69 focused cases, including seven new diagnostic cases. They check historical parsing without weakening real expiry, native mismatch before metadata access, rejection of unexpected provider state without leaking private strings, exclusive CLI modes, and inability to enter fetch/transport/credential/runtime paths. These provider responses are simulated. No additional job has been dispatched and the original failure cause remains unclassified. Hosted verification and actual diagnostic observations are separate evidence.
+
+Once real diagnostic output identifies the boundary, prepare a recovery procedure that preserves the consumed delivery attempt before requesting another live window. Portal screenshots/video remain deferred while implementation continues. Final shared teardown still requires explicit owner approval.

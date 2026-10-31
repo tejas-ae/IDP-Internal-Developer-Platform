@@ -14,6 +14,11 @@ on:
         description: Reviewed action-specific repository secret name; never its value
         required: true
         type: string
+      diagnostic_only:
+        description: Inspect stored grant structure and this job without storage or writer access
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -47,5 +52,11 @@ jobs:
           IDP_HOLDER_NONCE: ${{ inputs.bootstrap_nonce }}
           IDP_HOLDER_SECRET_NAME: ${{ inputs.bootstrap_secret }}
           IDP_HOLDER_FETCH_GRANT: ${{ secrets[inputs.bootstrap_secret] }}
+          IDP_PUBLISHER_DIAGNOSTIC_ONLY: ${{ inputs.diagnostic_only }}
           GH_TOKEN: ${{ github.token }}
-        run: uv run --locked python scripts/writer_publisher.py
+        run: |
+          case "$IDP_PUBLISHER_DIAGNOSTIC_ONLY" in
+            true) uv run --locked python scripts/writer_publisher.py --diagnose ;;
+            false) uv run --locked python scripts/writer_publisher.py ;;
+            *) exit 2 ;;
+          esac
