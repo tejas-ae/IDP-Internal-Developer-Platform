@@ -1,0 +1,38 @@
+{
+  "recorded_at": "2026-10-31T15:43:20.675707+00:00",
+  "classification": "Local pending-cleanup metadata correction; simulated contexts replay the actual observed shape",
+  "checks": {
+    "tests": 143,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_cases": 10,
+  "report_sha256": "1088b5e6daf65c26ed6a759088ded0cbc840e80eaea86937f8a1ab5b184bfbe4",
+  "source_sha256": {
+    "src/platform_core/writer_context.py": "a081ba23bb453dae42308410e35fe080e8928fbcefb13723bf98eedb78ac3d63",
+    "tests/test_writer_context.py": "587227116226884666b3e9f93ef0e82d73fbf7e677417848c50af0ad5d31b28b",
+    "tests/test_writer_profile_fetch.py": "a0a62c73a6896f1e96a0498e167b1cf9abedc2467e12a72511b51877626b4ea0"
+  },
+  "retained_image_review": {
+    "retained_image_source": "7b8675af0d98fa82380844bd3fcd22c632fcc7fb",
+    "retained_manifest_digest": "sha256:df0aaf5c22d5f2275fd47247239f6d03141fe13438d151c4ec7d495e317ce3c1",
+    "retained_runtime_inputs": 49,
+    "unchanged_runtime_inputs": 48,
+    "changed_input": "src/platform_core/writer_context.py",
+    "old_input_sha256": "9f75e271eb351a3d062569cc4647a37982f35ab895dc063fa69e9f6fa142b9de",
+    "new_input_sha256": "a081ba23bb453dae42308410e35fe080e8928fbcefb13723bf98eedb78ac3d63",
+    "changed_top_level_definitions": [
+      "github_holding_job"
+    ],
+    "all_other_module_ast_unchanged": true,
+    "live_pairing_verified": false,
+    "image_republication_performed": false
+  },
+  "limits": [
+    "Future queued/pending steps are accepted only with null conclusion and no start/completion timestamp. The holding step must still be in progress and all earlier steps successful; original source/job identity checks are unchanged.",
+    "The observed step-9/10 shape is replayed with simulated valid context. This is not a new hosted holding job, purpose authentication, credential probe or admitted deletion proof.",
+    "The final 143-case report matches the final source hashes. An earlier passing report before the safe tuple comparison is retained privately; overlapping counts are not added.",
+    "The retained image has 48 of 49 input hashes unchanged; only github_holding_job differs in its shared context module. Older image provenance is retained separately. No image is published and actual paired live compatibility remains unverified."
+  ]
+}

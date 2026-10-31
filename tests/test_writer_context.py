@@ -320,6 +320,42 @@ def test_incomplete_job_or_inactive_holding_step_refuses(setup, fault):
         setup["publisher"].collect()
 
 
+@pytest.mark.parametrize("status", ["queued", "pending"])
+def test_unstarted_cleanup_steps_accept_the_two_provider_waiting_states(setup, status):
+    setup["gh"].job["steps"][-1].update(status=status, started_at=None, completed_at=None)
+    assert setup["publisher"].collect()["context"] == setup["acquisition"]["contexts"]["publisher"]
+
+
+def test_diagnostic_cleanup_snapshot_with_number_gaps_is_accepted(setup):
+    # Diagnostic run 41215579681 observed holding step 5 and pending cleanup 9/10.
+    steps = setup["gh"].job["steps"]
+    steps[1]["number"] = 5
+    later = deepcopy(steps[-1])
+    later.update(number=9, status="pending", started_at=None, completed_at=None)
+    second = deepcopy(later)
+    second.update(number=10, name="Post setup")
+    setup["gh"].job["steps"] = [steps[0], steps[1], later, second]
+    assert setup["publisher"].collect()["context"] == setup["acquisition"]["contexts"]["publisher"]
+
+
+@pytest.mark.parametrize("status", ["queued", "pending"])
+@pytest.mark.parametrize("timestamp", ["started_at", "completed_at"])
+def test_cleanup_waiting_label_cannot_hide_process_progress(setup, status, timestamp):
+    later = setup["gh"].job["steps"][-1]
+    later.update(status=status, started_at=None, completed_at=None)
+    later[timestamp] = setup["acquisition"]["issuer"].now.isoformat()
+    with pytest.raises(Rejected, match="later_step_started"):
+        setup["publisher"].collect()
+    assert setup["publisher"].last_observation is None
+
+
+@pytest.mark.parametrize("conclusion", ["success", "skipped"])
+def test_pending_cleanup_cannot_already_have_an_outcome(setup, conclusion):
+    setup["gh"].job["steps"][-1].update(status="pending", conclusion=conclusion)
+    with pytest.raises(Rejected, match="later_step_started"):
+        setup["publisher"].collect()
+
+
 def test_endpoint_local_update_time_difference_does_not_mix_execution_identity(setup):
     g = setup["gh"]
     g.attempt["updated_at"] = (setup["acquisition"]["issuer"].now + timedelta(seconds=1)).isoformat()

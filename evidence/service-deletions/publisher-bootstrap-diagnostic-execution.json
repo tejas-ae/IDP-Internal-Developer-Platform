@@ -1,0 +1,95 @@
+{
+  "recorded_at": "2026-10-31T15:43:20.674344+00:00",
+  "classification": "Actual approved diagnostic-only job; pending future cleanup metadata reproduces validator rejection",
+  "scope_sha256": "9ba157a12df7c2a6a688b15b734138aa3e82e7a01dd42231ac4df4c278d007fa",
+  "controller_sha256": "d5186cfcca93d2965be69cbffdf738418d94d4a31e82480816d80cae3d766491",
+  "explicit_owner_approval_recorded": true,
+  "run_id": 41215579681,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41215579681",
+  "source_commit": "7a97c574e02c3aad3972d841e9088f2c4365ee14",
+  "verified_runtime_source": "5066ee9acc2e7212b3bd7b4cb6c3c78356a01220",
+  "conclusion": "success",
+  "diagnostic_result": {
+    "diagnostic_only": true,
+    "grant_expired_now": true,
+    "historical_grant_structure_validated": true,
+    "holder_started": false,
+    "job_completed_at_present": false,
+    "job_metadata_validated": false,
+    "job_rejection_reason": "writer_context_later_step_started",
+    "job_status": "in_progress",
+    "native_environment_validated": true,
+    "steps": [
+      {
+        "completed_at_present": true,
+        "conclusion": "success",
+        "number": 1,
+        "started_at_present": true,
+        "status": "completed"
+      },
+      {
+        "completed_at_present": true,
+        "conclusion": "success",
+        "number": 2,
+        "started_at_present": true,
+        "status": "completed"
+      },
+      {
+        "completed_at_present": true,
+        "conclusion": "success",
+        "number": 3,
+        "started_at_present": true,
+        "status": "completed"
+      },
+      {
+        "completed_at_present": true,
+        "conclusion": "success",
+        "number": 4,
+        "started_at_present": true,
+        "status": "completed"
+      },
+      {
+        "completed_at_present": false,
+        "conclusion": null,
+        "number": 5,
+        "started_at_present": true,
+        "status": "in_progress"
+      },
+      {
+        "completed_at_present": false,
+        "conclusion": null,
+        "number": 9,
+        "started_at_present": false,
+        "status": "pending"
+      },
+      {
+        "completed_at_present": false,
+        "conclusion": null,
+        "number": 10,
+        "started_at_present": false,
+        "status": "pending"
+      }
+    ],
+    "storage_url_used": false,
+    "writer_credentials_requested": false
+  },
+  "original_delivery_unchanged": true,
+  "original_delivery_sha256": "b4404a088391443ec3cc6c7b3610441c870d0bcfcae4411cdc8faa0557d39a78",
+  "workflow_dispatches": 1,
+  "secret_writes": 0,
+  "grant_renewals": 0,
+  "aws_calls": 0,
+  "cache_updates": 0,
+  "service_policy_changes": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "private_job_log_sha256": "bc025643e6953427edb1a61f88ea0948836817df6b7774b7662a72804744de1c",
+  "limits": [
+    "Job success means data collection completed, not that holding metadata passed. The validator rejects future steps 9/10 because their observed status is pending rather than queued, despite null outcome and absent start/completion timestamps.",
+    "The stored expired-grant structure and real native environment pass. Diagnostic mode uses no storage URL, issuer, writer credential, runtime or holder. These are source-bound observations, not packet attestation or SQL proof.",
+    "This reproduces a concrete compatibility defect at the same validation boundary. The first failed run retained no internal reason; this does not retroactively prove it was that run's only failure.",
+    "The original delivery history and consumed live/cache approvals stay unchanged. This separate diagnostic approval is now consumed; no job rerun or original live continuation is performed."
+  ]
+}

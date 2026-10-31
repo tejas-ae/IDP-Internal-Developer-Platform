@@ -138,7 +138,10 @@ def github_holding_job(value, c, job_id, check_time):
             check_time(step.get("started_at"))
         else:
             require(
-                step.get("status") == "queued" and step.get("conclusion") is None,
+                step.get("status") in ("queued", "pending")
+                and step.get("conclusion") is None
+                and step.get("started_at") is None
+                and step.get("completed_at") is None,
                 "writer_context_later_step_started",
             )
     return {

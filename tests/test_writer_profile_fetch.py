@@ -453,6 +453,7 @@ def test_payload_published_before_its_grant_is_refused(setup):
 
 def test_expired_grant_diagnostic_never_uses_the_url_or_weakens_live_expiry(setup, monkeypatch):
     s = setup
+    s["s"]["gh"].job["steps"][-1]["status"] = "pending"
     raw = _canonical(s["grant_value"])
     future = datetime.fromisoformat(s["grant_value"]["expires_at"]) + timedelta(seconds=1)
     with pytest.raises(Rejected, match="profile_grant_expired"):
@@ -507,7 +508,7 @@ def test_cli_diagnostic_cannot_enter_the_live_fetch_path(setup, monkeypatch, cap
 
 
 @pytest.mark.parametrize(
-    "status, public_status", [("pending", "pending"), ("private-url-value", "unexpected")]
+    "status, public_status", [("waiting", "waiting"), ("private-url-value", "unexpected")]
 )
 def test_diagnostic_reports_provider_step_mismatch_without_accepting_it(setup, status, public_status):
     s = setup
@@ -559,3 +560,12 @@ def test_diagnostic_and_live_check_modes_cannot_be_combined(monkeypatch):
     with pytest.raises(SystemExit) as error:
         writer_publisher.main(["--check", "--diagnose"])
     assert error.value.code == 2
+
+
+def test_live_profile_fetch_accepts_unstarted_pending_cleanup_steps(setup):
+    s = setup
+    later = s["s"]["gh"].job["steps"][-1]
+    later.update(status="pending", started_at=None, completed_at=None)
+    result = s["make"]().fetch(writer_holder.build_holder)
+    assert result.profile["kind"] == "publisher"
+    assert not s["s"]["issuer"].requests

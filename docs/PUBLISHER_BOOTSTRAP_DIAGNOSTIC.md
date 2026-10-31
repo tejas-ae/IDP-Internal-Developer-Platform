@@ -1,5 +1,15 @@
 # Inspect publisher bootstrap without starting a holder
 
+## Actual diagnostic and correction
+
+The owner approves one diagnostic job. [Run 41215579681](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41215579681) completes successfully as data collection, while reporting `job_metadata_validated: false` and `writer_context_later_step_started`. The stored expired-grant structure and real native environment pass. Its holding step 5 is running; future cleanup steps 9/10 have status `pending`, null conclusions and no start/completion timestamps. The original validator accepts only `queued` for those future steps. [Actual diagnostic receipt](../evidence/service-deletions/publisher-bootstrap-diagnostic-execution.json). No storage URL, writer credential or holder is used, no AWS call occurs and the original delivery bytes remain unchanged. This diagnostic approval is now consumed.
+
+The narrow correction accepts `queued` or `pending` only for future steps that have no outcome, start time or completion time. It continues to require successful earlier steps, a currently running holding step and the original source/job identity. This reproduces and fixes an observed compatibility defect at the same boundary; the first failed job's missing internal trace prevents proving retrospectively that it was its only failure. [Local correction verification](../evidence/service-deletions/publisher-pending-steps-check.json) passes 143 focused cases, including ten new cases, the observed number-gap shape and rejection of waiting labels that hide progress. Diagnostic `pending` snapshots and normal private-profile fetch both use the corrected shared validator. No second diagnostic or live job is run for these checks.
+
+The retained runner image keeps its original manifest and source provenance. Of its 49 inputs, only the shared context module differs; AST comparison finds only `github_holding_job` changed, with all other module content unchanged. No image is republished. Future recovery must explicitly reconcile the corrected operator/publisher source with the separately retained runner image; actual paired live compatibility is not established by these tests. A recovery procedure preserving the consumed delivery attempt is still required before another live window.
+
+## Original diagnostic proposal
+
 The [first live holding job](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41169491480) fails before the operator can bind it. Its old entrypoint hides the reason. Agent defaults are restored, the original Pod is still never started with its required Secret absent, and all three service fences remain absent. [Actual execution](../evidence/service-deletions/live-writer-window-execution.json). Do not rerun that job, renew its grant or clear its delivery history.
 
 ## One diagnostic job
