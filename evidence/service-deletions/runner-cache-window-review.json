@@ -23,7 +23,7 @@
   "sdk_requests_validated": 2,
   "original_agent_ready": true,
   "current_agent_count": 1,
-  "approval_status": "not approved",
+  "approval_status": "Owner approved the exact cache-only window; execution deferred until live verification is ready",
   "updates_permitted_by_proposal": 2,
   "agent_rollouts_proposed": 2,
   "credential_issuance_verified": false,
@@ -40,5 +40,6 @@
     "No update, rollout or credential request has executed. Disabling the local cache does not itself prove fresh later issuance; original authenticated session checks still have to observe it.",
     "The native schema supports additionalArgs. The --max-cache-size flag is supported by source matching the installed image tag; independent upstream-to-OCI binary provenance is not established here.",
     "This is a targeted operational preflight rather than a new runtime feature or hosted test run. Earlier source verification remains unchanged. No Secret, original holder, IAM/RBAC, policy, resource removal or shared teardown is included."
-  ]
+  ],
+  "approval_recorded_at": "2026-10-31T03:29:15.994056+00:00"
 }

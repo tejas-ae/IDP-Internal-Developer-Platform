@@ -12,7 +12,7 @@ From these settings and references, fresh later credentials **cannot be assumed 
 
 ## Required next boundary
 
-Prepare and validate an explicit cache-aware issuance method together with the pending runner executable/installation update and TLS/profile orchestration. This affects a shared component and is not covered by the earlier image-cache or unstarted-Pod approval. The cache-only operational window below is prepared but is not approved or executed.
+Prepare and validate an explicit cache-aware issuance method together with the pending runner executable/installation update and TLS/profile orchestration. This affects a shared component and was not covered by the earlier image-cache or unstarted-Pod approval. The owner has now approved the exact cache-only window below. Neither update has executed; apply it when live verification is ready, then restore defaults afterward.
 
 Keep the original role, trust, association, holder identity and acquisition histories. Do not call a cached response a new session, extend deadlines to manufacture readiness, recreate an identity, or consume a fresh action to hide a failed acquisition. Actual old/later fingerprints and session lifetimes must still be observed through the original authenticated path.
 
@@ -35,4 +35,4 @@ Restoration removes the sole temporary advanced setting, returning to the origin
 
 The reviewed controller records each consumed send before the SDK call, uses no automatic SDK retry, retains the returned update ID before polling, and verifies the original DaemonSet identity/version/specification and Ready status. Restoration requires the first update to be verified and the applied generation/specification to remain unchanged. Original roles, associations, permissions, holder Pod, required Secret and all retained histories stay outside this window. No direct deletion or final shared teardown is authorized.
 
-The previous one-Pod approvals excluded this shared-agent change. Explicit approval of this concrete cache-only window is required before either update; the controller refuses without its matching approval record. Failure can leave the temporary setting in place for reviewed reconciliation.
+The previous one-Pod approvals excluded this shared-agent change. The owner has separately approved this exact window, and its matching private approval record is retained. The controller still rejects source/configuration drift and will not execute without that record. Failure can leave the temporary setting in place for reviewed reconciliation. Local Docker recovery currently blocks live startup, so the temporary cache setting remains unapplied.
