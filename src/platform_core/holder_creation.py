@@ -6,6 +6,7 @@ remain uncertain, even when a later object has a matching definition.
 """
 
 import fcntl
+import json
 import os
 import stat
 import threading
@@ -50,6 +51,8 @@ class HolderCreationJournal:
         self.fd = self.identity = self.pinned = None
         self.used = self.closed = self.poisoned = False
         self.mutex = threading.Lock()
+        self._holder_selection = self._original_holder_selection = None
+        self._holder_selection_scope = None
 
     def __repr__(self):
         return f"HolderCreationJournal(open={self.fd is not None}, cloud_requests=0)"
@@ -122,14 +125,35 @@ class HolderCreationJournal:
                 continue
             require(
                 isinstance(slot, dict)
-                and set(slot)
-                == {"body_sha256", "dispatched", "send_claimed", "acknowledged", "last_observation"}
+                and (
+                    set(slot)
+                    == {"body_sha256", "dispatched", "send_claimed", "acknowledged", "last_observation"}
+                    or kind == "secret"
+                    and set(slot)
+                    == {
+                        "body_sha256",
+                        "dispatched",
+                        "send_claimed",
+                        "acknowledged",
+                        "last_observation",
+                        "holder_update",
+                    }
+                )
                 and isinstance(slot["body_sha256"], str)
                 and len(slot["body_sha256"]) == 64
                 and set(slot["body_sha256"]) <= set("0123456789abcdef")
                 and type(slot["dispatched"]) is bool,
                 "holder_creation_slot",
             )
+            if "holder_update" in slot:
+                proof = slot["holder_update"]
+                require(
+                    isinstance(proof, dict)
+                    and set(proof) == {"schema", "review", "update_sha256", "selected"}
+                    and type(proof["schema"]) is int
+                    and proof["schema"] == 1,
+                    "holder_creation_update_selection_record",
+                )
             require(
                 type(slot["send_claimed"]) is bool and (not slot["send_claimed"] or slot["dispatched"]),
                 "holder_creation_send_without_intent",
@@ -180,6 +204,10 @@ class HolderCreationJournal:
     def _save(self, record):
         self._guard()
         self._validate(record)
+        require(
+            len(json.dumps(record, sort_keys=True, indent=2).encode()) + 1 <= 65536,
+            "holder_creation_record_limit",
+        )
         durable_save(self.directory / "creation.json", record)
         actual, digest = _private_json(self.directory / "creation.json")
         require(actual == record, "holder_creation_persistence_readback")
@@ -224,7 +252,7 @@ class HolderCreationJournal:
             self.close()
             raise
 
-    def _prepare(self, kind, body):
+    def _prepare(self, kind, body, *, holder_update=None):
         record = self._read()
         require(record["slots"][kind] is None, "holder_creation_slot_already_retained")
         record["slots"][kind] = {
@@ -234,6 +262,9 @@ class HolderCreationJournal:
             "acknowledged": None,
             "last_observation": None,
         }
+        if holder_update is not None:
+            require(kind == "secret", "holder_creation_configuration_selection_only")
+            record["slots"][kind]["holder_update"] = deepcopy(holder_update)
         self._save(record)
         return body
 
@@ -244,18 +275,80 @@ class HolderCreationJournal:
     @_serialized
     def prepare_secret(self, sources, endpoint, ca):
         record = self._read()
+        plan = self.active_plan()
         require(
-            self.plan.selected is not None
+            plan.selected is not None
             and record["slots"]["pod"] is not None
             and record["slots"]["pod"]["acknowledged"] is not None
-            and record["slots"]["pod"]["acknowledged"]["uid"] == self.plan.selected["pod"]["uid"],
+            and record["slots"]["pod"]["acknowledged"]["uid"] == plan.selected["pod"]["uid"],
             "holder_creation_original_pod_selection",
         )
-        return self._prepare("secret", self.plan.configuration(sources, endpoint, ca))
+        require(record["slots"]["secret"] is None, "holder_creation_slot_already_retained")
+        body = plan.configuration(sources, endpoint, ca)
+        proof = None if self._holder_selection is None else self._holder_selection.record
+        self.active_plan()
+        return self._prepare("secret", body, holder_update=proof)
+
+    @_serialized
+    def adopt_image_update(self, update, **observations):
+        """Retain a verified new selection without changing the original plan."""
+        from platform_core.holder_startup_selection import UpdatedHolderSelection
+
+        record = self._read()
+        require(
+            record["slots"]["secret"] is None and self._holder_selection is None,
+            "holder_creation_selection_already_retained",
+        )
+        selection = UpdatedHolderSelection.from_update(self, update, **observations)
+        self._holder_selection = self._original_holder_selection = selection
+        self._holder_selection_scope = selection.scope
+        self.active_plan()
+        # The old update client/driver is no longer usable. Startup uses a new
+        # client with the new selection, after its separate reviewed checks.
+        update.closed = True
+        return selection.current()
+
+    def selection_scope(self):
+        """Restore retained configuration metadata, never infer a fresh Pod read."""
+        record = self._read()
+        secret = record["slots"]["secret"]
+        proof = None if secret is None else secret.get("holder_update")
+        if self._holder_selection is None and proof is not None:
+            from platform_core.holder_startup_selection import UpdatedHolderSelection
+
+            require(self._original_holder_selection is None, "holder_creation_selection_removed")
+            selection = UpdatedHolderSelection(self, proof)
+            self._holder_selection = self._original_holder_selection = selection
+            self._holder_selection_scope = selection.scope
+        require(
+            self._holder_selection is self._original_holder_selection, "holder_creation_selection_changed"
+        )
+        if self._holder_selection is not None:
+            require(
+                self._holder_selection.scope == self._holder_selection_scope,
+                "holder_creation_selection_changed",
+            )
+            self._holder_selection.current()
+        return self._holder_selection_scope
+
+    def active_plan(self):
+        self.selection_scope()
+        if self._holder_selection is not None:
+            return self._holder_selection.current()
+        update = (
+            self.selection.root / ".local/cloud/holder-image-updates" / checksum(self.binding) / "update.json"
+        )
+        require(
+            not update.exists() and not update.is_symlink(),
+            "holder_creation_verified_update_selection_required",
+        )
+        return self.plan
 
     @_serialized
     def dispatch(self, kind, body):
         require(kind in {"pod", "secret"}, "holder_creation_kind")
+        if kind == "secret":
+            self.active_plan()
         record = self._read()
         slot = record["slots"][kind]
         require(
@@ -272,6 +365,8 @@ class HolderCreationJournal:
     @_serialized
     def acknowledge(self, kind, body, returned):
         require(kind in {"pod", "secret"}, "holder_creation_kind")
+        if kind == "secret":
+            self.active_plan()
         record = self._read()
         slot = record["slots"][kind]
         require(
@@ -309,6 +404,8 @@ class HolderCreationJournal:
     def claim_send(self, kind, body):
         """Consume the sole HTTP attempt before authentication or network dispatch."""
         require(kind in {"pod", "secret"}, "holder_creation_kind")
+        if kind == "secret":
+            self.active_plan()
         record = self._read()
         slot = record["slots"][kind]
         require(

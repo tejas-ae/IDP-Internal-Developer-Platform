@@ -848,6 +848,114 @@ def update_record(s):
     return json.loads((s["image_update"].directory / "update.json").read_bytes())
 
 
+@pytest.fixture
+def configured(updating, certificates):
+    """Synthetic Secret bytes; actual profile construction is covered separately."""
+    s = updating
+    with update_client(s) as client:
+        client.update_holder_image()
+        plan = s["creation"].adopt_image_update(s["image_update"], **client._image_update_observations())
+    body = {
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "metadata": {
+            "name": plan.secret_name,
+            "namespace": plan.namespace,
+            "labels": {"writer-action": plan.binding["action_id"]},
+            "ownerReferences": [
+                {"apiVersion": "v1", "kind": "Pod", "name": plan.name, "uid": plan.selected["pod"]["uid"]}
+            ],
+        },
+        "type": "Opaque",
+        "immutable": True,
+        "data": {
+            "profile.json": base64.b64encode(b"synthetic bounded profile").decode(),
+            "ca.pem": base64.b64encode(certificates["ca"].encode()).decode(),
+        },
+    }
+    s["creation"]._prepare("secret", body, holder_update=s["creation"]._holder_selection.record)
+    s.update(
+        startup_plan=plan,
+        secret_body=body,
+        creation_collections={s["secret_path"].rsplit("/", 1)[0]: s["secret_path"]},
+    )
+    return s
+
+
+def updated_startup(s, *, selected=None):
+    return HolderStartupBudget(
+        s["catalog"].binding,
+        s["startup_plan"].selected if selected is None else selected,
+        s["catalog"].guard,
+        clock=lambda: s["now"],
+        monotonic=lambda: s["tick"],
+    )
+
+
+def test_updated_selection_reaches_the_existing_timed_secret_path(configured):
+    s = configured
+    pod_before = deepcopy(s["creation"]._read()["slots"]["pod"])
+    budget = updated_startup(s)
+    with s["make"](catalog=s["catalog"], creation=s["creation"], startup=budget) as client:
+        assert budget.state == "prepared"
+        response = client.create_holder("secret", s["secret_body"])
+        assert response.status_code == 201 and budget.state == "active"
+        assert client.creation.active_plan().selected == s["startup_plan"].selected
+    assert s["creation"].plan.image != s["startup_plan"].image
+    assert s["creation"]._read()["slots"]["pod"] == pod_before
+    assert s["creation"]._read()["slots"]["secret"]["acknowledged"] is not None
+    assert sum(r["method"] == "PATCH" for r in s["requests"]) == 1
+    assert sum(r["method"] == "POST" and r["path"].endswith("/secrets") for r in s["requests"]) == 1
+    # This fixture creates no process and performs no runner authentication.
+    assert s["objects"][s["pod_path"]]["status"]["phase"] == "Pending"
+
+
+def test_startup_budget_for_the_old_definition_cannot_release_new_configuration(configured):
+    s = configured
+    budget = updated_startup(s, selected=s["creation"].plan.selected)
+    count = len(s["requests"])
+    with pytest.raises(Rejected, match="scope_mismatch"):
+        s["make"](catalog=s["catalog"], creation=s["creation"], startup=budget)
+    assert budget.state == "failed" and len(s["requests"]) == count
+    assert not s["creation"]._read()["slots"]["secret"]["dispatched"]
+
+
+def test_historical_selection_does_not_replace_the_fresh_pending_check(configured):
+    s = configured
+    s["objects"][s["pod_path"]]["status"]["phase"] = "Running"
+    budget = updated_startup(s)
+    with s["make"](catalog=s["catalog"], creation=s["creation"], startup=budget) as client:
+        with pytest.raises(Rejected):
+            client.create_holder("secret", s["secret_body"])
+    assert budget.state == "failed"
+    assert not s["creation"]._read()["slots"]["secret"]["dispatched"]
+
+
+def test_acknowledged_configuration_cannot_start_another_secret_attempt(configured):
+    s = configured
+    budget = updated_startup(s)
+    with s["make"](catalog=s["catalog"], creation=s["creation"], startup=budget) as client:
+        client.create_holder("secret", s["secret_body"])
+    second = updated_startup(s)
+    with s["make"](catalog=s["catalog"], creation=s["creation"], startup=second) as client:
+        with pytest.raises(Rejected, match="prepared_body_required"):
+            client.create_holder("secret", s["secret_body"])
+    assert second.state == "failed"
+    assert sum(r["method"] == "POST" and r["path"].endswith("/secrets") for r in s["requests"]) == 1
+
+
+def test_image_update_client_cannot_survive_selection_adoption(updating):
+    s = updating
+    with update_client(s) as client:
+        client.update_holder_image()
+        observations = client._image_update_observations()
+        s["creation"].adopt_image_update(s["image_update"], **observations)
+        count = len(s["requests"])
+        with pytest.raises(Rejected):
+            client.get(s["pod_path"])
+        assert client.poisoned and len(s["requests"]) == count
+
+
 def test_image_update_crosses_real_https_once_and_verifies_fresh_definition(updating):
     s = updating
     before = (s["creation"].directory / "creation.json").read_bytes()

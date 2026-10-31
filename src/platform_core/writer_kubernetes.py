@@ -158,6 +158,7 @@ class OriginalKubernetesClient(httpx.Client):
         self.startup = self._original_startup = startup
         self.creation = self._original_creation = creation
         self.creation_scope = None if creation is None else creation.scope
+        self.creation_selection_scope = None
         self.creation_mutex = threading.Lock()
         self._pending_create = None
         self.image_update = self._original_image_update = image_update
@@ -196,6 +197,9 @@ class OriginalKubernetesClient(httpx.Client):
                 "writer_kube_original_creation",
             )
             creation._guard()
+            if startup is not None:
+                startup.match(self.binding, creation.active_plan().selected)
+            self.creation_selection_scope = creation.selection_scope()
         if image_update is not None:
             require(
                 isinstance(image_update, HolderImageUpdateJournal)
@@ -277,6 +281,10 @@ class OriginalKubernetesClient(httpx.Client):
         require(self.creation is self._original_creation, "writer_kube_creation_changed")
         if self.creation is not None:
             require(self.creation.scope == self.creation_scope, "writer_kube_creation_changed")
+            require(
+                self.creation.selection_scope() == self.creation_selection_scope,
+                "writer_kube_creation_selection_changed",
+            )
         require(self.image_update is self._original_image_update, "writer_kube_image_update_changed")
         if self.image_update is not None:
             require(self.image_update.scope == self.image_update_scope, "writer_kube_image_update_changed")
@@ -642,7 +650,7 @@ class OriginalKubernetesClient(httpx.Client):
         )
 
     def _pending_holder(self):
-        plan = self.creation.plan
+        plan = self.creation.active_plan()
         require(plan.selected is not None, "writer_kube_creation_selection_required")
         observed = []
         for path in (
@@ -683,7 +691,7 @@ class OriginalKubernetesClient(httpx.Client):
                     self.startup is not None and self.startup.state == "prepared",
                     "writer_kube_creation_startup_required",
                 )
-                self.startup.match(self.binding, self.creation.plan.selected)
+                self.startup.match(self.binding, self.creation.active_plan().selected)
                 self._pending_holder()
             else:
                 require(self.creation.plan.selected is None, "writer_kube_creation_pod_already_selected")
