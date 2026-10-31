@@ -1,0 +1,140 @@
+{
+  "prepared_at": "2026-10-31T23:16:24.914777+00:00",
+  "classification": "Actual complete read-only retained-history continuation window review; owner approval pending",
+  "scope_sha256": "8f27c4c0859f698a7104f1f9c50b041a107ab43ddcca76f9b90123731d4e7154",
+  "controller_sha256": "b5de96feaa79a98a2be0e1c540821395151c0a9b239e727b709e0b7cdb9dfdac",
+  "published_source_observed": "4d8259a9b56cc2460268685a9e2db16bd20eeba7",
+  "verified_runtime_source": "4d8259a9b56cc2460268685a9e2db16bd20eeba7",
+  "verification_run_id": 41225625475,
+  "verified_source_input_count": 406,
+  "source_inputs_sha256": "aed1b4a713cbfa236f0029e02dff748bb828eb193b89559f54541eaa68e2c897",
+  "original_action_id": "09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+  "original_pod_uid": "04b91dfc-64c2-465f-bbad-889bb7c1a91d",
+  "pod_definition_sha256": "4716789fd5216d42466f191486b2dd2e7caeea595c6be34adf20b0e695b5eb84",
+  "retained_parents": [
+    {
+      "run_id": 41169491480,
+      "sha256": "b4404a088391443ec3cc6c7b3610441c870d0bcfcae4411cdc8faa0557d39a78"
+    },
+    {
+      "run_id": 41224269435,
+      "sha256": "a99192d81ecd205bc2102ef391258ba8b8439196d296c73cf20600f799d433f3"
+    }
+  ],
+  "recovery_chain": [
+    "a99192d81ecd205bc2102ef391258ba8b8439196d296c73cf20600f799d433f3"
+  ],
+  "successor_path_rule": ".local/cloud/writer-delivery-continuations/<binding-hash>/<immediate-parent-sha256>",
+  "successor_directory_absent": true,
+  "existing_operator_directory_private_and_empty": true,
+  "original_creation_and_image_update_rechecked": true,
+  "original_pod_scheduled_pending_never_started": true,
+  "required_secret_absent": true,
+  "current_original_resource_incarnations_rechecked": true,
+  "all_service_fences_absent": true,
+  "publication_reader_repository_id_type": "str",
+  "publication_selected_builds_sha256": "d4260838ba2d685f123aba5d6cab363707020313dd14d123813be832b6314d5e",
+  "publication_workflow_id": 385715094,
+  "strict_complete_publication_collection_passed_before_writes": true,
+  "fixture_manifest_digest": "sha256:441c8969669e1cedf86f1fe388d9f60bcb2e983a2e826e510744ce99e01427fc",
+  "retained_image_compatibility": {
+    "changed_inputs": {
+      "src/platform_core/writer_context.py": {
+        "current": "a081ba23bb453dae42308410e35fe080e8928fbcefb13723bf98eedb78ac3d63",
+        "old": "9f75e271eb351a3d062569cc4647a37982f35ab895dc063fa69e9f6fa142b9de"
+      }
+    },
+    "changed_top_level_nodes": [
+      "github_holding_job"
+    ],
+    "image_check_report_sha256": "02c5237d4fdcd2dffe5da2e8878c41da3f4a2c9b3e3e3185b07d1946dd47cd10",
+    "image_input_count": 49,
+    "image_source": "7b8675af0d98fa82380844bd3fcd22c632fcc7fb",
+    "live_paired_startup_verified": false,
+    "operator_only_new_recovery_module": true,
+    "unchanged_inputs": 48,
+    "verified_operator_source": "4d8259a9b56cc2460268685a9e2db16bd20eeba7",
+    "wire_runtime_unchanged": true
+  },
+  "tls_chain_key_leaf_pin_and_expiry_rechecked": true,
+  "tls_expires_at": "2026-11-01T03:37:05+00:00",
+  "cache_baseline_generation": 5,
+  "cache_scope_sha256": "14f93e876508f20caa892ddc6907460c882a02e9011ebaf6592be1032223cdec",
+  "cache_controller_sha256": "2bc9d8f4c3bb8baf181ceedcc37551b3a1a189c2f58772350655817b4c67494e",
+  "cache_read_only_preflight": {
+    "aws_writes": 0,
+    "controller_sha256": "2bc9d8f4c3bb8baf181ceedcc37551b3a1a189c2f58772350655817b4c67494e",
+    "credentials_requested": 0,
+    "native_source_matches": true,
+    "no_holder_or_identity_changes": true,
+    "observed_at": "2026-10-31T23:18:51.118525+00:00",
+    "original_agent_ready": true,
+    "scope_sha256": "14f93e876508f20caa892ddc6907460c882a02e9011ebaf6592be1032223cdec",
+    "sdk_requests_validated": 2
+  },
+  "planned_bounds": {
+    "bootstrap_objects": 1,
+    "cache_updates": 2,
+    "credential_samples": 4,
+    "github_fetch_secrets": 1,
+    "holder_secrets": 1,
+    "proof_admissions": 0,
+    "repository_policy_installs": 1,
+    "resource_deletions": 0,
+    "role_policy_installs": 2,
+    "session_seconds": 900,
+    "startup_seconds": 60,
+    "transport_objects": 4,
+    "workflow_dispatches": 1
+  },
+  "controller_checks": {
+    "recorded_at": "2026-10-31T17:44:04.842443+00:00",
+    "classification": "Isolated continuation controller stop/restore and real reader-construction checks; external replies simulated",
+    "controller_sha256": "b5de96feaa79a98a2be0e1c540821395151c0a9b239e727b709e0b7cdb9dfdac",
+    "test_source_sha256": "0217d54c5fcb5a2ba9ff53166a279c4fc75e8283a64849d17824c1f8c0794cef",
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "junit_sha256": "1af29b950bcdd0322d2525328d26baafd295b683b58d57a4dcb31f099f58154e",
+    "checks": [
+      "Wrong or consumed approval cannot start a window",
+      "Uncertain cache application/restoration cannot replay",
+      "Verified cache application restores after native stop or either ancestor hash change",
+      "Private empty operator history and absent successor are required",
+      "Real decimal-string publication reader is constructed before native reads",
+      "Fixed verification GET targets remain restricted"
+    ],
+    "cloud_writes": 0,
+    "workflow_dispatches": 0,
+    "holders_started": 0,
+    "proofs_admitted": 0,
+    "resource_deletions": 0,
+    "shared_teardown": false,
+    "limits": [
+      "The copied first controller test retains the previous CI run ID and fails against the correct new allowlist. Correct only that fixture value; retain its report. The final eighteen-case report passes.",
+      "These tests do not run the complete live credential matrix. Full backend/infra/container verification and actual complete window preflight are separate."
+    ],
+    "published_junit_sha256": "a31f063997952a6b01d0012ebdee74ef3c2a5ce5a022a472e5299d7e6167be7b",
+    "published_copy_verified": true
+  },
+  "cloud_writes": 0,
+  "workflow_dispatches": 0,
+  "secrets_created": 0,
+  "holder_starts": 0,
+  "credential_samples": 0,
+  "policies_installed": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "owner_approval_recorded": false,
+  "shared_teardown": false,
+  "limits": [
+    "This is preparation, not a successful live denial result. No additional holding job, Secret, profile, credential, policy or child directory is created. Both earlier attempts and approvals remain consumed and unchanged.",
+    "Source verification checks the original hosted report archive/digest, 406 Git inputs and report input maps. The eighteen operational cases are separate from the 3,886 hosted Python cases; neither completes the live matrix.",
+    "The real parent inspection and full native preflight use the same creation gates as execution, including verified original image-update adoption. Canonical ancestor locks/bytes are checked without moving or clearing either failure.",
+    "A correct decimal-string publication reader is constructed before native preflight and its complete actual publication history is collected before any cache change. The same reader is carried into later source assembly.",
+    "Documentation-only descendants are allowed; current published main must equal local HEAD. Runtime inputs, both ancestor hashes, original native identities, absent Secret and TLS validity are rechecked before writes.",
+    "The proposed window includes two managed cache rollouts, one new private fetch secret/holding job, bounded S3 delivery, original holder startup within sixty seconds, four held samples, allowed baselines/denial matrices and three service-only deny policies. Failure may block service publishing/runner work and retain partial state.",
+    "Only a verified cache application against matching current native state allows restoration. Unknown provider replies cannot retry. Both ancestor hashes are checked even if the window or restoration stops.",
+    "Proof admission, resource removal, policy rollback, image publication, replacement Pods, optional scope and shared teardown are excluded. A new explicit owner approval is required for this exact window."
+  ]
+}

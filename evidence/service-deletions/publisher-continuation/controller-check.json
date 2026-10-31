@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-10-31T17:44:04.842443+00:00",
+  "classification": "Isolated continuation controller stop/restore and real reader-construction checks; external replies simulated",
+  "controller_sha256": "b5de96feaa79a98a2be0e1c540821395151c0a9b239e727b709e0b7cdb9dfdac",
+  "test_source_sha256": "0217d54c5fcb5a2ba9ff53166a279c4fc75e8283a64849d17824c1f8c0794cef",
+  "tests": 18,
+  "failures": 0,
+  "errors": 0,
+  "junit_sha256": "1af29b950bcdd0322d2525328d26baafd295b683b58d57a4dcb31f099f58154e",
+  "checks": [
+    "Wrong or consumed approval cannot start a window",
+    "Uncertain cache application/restoration cannot replay",
+    "Verified cache application restores after native stop or either ancestor hash change",
+    "Private empty operator history and absent successor are required",
+    "Real decimal-string publication reader is constructed before native reads",
+    "Fixed verification GET targets remain restricted"
+  ],
+  "cloud_writes": 0,
+  "workflow_dispatches": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "The copied first controller test retains the previous CI run ID and fails against the correct new allowlist. Correct only that fixture value; retain its report. The final eighteen-case report passes.",
+    "These tests do not run the complete live credential matrix. Full backend/infra/container verification and actual complete window preflight are separate."
+  ],
+  "published_junit_sha256": "a31f063997952a6b01d0012ebdee74ef3c2a5ce5a022a472e5299d7e6167be7b",
+  "published_copy_verified": true
+}

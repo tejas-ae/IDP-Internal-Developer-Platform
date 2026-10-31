@@ -1,0 +1,65 @@
+{
+  "recorded_at": "2026-10-31T17:44:04.841843+00:00",
+  "observed_at": "2026-10-31T17:40:15.840855+00:00",
+  "classification": "Actual read-only successor parent/creation-gate and original native/service-fence inspection; not an execution approval",
+  "source_commit": "4d8259a9b56cc2460268685a9e2db16bd20eeba7",
+  "source_file_sha256": "baefcf3b4069bb0f22b3851bbf48e08b0c2aaa5e47ad7d4d2248907147daf0a6",
+  "retained_ancestors": [
+    {
+      "run_id": 41169491480,
+      "sha256": "b4404a088391443ec3cc6c7b3610441c870d0bcfcae4411cdc8faa0557d39a78"
+    },
+    {
+      "run_id": 41224269435,
+      "sha256": "a99192d81ecd205bc2102ef391258ba8b8439196d296c73cf20600f799d433f3"
+    }
+  ],
+  "successor_directory_absent": true,
+  "same_creation_gates_as_new_attempt": true,
+  "verified_original_image_update_adopted_in_memory": true,
+  "original_pod_pin": {
+    "definition_sha256": "4716789fd5216d42466f191486b2dd2e7caeea595c6be34adf20b0e695b5eb84",
+    "kind": "Pod",
+    "name": "writer-holder-09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+    "namespace": "idp-run-cbc248c47b7e4a1e85c5f74c1cc91c61",
+    "uid": "04b91dfc-64c2-465f-bbad-889bb7c1a91d"
+  },
+  "original_pod_phase": "Pending",
+  "original_pod_scheduled": true,
+  "containers_waiting_with_zero_restarts": true,
+  "required_secret_absent": true,
+  "creation_secret_slot_untouched": true,
+  "service_fences": {
+    "publisher": {
+      "present": false
+    },
+    "repository": {
+      "present": false
+    },
+    "runner": {
+      "present": false
+    }
+  },
+  "catalog": {
+    "catalog_writes": 0,
+    "current_action_observed": true,
+    "deletion_executions": 1,
+    "desired_state": "absent",
+    "reserved_actions": 1,
+    "service_generation": 3
+  },
+  "both_parent_bytes_pinned_during_inspection": true,
+  "original_parent_unchanged_after_native_reads": true,
+  "native_readback_sha256": "0ea82ac2d3e2ce853a3d1a23544c2f4175750e061feb1db744ce03e2b7907932",
+  "cloud_writes": 0,
+  "workflow_dispatches": 0,
+  "credential_requests": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "The first read-only readiness script stops at holder_creation_verified_update_selection_required because it omits the existing image-update adoption. Preserve it. The corrected reader verifies the unchanged original update journal against fresh native observations, adopts only in memory and passes the unchanged gate.",
+    "The inspection opens only retained ancestor locks and closes them afterward. It creates no successor directory, grant, secret, job, holder, permission or proof. It is a dated observation, not a lease on later state.",
+    "Hosted source verification and the complete next-window approval remain separate requirements. Both prior one-use execution approvals remain consumed."
+  ]
+}

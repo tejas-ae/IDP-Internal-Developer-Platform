@@ -1,0 +1,52 @@
+{
+  "recorded_at": "2026-10-31T17:56:57.698002+00:00",
+  "classification": "Exact-source hosted retained-parent publisher continuation and backend/container regressions; no live recovery",
+  "source_commit": "4d8259a9b56cc2460268685a9e2db16bd20eeba7",
+  "run_id": 41225625475,
+  "run_number": 121,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41225625475",
+  "conclusion": "success",
+  "job_id": 124609058053,
+  "identity_job_skipped": true,
+  "python_tests": {
+    "tests": 3886,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_continuation_cases": 26,
+  "terraform_mock_cases": 49,
+  "application_container_checks": 6,
+  "holder_image_checks": 22,
+  "artifact_id": 13051573368,
+  "artifact_digest_verified": true,
+  "artifact_zip_sha256": "44f650087b2a9bd4fe5060889fc4f8c883ee3418efb1502400edf983f0b89006",
+  "source_archive": {
+    "files": 406,
+    "sha256": "3aec4bb0df4a2bcfff230059f9c32668471ba614c2ec7cd8098695e2454d4962"
+  },
+  "source_sha256": {
+    "src/platform_core/writer_delivery_recovery.py": "baefcf3b4069bb0f22b3851bbf48e08b0c2aaa5e47ad7d4d2248907147daf0a6",
+    "tests/test_writer_delivery.py": "9e9e425f0a3a9b752c7473b45817d2ea8d594aa4d6d393083604f6c2f31ab01a"
+  },
+  "report_sha256": {
+    "tests.xml": "6c1e2265093906d8a58a097b4573c7c45f8e27f3056bb734a0661a7dcf771a1b",
+    "holder-image-check.json": "08a7118244ac94221b19b6dec87c83df3791dca401215801116519bda7858273",
+    "terraform-check.json": "7ff3bb2f2c879cfe39b4c52554463c20352752859f36370378d10408ab7476a0",
+    "image-check.json": "b4f1355ec3f382933a73eda9f8bce55ee89ce5529519d6ac550d1ee51527f074"
+  },
+  "cloud_writes": 0,
+  "workflow_dispatches": 0,
+  "image_publications": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "New cases overlap the full Python count. The twenty-six continuation cases exercise retained ancestor locks/files, lineage, one-shot replies and read-only creation gates with simulated services. They do not execute live recovery.",
+    "All 406 archived inputs match the exact Git source. Both changed-file hashes and every original Terraform/container input map agree; original report bytes and artifact digest are verified.",
+    "The failed original holding run and consumed cache/live windows stay retained. This push-triggered verification dispatches no diagnostic or live holder job and does not identify the original failure cause.",
+    "Current holder authentication, held credential issuance/denials, continuous native lock handoff and removal/recovery remain unfinished. No cleanup or final shared teardown is authorized by these tests."
+  ]
+}
