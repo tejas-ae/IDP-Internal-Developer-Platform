@@ -1,0 +1,37 @@
+{
+  "observed_at": "2026-10-31T15:28:26.976770+00:00",
+  "classification": "Actual read-only one-job diagnostic preflight; no dispatch",
+  "scope_sha256": "9ba157a12df7c2a6a688b15b734138aa3e82e7a01dd42231ac4df4c278d007fa",
+  "controller_sha256": "d5186cfcca93d2965be69cbffdf738418d94d4a31e82480816d80cae3d766491",
+  "verified_source": "5066ee9acc2e7212b3bd7b4cb6c3c78356a01220",
+  "verification_run_id": 41207458499,
+  "runtime_tree_sha256": "8e36dc0d5c0486022590fd4fe70217ee869e8e912f0c623bccba109edaae8f35",
+  "original_failed_run": 41169491480,
+  "original_delivery_sha256": "b4404a088391443ec3cc6c7b3610441c870d0bcfcae4411cdc8faa0557d39a78",
+  "existing_secret_metadata_verified": true,
+  "existing_secret_updated_since_creation": false,
+  "retained_original_grant_expired": true,
+  "stored_grant_value_validated_in_new_job": false,
+  "same_existing_workflow_verified": true,
+  "diagnostic_input": "true",
+  "exclusive_intent_before_send": true,
+  "planned_bounds": {
+    "aws_calls": 0,
+    "grant_renewals": 0,
+    "holder_starts": 0,
+    "proof_admissions": 0,
+    "resource_deletions": 0,
+    "secret_writes": 0,
+    "shared_teardown": false,
+    "workflow_dispatches": 1
+  },
+  "github_writes": 0,
+  "aws_calls": 0,
+  "owner_approval_recorded": false,
+  "limits": [
+    "The passing normal verification binds exact runtime source. Documentation-only descendants may differ; the dispatcher rechecks main immediately before its sole send and retains the actual source/run identity. Serialize main updates during dispatch.",
+    "Existing repository secret metadata is read, never its value. The original local delivery/grant is retained unchanged; only a separately approved new diagnostic job can check the stored expired-grant structure and its own native metadata.",
+    "No new secret, grant renewal, storage fetch, writer credential, holder, cache/IAM change, proof, resource removal or shared teardown is included. The earlier live/cache approvals remain consumed.",
+    "Local tests and exact-source hosted verification use simulated provider responses. Actual diagnostic output and the original failure cause remain unobserved."
+  ]
+}

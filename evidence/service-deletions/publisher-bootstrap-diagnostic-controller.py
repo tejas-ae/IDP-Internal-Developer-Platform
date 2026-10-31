@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 from datetime import UTC, datetime
@@ -93,10 +94,12 @@ def inspect():
     )
     workflow = read_github(github, "actions/workflows/writer-probes.yml")
     assert workflow["path"] == old["path"] and workflow["state"] == "active"
+    assert workflow["id"] == old["workflow_id"] == prior["scope"]["workflow_id"]
     metadata = github.read("actions/secrets?per_page=100&page=1")
     assert metadata["total_count"] == len(metadata["secrets"]) <= 100
     secrets = [s for s in metadata["secrets"] if s["name"] == secret_name]
     assert len(secrets) == 1, "original_fetch_secret_missing"
+    assert secrets[0]["created_at"] == secrets[0]["updated_at"], "original_fetch_secret_was_updated"
     ci = read_github(github, f"actions/runs/{anchor['verification_run_id']}")
     assert ci["head_sha"] == source and ci["run_attempt"] == 1 and ci["event"] == "push"
     assert (
@@ -173,7 +176,18 @@ def main():
         "explicit_owner_approval": True,
     }
     attempt = {"scope_sha256": scope_sha, "source": head, "send_claimed_at": datetime.now(UTC).isoformat()}
-    durable_save(path, attempt)
+    assert github.read("git/ref/heads/main")["object"]["sha"] == head, "published_main_changed_before_send"
+    assert _private_json(delivery_path)[1] == scope["original_delivery_sha256"]
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "w") as handle:
+        handle.write(json.dumps(attempt, sort_keys=True, indent=2) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    directory = os.open(FOLDER, os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
     # One CLI invocation; an uncertain response is retained and never resent.
     result = github.dispatch(scope["inputs"])
     attempt["returned"] = result
