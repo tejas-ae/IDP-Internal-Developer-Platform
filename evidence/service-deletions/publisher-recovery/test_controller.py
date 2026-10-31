@@ -204,3 +204,41 @@ def test_run_read_uses_only_two_pinned_get_targets(case):
     with pytest.raises(AssertionError):
         m.checked_run(Reader(), 1)
     assert len(c) == 1
+
+
+def test_publication_factory_uses_the_real_decimal_string_contract(case):
+    m, s, a, calls, parent = case
+    reader = m.publication_reader()
+    assert reader.reader.repository == m.REPOSITORY
+    assert reader.repository_id == str(m.REPOSITORY_ID)
+    assert isinstance(reader.repository_id, str) and calls == []
+
+
+def test_original_integer_call_is_still_rejected_by_strict_api(case):
+    m, s, a, calls, parent = case
+    from platform_core.runner_contract import Rejected
+
+    with pytest.raises(Rejected, match="publication_closure_reader_scope"):
+        m.PublicationRunReader(m.GithubReader(m.REPOSITORY), m.REPOSITORY_ID)
+    assert calls == []
+
+
+def test_publication_contract_is_checked_before_native_preflight(case, monkeypatch):
+    m, s, a, calls, parent = case
+    from platform_core.runner_contract import Rejected
+
+    # Restore the actual preflight instead of the isolated stop installed by case.
+    spec = importlib.util.spec_from_file_location("actual_recovery_preflight", m.HERE)
+    actual = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(actual)
+    monkeypatch.setattr(actual, "REPOSITORY", "foreign/repository")
+
+    def unexpected_read(name):
+        calls.append(name)
+        raise AssertionError("native_read_before_reader_contract")
+
+    monkeypatch.setattr(actual, "read", unexpected_read)
+    with pytest.raises(Rejected, match="untrusted_build_repository"):
+        with actual.original():
+            raise AssertionError("unexpected_live_context")
+    assert calls == []

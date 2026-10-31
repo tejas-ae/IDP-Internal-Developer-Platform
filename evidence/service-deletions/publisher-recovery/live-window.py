@@ -226,9 +226,15 @@ def empty_history(binding):
     assert not child.exists() and not child.is_symlink(), "recovery_history_already_exists"
 
 
+def publication_reader():
+    """Validate the publication API's decimal-string contract before a window."""
+    return PublicationRunReader(GithubReader(REPOSITORY), str(REPOSITORY_ID))
+
+
 @contextmanager
 def original():
     """Reopen original metadata and freshly validate the updated Pending holder."""
+    publications = publication_reader()
     tls = read("tls-review.json")
     assert datetime.fromisoformat(tls["expires_at"]) > datetime.now(UTC) + timedelta(minutes=30)
     assert digest(FOLDER / "tls/ca.pem") == tls["ca_sha256"]
@@ -445,6 +451,7 @@ def original():
             resources=resources,
             targets=targets,
             github=github,
+            publications=publications,
             source=head,
             tools=tools,
             installed=installed,
@@ -578,7 +585,7 @@ def run(scope, approval):
             delivery.prepare_grant()
             delivery.install_secret()
             dispatched = delivery.dispatch()
-            reader = GithubReader(REPOSITORY)
+            reader = live["publications"].reader
             publisher = wait_for_job(
                 c, reader, dispatched["workflow_run_id"], scope["workflow_id"], live["source"]
             )
@@ -625,7 +632,7 @@ def run(scope, approval):
             sources = resources.sources(
                 publisher,
                 runner,
-                PublicationRunReader(reader, REPOSITORY_ID),
+                live["publications"],
                 RunnerDrainReader(live["client"]),
                 deployed,
                 deployment.collect,

@@ -1,0 +1,66 @@
+{
+  "recorded_at": "2026-10-31T17:28:48.001498+00:00",
+  "classification": "Local reader-wiring correction and actual read-only publication-history verification; no second recovery execution",
+  "controller_sha256": "87408e5729d77020587525ce4f7ff56dce8a1a4323a0f3bd7ac19f39f825ddd6",
+  "test_source_sha256": "aa66f2b182742fbffe3b90e9d41d26858958fe71856110b1be6cfe33c66bbd5d",
+  "junit_sha256": "7e50323a6c560d4828622a9c46c0f7c001c3cf53f8552fecf0be164c9be3cc61",
+  "tests": 17,
+  "failures": 0,
+  "errors": 0,
+  "new_cases": 3,
+  "fix": "Construct PublicationRunReader with the canonical decimal-string repository ID during read-only preflight and carry the same reader into live source assembly. Keep the strict API unchanged.",
+  "new_checks": [
+    "Real factory accepts the exact repository and decimal-string ID",
+    "The old integer call remains rejected by the strict API",
+    "Foreign repository fails before native/private-file preflight reads"
+  ],
+  "actual_publication_read": {
+    "classification": "Actual read-only corrected publication reader over original catalog and GitHub history; no new workflow",
+    "cloud_writes": 0,
+    "controller_sha256": "87408e5729d77020587525ce4f7ff56dce8a1a4323a0f3bd7ac19f39f825ddd6",
+    "credential_requests": 0,
+    "native_record_sha256": "0051674cd166408ca5cec4ff6cbd8b64589803c5f9a7be94eb93e805b2a54df0",
+    "observed_at": "2026-10-31T17:27:12.996001+00:00",
+    "proof_admissions": 0,
+    "repository_id_type": "str",
+    "resource_deletions": 0,
+    "shared_teardown": false,
+    "summary": {
+      "binding": {
+        "action_id": "09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+        "evidence_mode": "aws",
+        "generation": 3,
+        "namespace": "complete-1a66b92c1fc9",
+        "operation_id": "b4d74c68-bd66-45c3-94ea-526b52722552",
+        "plan_sha256": "350224e4fec87b750531066b54db90f715c1b3802c10e4556eb9fd564888c85f",
+        "run_id": "01a183dd-881d-78b2-b31f-bcaed8e82dab",
+        "service_id": "cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61",
+        "step": "writers_fenced",
+        "workflow_id": "service-cbc248c4-7b7e-4a1e-85c5-f74c1cc91c61-generation-3"
+      },
+      "checks": {
+        "catalog_publications_bound_to_original_runs": true,
+        "observed_publication_attempts_terminal": true,
+        "workflow_inventory_stable_during_collection": true
+      },
+      "observation_sha256": "0051674cd166408ca5cec4ff6cbd8b64589803c5f9a7be94eb93e805b2a54df0",
+      "observed_at": "2026-10-31T17:27:12.947707+00:00",
+      "selected_builds": 2,
+      "terminal_attempts": 20,
+      "visible_publication_runs": 20
+    },
+    "workflow_dispatches": 0
+  },
+  "workflow_dispatches": 0,
+  "writer_credentials_requested": 0,
+  "cloud_writes": 0,
+  "proof_admissions": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "The seventeen cases include the earlier fourteen controller cases; counts are not added. They do not run the complete live matrix.",
+    "Actual corrected reads verify two selected original builds, twenty visible publication runs and twenty terminal attempts with stable inventories. This is observation, not a future permission fence or accepted SQL writer proof.",
+    "Runtime src/scripts/workflows are unchanged from hosted source 00b7b2346bcddac3355a35bcad41a1a5cfd7789f. The evidence-only operational correction is locally checked and has not run another live window.",
+    "No successor delivery/approval is prepared; the consumed recovery remains retained at its original canonical path."
+  ]
+}

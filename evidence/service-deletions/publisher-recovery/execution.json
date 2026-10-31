@@ -1,0 +1,132 @@
+{
+  "recorded_at": "2026-10-31T17:28:48.000500+00:00",
+  "classification": "Actual one approved recovery window, stopped before holder configuration; cache restored and no retry",
+  "approved_source_commit": "a5617c232ee986e596cf841803a073df871876ac",
+  "approved_controller_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a5617c232ee986e596cf841803a073df871876ac/evidence/service-deletions/publisher-recovery/live-window.py",
+  "scope_sha256": "784617b8946a4b2ff7c89e87eee0e6a84b6bc355ab18ed7d90cdaf3af18905fe",
+  "approved_controller_sha256": "3d96f18765e07d4185dbf3a3f928d22a8eb729bc38fa34d312c49c7108125253",
+  "owner_approval_recorded": true,
+  "one_window_approval_consumed": true,
+  "window": {
+    "scope_sha256": "784617b8946a4b2ff7c89e87eee0e6a84b6bc355ab18ed7d90cdaf3af18905fe",
+    "started_at": "2026-10-31T17:22:08.170435+00:00",
+    "state": "stopped_requires_review",
+    "stopped_at": "2026-10-31T17:23:45.883179+00:00"
+  },
+  "controller_stop": "publication_closure_reader_scope",
+  "stop_explanation": "The controller supplies the integer repository constant to PublicationRunReader, whose unchanged API requires a decimal string. The stop is before profile construction.",
+  "cache_stages": {
+    "apply": {
+      "daemonset_spec_sha256": "63d90d186f69818aa591e384af8cc90a694f6c6be798b4c903091327e5a96ef3",
+      "generation": 4,
+      "intent_saved_at": "2026-10-31T17:22:09.523330+00:00",
+      "request_sha256": "a559b94d9fe8a7f847ac3670f2c391eb3c407d2282b5c7486ed3c39ddb49f8b2",
+      "result": "verified",
+      "returned_at": "2026-10-31T17:22:09.826322+00:00",
+      "send_claimed": true,
+      "update_id": "df157476-4a5a-370f-9470-684968ed8b22",
+      "verified_at": "2026-10-31T17:22:25.868012+00:00"
+    },
+    "restore": {
+      "daemonset_spec_sha256": "088576e87d18408950cdd604ed661ce25ef8631b5d4d085aeee1508faf9e5495",
+      "generation": 5,
+      "intent_saved_at": "2026-10-31T17:23:47.488094+00:00",
+      "request_sha256": "138e34280264eefdd7ea0d20087ee620e6c3814193f9c5e147e2c145ad8764cf",
+      "result": "verified",
+      "returned_at": "2026-10-31T17:23:47.822902+00:00",
+      "send_claimed": true,
+      "update_id": "b6001480-edb4-3fca-ad6c-ebd3e6486d22",
+      "verified_at": "2026-10-31T17:24:04.179204+00:00"
+    }
+  },
+  "claimed_to_restore_verified_seconds": 116.008769,
+  "metric_limit": "Elapsed controller claim to verified cache restoration for this unsuccessful attempt; not provisioning speed, a credential-denial result or service recovery time.",
+  "holding_run": {
+    "id": 41224269435,
+    "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41224269435",
+    "source": "a5617c232ee986e596cf841803a073df871876ac",
+    "attempt": 1,
+    "conclusion": "failure",
+    "job_id": 124605030414,
+    "job_binding_reached": true,
+    "unstarted_pending_cleanup_steps_accepted": true,
+    "terminal_reason": "profile_fetch_deadline",
+    "terminal_stage": "profile_fetch",
+    "log_sha256": "a030367e007440c1b21ac810624829918069eed71bdcd771548bb3857b3094c9"
+  },
+  "retained_parent_sha256": "b4404a088391443ec3cc6c7b3610441c870d0bcfcae4411cdc8faa0557d39a78",
+  "retained_recovery_sha256": "a99192d81ecd205bc2102ef391258ba8b8439196d296c73cf20600f799d433f3",
+  "distinct_nonce_verified": true,
+  "delivery_steps": {
+    "dispatch": {
+      "state": "checked"
+    },
+    "secret": {
+      "state": "checked"
+    }
+  },
+  "independent_readback": {
+    "catalog": {
+      "catalog_writes": 0,
+      "current_action_observed": true,
+      "deletion_executions": 1,
+      "desired_state": "absent",
+      "reserved_actions": 1,
+      "service_generation": 3
+    },
+    "pod": {
+      "pin": {
+        "definition_sha256": "4716789fd5216d42466f191486b2dd2e7caeea595c6be34adf20b0e695b5eb84",
+        "kind": "Pod",
+        "name": "writer-holder-09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+        "namespace": "idp-run-cbc248c47b7e4a1e85c5f74c1cc91c61",
+        "uid": "04b91dfc-64c2-465f-bbad-889bb7c1a91d"
+      },
+      "phase": "Pending",
+      "scheduled": true,
+      "container_observation": {
+        "count": 1,
+        "all_waiting": true,
+        "restart_counts": [
+          0
+        ],
+        "running_or_terminated_state_present": false
+      }
+    },
+    "required_secret_absent": true,
+    "creation_secret_slot_untouched": true,
+    "service_fences": {
+      "publisher": {
+        "present": false
+      },
+      "repository": {
+        "present": false
+      },
+      "runner": {
+        "present": false
+      }
+    },
+    "original_parent_unchanged": true,
+    "native_record_sha256": "0125f18400b9fc8cff727ad74b3662e1d2b155b092db3fea130575ea60f30b77"
+  },
+  "credential_agent_updates": 2,
+  "github_fetch_secrets_created": 1,
+  "holding_workflow_dispatches": 1,
+  "bootstrap_payloads_published": 0,
+  "transport_objects_written": 0,
+  "holder_secrets_prepared": 0,
+  "holder_secrets_created": 0,
+  "holder_processes_started": 0,
+  "writer_credentials_acquired": 0,
+  "service_policies_installed": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "The controller failure is identified for this recovery attempt. It does not retroactively identify every cause of the first failed original holding job.",
+    "The hosted publisher reaches its holding step and waits for the absent profile, then terminates at its fixed fetch deadline. It receives no writer profile or held writer credential.",
+    "All original catalogs, action/run selectors, initial and recovery delivery records, approvals, failed jobs and private logs remain retained. No directory is cleared, moved or reset.",
+    "This one-use approval is consumed. The current recovery directory is nonempty. A new continuation must preserve both failed records and obtain its own complete verified scope; simply rerunning or renewing this dispatch is forbidden.",
+    "The published reader correction is unexecuted as a live window. Original approved controller bytes remain private and at their immutable Git source. No native lock handoff, accepted writer proof or ordered service removal is completed."
+  ]
+}
