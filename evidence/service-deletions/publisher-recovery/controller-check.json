@@ -1,0 +1,31 @@
+{
+  "classification": "Operational recovery controller checks with isolated temporary files and simulated cache/native stops",
+  "controller_sha256": "3d96f18765e07d4185dbf3a3f928d22a8eb729bc38fa34d312c49c7108125253",
+  "test_source_sha256": "3c190f98abbc1eb784f9ed15cd5b06e187131dc951276bf2b7fc199110d8f939",
+  "tests": 14,
+  "failures": 0,
+  "errors": 0,
+  "junit_sha256": "7c4d6773c953ca6da20f8ba016c28cab618fc78474a066d8d333d5884c09a730",
+  "checks": [
+    "Wrong approval creates no claim or write",
+    "Consumed window cannot replay",
+    "Verified cache application restores after native stop",
+    "Unknown apply outcomes remain retained and are not retried or restored blindly",
+    "Parent preservation check cannot skip cache restoration",
+    "Uncertain restoration is retained without resend",
+    "Existing cache approval cannot be reused",
+    "Progressed, non-private, symlink or existing recovery histories stop",
+    "GitHub metadata uses two fixed GET targets only"
+  ],
+  "external_writes": 0,
+  "proof_admissions": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "These tests do not execute the full live matrix or prove real timing, credential issuance or AWS denial. Earlier 13-case reports overlap this final 14-case count."
+  ],
+  "private_test_source_sha256": "6e6fd537117a44d9937b54b97f26b7b9036d13cfc12f5ab5e6510c360f7e3281",
+  "published_junit_sha256": "95f418557aaed27d4128d1a7440ab58316b21ad9d33639ae7065622d4c6e3b68",
+  "published_test_copy_verified": true,
+  "cache_format_ast_unchanged": true
+}

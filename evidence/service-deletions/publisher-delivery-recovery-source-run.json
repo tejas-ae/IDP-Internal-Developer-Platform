@@ -1,0 +1,53 @@
+{
+  "recorded_at": "2026-10-31T16:45:58.540421+00:00",
+  "classification": "Exact-source hosted explicit publisher delivery recovery and backend/container regressions; no live recovery",
+  "source_commit": "00b7b2346bcddac3355a35bcad41a1a5cfd7789f",
+  "run_id": 41220151302,
+  "run_number": 120,
+  "run_attempt": 1,
+  "url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41220151302",
+  "conclusion": "success",
+  "job_id": 124592832894,
+  "identity_job_skipped": true,
+  "python_tests": {
+    "tests": 3860,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_recovery_cases": 13,
+  "terraform_mock_cases": 49,
+  "application_container_checks": 6,
+  "holder_image_checks": 22,
+  "artifact_id": 13050425543,
+  "artifact_digest_verified": true,
+  "artifact_zip_sha256": "0905459ce9a7c34449ec8a270981685aa42720bdbe2fdc32fb176fd754eff00d",
+  "source_archive": {
+    "files": 406,
+    "sha256": "f6e2d8f082e9e4ceb62d7b20b96c33468bad40c39322ad51b034df990f536cf4"
+  },
+  "source_sha256": {
+    "src/platform_core/writer_delivery.py": "6620e49668788c917f2850275098dccf70d194e98a2ff223e5bdfb857c8e51de",
+    "src/platform_core/writer_delivery_recovery.py": "9a9b4c88333bb3a1f2b5f721cadddc412a5c6e1e29461f0237d718fa1b4fa62f",
+    "tests/test_writer_delivery.py": "da5468fa32b467782a2c09ed8b061d302f4079495dbef80224814c235dfb1d86"
+  },
+  "report_sha256": {
+    "tests.xml": "6dbdd8d0541bd7fd227ce56b460bcafa1941eca724f54a66f68de4a5f0a6d3b3",
+    "image-check.json": "d150c592513782f8feadef4d8a57848fd5ab336e715c7ee3b818bdc112a3bcbb",
+    "holder-image-check.json": "c1fa66e3667e317b599cafad8edf97933c01bda01f6631e99760481234cb2504",
+    "terraform-check.json": "2e928689a049898e49c76492ca8fdf82e0070d0094655880b8a9523308023e43"
+  },
+  "cloud_writes": 0,
+  "workflow_dispatches": 0,
+  "image_publications": 0,
+  "holders_started": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "New cases overlap the full Python count. The thirteen recovery cases exercise distinct-job publication, real parent locks/files and refusal of uncertain or progressed histories with simulated services. They do not execute live recovery.",
+    "All 406 archived inputs match the exact Git source. All three changed-file hashes and every original Terraform/container input map agree; original report bytes and artifact digest are verified.",
+    "The failed original holding run and consumed cache/live windows stay retained. This push-triggered verification dispatches no diagnostic or live holder job and does not identify the original failure cause.",
+    "Current holder authentication, held credential issuance/denials, continuous native lock handoff and removal/recovery remain unfinished. No cleanup or final shared teardown is authorized by these tests."
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "prepared_at": "2026-10-31T17:09:13.349478+00:00",
+  "classification": "Actual read-only publisher recovery window preflight; new owner approval pending",
+  "scope_sha256": "784617b8946a4b2ff7c89e87eee0e6a84b6bc355ab18ed7d90cdaf3af18905fe",
+  "controller_sha256": "3d96f18765e07d4185dbf3a3f928d22a8eb729bc38fa34d312c49c7108125253",
+  "published_source_observed": "00b7b2346bcddac3355a35bcad41a1a5cfd7789f",
+  "verified_runtime_source": "00b7b2346bcddac3355a35bcad41a1a5cfd7789f",
+  "verification_run_id": 41220151302,
+  "source_inputs_sha256": "9af493e1b9606e313f6e52c868744463b1e6b7c649e468c0c1686c29636b2c90",
+  "original_action_id": "09a59d70-9af2-4b47-bf9c-c2385993ec0a",
+  "original_pod_uid": "04b91dfc-64c2-465f-bbad-889bb7c1a91d",
+  "pod_definition_sha256": "4716789fd5216d42466f191486b2dd2e7caeea595c6be34adf20b0e695b5eb84",
+  "recovery_parent": {
+    "failed_preprofile": true,
+    "run_id": 41169491480,
+    "sha256": "b4404a088391443ec3cc6c7b3610441c870d0bcfcae4411cdc8faa0557d39a78",
+    "source": "9710e5777365807326ecdd564a2ca32e2ddde440"
+  },
+  "retained_image_compatibility": {
+    "changed_inputs": {
+      "src/platform_core/writer_context.py": {
+        "current": "a081ba23bb453dae42308410e35fe080e8928fbcefb13723bf98eedb78ac3d63",
+        "old": "9f75e271eb351a3d062569cc4647a37982f35ab895dc063fa69e9f6fa142b9de"
+      }
+    },
+    "changed_top_level_nodes": [
+      "github_holding_job"
+    ],
+    "image_check_report_sha256": "02c5237d4fdcd2dffe5da2e8878c41da3f4a2c9b3e3e3185b07d1946dd47cd10",
+    "image_input_count": 49,
+    "image_source": "7b8675af0d98fa82380844bd3fcd22c632fcc7fb",
+    "live_paired_startup_verified": false,
+    "operator_only_new_recovery_module": true,
+    "unchanged_inputs": 48,
+    "verified_operator_source": "00b7b2346bcddac3355a35bcad41a1a5cfd7789f",
+    "wire_runtime_unchanged": true
+  },
+  "native_original_pending_never_started": true,
+  "required_secret_absent": true,
+  "original_creation_and_update_history_verified": true,
+  "original_operator_directory_still_private_and_empty": true,
+  "recovery_delivery_directory_absent": true,
+  "current_original_resource_incarnations_rechecked": true,
+  "all_service_fences_absent": true,
+  "active_workflow_and_verified_hosted_run_rechecked": true,
+  "fixture_manifest_digest": "sha256:441c8969669e1cedf86f1fe388d9f60bcb2e983a2e826e510744ce99e01427fc",
+  "tls_leaf_chain_key_and_expiry_rechecked": true,
+  "cache_scope_sha256": "243b3cb39bddb8bd4f80476138e4d4edac1822f2bfd3cdcff148d63f858d4273",
+  "cache_controller_sha256": "c181af379d72e9bcbbb905e233a5332f4ea28a53e0d9dc86638a611d634fade1",
+  "cache_actual_default_ready_generation": 3,
+  "cache_read_only_preflight": {
+    "aws_writes": 0,
+    "controller_sha256": "c181af379d72e9bcbbb905e233a5332f4ea28a53e0d9dc86638a611d634fade1",
+    "credentials_requested": 0,
+    "native_source_matches": true,
+    "no_holder_or_identity_changes": true,
+    "observed_at": "2026-10-31T17:08:36.230555+00:00",
+    "original_agent_ready": true,
+    "scope_sha256": "243b3cb39bddb8bd4f80476138e4d4edac1822f2bfd3cdcff148d63f858d4273",
+    "sdk_requests_validated": 2
+  },
+  "planned_bounds": {
+    "bootstrap_objects": 1,
+    "cache_updates": 2,
+    "credential_samples": 4,
+    "github_fetch_secrets": 1,
+    "holder_secrets": 1,
+    "proof_admissions": 0,
+    "repository_policy_installs": 1,
+    "resource_deletions": 0,
+    "role_policy_installs": 2,
+    "session_seconds": 900,
+    "startup_seconds": 60,
+    "transport_objects": 4,
+    "workflow_dispatches": 1
+  },
+  "controller_tests": {
+    "classification": "Operational recovery controller checks with isolated temporary files and simulated cache/native stops",
+    "controller_sha256": "3d96f18765e07d4185dbf3a3f928d22a8eb729bc38fa34d312c49c7108125253",
+    "test_source_sha256": "3c190f98abbc1eb784f9ed15cd5b06e187131dc951276bf2b7fc199110d8f939",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "junit_sha256": "7c4d6773c953ca6da20f8ba016c28cab618fc78474a066d8d333d5884c09a730",
+    "checks": [
+      "Wrong approval creates no claim or write",
+      "Consumed window cannot replay",
+      "Verified cache application restores after native stop",
+      "Unknown apply outcomes remain retained and are not retried or restored blindly",
+      "Parent preservation check cannot skip cache restoration",
+      "Uncertain restoration is retained without resend",
+      "Existing cache approval cannot be reused",
+      "Progressed, non-private, symlink or existing recovery histories stop",
+      "GitHub metadata uses two fixed GET targets only"
+    ],
+    "external_writes": 0,
+    "proof_admissions": 0,
+    "resource_deletions": 0,
+    "shared_teardown": false,
+    "limits": [
+      "These tests do not execute the full live matrix or prove real timing, credential issuance or AWS denial. Earlier 13-case reports overlap this final 14-case count."
+    ],
+    "private_test_source_sha256": "6e6fd537117a44d9937b54b97f26b7b9036d13cfc12f5ab5e6510c360f7e3281",
+    "published_junit_sha256": "95f418557aaed27d4128d1a7440ab58316b21ad9d33639ae7065622d4c6e3b68",
+    "published_test_copy_verified": true,
+    "cache_format_ast_unchanged": true
+  },
+  "external_writes": 0,
+  "workflow_dispatches": 0,
+  "holder_starts": 0,
+  "credential_samples": 0,
+  "proof_admissions": 0,
+  "resource_deletions": 0,
+  "owner_approval_recorded": false,
+  "shared_teardown": false,
+  "limits": [
+    "The first preflight rejects reading a public build report as a private journal. The next stops at an overly narrow GitHub read interface. Both failed reads remain private; correction pins the public report digest and uses two fixed GET targets. No external write occurs in these reads.",
+    "The original failed delivery and all consumed approvals are retained. A separate child directory and fresh nonce are prepared only during approved execution. The existing empty operator directory is reused without removal or reset.",
+    "The retained runner image has 48 unchanged inputs; only github_holding_job differs in the remaining module. Current operator/publisher source is verified separately. This is source compatibility evidence, not a live paired-startup result.",
+    "Run must recheck current local/published source and native identities. Documentation-only descendants are allowed. The old original grant remains expired; no held credential is reconstructed.",
+    "This one proposed window includes two managed cache rollouts, one new holding job/fetch secret, private S3 transport, the original Pod configuration Secret, four held samples and three service-only deny policies. Failure may leave service publishing/runner work blocked and partial state retained.",
+    "Only a verified cache application and matching current native state permit restoration. Unknown provider writes are never retried. Proof admission, physical removal, shared teardown and optional expansion are excluded.",
+    "A formatting-only cache helper change preserves its complete AST. The final controller tests and both actual read-only preflights are repeated against the final exact bytes; earlier reports remain retained and are not added to the counts."
+  ],
+  "retained_image_manifest": "sha256:df0aaf5c22d5f2275fd47247239f6d03141fe13438d151c4ec7d495e317ce3c1"
+}
