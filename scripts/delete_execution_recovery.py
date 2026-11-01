@@ -23,6 +23,7 @@ from temporalio.worker import Replayer
 
 from platform_core.config import Settings
 from platform_core.delete_execution import CHECKS, STEPS, DeleteVerifier, notify_deletions
+from platform_core.workflow_config import local_docker_network
 from platform_worker.delete_workflow import AwsServiceDeleteWorkflowV1
 
 ROOT = original.ROOT
@@ -157,7 +158,7 @@ class Recovery:
             "--name",
             name,
             "--network",
-            "idp-local_default",
+            local_docker_network(),
             "--label",
             "Fixture=" + self.j["fixture_id"],
             "--read-only",

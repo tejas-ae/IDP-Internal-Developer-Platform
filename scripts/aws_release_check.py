@@ -56,7 +56,7 @@ from platform_core.local_manifests import service_name
 from platform_core.operator_terraform import PROFILES, environment, paths, selected
 from platform_core.runner_image import selected_receipt
 from platform_core.workflow_catalog import WorkflowCatalog
-from platform_core.workflow_config import WorkflowSettings
+from platform_core.workflow_config import WorkflowSettings, local_docker_network
 from platform_dispatcher.main import Dispatcher
 from platform_worker.release_workflow import AwsServiceReleaseWorkflowV1
 
@@ -483,7 +483,7 @@ class Session(creation.CompletionSession):
             "--name",
             name,
             "--network",
-            "idp-local_default",
+            local_docker_network(),
             "--label",
             "Fixture=" + self.journal["fixture"],
             "--read-only",

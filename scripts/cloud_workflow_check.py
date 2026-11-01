@@ -31,7 +31,7 @@ from platform_core.config import Settings
 from platform_core.operator_terraform import apply, plan
 from platform_core.runner_kube import KubeRunner, ensure_admission_ready
 from platform_core.workflow_catalog import WorkflowCatalog
-from platform_core.workflow_config import WorkflowSettings
+from platform_core.workflow_config import WorkflowSettings, local_docker_network
 from platform_dispatcher.main import Dispatcher
 from platform_worker.cloud_workflow import AwsServiceRequestWorkflowV1
 from platform_worker.workflows import ServiceRequestWorkflowV1
@@ -144,7 +144,7 @@ async def check():
             "--name",
             name,
             "--network",
-            "idp-local_default",
+            local_docker_network(),
             "--label",
             "Fixture=" + fixture,
             "--read-only",
@@ -190,7 +190,7 @@ async def check():
                 "--name",
                 temporal_name,
                 "--network",
-                "idp-local_default",
+                local_docker_network(),
                 "--label",
                 "Fixture=" + fixture,
                 "-e",

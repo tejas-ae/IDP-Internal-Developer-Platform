@@ -31,7 +31,7 @@ from platform_core.endpoint_verification import EndpointCatalog
 from platform_core.runner_contract import digest
 from platform_core.runner_jobs import job_manifest
 from platform_core.workflow_catalog import WorkflowCatalog
-from platform_core.workflow_config import WorkflowSettings
+from platform_core.workflow_config import WorkflowSettings, local_docker_network
 from platform_core.workflow_models import ActivityRef, OperationRef
 from platform_dispatcher.main import Dispatcher
 from platform_worker.cloud import CloudCatalog
@@ -283,7 +283,7 @@ async def check():
             "--name",
             name,
             "--network",
-            "idp-local_default",
+            local_docker_network(),
             "--label",
             "Fixture=" + fixture,
             "--read-only",
@@ -384,7 +384,7 @@ async def check():
                 "--name",
                 temporal,
                 "--network",
-                "idp-local_default",
+                local_docker_network(),
                 "--label",
                 "Fixture=" + fixture,
                 "--user",

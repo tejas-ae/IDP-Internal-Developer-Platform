@@ -1,9 +1,19 @@
 """Local Temporal connectivity. Remote hosting needs an authenticated profile."""
 
 import os
+import re
 from dataclasses import dataclass
 
 from dotenv import dotenv_values
+
+
+def local_docker_network() -> str:
+    """Select an explicitly named project bridge, preserving the existing default."""
+    values = {**dotenv_values(".env"), **os.environ}
+    network = values.get("IDP_DOCKER_NETWORK", "idp-local_default")
+    if not isinstance(network, str) or not re.fullmatch(r"idp-[a-z0-9][a-z0-9_.-]{0,100}", network):
+        raise ValueError("Use a named idp- Docker network, not a host or container network mode")
+    return network
 
 
 @dataclass(frozen=True)

@@ -55,7 +55,7 @@ from platform_core.git_delivery import DeliveryCatalog, GitStore, publish_desire
 from platform_core.runner_image import selected_receipt
 from platform_core.runner_kube import KubeRunner
 from platform_core.workflow_catalog import WorkflowCatalog
-from platform_core.workflow_config import WorkflowSettings
+from platform_core.workflow_config import WorkflowSettings, local_docker_network
 from platform_dispatcher.main import Dispatcher
 from platform_worker.cloud_workflow import AwsServiceRequestWorkflowV1
 
@@ -193,7 +193,7 @@ class CompletionSession:
                 "--name",
                 self.temporal,
                 "--network",
-                "idp-local_default",
+                local_docker_network(),
                 "--label",
                 "Fixture=" + self.journal["fixture"],
                 "--user",
@@ -245,7 +245,7 @@ class CompletionSession:
             "--name",
             self.worker,
             "--network",
-            "idp-local_default",
+            local_docker_network(),
             "--label",
             "Fixture=" + self.journal["fixture"],
             "--read-only",
