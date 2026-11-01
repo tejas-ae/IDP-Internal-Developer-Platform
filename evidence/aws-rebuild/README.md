@@ -7,3 +7,5 @@ The [price estimate](cost-estimate.json) uses current AWS Price List Query resul
 [Operator archives](operators/README.md) retain the exact helper bytes; the receipt includes Terraform source/plan hashes. Raw plans, state, identity responses, kubeconfig, account identifiers, addresses, private balances and notification recipients remain private.
 
 Policy presence is not pod-traffic enforcement. Addon/worker readiness is not persistent-volume recovery or application delivery. New service identities, publishing/GitOps, endpoint health and the unfinished writer/removal lifecycle still require their own actual proof. Historical old-account outcomes remain historical. No shared teardown is performed.
+
+[Actual workload runtime verification](runtime/README.md) now records the new-account DNS/traffic, encrypted-PVC Pod replacement and owned fixture-cleanup results separately from this initial foundation receipt. Service IAM, CI/GitOps/application and writer/removal proof remain open.

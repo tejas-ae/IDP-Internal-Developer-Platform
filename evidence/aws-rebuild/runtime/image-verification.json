@@ -1,0 +1,22 @@
+{
+  "classification": "Original zero-write preflight and acknowledged single-repository image publication",
+  "initial_preflight": {
+    "stage": "source_repository_digest_alias",
+    "cloud_writes": 0,
+    "create_dispatch_record_present": false,
+    "controller_sha256": "9b46ca5ba276880f8eccaba50aaefba5936cc97f4e292fea314ca13589fd890f",
+    "reason": "Docker stores the pinned repository as busybox rather than docker.io/library/busybox; its digest was correct.",
+    "original_record_preserved": true
+  },
+  "corrected_publication": {
+    "source_image": "docker.io/library/busybox@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4",
+    "regional_manifest_digest": "sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4",
+    "architecture": "amd64",
+    "os": "linux",
+    "registry_manifest_matches_source": true,
+    "temporary_login_files_removed": true,
+    "controller_sha256": "f9b18119eeaac1e2088a2eae29b3ae3da6dc8ee57e5833a052018215e11d8ba9",
+    "repository_created_once": true,
+    "fixture_repository_removed_after_runtime": true
+  }
+}

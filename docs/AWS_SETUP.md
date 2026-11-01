@@ -1,5 +1,7 @@
 # AWS Access, Cost, and State Preparation
 
+Current execution has moved to a new account. Read [the migration guide](ACCOUNT_MIGRATION.md) and [current status](PROJECT_STATUS.md) before running commands below. The original default profile and `.local/cloud` context are historical; account-safe command integration remains part of the rebuild. Existing old-context operator commands do not automatically select the new deployment.
+
 The working region is `us-east-1`. The non-root operator created and verified the protected state bucket and daily cost tracker. The EKS foundation is deployed with one private Ready worker and all five managed addons active. DNS, traffic denials, restricted admission and persistent storage passed disposable runtime checks. Scoped runner permissions, operator-managed identities and catalog-to-Job repository provisioning have separate live evidence. The complete application lifecycle remains pending. Account details and credentials stay private.
 
 ## Cost envelope

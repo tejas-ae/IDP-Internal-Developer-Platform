@@ -18,6 +18,12 @@ The public cluster endpoint stays restricted to one freshly observed operator IP
 
 Application delivery, GitHub publisher bindings, actual endpoint health, runtime network/storage checks and the unfinished writer/removal lifecycle remain separate work. Recreated resources need new identities and evidence; old successful releases do not describe their health.
 
+## Runtime verification
+
+The new-account [runtime receipt](../evidence/aws-rebuild/runtime/verification.json) now passes twelve actual checks in a disposable namespace, including both allowed and blocked traffic, encrypted gp3 data retained across a Pod replacement, and independently verified fixture cleanup. Six post-cleanup checks confirm shared foundation health. This proves the selected fixture behavior, not backup/zone recovery or the unfinished service IAM/writer lifecycle.
+
+An initial image preflight stops on Docker's short repository alias before any AWS mutation. The original result stays intact. The correction accepts only known Docker Hub aliases and retains exact descriptor and registry-digest checks. The [source receipt](../evidence/aws-rebuild/runtime/source-verification.json) verifies the actual commit and hosted artifacts before live workload creation.
+
 ## Cost and retention
 
 A fresh AWS Price List Query read estimates the complete one-node demo at $7.8312 per day before credits, including a later ALB, one continuously used LCU, three public IPv4 addresses, 90 GiB gp3 using a 30-day conversion and a small variable-use allowance. This is a planning estimate, not a cap or final bill.

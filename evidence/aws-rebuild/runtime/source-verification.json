@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-11-01T22:00:42.880445+00:00",
+  "classification": "Exact-source hosted verification; no live AWS deployment",
+  "source_commit": "7e4f04048510a1b1c0cbf2cd55d7f55065385cf5",
+  "run_id": 41353803268,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41353803268",
+  "artifact_digest": "sha256:984492e1ea32160e4c8cac4c113e2205ea12b5e7490d10ade03af5e7c4780f17",
+  "source_archive_sha256": "b2779e798190690ba80a71bb8048fe7e41001fc8958e2aab645e5151649f7c98",
+  "source_input_count": 407,
+  "critical_source_hashes": {
+    "scripts/cloud_runtime_check.py": "598667b59552e158be50b5abdf8b3bad284ebcece75cf9da82a9f19c2b95de32",
+    "tests/test_cloud_runtime_manifests.py": "446ee1ef29f8770b83c73f213904b7463667c7b1b252827c2db88b85d75ea72c"
+  },
+  "python_counts": {
+    "tests": 3892,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_probe_cases_included": 6,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "success": true
+}

@@ -1,0 +1,66 @@
+{
+  "classification": "Actual new-account disposable workload networking and encrypted-volume recovery checks",
+  "source_commit": "7e4f04048510a1b1c0cbf2cd55d7f55065385cf5",
+  "source_hashes": {
+    "scripts/cloud_runtime_check.py": "598667b59552e158be50b5abdf8b3bad284ebcece75cf9da82a9f19c2b95de32",
+    "controller": "e73de4030f6f5536ae0f0163b5d556f119d4beff3f8cab158bb9cc8cc74f0c2b",
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0"
+  },
+  "fixture_id": "b6157554189b",
+  "started_at": "2026-11-01T22:03:52.907511+00:00",
+  "finished_at": "2026-11-01T22:05:08.392859+00:00",
+  "region": "us-east-1",
+  "checks": {
+    "restricted_namespace_rejects_privileged_pod": true,
+    "cluster_dns_resolves_for_both_clients": true,
+    "allowed_http_returns_exact_fixture": true,
+    "unapproved_http_times_out": true,
+    "ordinary_probe_metadata_http_times_out": true,
+    "allowed_http_still_works_after_denials": true,
+    "one_gib_encrypted_gp3_owned_volume": true,
+    "data_survives_actual_pod_replacement": true,
+    "fixture_namespace_and_class_removed": true,
+    "fixture_ebs_volume_removed": true,
+    "fixture_persistent_volume_removed": true,
+    "fixture_registry_removed": true
+  },
+  "measurements": {
+    "dns_approved_seconds": 0.9927617500070482,
+    "dns_denied_seconds": 0.9004791670013219,
+    "allowed_http_seconds": 1.1157329170091543,
+    "denied_http_seconds": 4.024185041998862,
+    "metadata_denial_seconds": 3.994826457987074,
+    "volume_provision_and_mount_seconds": 16.218095459000324,
+    "pod_replacement_and_data_check_seconds": 9.1918844999891
+  },
+  "measurement_definition": "End-to-end operator command intervals include kubectl/API/exec overhead; these are single samples, not raw network latency or comparable deployment benchmarks.",
+  "limits": [
+    "Pod replacement proves retained-volume data, not backup restoration or zone recovery.",
+    "Metadata request denial does not independently prove IMDS hop-limit enforcement.",
+    "These checks do not prove service IAM boundaries, application delivery or writer removal."
+  ],
+  "fixture_cleanup_verified": true,
+  "shared_teardown": false,
+  "shared_foundation_after": {
+    "observed_at": "2026-11-01T22:07:39.786769+00:00",
+    "checks": {
+      "cluster_active": true,
+      "nodegroup_active": true,
+      "one_node_ready": true,
+      "five_pinned_addons_active": true,
+      "six_system_pods_ready": true,
+      "four_system_policies_retained": true
+    },
+    "controller_sha256": "a10f79ef3f33f07564aac6efff4437729cd0944cc424e53b025fe79497db0919",
+    "success": true
+  },
+  "operator_archives": {
+    "prepare_runtime_image.py": "9b46ca5ba276880f8eccaba50aaefba5936cc97f4e292fea314ca13589fd890f",
+    "prepare_runtime_image_v2.py": "f9b18119eeaac1e2088a2eae29b3ae3da6dc8ee57e5833a052018215e11d8ba9",
+    "collect_runtime_source.py": "a9074fca039fa9d59720a1fe787dcb7d2e3a2063cc5975fc03b7762fcbd26395",
+    "run_new_runtime_check.py": "e73de4030f6f5536ae0f0163b5d556f119d4beff3f8cab158bb9cc8cc74f0c2b",
+    "read_after_runtime.py": "a10f79ef3f33f07564aac6efff4437729cd0944cc424e53b025fe79497db0919"
+  },
+  "raw_account_values_and_state_omitted": true,
+  "success": true
+}
