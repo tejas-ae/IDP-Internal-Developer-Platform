@@ -1,0 +1,34 @@
+{
+  "recorded_at": "2026-11-01T00:03:18.442192+00:00",
+  "classification": "Complete controller sequence and stop/restoration checks with API-signature-enforced fake IO; no live verification",
+  "controller_sha256": "3d7fd01be9ff8cabea03e9a4922557424e1416051c4f8c214b1a19ac515ffe7f",
+  "test_source_sha256": "607170c76f2a6804cf550aa9c9f9bc37c00a0737001bfb65e8f1e6864d63b10c",
+  "junit_sha256": "0438f1eeb7727ad52dd8b448613c8be269d8f0284a8e44af982e9db88ac06845",
+  "tests": 20,
+  "failures": 0,
+  "errors": 0,
+  "retained_ancestor_count": 3,
+  "complete_sequence_spec_bound": true,
+  "complete_sequence_milestones_asserted": true,
+  "checks": [
+    "The real decimal-string publication reader is constructed before native preflight",
+    "The journal prepares the Secret with sources, endpoint and CA and returns the single body used by the holder create route",
+    "The entire simulated delivery/configuration/attachment/profile/acquisition/baseline/denial/observation/finish/restore call path binds actual production method signatures",
+    "Sixteen ECR denial calls, two state denial calls, four old/later acquisitions and three service-policy installs follow the expected order in the simulated path",
+    "Wrong/consumed approval, unknown provider replies and progressed history cannot replay",
+    "A change in any retained ancestor cannot skip verified cache restoration"
+  ],
+  "cloud_writes": 0,
+  "workflow_dispatches": 0,
+  "holder_starts": 0,
+  "writer_credentials_requested": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "limits": [
+    "All twenty cases overlap the prior correction suite; counts are not added. IO spies validate complete orchestration contracts and order, not live protocol/authentication/denial/timing.",
+    "Backend/runtime source remains the already hosted verified commit 4d8259a9b56cc2460268685a9e2db16bd20eeba7; the corrected operational caller has separate local and actual read-only checks."
+  ],
+  "published_junit_sha256": "1aee562314841052deb098bc5bb060116a45462e4b5167175de2a982df609bf0",
+  "published_copy_verified": true
+}
