@@ -1272,3 +1272,12 @@ Replace that call with the body returned by prepare_secret(sources, endpoint, ca
 ## Finish the corrected verification scope
 
 Prepare a separate controller/child path binding all three expired failed attempts, the same original action/holder image, fixed journal Secret call and a fresh cache scope at restored generation seven. Twenty exact-byte controller cases pass, including the entire simulated signature/order walk and restoration despite the latest ancestor changing. The complete actual scope review verifies all original native/source/TLS/resource identities and absent Secret/fences. An initial EKS association GET timeout is retained; its read-only retry passes unchanged bounds. [Current exact scope](PUBLISHER_DELIVERY_RECOVERY.md#current-verification-window). No job, secret, credential, policy, proof or resource removal occurs during preparation. A new one-window owner approval is pending; all earlier approvals remain consumed.
+
+
+## Recreate the foundation in the new account
+
+November 1: verify the separately configured non-root `idp-new` account and current service/credit prerequisites. Keep the historical default profile, context, bootstrap state, catalogs, journals and ten pre-existing source changes intact. Create independent protected state storage; all six native security checks pass.
+
+Refresh the full-demo price estimate and inspect existing gross-cost budget alerts without modifying recipients. Recheck the exact operator address through two agreeing services, then apply the reviewed 50-create foundation plan. The actual apply returns successfully in 740.217478 seconds; fifteen independent AWS/Kubernetes checks pass. Install the four existing reviewed system network policies after server dry-run and activate only CoreDNS/EBS, leaving the other fifty resources unchanged. Nine final checks pass: five exact addon versions active, six Ready system pods and one Ready private worker.
+
+Publish sanitized source/plan references, actual results, limits and retained operator archives under [new-account evidence](../evidence/aws-rebuild/README.md). Do not treat foundation readiness as workload isolation, persistent-volume recovery, application delivery or completed writer/removal proof. No shared teardown or old-account mutation occurs.

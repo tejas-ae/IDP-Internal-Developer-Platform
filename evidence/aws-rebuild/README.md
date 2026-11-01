@@ -1,0 +1,9 @@
+# New-account foundation evidence
+
+The [verification receipt](verification.json) records actual new-account bootstrap storage, a 50-create initial EKS foundation apply, four exact system network policies and a separate two-create CoreDNS/EBS activation. Independent AWS and Kubernetes reads confirm one Ready private worker, all five pinned addons active and six system pods Ready. [Architecture and continuation boundaries](../../docs/ACCOUNT_MIGRATION.md).
+
+The [price estimate](cost-estimate.json) uses current AWS Price List Query results for the complete intended one-node demo. It is not measured spending, a spending cap or a promise about the final bill.
+
+[Operator archives](operators/README.md) retain the exact helper bytes; the receipt includes Terraform source/plan hashes. Raw plans, state, identity responses, kubeconfig, account identifiers, addresses, private balances and notification recipients remain private.
+
+Policy presence is not pod-traffic enforcement. Addon/worker readiness is not persistent-volume recovery or application delivery. New service identities, publishing/GitOps, endpoint health and the unfinished writer/removal lifecycle still require their own actual proof. Historical old-account outcomes remain historical. No shared teardown is performed.

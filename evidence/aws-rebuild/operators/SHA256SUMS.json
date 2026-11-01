@@ -1,0 +1,14 @@
+{
+  "apply_new_bootstrap.py": "5a51f3fef663ef355be16f716e814252124f4d4616b023f68161077afc1b9d10",
+  "check_cost_and_budget.py": "7e7e2ee50b9407928aedcd30fbc09d27918bfe8bf57bcf504d1e54305b6d8145",
+  "check_operator_route.py": "75e75b4ca3b8442a878cb8974e47b0b8bc8652d7d0cea18854a0603d8adf60c5",
+  "deploy_new_foundation.py": "5f096ac60159034b7258c9002a10df50d93d6ec30bd57400059c26f492d7a492",
+  "enable_new_system_addons.py": "16a3fb9fadd445e598e20d25628c61f81ebbcbfb607d8f327d3efd023766ee45",
+  "prepare_new_bootstrap.py": "ae9a21406902713abfb2c6a49eb5bc7220ac0526d855e94d96c93e16caa596e7",
+  "prepare_new_foundation.py": "341a04927e95ebb90f7dcefa5eb122af6f180e22d5f8fb2bf2efd17b99857fb5",
+  "read_bootstrap_and_addons.py": "06e22bd1b82719c7381def3c70cba5d4c545bc01c3e7a423d19d5620325a97ec",
+  "read_new_account.py": "1b5f618ac8269f73bd1781bf5a7bf1cdfc66cb0f18a2eae356d1b4928f968efe",
+  "read_new_quotas.py": "f7fa37af0cac5c27d8ff424e70252a11ee5e6539c277d33719167e092c7e9f87",
+  "verify_new_foundation.py": "321bd23a82b0a836107f6eb3c99737b3973101db5fd540b89125fad91698b05f",
+  "verify_new_system_addons.py": "f108620f4187895820b6fa89bc0ee5e3b64de0908d1a046742fb53c1a0bf81cc"
+}

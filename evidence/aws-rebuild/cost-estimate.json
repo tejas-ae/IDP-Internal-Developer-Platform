@@ -1,0 +1,195 @@
+{
+  "observed_at": "2026-11-01T21:15:34.101626+00:00",
+  "classification": "Fresh AWS Price List Query estimate, not measured spending or a cap",
+  "source_sha256": "9ee965082d47b458a6869fdba2aad3ffc3300ff673c2e4c18e4695537262b58a",
+  "rates": [
+    {
+      "item": "eks_standard",
+      "service_code": "AmazonEKS",
+      "filters": [
+        {
+          "Type": "TERM_MATCH",
+          "Field": "regionCode",
+          "Value": "us-east-1"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "usagetype",
+          "Value": "USE1-AmazonEKS-Hours:perCluster"
+        }
+      ],
+      "sku": "ZYWMR684YSMFHWEU",
+      "unit": "Hours",
+      "usd_per_unit": "0.1000000000",
+      "assumed_daily_quantity": "24",
+      "estimated_usd_per_day": "2.4000000000",
+      "description": "Amazon EKS cluster usage in US East (N. Virginia)"
+    },
+    {
+      "item": "node_m7i_large",
+      "service_code": "AmazonEC2",
+      "filters": [
+        {
+          "Type": "TERM_MATCH",
+          "Field": "regionCode",
+          "Value": "us-east-1"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "instanceType",
+          "Value": "m7i.large"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "operatingSystem",
+          "Value": "Linux"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "tenancy",
+          "Value": "Shared"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "preInstalledSw",
+          "Value": "NA"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "capacitystatus",
+          "Value": "Used"
+        }
+      ],
+      "sku": "HDXWAGH5PKCWGFHZ",
+      "unit": "Hrs",
+      "usd_per_unit": "0.1008000000",
+      "assumed_daily_quantity": "24",
+      "estimated_usd_per_day": "2.4192000000",
+      "description": "$0.1008 per On Demand Linux m7i.large Instance Hour"
+    },
+    {
+      "item": "nat_gateway",
+      "service_code": "AmazonEC2",
+      "filters": [
+        {
+          "Type": "TERM_MATCH",
+          "Field": "regionCode",
+          "Value": "us-east-1"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "usagetype",
+          "Value": "NatGateway-Hours"
+        }
+      ],
+      "sku": "M2YSHUBETB3JX4M4",
+      "unit": "Hrs",
+      "usd_per_unit": "0.0450000000",
+      "assumed_daily_quantity": "24",
+      "estimated_usd_per_day": "1.0800000000",
+      "description": "$0.045 per NAT Gateway Hour"
+    },
+    {
+      "item": "application_load_balancer",
+      "service_code": "AWSELB",
+      "filters": [
+        {
+          "Type": "TERM_MATCH",
+          "Field": "regionCode",
+          "Value": "us-east-1"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "usagetype",
+          "Value": "LoadBalancerUsage"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "operation",
+          "Value": "LoadBalancing:Application"
+        }
+      ],
+      "sku": "37CUWUT8GSNQEPUV",
+      "unit": "Hrs",
+      "usd_per_unit": "0.0225000000",
+      "assumed_daily_quantity": "24",
+      "estimated_usd_per_day": "0.5400000000",
+      "description": "$0.0225 per Application LoadBalancer-hour (or partial hour)"
+    },
+    {
+      "item": "one_load_balancer_capacity_unit",
+      "service_code": "AWSELB",
+      "filters": [
+        {
+          "Type": "TERM_MATCH",
+          "Field": "regionCode",
+          "Value": "us-east-1"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "usagetype",
+          "Value": "LCUUsage"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "operation",
+          "Value": "LoadBalancing:Application"
+        }
+      ],
+      "sku": "P2XGEJ8N3KU52WA8",
+      "unit": "LCU-Hrs",
+      "usd_per_unit": "0.0080000000",
+      "assumed_daily_quantity": "24",
+      "estimated_usd_per_day": "0.1920000000",
+      "description": "$0.008 per used Application load balancer capacity unit-hour (or partial hour)"
+    },
+    {
+      "item": "three_public_ipv4_addresses",
+      "service_code": "AmazonVPC",
+      "filters": [
+        {
+          "Type": "TERM_MATCH",
+          "Field": "regionCode",
+          "Value": "us-east-1"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "usagetype",
+          "Value": "USE1-PublicIPv4:InUseAddress"
+        }
+      ],
+      "sku": "4GQUNXTFWVSGPUZK",
+      "unit": "Hrs",
+      "usd_per_unit": "0.0050000000",
+      "assumed_daily_quantity": "72",
+      "estimated_usd_per_day": "0.3600000000",
+      "description": "$0.005 per In-use public IPv4 address per hour"
+    },
+    {
+      "item": "ninety_gb_gp3_storage",
+      "service_code": "AmazonEC2",
+      "filters": [
+        {
+          "Type": "TERM_MATCH",
+          "Field": "regionCode",
+          "Value": "us-east-1"
+        },
+        {
+          "Type": "TERM_MATCH",
+          "Field": "usagetype",
+          "Value": "EBS:VolumeUsage.gp3"
+        }
+      ],
+      "sku": "JG3KUJMBRGHV3N8G",
+      "unit": "GB-Mo",
+      "usd_per_unit": "0.0800000000",
+      "assumed_daily_quantity": "3",
+      "estimated_usd_per_day": "0.2400000000",
+      "description": "$0.08 per GB-month of General Purpose (gp3) provisioned storage - US East (N. Virginia)"
+    }
+  ],
+  "fixed_usd_per_day": "7.2312000000",
+  "variable_allowance_usd_per_day": "0.60",
+  "estimated_total_usd_per_day": "7.8312000000",
+  "scope": "Full intended one-node demo including later ALB, one LCU, three IPv4 addresses and 90GiB gp3/30 days. Actual traffic/storage may differ."
+}

@@ -1,0 +1,137 @@
+{
+  "classification": "Actual new-account bootstrap, EKS foundation, system-policy installation and addon readiness. Not an application lifecycle result.",
+  "observed_at": "2026-11-01T21:32:49.694939+00:00",
+  "implementation_base_commit": "09d23fc37b307558cbd0c7c0c53d40d03bf830aa",
+  "region": "us-east-1",
+  "profile": "idp-new",
+  "account_identity": {
+    "different_from_historical_account_verified": true,
+    "non_root_operator_verified": true,
+    "account_identifiers_omitted": true
+  },
+  "bootstrap": {
+    "terraform_creates": 6,
+    "plan_sha256": "2ca87e2bbd3374db313de1ad142bd83656bee49b4a4e94c7c79502e77732550c",
+    "apply_exit": 0,
+    "apply_elapsed_seconds": 5.159046,
+    "native_checks": {
+      "region": true,
+      "versioning": true,
+      "encryption": true,
+      "public_access_block": true,
+      "owner_enforced": true,
+      "tls_required": true
+    }
+  },
+  "initial_foundation": {
+    "terraform_creates": 50,
+    "updates": 0,
+    "deletes": 0,
+    "plan_sha256": "714338873defc1e27d9b8d2014385b07f49d1ab769297be3659ddac0f61ee4d4",
+    "apply_exit": 0,
+    "apply_elapsed_seconds": 740.217478,
+    "source_hashes": {
+      "infra/foundation/outputs.tf": "982227e03b8b87d593d9e579f91aeee469a8166f36069295b0a4d56f1157269d",
+      "infra/foundation/identity.tf": "87fa6b8a7d250178544d3305db3069078e9e827c33b363540136317abe2bf18a",
+      "infra/foundation/versions.tf": "306f9eeec9bb951f5a75609f678595e60ea67ccb54656403f370abd458c3a621",
+      "infra/foundation/network.tf": "2d7efa9cd6908ee240dd298261fcb9308a56135f1503e4823ae1eca526e733c1",
+      "infra/foundation/cluster.tf": "842479fcd837019ae68b620b2473818c17eb876efd33cefac38159a809fefccb",
+      "infra/foundation/security.tf": "f6ac9e93d3b03f0b739762e118134546c9dd4031dcafdaca037cabffdfcff7b1",
+      "infra/foundation/variables.tf": "712c46ed37804accef57aa6c9bad9576f26b71f4b2c88d6171d83555aaea1f83",
+      "infra/foundation/addons.tf": "47b89f76bdbfb85daf69205e7942e6a61820b111b3c9b6c8ff1a6c21ded91c90",
+      "infra/foundation/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af"
+    },
+    "native_checks": {
+      "cluster_active": true,
+      "cluster_owned_by_new_account": true,
+      "kubernetes_pin": true,
+      "nodegroup_active": true,
+      "single_private_worker": true,
+      "nodegroup_desired_one": true,
+      "encrypted_gp3_storage": true,
+      "required_initial_addons_active": true,
+      "private_endpoint_enabled": true,
+      "public_endpoint_single_operator": true,
+      "control_plane_exports_disabled": true,
+      "one_available_nat": true,
+      "s3_gateway_endpoint_available": true,
+      "kubernetes_operator_access_verified": true,
+      "single_node_ready": true
+    }
+  },
+  "system_network": {
+    "policy_count": 4,
+    "exact_content_verified": true,
+    "server_dry_run_passed": true,
+    "pod_traffic_enforcement_verified": false,
+    "manifest_sha256": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0"
+  },
+  "system_addons": {
+    "terraform_creates": 2,
+    "updates": 0,
+    "deletes": 0,
+    "other_fifty_resources_unchanged": true,
+    "plan_sha256": "76c2d74383dd7667e93e33224ca01f8c984e8394eb72549af46ae991ba824041",
+    "apply_exit": 0,
+    "apply_elapsed_seconds": 80.02232,
+    "native_checks": {
+      "all_five_addons_active": true,
+      "all_addon_versions_match_review": true,
+      "addon_health_issues_absent": true,
+      "deployment-coredns_ready": true,
+      "deployment-ebs-csi-controller_ready": true,
+      "daemonset-ebs-csi-node_ready": true,
+      "four_exact_system_policies_present": true,
+      "single_node_ready": true,
+      "all_observed_system_pods_ready": true
+    },
+    "system_pod_count": 6
+  },
+  "cost": {
+    "classification": "Fresh AWS Price List Query estimate, not measured spending or a cap",
+    "price_api_observed_at": "2026-11-01T21:15:34.101626+00:00",
+    "full_demo_estimated_usd_per_day": "7.8312000000",
+    "gross_cost_budget_filters_verified": true,
+    "existing_monthly_budgets": 2,
+    "alert_subscribers_configured": true,
+    "recipient_activation_and_delivery_verified": false,
+    "credit_eligibility_verified_privately": true,
+    "credit_balance_and_grant_details_omitted": true,
+    "spending_cap_enforced": false
+  },
+  "preservation": {
+    "old_private_context_and_bootstrap_state_hashes_unchanged": true,
+    "existing_source_files_preserved": 10,
+    "catalog_maintenance_performed": false,
+    "old_journals_rebound": false,
+    "global_default_profile_or_kubernetes_context_changed": false
+  },
+  "measurements": {
+    "apply_elapsed_definition": "Terraform apply dispatch to successful process return, excluding preflight and independent verification.",
+    "manual_effort_seconds": null,
+    "application_provisioning_or_deployment_speed": null,
+    "comparison_speedup_claimed": false
+  },
+  "operator_archives": {
+    "apply_new_bootstrap.py": "5a51f3fef663ef355be16f716e814252124f4d4616b023f68161077afc1b9d10",
+    "check_cost_and_budget.py": "7e7e2ee50b9407928aedcd30fbc09d27918bfe8bf57bcf504d1e54305b6d8145",
+    "check_operator_route.py": "75e75b4ca3b8442a878cb8974e47b0b8bc8652d7d0cea18854a0603d8adf60c5",
+    "deploy_new_foundation.py": "5f096ac60159034b7258c9002a10df50d93d6ec30bd57400059c26f492d7a492",
+    "enable_new_system_addons.py": "16a3fb9fadd445e598e20d25628c61f81ebbcbfb607d8f327d3efd023766ee45",
+    "prepare_new_bootstrap.py": "ae9a21406902713abfb2c6a49eb5bc7220ac0526d855e94d96c93e16caa596e7",
+    "prepare_new_foundation.py": "341a04927e95ebb90f7dcefa5eb122af6f180e22d5f8fb2bf2efd17b99857fb5",
+    "read_bootstrap_and_addons.py": "06e22bd1b82719c7381def3c70cba5d4c545bc01c3e7a423d19d5620325a97ec",
+    "read_new_account.py": "1b5f618ac8269f73bd1781bf5a7bf1cdfc66cb0f18a2eae356d1b4928f968efe",
+    "read_new_quotas.py": "f7fa37af0cac5c27d8ff424e70252a11ee5e6539c277d33719167e092c7e9f87",
+    "verify_new_foundation.py": "321bd23a82b0a836107f6eb3c99737b3973101db5fd540b89125fad91698b05f",
+    "verify_new_system_addons.py": "f108620f4187895820b6fa89bc0ee5e3b64de0908d1a046742fb53c1a0bf81cc"
+  },
+  "remaining": [
+    "Runtime pod-traffic and persistent-volume recovery proof in this account.",
+    "Scoped service identities, GitHub OIDC publishing, ECR and GitOps/application delivery in this account.",
+    "Original unfinished writer authentication/denial, continuous native state-lock handoff and ordered service-removal/recovery/absence work.",
+    "Final portal captures, actual demonstration video, pending accessibility and learner reproduction."
+  ],
+  "shared_teardown": false,
+  "success": true
+}

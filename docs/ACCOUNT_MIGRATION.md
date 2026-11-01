@@ -1,0 +1,33 @@
+# Rebuilding the deployment in another account
+
+The owner has moved AWS execution to a new account. The agreed architecture, implementation sequence and learning/evidence requirements remain. This is a new deployment of the existing implementation; historical service actions and resource observations keep their original account identity.
+
+## Account selection and state
+
+Use the dedicated non-root `idp-new` profile and `us-east-1`. The historical default profile and `.local/cloud` context remain unchanged. Existing old-context helpers must not be pointed at the new credentials without account/context integration.
+
+The new deployment keeps private context, bootstrap state, backend inputs, plans, logs and receipts under `.local/accounts/idp-new`. It uses a newly created state bucket and independent Terraform initialization data. Do not copy old-account state into that backend or rewrite old writer journals. Plans are bound to the new account, input/source hashes and exact operation scope.
+
+A native read verifies all six bootstrap controls: region, versioning, encryption, blocked public access, enforced bucket ownership and required TLS. The current initial foundation operation is recorded separately. Its completion must be established by the actual apply result and independent native observations; a successful plan alone is insufficient.
+
+## Foundation and remaining work
+
+The initial foundation uses Kubernetes 1.36, one private `m7i.large` worker, two physical zones, one NAT gateway and the existing network/identity constraints. Compatible earlier addon pins are retained. The node AMI release is freshly resolved and pinned through AWS's current recommendation. CoreDNS and EBS activation follow installation of the reviewed system network policies.
+
+The public cluster endpoint stays restricted to one freshly observed operator IPv4 `/32`, independently checked through two services. Control-plane log exports remain disabled as previously agreed; this leaves an audit/diagnostic collection gap. Existing log retention is seven days. This learning topology is not highly available.
+
+Application delivery, GitHub publisher bindings, actual endpoint health, runtime network/storage checks and the unfinished writer/removal lifecycle remain separate work. Recreated resources need new identities and evidence; old successful releases do not describe their health.
+
+## Cost and retention
+
+A fresh AWS Price List Query read estimates the complete one-node demo at $7.8312 per day before credits, including a later ALB, one continuously used LCU, three public IPv4 addresses, 90 GiB gp3 using a 30-day conversion and a small variable-use allowance. This is a planning estimate, not a cap or final bill.
+
+Existing monthly budgets have alert subscribers and exclude credits/refunds. Recipient activation and actual delivery remain unverified. No recipient or notification was added by migration tooling. Credit eligibility and expiry were checked privately; account identifiers, grant details and balances are excluded from public evidence.
+
+Retain the environment. Final shared teardown requires explicit owner approval, with an exact inventory and data-retention review. No automatic destruction is configured.
+
+## Evidence
+
+See [the rebuild receipt](../evidence/aws-rebuild/verification.json) for the actual observed outcome, source references, limitations and remaining work. Raw native responses, account-specific values, kubeconfig and state stay private. Preserve every failed or uncertain attempt and use the recorded original state for reconciliation.
+
+Portal screenshots and the actual demonstration video remain deferred until the required implementation is ready. Written capture instructions and a video outline do not establish that recordings exist.
