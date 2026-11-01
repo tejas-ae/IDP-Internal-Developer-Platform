@@ -29,7 +29,10 @@ def selected_image():
     return expected + "@" + private["image_digest"]
 
 
-def pod(name, namespace, role, *, storage=None):
+def pod(name, namespace, role, *, storage=None, image=None):
+    source = selected_image() if image is None else image
+    if not isinstance(source, str) or not re.fullmatch(r"[^@\s]+@sha256:[a-f0-9]{64}", source):
+        raise ValueError("Use a verified immutable probe image reference.")
     spec = {
         "apiVersion": "v1",
         "kind": "Pod",
@@ -47,7 +50,7 @@ def pod(name, namespace, role, *, storage=None):
             "containers": [
                 {
                     "name": "probe",
-                    "image": selected_image(),
+                    "image": source,
                     "imagePullPolicy": "IfNotPresent",
                     "command": ["sh", "-c", "sleep 1800"],
                     "resources": {
@@ -81,8 +84,8 @@ def create(items, name):
     run(PREFIX + ["create", "-f", str(file)], name=name)
 
 
-def deployment(name, namespace, role, *, storage=None):
-    template = pod(name, namespace, role, storage=storage)
+def deployment(name, namespace, role, *, storage=None, image=None):
+    template = pod(name, namespace, role, storage=storage, image=image)
     labels = template["metadata"]["labels"] | {"probe": name}
     template["spec"]["restartPolicy"] = "Always"
     template["spec"]["terminationGracePeriodSeconds"] = 1
