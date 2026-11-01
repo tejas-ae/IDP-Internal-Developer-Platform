@@ -639,8 +639,7 @@ def run(scope, approval):
                 deployed,
                 deployment.collect,
             )
-            secret = live["active"].configuration(sources, live["tls"]["endpoint"], ca)
-            live["creation"].prepare_secret(secret)
+            secret = live["creation"].prepare_secret(sources, live["tls"]["endpoint"], ca)
             durable_save(
                 FOLDER / "startup-profile-review.json",
                 {
