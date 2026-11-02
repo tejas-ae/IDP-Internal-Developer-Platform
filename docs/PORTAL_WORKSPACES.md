@@ -20,6 +20,16 @@ Startup verifies the fixed `.local/catalog-cutover/current.json` selection, its 
 
 A separate pool uses the existing API database identity with read-only transactions. Startup and each AWS read check the pinned files, database OID, owner and schema revision. A changed/missing binding returns unavailable; no alternative catalog is selected. There is no schema upgrade or new grant. Read-only transactions block accidental writes through this pool; the API identity's other existing privileges are not revoked globally.
 
+## Recreated account without historical adoption
+
+A catalog initialized directly in a recreated account has no historical adoption or cutover receipt. Binding schema 2 selects its actual initialization result and original initialization selection, account context and successful generation-two service journal. All files are private and hash-pinned. It checks the original database name/OID, loopback host/port, schema revision, fresh initialization, matching source hashes, account/principal context and verified create/release. The ordinary native owner/revision/read-only check still runs on startup and every read. This path performs no migration or permission update and cannot substitute the local workspace database.
+
+Use a separate API with `PORTAL_AWS_ONLY=1` and its reviewed binding. It opens only the retained read-only pool, refuses local routes and every write method, and checks that pool for readiness. The ordinary API remains unchanged. Its local connection settings are not opened in this mode; an unused primary database name is a configuration placeholder, not a created or copied catalog.
+
+The development proxy keeps `/api` on the existing local API. The more specific `/api/v1/workspaces` prefix uses `PORTAL_AWS_API_ORIGIN` when configured. These server-only values may come from the ignored portal environment file; they are not `VITE_*` browser settings. Both targets accept only an explicit HTTP port on `127.0.0.1`, without credentials, paths, queries or fragments. Local records and saved local retry identities therefore keep their original API, while AWS discovery and reads use the new observer.
+
+Local verification passes twenty-nine focused backend cases, including fifteen initialization-binding cases and six AWS-only API cases, with two existing PostgreSQL integration cases reserved for hosted verification. All 281 portal cases, the production build and formatting pass; ten new cases cover proxy-origin selection. Initial local test-double and formatting failures are corrected before these passing checks. Full hosted verification and actual connection remain separate gates.
+
 ## HTTP and browser boundaries
 
 `GET /v1/workspaces` advertises fixed workspace IDs and whether they are read only. It exposes no database address or credentials. AWS appears only when configured and the caller has current membership there.

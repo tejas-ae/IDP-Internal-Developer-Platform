@@ -1,0 +1,75 @@
+{
+  "classification": "Actual AWS release with selected EKS provisioning, authenticated hosted publication, pinned Git/Application and public endpoint evidence",
+  "source_commit": "05fc974e99d12b79907ecd58760f1e4048f95722",
+  "fixture_id": "75070aaa68ca",
+  "started_at": "2026-11-02T01:20:50.964816+00:00",
+  "finished_at": "2026-11-02T01:22:24.248172+00:00",
+  "checks": {
+    "physical_ownership_and_verified_create_still_match": true,
+    "generation_two_request_initially_held": true,
+    "activation_reuses_original_provisioning_and_route": true,
+    "original_release_run_bound_before_publication": true,
+    "actual_hosted_build_admitted_and_git_published": true,
+    "actual_generation_two_endpoint_and_digest_match": true,
+    "same_original_release_recovers_after_result_commit_exit": true,
+    "physical_repository_role_application_service_and_route_unchanged": true,
+    "original_create_and_runner_rows_unchanged": true,
+    "release_does_not_select_another_runner": true,
+    "new_source_build_and_git_revision_are_distinct": true,
+    "existing_create_v1_workflow_definitions_unchanged": true
+  },
+  "expected_checks": 12,
+  "success": true,
+  "service_id": "57603af0-91e1-42c1-902a-c745ed1cce73",
+  "operation_id": "6ca54a17-ae86-43f6-aed6-8855d3842015",
+  "create_operation_id": "939050dd-e489-4b94-a5eb-0e4cf2f294b9",
+  "workflow_run_id": "01a199d8-56ae-72b5-a302-20f43aab1766",
+  "generation": 2,
+  "result_summary": {
+    "application_write_id": "c0dcb005-99ea-451e-9545-a46a2bdcca79",
+    "deployment_observation_id": "c70e62b6-7246-4681-bbfe-7a823883621b",
+    "environment": "aws",
+    "generation": 2,
+    "git_commit": "f7f77a935620e61804a9af73228341b7e2520ef5",
+    "image_digest": "sha256:20279ceed094b0459e3c5d88a6a9ddcfc43e186b530cffb93e26a3f20ccd5974",
+    "service_id": "57603af0-91e1-42c1-902a-c745ed1cce73",
+    "source_commit": "05fc974e99d12b79907ecd58760f1e4048f95722",
+    "status": "verified"
+  },
+  "recovery": {
+    "workflow_run_id": "01a199d8-56ae-72b5-a302-20f43aab1766",
+    "history_events": 33,
+    "history_replays": true,
+    "worker_exit_code": 47,
+    "same_worker_image": true,
+    "replacement_launch_through_original_result_seconds": 15.75598491699202,
+    "scheduled_activities": [
+      "begin_operation_v1",
+      "prepare_request_v1",
+      "wait_for_deployment_v1",
+      "verify_aws_release_v1"
+    ]
+  },
+  "publication_started_at": "2026-11-02T01:20:55.125498+00:00",
+  "publication_through_result_seconds": 89.11045616699266,
+  "accepted_through_result_seconds": 70.366322,
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "ownership_snapshot_sha256": "f156fe38f004fa5efeee70bdd6aef5a848b92ed0ed28b51e7db78d2c0c91bd7d",
+  "retained_for_developer_deletion": true,
+  "limits": [
+    "Operator-launched integration uses an isolated local catalog/Temporal and retained AWS foundations; continuously isolated hosting is not established.",
+    "Only the create provisions infrastructure. Release must reuse ownership and preserve the create result. Developer deletion is a separate pending action.",
+    "The public sample uses HTTP without credentials. TLS, field admission, continuous credential rotation, restoration, actual billing, video and independent learner reproduction remain open.",
+    "The actual service, route, identities, catalog and original workflow histories are retained for developer deletion. Shared final teardown still requires explicit approval; retained resources continue charging."
+  ],
+  "private_full_report_sha256": "0e218a639044cc9ff6033cace9bf325a2a60e02b2692455701135d4fe3d3fa71",
+  "publication": {
+    "run_id": 41372025343,
+    "source_commit": "05fc974e99d12b79907ecd58760f1e4048f95722",
+    "image_digest": "sha256:20279ceed094b0459e3c5d88a6a9ddcfc43e186b530cffb93e26a3f20ccd5974",
+    "git_commit": "f7f77a935620e61804a9af73228341b7e2520ef5"
+  },
+  "original_create_files_unchanged": true,
+  "shared_teardown_performed": false
+}

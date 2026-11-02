@@ -1,0 +1,27 @@
+{
+  "classification": "Local initialization-binding, observer boundary and portal proxy checks; observer/proxy not activated",
+  "backend_focused_passed": 29,
+  "new_backend_cases_included": 21,
+  "existing_integration_cases_deferred_to_hosted_run": 2,
+  "frontend_cases_passed": 281,
+  "new_proxy_origin_cases_included": 10,
+  "frontend_production_build_passed": true,
+  "formatting_passed": true,
+  "input_checksums": {
+    "src/platform_api/app.py": "d56a5b03c29e8e55f3d28cf8f3507f9a583c635d21af16cdddfabdace7659d78",
+    "src/platform_api/retained.py": "28338301cb71fd1265ab9f698cf590bad5f19ca425223a79e5192d2c3abf8428",
+    "tests/test_initialized_portal_binding.py": "52296fa8d355de1f20e031294c87228357765e87a9d196e106c5293e995d6f45",
+    "tests/test_aws_only_portal_api.py": "9c10a234b5e2ef857a9b365d14b2248e033dace33f068c300813b85a37cc2aa4",
+    "portal/vite.config.ts": "f6f88f3255bf009db82346c4c60c3356bf5a9ad96800afae429444a794ed20d3",
+    "portal/src/serverApiOrigin.ts": "9b463f809776de6ce921f2ca00bbdcebdcce67f07e5576b82cbf02c7affe9b59",
+    "portal/src/serverApiOrigin.test.ts": "586af9430dc3f34a04dbab1f45b1b9b1e6e147969b3195d7049e3cb19cb2472b"
+  },
+  "retained_failure_notes": [
+    "Initial observer test double omitted the existing pool check_connection method; six local fixture failures corrected before passing checks.",
+    "Initial frontend formatting check failed; formatted the new test before passing tests/build/style."
+  ],
+  "hosted_verification": "Pending publication",
+  "actual_observer_or_proxy_activation": false,
+  "catalog_maintenance_or_iam_changes": false,
+  "success": true
+}

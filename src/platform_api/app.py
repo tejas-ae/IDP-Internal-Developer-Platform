@@ -60,6 +60,9 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
     catalog = Catalog(pool)
     binding_path = os.environ.get("PORTAL_AWS_BINDING")
     retained = RetainedCatalog(RetainedBinding.load(settings, binding_path)) if binding_path else None
+    aws_only = os.environ.get("PORTAL_AWS_ONLY")
+    if aws_only not in {None, "1"} or (aws_only and retained is None):
+        raise RuntimeError("AWS-only API requires a reviewed retained catalog binding")
     history_path = os.environ.get("PORTAL_HISTORY_MANIFEST")
     if history_path and retained is None:
         raise RuntimeError("Saved AWS histories require the fixed retained catalog")
@@ -71,13 +74,17 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
 
     @asynccontextmanager
     async def lifespan(app):
-        pool.open()
+        if not aws_only:
+            pool.open()
         try:
-            pool.wait(timeout=10)
-            with pool.connection() as connection:
-                revision = connection.execute("SELECT version_num FROM catalog.alembic_version").fetchone()
-                if revision is None or revision["version_num"] != CATALOG_REVISION:
-                    raise RuntimeError("Run catalog migrations before starting the API")
+            if not aws_only:
+                pool.wait(timeout=10)
+                with pool.connection() as connection:
+                    revision = connection.execute(
+                        "SELECT version_num FROM catalog.alembic_version"
+                    ).fetchone()
+                    if revision is None or revision["version_num"] != CATALOG_REVISION:
+                        raise RuntimeError("Run catalog migrations before starting the API")
             if retained:
                 retained.pool.open()
                 retained.pool.wait(timeout=10)
@@ -86,10 +93,25 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
         finally:
             if retained:
                 retained.pool.close()
-            pool.close()
+            if not aws_only:
+                pool.close()
 
     app = FastAPI(title="Internal Developer Platform", version="0.1.0", lifespan=lifespan)
     bearer = HTTPBearer(auto_error=False)
+
+    if aws_only:
+
+        @app.middleware("http")
+        async def aws_read_surface(request, call_next):
+            path = request.url.path
+            allowed = path in {"/health/live", "/health/ready", "/v1/workspaces"} or path.startswith(
+                "/v1/workspaces/aws/"
+            )
+            if not allowed:
+                return JSONResponse({"detail": "Workspace not configured"}, status_code=404)
+            if request.method != "GET":
+                return JSONResponse({"detail": "Read-only workspace"}, status_code=405)
+            return await call_next(request)
 
     def principal(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> Principal:
         if credentials is None or len(credentials.credentials) > 16384:
@@ -221,6 +243,9 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
 
     @app.get("/health/ready")
     def ready():
+        if aws_only:
+            retained.check()
+            return {"status": "ready"}
         with pool.connection() as connection:
             revision = connection.execute("SELECT version_num FROM catalog.alembic_version").fetchone()
             if revision is None or revision["version_num"] != CATALOG_REVISION:
