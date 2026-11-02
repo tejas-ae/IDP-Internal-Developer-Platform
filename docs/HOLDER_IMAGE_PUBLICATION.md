@@ -14,6 +14,10 @@ PYTHONPATH=.:src .venv/bin/python scripts/publish_holder_image.py \
 
 Preparation authenticates the existing operator, checks the proposed repository absent and saves a private reviewed plan. It creates no AWS resource. The destination is `idp/holders/<original-action-id>`, separate from service and existing Terraform image repositories. The plan fixes region, account, action, source, image ID, immutable tag, AES256 encryption and ownership tags. A pre-existing repository refuses; it is never silently adopted.
 
+For the recreated account, pass `--preparation initial` on both prepare and publish. The default remains the historical recovery selection, with no fallback. The publisher now uses the maintained catalog factory so the shared-catalog address, owner, revision and original OID remain checked on later guards. The new plan also pins preparation mode and selection scope; changing either refuses before repository creation/upload. Existing historical plans and attempts remain immutable rather than being converted.
+
+Local regression checks pass 83 cases, including ten new publisher cases. Full source verification and a concrete new-account proposal remain pending at this preparation checkpoint. No new repository, registry authorization, upload or holder is created by these checks. [Preparation receipt](../evidence/aws-rebuild/holder-publication/preparation.json).
+
 ## Publish once and read the result
 
 Pass the returned review hash within thirty minutes:

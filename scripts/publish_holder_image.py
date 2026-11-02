@@ -39,7 +39,7 @@ from platform_core.holder_registry import (
 from platform_core.publication_fence import durable_save
 from platform_core.writer_connections import OriginalAwsReads, RetainedAwsIdentity
 from platform_core.writer_mailbox import quiet_http
-from platform_core.writer_operator import RetainedWriterSelection, WriterOperatorCatalog, _private_json
+from platform_core.writer_operator import RetainedWriterSelection, _private_json
 
 FILES = ["scripts/publish_holder_image.py", "src/platform_core/holder_registry.py"]
 
@@ -211,14 +211,14 @@ def repository_absent(client, target):
 
 
 def execute(args):
-    selection = RetainedWriterSelection(ROOT)
+    selection = RetainedWriterSelection(ROOT, preparation=args.preparation)
     identity = RetainedAwsIdentity(selection)
     settings = replace(Settings.load(ROOT), database=selection.expected["database"])
     require(settings.host == "127.0.0.1", "holder_registry_original_local_catalog")
     source = committed({name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in FILES})
     image, image_sha = image_report(args.image_report)
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
-        catalog = WriterOperatorCatalog(pool, selection.expected, check_selection=selection.current)
+        catalog = selection.catalog(pool, settings)
         require(catalog.inspect()["current_action_observed"], "holder_registry_original_action_required")
         target = publication_target(catalog.binding, identity.context["account_id"], image)
         directory = ROOT / ".local/cloud/holder-images" / checksum(catalog.binding)
@@ -260,6 +260,8 @@ def execute(args):
                         "target": target,
                         "publisher_source": source,
                         "image_report_sha256": image_sha,
+                        "preparation": args.preparation,
+                        "selection_scope_sha256": selection.scope,
                         "prepared_at": datetime.now(UTC).isoformat(),
                     }
                     durable_save(directory / "plan.json", plan)
@@ -280,6 +282,8 @@ def execute(args):
                     plan["target"] == target
                     and plan["publisher_source"] == source
                     and plan["image_report_sha256"] == image_sha
+                    and plan["preparation"] == args.preparation
+                    and plan["selection_scope_sha256"] == selection.scope
                     and checksum(plan) == args.publish,
                     "holder_registry_review_changed",
                 )
@@ -373,6 +377,12 @@ def main(argv=None):
     action.add_argument("--prepare", action="store_true")
     action.add_argument("--publish", metavar="REVIEW_SHA256")
     parser.add_argument("--image-report", required=True, type=Path)
+    parser.add_argument(
+        "--preparation",
+        choices=["recovery", "initial"],
+        default="recovery",
+        help="Select the genuine original preparation; no fallback",
+    )
     execute(parser.parse_args(argv))
 
 

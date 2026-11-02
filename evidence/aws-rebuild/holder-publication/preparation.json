@@ -1,0 +1,19 @@
+{
+  "classification": "Local holder publisher initial-selection and immutable-plan checks; no AWS mutation",
+  "focused_cases_passed": 83,
+  "new_publisher_cases_included": 10,
+  "preparation_mode_and_selection_scope_pinned": true,
+  "catalog_incarnation_guard_factory_used": true,
+  "legacy_recovery_default_retained": true,
+  "expired_or_changed_or_consumed_plans_refuse": true,
+  "input_checksums": {
+    "scripts/publish_holder_image.py": "f5269a78f360d74c9bc3dc520fc10d28f6721676ca67ab10e7a6ae61d004d2d5",
+    "src/platform_core/holder_registry.py": "57c9420590e382cea12d532e13c387cdd0b9a470c59d2dcb527466fcbedff9e7",
+    "tests/test_holder_registry.py": "ad95ec9ec9e8361cb9689a77ebea1ff11dd03b49d4fc90e8aaac2f0de1cb748d"
+  },
+  "full_source_verification_pending": true,
+  "native_proposal_pending": true,
+  "registry_uploads": 0,
+  "holders_installed": 0,
+  "shared_teardown": false
+}

@@ -339,7 +339,18 @@ def command(case, tmp_path, monkeypatch):
     from scripts import publish_holder_image as pub
 
     target = case["target"]
-    state = {"repository_created": False, "creates": 0, "pushes": 0, "temporary_configs": [], "failure": None}
+    state = {
+        "repository_created": False,
+        "creates": 0,
+        "pushes": 0,
+        "temporary_configs": [],
+        "failure": None,
+        "clients": 0,
+        "catalog_error": False,
+        "selection_scope": "e" * 64,
+        "selection_modes": [],
+        "factory_calls": 0,
+    }
 
     class Pool:
         def __init__(self, *args, **kwargs):
@@ -372,6 +383,9 @@ def command(case, tmp_path, monkeypatch):
             pass
 
     class Ecr:
+        def __init__(self):
+            state["clients"] += 1
+
         def describe_repositories(self, **kwargs):
             assert kwargs == {"registryId": target["account"], "repositoryNames": [target["repository"]]}
             if not state["repository_created"]:
@@ -397,12 +411,28 @@ def command(case, tmp_path, monkeypatch):
         def close(self):
             pass
 
-    selection = SimpleNamespace(current=lambda: None, expected={"database": "original"})
+    def catalog_factory(pool, settings):
+        state["factory_calls"] += 1
+        assert isinstance(pool, Pool) and settings.database == "original"
+        if state["catalog_error"]:
+            raise Rejected("writer_operator_catalog_incarnation")
+        return Catalog()
+
+    selection = SimpleNamespace(
+        current=lambda: None, expected={"database": "original"}, catalog=catalog_factory
+    )
+
+    def select(root, *, preparation):
+        assert root == tmp_path
+        state["selection_modes"].append(preparation)
+        selection.scope = state["selection_scope"]
+        return selection
+
     identity = SimpleNamespace(
         context={"account_id": target["account"], "principal_arn": "original-actor"}, current=lambda: None
     )
     monkeypatch.setattr(pub, "ROOT", tmp_path)
-    monkeypatch.setattr(pub, "RetainedWriterSelection", lambda _: selection)
+    monkeypatch.setattr(pub, "RetainedWriterSelection", select)
     monkeypatch.setattr(pub, "RetainedAwsIdentity", lambda _: identity)
     monkeypatch.setattr(
         pub,
@@ -418,7 +448,6 @@ def command(case, tmp_path, monkeypatch):
     monkeypatch.setattr(pub, "FILES", [])
     monkeypatch.setattr(pub, "image_report", lambda _: (case["image"], "f" * 64))
     monkeypatch.setattr(pub, "ConnectionPool", Pool)
-    monkeypatch.setattr(pub, "WriterOperatorCatalog", Catalog)
     monkeypatch.setattr(pub, "OriginalAwsReads", Reads)
     monkeypatch.setattr(pub, "ecr_client", lambda _: Ecr())
 
@@ -438,14 +467,19 @@ def command(case, tmp_path, monkeypatch):
         return b""
 
     monkeypatch.setattr(pub, "docker", docker)
-    state["prepare"] = lambda: pub.execute(
-        SimpleNamespace(prepare=True, publish=None, image_report=tmp_path / "unused")
+    state["prepare"] = lambda preparation="recovery": pub.execute(
+        SimpleNamespace(prepare=True, publish=None, image_report=tmp_path / "unused", preparation=preparation)
     )
 
-    def publish():
+    def publish(preparation="recovery"):
         plan = json.loads(next(tmp_path.rglob("plan.json")).read_text())
         pub.execute(
-            SimpleNamespace(prepare=False, publish=pub.checksum(plan), image_report=tmp_path / "unused")
+            SimpleNamespace(
+                prepare=False,
+                publish=pub.checksum(plan),
+                image_report=tmp_path / "unused",
+                preparation=preparation,
+            )
         )
 
     state["publish"] = publish
@@ -605,3 +639,76 @@ def test_failed_docker_diagnostic_removes_token_and_password(monkeypatch, tmp_pa
     assert len(files) == 1
     assert token not in files[0].read_text() and "offline-password" not in files[0].read_text()
     assert "denied" in files[0].read_text()
+
+
+def test_initial_preparation_and_scope_are_pinned_without_external_writes(command, tmp_path):
+    command["prepare"]("initial")
+    plan = json.loads(next(tmp_path.rglob("plan.json")).read_text())
+    assert plan["preparation"] == "initial"
+    assert plan["selection_scope_sha256"] == command["selection_scope"]
+    assert command["selection_modes"] == ["initial"]
+    assert command["factory_calls"] == 1
+    assert command["creates"] == command["pushes"] == 0
+
+
+def test_publish_cannot_switch_from_initial_to_recovery(command, tmp_path):
+    command["prepare"]("initial")
+    with pytest.raises(Rejected, match="review_changed"):
+        command["publish"]("recovery")
+    assert command["creates"] == command["pushes"] == 0
+    assert not list(tmp_path.rglob("attempt.json"))
+
+
+def test_publish_cannot_change_original_selection_scope(command, tmp_path):
+    command["prepare"]("initial")
+    command["selection_scope"] = "d" * 64
+    with pytest.raises(Rejected, match="review_changed"):
+        command["publish"]("initial")
+    assert command["creates"] == command["pushes"] == 0
+    assert not list(tmp_path.rglob("attempt.json"))
+
+
+def test_catalog_identity_refusal_precedes_registry_client_or_write(command, tmp_path):
+    command["catalog_error"] = True
+    with pytest.raises(Rejected, match="catalog_incarnation"):
+        command["prepare"]("initial")
+    assert command["clients"] == command["creates"] == command["pushes"] == 0
+    assert not list(tmp_path.rglob("plan.json"))
+
+
+@pytest.mark.parametrize("preparation", [None, "initial"])
+@pytest.mark.parametrize("action", ["prepare", "publish"])
+def test_cli_passes_explicit_selection_for_both_actions(monkeypatch, preparation, action):
+    from scripts import publish_holder_image as pub
+
+    calls = []
+    monkeypatch.setattr(pub, "execute", calls.append)
+    argv = ["--image-report", "/reviewed/report.json", "--" + action]
+    if action == "publish":
+        argv.append("a" * 64)
+    if preparation is not None:
+        argv += ["--preparation", preparation]
+    pub.main(argv)
+    assert len(calls) == 1 and calls[0].preparation == (preparation or "recovery")
+
+
+def test_cli_has_no_automatic_preparation_fallback(monkeypatch):
+    from scripts import publish_holder_image as pub
+
+    calls = []
+    monkeypatch.setattr(pub, "execute", calls.append)
+    with pytest.raises(SystemExit):
+        pub.main(["--prepare", "--image-report", "/reviewed/report.json", "--preparation", "automatic"])
+    assert not calls
+
+
+def test_expired_plan_is_not_made_reusable_by_a_matching_hash(command, tmp_path):
+    command["prepare"]("initial")
+    path = next(tmp_path.rglob("plan.json"))
+    plan = json.loads(path.read_text())
+    plan["prepared_at"] = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    durable_save(path, plan)
+    with pytest.raises(Rejected, match="review_expired"):
+        command["publish"]("initial")
+    assert command["creates"] == command["pushes"] == 0
+    assert not list(tmp_path.rglob("attempt.json"))
