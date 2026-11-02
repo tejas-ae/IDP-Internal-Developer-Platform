@@ -1,0 +1,21 @@
+{
+  "classification": "Local direct-success report adapter verification; not an activated observer",
+  "backend_focused_passed": 59,
+  "new_backend_cases_included": 26,
+  "integration_cases_deferred_to_hosted_run": 1,
+  "frontend_passed": 287,
+  "new_frontend_cases_included": 6,
+  "formatting_and_production_build_passed": true,
+  "input_checksums": {
+    "src/platform_core/report_artifacts.py": "4b97cd16835dc8e2cf7d629cc29aae4d357237baeb26be6de76574a8d2f1254a",
+    "src/platform_api/report_artifacts.py": "34b45eec9838991012b8f73e1f2b20b41544e0b94b3fd359ce418a958cf70a6f",
+    "tests/test_direct_report_artifacts.py": "7f307b583f3fcc74d80b2468ea0a4a8dcd975985ac988194e93b448be1641959",
+    "portal/src/reportArtifacts.ts": "d4b395236b739429b76463714340145a7857851a17d434e5c9d298d7596c4bdb",
+    "portal/src/reportArtifacts.test.ts": "8932cb52bc37efba266f9469918706870c38853805b6b08acae09470423135bc",
+    "portal/src/OperationArtifacts.tsx": "05bc5ecdd3d4887bc93b8a079558f32163dcc7d13158157a520ae49393e210ab"
+  },
+  "historical_recovery_contract_preserved": true,
+  "cloud_or_catalog_changes": false,
+  "hosted_verification": "Pending publication",
+  "success": true
+}

@@ -4,7 +4,7 @@ Open a recorded AWS operation, choose **Overview → Evidence**, then expand **R
 
 ## What belongs to each operation
 
-The create view includes the initial stopped checkpoint, the stopped continuation, the earlier absence readback and the successful create verification. The final report directly matches service, operation, generation, original run and recorded source/Git/image result. Its continuation fields link both earlier failures by exact file digest. The readback matches the same service and failed-checkpoint digest; its checks must match the recovery record. Matching filenames or fixture labels alone are insufficient.
+For the historical recovery layout, the create view includes the initial stopped checkpoint, the stopped continuation, the earlier absence readback and the successful create verification. The final report directly matches service, operation, generation, original run and recorded source/Git/image result. Its continuation fields link both earlier failures by exact file digest. The readback matches the same service and failed-checkpoint digest; its checks must match the recovery record. Matching filenames or fixture labels alone are insufficient.
 
 The release view contains its own successful report, twelve recorded checks and one historical replacement-launch-to-original-result interval. Create reports are not silently attached to generation two. The interval is one observed sample, not a recovery objective, speedup or newly measured result.
 
@@ -19,6 +19,14 @@ The maintained server registry fixes all report paths under `evidence/service-re
 `GET /v1/workspaces/aws/operations/{id}/artifacts` authorizes read scope and current team membership through the catalog before report lookup. `GET /v1/operations/{id}/artifacts` returns explicit unavailable coverage for the separate local operation. Unknown or another team's records return 404; an authorized operation without reviewed reports has no invented artifacts. These routes add no mutation handler, grant, migration, worker replacement or infrastructure action.
 
 Responses contain fixed report labels, status and association types, original report dates, bounded check counts, executor source, file digest and a fixed GitHub link pinned to the reviewed repository commit. Raw results, private report bodies, arbitrary prose/URLs and connection details are excluded. Opening the original published report uses the person's existing repository access separately; the platform token is not sent to GitHub.
+
+## Successful first create
+
+Schema 2 explicitly selects `layout: direct_success` and exactly two descriptors: `create_result` and `release_result`. Their maintained paths are `evidence/aws-rebuild/service-create/verification.json` and `evidence/aws-rebuild/service-release/verification.json`. The manifest cannot choose another path. Both files must verify by SHA-256 and Git blob, both reports must pass their complete five/twelve checks, and their service, fixture and original create-operation identity must correspond. A create containing recovery/continuation markers is refused in this layout. The historical schema-one recovery contract remains unchanged.
+
+Only the selected operation's report is displayed: a successful first create has one create card, not invented earlier stops. Release retains its original single recovery sample. Both still match the actual catalog operation/result. The browser requires the explicit layout, exact record order and the corresponding fixed GitHub paths; it does not infer the layout from a missing checkpoint.
+
+Local verification passes 59 focused backend cases, including 26 new cases, and 287 frontend cases, including six new cases. The frontend build and formatting pass. Hosted verification and the new observer/manifest activation are separate gates. This change creates no cloud resources or catalog records.
 
 ## Browser behavior
 

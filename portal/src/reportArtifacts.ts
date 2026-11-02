@@ -66,6 +66,7 @@ export type ArtifactView = {
   coverage: "unavailable" | "reviewed_reports";
   repository_commit?: string;
   records: ReportArtifact[];
+  layout?: "recovery" | "direct_success";
 };
 const timestamp = (x: unknown): x is string =>
   typeof x === "string" &&
@@ -95,9 +96,18 @@ export function normalizeArtifacts(
       coverage: "unavailable",
       records: [],
     };
+  if (
+    x.layout !== undefined &&
+    x.layout !== "recovery" &&
+    x.layout !== "direct_success"
+  )
+    throw Error("Unsupported report layout");
+  const direct = x.layout === "direct_success";
   const ids =
     operation.kind === "create"
-      ? ["create_initial", "create_retry", "create_readback", "create_result"]
+      ? direct
+        ? ["create_result"]
+        : ["create_initial", "create_retry", "create_readback", "create_result"]
       : operation.kind === "release"
         ? ["release_result"]
         : [];
@@ -140,7 +150,10 @@ export function normalizeArtifacts(
           Date.parse(String(r.started_at)) > Date.parse(String(r.finished_at)))
       )
         throw Error("Invalid report times");
-      const href = `https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/${repositoryCommit}/evidence/service-releases/${expected.file}`;
+      const path = direct
+        ? `evidence/aws-rebuild/service-${id === "create_result" ? "create" : "release"}/verification.json`
+        : `evidence/service-releases/${expected.file}`;
+      const href = `https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/${repositoryCommit}/${path}`;
       if (r.href !== href) throw Error("Untrusted report destination");
       const c = r.checks as Counts | null;
       if (
@@ -205,6 +218,7 @@ export function normalizeArtifacts(
     observed_at: x.observed_at,
     coverage: "reviewed_reports",
     repository_commit: repositoryCommit,
+    layout: direct ? "direct_success" : "recovery",
     records,
   };
 }

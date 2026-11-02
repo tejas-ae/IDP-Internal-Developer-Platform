@@ -48,6 +48,49 @@ function response() {
   };
 }
 describe("Reviewed report boundary", () => {
+  function directResponse(kind: "create" | "release") {
+    const value = kind === "create" ? response() : releaseResponse();
+    const row = value.records[value.records.length - 1];
+    return {
+      ...value,
+      layout: "direct_success",
+      records: [
+        {
+          ...row,
+          href: `https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/${repositoryCommit}/evidence/aws-rebuild/service-${kind}/verification.json`,
+        },
+      ],
+    };
+  }
+  it.each(["create", "release"] as const)(
+    "accepts only the actual direct %s report",
+    (kind) => {
+      const value = normalizeArtifacts(directResponse(kind), {
+        ...operation,
+        kind,
+        generation: kind === "create" ? 1 : 2,
+      });
+      expect(value.layout).toBe("direct_success");
+      expect(value.records.map((r) => r.id)).toEqual([`${kind}_result`]);
+      expect(value.records[0].parent_id).toBeNull();
+    },
+  );
+  it.each(["layout", "destination", "old_checkpoints", "missing_layout"])(
+    "refuses a malformed direct %s",
+    (change) => {
+      const value = directResponse("create");
+      if (change === "layout") value.layout = "arbitrary";
+      if (change === "destination")
+        value.records[0].href = value.records[0].href.replace(
+          "service-create",
+          "service-release",
+        );
+      if (change === "old_checkpoints") value.records = response().records;
+      const malformed =
+        change === "missing_layout" ? { ...value, layout: undefined } : value;
+      expect(() => normalizeArtifacts(malformed, operation)).toThrow();
+    },
+  );
   function releaseResponse() {
     const r = response(),
       kind = reportKinds.release_result;

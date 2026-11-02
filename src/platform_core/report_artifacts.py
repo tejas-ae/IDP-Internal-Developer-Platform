@@ -20,6 +20,18 @@ REPORTS = {
     "create_result": ("aws-create-identity-recovery-check.json", "Recorded create verification", "verified"),
     "release_result": ("aws-release-check.json", "Recorded release verification", "verified"),
 }
+DIRECT_REPORTS = {
+    "create_result": (
+        "evidence/aws-rebuild/service-create/verification.json",
+        "Recorded create verification",
+        "verified",
+    ),
+    "release_result": (
+        "evidence/aws-rebuild/service-release/verification.json",
+        "Recorded release verification",
+        "verified",
+    ),
+}
 
 
 def require(value, message="Report correspondence unavailable"):
@@ -66,8 +78,23 @@ def unavailable_artifacts(operation):
     }
 
 
-def artifact_view(operation, reports, descriptors, repository_commit):
+def artifact_view(operation, reports, descriptors, repository_commit, *, layout="recovery"):
     repository_commit = commit(repository_commit)
+    require(layout in {"recovery", "direct_success"})
+    if layout == "direct_success":
+        require(set(reports) == set(descriptors) == set(DIRECT_REPORTS))
+        create, release = reports["create_result"], reports["release_result"]
+        require(create["success"] is True and release["success"] is True)
+        require(type(create["generation"]) is int and type(release["generation"]) is int)
+        require(create["generation"] == 1 and release["generation"] == 2)
+        require(check_counts(create)["expected"] == 5 and check_counts(release)["expected"] == 12)
+        require(create["fixture_id"] == release["fixture_id"])
+        require(create["service_id"] == release["service_id"])
+        require(create["operation_id"] == create["create_operation_id"] == release["create_operation_id"])
+        require(
+            not {"continuation", "identity_collision_recovery", "reconciliation_required", "failure_type"}
+            & create.keys()
+        )
     kind = operation["kind"]
     require(kind in {"create", "release"})
     anchor_id = kind + "_result"
@@ -102,7 +129,7 @@ def artifact_view(operation, reports, descriptors, repository_commit):
         )
     )
     selected = [anchor_id]
-    if kind == "create":
+    if kind == "create" and layout == "recovery":
         initial, retry, readback = (reports[k] for k in ["create_initial", "create_retry", "create_readback"])
         require(all(report["fixture_id"] == fixture for report in [initial, retry, readback]))
         require(initial["success"] is False and retry["success"] is False and readback["success"] is True)
@@ -125,14 +152,18 @@ def artifact_view(operation, reports, descriptors, repository_commit):
         require(readback["source_commit"] == anchor["source_commit"] == retry["source_commit"])
         require(readback["checks"] == recovery["absence_checks"])
         selected = ["create_initial", "create_retry", "create_readback", anchor_id]
-    else:
+    elif kind == "release":
         require(anchor["recovery"]["workflow_run_id"] == operation["workflow_run_id"])
     records = []
     for key in selected:
         report = reports[key]
         counts = check_counts(report)
         require(counts["expected"] == (12 if key == "release_result" else 5))
-        path, title, status = REPORTS[key]
+        if layout == "direct_success":
+            path, title, status = DIRECT_REPORTS[key]
+        else:
+            name, title, status = REPORTS[key]
+            path = "evidence/service-releases/" + name
         parent = (
             "create_retry"
             if key == "create_readback"
@@ -173,7 +204,7 @@ def artifact_view(operation, reports, descriptors, repository_commit):
                 "checks": counts,
                 "source_commit": commit(report["source_commit"]),
                 "sha256": descriptors[key]["sha256"],
-                "href": f"{SOURCE_REPOSITORY}/blob/{repository_commit}/evidence/service-releases/{path}",
+                "href": f"{SOURCE_REPOSITORY}/blob/{repository_commit}/{path}",
                 "metrics": metrics,
             }
         )
@@ -183,6 +214,7 @@ def artifact_view(operation, reports, descriptors, repository_commit):
         "generation": operation["generation"],
         "observed_at": datetime.now(UTC),
         "coverage": "reviewed_reports",
+        "layout": layout,
         "repository_commit": repository_commit,
         "records": records,
     }

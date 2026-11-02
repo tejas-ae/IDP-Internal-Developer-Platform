@@ -109,9 +109,11 @@ export function OperationArtifacts({
             </details>
           ))}
           <p className="small muted">
-            Earlier stops remain part of the record. An unrecorded check is not
-            a passed check. Earlier absence does not prove current absence or
-            completed deletion. Repository access is separate.
+            {value.layout !== "direct_success" &&
+              "Earlier stops remain part of the record. "}
+            An unrecorded check is not a passed check. Earlier absence does not
+            prove current absence or completed deletion. Repository access is
+            separate.
           </p>
         </>
       )}

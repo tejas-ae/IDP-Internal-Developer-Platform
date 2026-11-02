@@ -8,7 +8,13 @@ from uuid import UUID
 
 from platform_api.retained import RetainedUnavailable
 from platform_api.saved_history import private_bytes
-from platform_core.report_artifacts import REPORTS, artifact_view, commit, unavailable_artifacts
+from platform_core.report_artifacts import (
+    DIRECT_REPORTS,
+    REPORTS,
+    artifact_view,
+    commit,
+    unavailable_artifacts,
+)
 
 
 class ReportArtifacts:
@@ -18,11 +24,21 @@ class ReportArtifacts:
             raw = private_bytes(root, self.path, 100_000)
             manifest = json.loads(raw)
             self.digest = hashlib.sha256(raw).hexdigest()
-            if manifest["schema"] != 1 or manifest["catalog_binding_sha256"] != binding.files[0][1]:
+            if manifest["catalog_binding_sha256"] != binding.files[0][1]:
                 raise ValueError("Report catalog binding mismatch")
+            if manifest["schema"] == 1:
+                self.layout = "recovery"
+                self.report_paths = {
+                    key: "evidence/service-releases/" + value[0] for key, value in REPORTS.items()
+                }
+            elif manifest["schema"] == 2 and manifest["layout"] == "direct_success":
+                self.layout = "direct_success"
+                self.report_paths = {key: value[0] for key, value in DIRECT_REPORTS.items()}
+            else:
+                raise ValueError("Unsupported report bundle")
             self.repository_commit = commit(manifest["repository_commit"])
             self.descriptors = manifest["reports"]
-            if set(self.descriptors) != set(REPORTS):
+            if set(self.descriptors) != set(self.report_paths):
                 raise ValueError("Complete reviewed bundle required")
             self.operations = manifest["operations"]
             if not isinstance(self.operations, dict) or len(self.operations) > 100:
@@ -36,12 +52,12 @@ class ReportArtifacts:
 
     def read_reports(self):
         reports = {}
-        for key, (name, _, _) in REPORTS.items():
+        for key, relative_path in self.report_paths.items():
             descriptor = self.descriptors[key]
             if not re.fullmatch(r"[a-f0-9]{64}", descriptor["sha256"]):
                 raise ValueError("Invalid report digest")
-            path = (self.root / "evidence/service-releases" / name).resolve()
-            if not path.is_relative_to(self.root.resolve() / "evidence/service-releases"):
+            path = (self.root / relative_path).resolve()
+            if not path.is_relative_to(self.root.resolve() / Path(relative_path).parent):
                 raise ValueError("Report source escaped its fixed directory")
             with path.open("rb") as source:
                 raw = source.read(200_001)
@@ -68,6 +84,12 @@ class ReportArtifacts:
                 for key in ("service_id", "generation", "kind", "workflow_id", "workflow_run_id")
             ):
                 raise ValueError("Report operation differs from catalog")
-            return artifact_view(operation, self.read_reports(), self.descriptors, self.repository_commit)
+            return artifact_view(
+                operation,
+                self.read_reports(),
+                self.descriptors,
+                self.repository_commit,
+                layout=self.layout,
+            )
         except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
             raise RetainedUnavailable("Reviewed reports unavailable") from error
