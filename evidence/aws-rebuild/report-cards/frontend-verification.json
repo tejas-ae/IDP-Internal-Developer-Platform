@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-11-02T02:35:52.840853+00:00",
+  "source_commit": "a62439f94e48a9ae76d23ec60eb35fc2b16f6063",
+  "run_id": 41378426667,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41378426667",
+  "artifact_digest": "sha256:8a88f63326c3b2940b4105044cfeeee30012731a13be055da3622b32ca43ddab",
+  "source_input_count": 59,
+  "frontend_counts": {
+    "tests": 287,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_report_cases_included": 6,
+  "formatting_and_production_build_passed": true,
+  "aws_resources_changed": false,
+  "success": true
+}

@@ -26,7 +26,7 @@ Schema 2 explicitly selects `layout: direct_success` and exactly two descriptors
 
 Only the selected operation's report is displayed: a successful first create has one create card, not invented earlier stops. Release retains its original single recovery sample. Both still match the actual catalog operation/result. The browser requires the explicit layout, exact record order and the corresponding fixed GitHub paths; it does not infer the layout from a missing checkpoint.
 
-Local verification passes 59 focused backend cases, including 26 new cases, and 287 frontend cases, including six new cases. The frontend build and formatting pass. Hosted verification and the new observer/manifest activation are separate gates. This change creates no cloud resources or catalog records.
+Source `a62439f` passes full hosted verification: 3,965 Python cases, 49 Terraform mocks, 28 container checks and a separate 287-case frontend/build/formatting run. The 26 new backend and six new frontend cases are included. Native API-role reads verify the genuine two-report manifest against both original operations/results. The separate report-enabled observer is active through the AWS proxy; the previous observer is retained for rollback. The same 53 actual PKCE/access conditions pass directly and through the proxy, with both catalogs unchanged. [Evidence and limits](../evidence/aws-rebuild/report-cards/README.md). This change creates no cloud resources or catalog records. Rendered-card inspection remains pending because browser control is unavailable; no visual pass or owner capture is claimed.
 
 ## Browser behavior
 

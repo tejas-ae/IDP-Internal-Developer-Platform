@@ -1,0 +1,43 @@
+{
+  "observed_at": "2026-11-02T02:48:45.738855+00:00",
+  "classification": "Actual read-only report binding and HTTP activation; rendered browser check pending",
+  "source_commit": "a62439f94e48a9ae76d23ec60eb35fc2b16f6063",
+  "layout": "direct_success",
+  "manifest_schema": 2,
+  "native_api_role_report_correspondence_verified": true,
+  "operation_report_counts": [
+    1,
+    1
+  ],
+  "recorded_check_counts": [
+    5,
+    12
+  ],
+  "fixed_published_paths_git_blobs_and_sha256_verified": true,
+  "historical_recovery_contract_preserved": true,
+  "historical_recovery_files_created": false,
+  "separate_observer_started": true,
+  "proxy_target_switched": true,
+  "previous_observer_retained_for_rollback": true,
+  "direct_http_passed": 53,
+  "proxy_http_passed": 53,
+  "http_counts_overlap": true,
+  "both_catalogs_rows_and_identity_unchanged": true,
+  "python_passed": 3965,
+  "terraform_mocks_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "frontend_passed": 287,
+  "frontend_formatting_and_production_build_passed": true,
+  "new_backend_cases_included": 26,
+  "new_frontend_cases_included": 6,
+  "browser_rendered_cards_verified": false,
+  "browser_check_status": "Pending: browser control is unavailable; native app fallback is denied by computer-use controls. No rendered-card result is claimed.",
+  "unexecuted_preparation_compile_failure_preserved": true,
+  "new_database_or_migration_or_grant_performed": false,
+  "new_service_requests_created": 0,
+  "aws_writes": 0,
+  "owner_screenshots_taken": false,
+  "shared_teardown_performed": false,
+  "native_and_http_success": true
+}

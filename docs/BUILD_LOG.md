@@ -1327,3 +1327,10 @@ Forty-three actual PKCE/team/read-only checks pass directly and through the port
 ## Bind reports for a successful first create
 
 Add an explicit schema-two direct-success report bundle using the actual new-account create and release reports. Preserve the original schema-one recovery chain and reject attempts to hide its failure/continuation markers. Verify both reports' success/counts, shared service/fixture/create identity, fixed repository paths, file/Git hashes and actual operation/result correspondence. The browser requires the matching layout and exact links; one successful create produces one create card without invented stops. Fifty-nine focused backend and 287 frontend cases, production build and formatting pass. Full hosted verification and actual bundle/observer activation remain pending; no database or cloud change occurs.
+
+
+## Activate the direct report bundle
+
+November 2, UTC: source `a62439f` passes 3,965 hosted Python cases, 49 Terraform mocks, 28 container checks and a separate 287-case portal/build/formatting run. Original artifact digests, all 412 backend source inputs and 59 frontend inputs verify. Native API-role reads match the actual create/release results to one report each, with five/twelve complete checks. Preserve a preparation compilation failure that stops before execution; a separately compiled correction uses the unchanged actual reports.
+
+Start a separate report-enabled observer and change only the AWS proxy destination. Keep the earlier observer for rollback. The same 53 actual PKCE/access conditions pass directly and through the portal proxy; both catalogs and the original local pending request remain unchanged. No migration, grant, cloud action or service request occurs. Browser control is unavailable and its native app fallback is denied, so rendered-card inspection stays pending. No visual pass or owner screenshot is claimed. [Evidence](../evidence/aws-rebuild/report-cards/README.md). Writer denial, native lock handoff, ordered removal and final owner captures remain next; shared teardown remains unapproved.
