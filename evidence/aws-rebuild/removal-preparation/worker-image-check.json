@@ -1,0 +1,14 @@
+{
+  "source_commit": "a62439f94e48a9ae76d23ec60eb35fc2b16f6063",
+  "checks": {
+    "nonroot_readonly_runtime": true,
+    "delete_workflow_and_catalog_import": true,
+    "no_terraform_or_kubernetes_runner_modules": true,
+    "no_operator_or_publication_modules": true,
+    "no_embedded_credentials": true,
+    "explicit_null_cloud_credential_files": true,
+    "unconfigured_profile_refused": true,
+    "selected_profile_without_network": true
+  },
+  "success": true
+}

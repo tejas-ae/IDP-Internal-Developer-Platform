@@ -14,7 +14,9 @@ The separate new PostgreSQL server, twelve runtime-role logins, verified workers
 
 The direct-success report adapter is now active through the separate observer/proxy at source `a62439f`. Full CI passes 3,965 Python cases, 49 Terraform mocks, 28 container checks and 287 frontend cases/build/formatting. Native reads match one create and one release card to their original results and five/twelve checks. The same 53 actual access conditions pass directly and through the proxy; both catalogs stay unchanged. The historical recovery contract remains intact. Rendered-card inspection is pending because browser control is unavailable. [Report-card evidence](../evidence/aws-rebuild/report-cards/README.md).
 
-Next: new-account writer authentication/denial, native lock handoff and ordered removal/recovery/absence. Historical old-account actions and consumed approvals cannot be reassigned. Portal captures/video, VoiceOver and independent learner exercises remain deferred. Final shared teardown still requires explicit owner approval.
+The fresh removal preparation now passes twenty actual ownership/backup checks, preserving all twenty-five catalog table row sets. Five versioned state backups and seventeen Kubernetes pins verify. The SQL-only worker passes eight offline checks; a consistent workflow-store backup and the original completed release history also verify. The reviewed local-only intent/first-gate controller passes seven isolated cases and actual read-only preflight. One new-account local window awaits owner approval; no intent, cloud change or removal has executed. [Scope and evidence](RECREATED_WRITER_WINDOW.md).
+
+Next: execute the separately approved local first-gate window, then new-account writer authentication/denial, native lock handoff and ordered removal/recovery/absence. Historical old-account actions and consumed approvals cannot be reassigned. Portal captures/video, VoiceOver and independent learner exercises remain deferred. Final shared teardown still requires explicit owner approval.
 
 ## Historical previous-account checkpoints
 

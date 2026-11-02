@@ -8,4 +8,7 @@ The [price estimate](cost-estimate.json) uses current AWS Price List Query resul
 
 Policy presence is not pod-traffic enforcement. Addon/worker readiness is not persistent-volume recovery or application delivery. New service identities, publishing/GitOps, endpoint health and the unfinished writer/removal lifecycle still require their own actual proof. Historical old-account outcomes remain historical. No shared teardown is performed.
 
-[Actual workload runtime verification](runtime/README.md) now records the new-account DNS/traffic, encrypted-PVC Pod replacement and owned fixture-cleanup results separately from this initial foundation receipt. Service IAM, CI/GitOps/application and writer/removal proof remain open.
+[Actual workload runtime verification](runtime/README.md) now records the new-account DNS/traffic, encrypted-PVC Pod replacement and owned fixture-cleanup results separately from this initial foundation receipt. The later [service create](service-create/README.md), [release](service-release/README.md), [portal connection](portal-connection/README.md) and [direct reports](report-cards/README.md) establish their own bounded results. Writer/removal proof remains open.
+
+
+The subsequent [native removal preparation](removal-preparation/README.md) passes twenty ownership/backup checks without changing intent or resources. Its SQL-only image passes eight offline checks; the [local first-gate proposal](../../docs/RECREATED_WRITER_WINDOW.md) has seven isolated tests and actual read-only preflight, awaiting one fresh owner approval. Existing old-account approvals remain consumed.

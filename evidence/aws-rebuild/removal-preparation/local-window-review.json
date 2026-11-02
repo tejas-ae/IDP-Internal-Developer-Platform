@@ -1,0 +1,41 @@
+{
+  "approval_required": true,
+  "backup_verified": true,
+  "catalog_writes": 0,
+  "checked_at": "2026-11-02T06:28:12.009991+00:00",
+  "cloud_changes": 0,
+  "controller_sha256": "6ec0143bf0d87eb75654dc8a48c04d15e4f41be3d1b29cccf28d3681a7c61530",
+  "generation": 2,
+  "original_temporal_state": "running",
+  "plan_sha256": "407d49df09b9e36bd56c39970c688ea55abb3f42090b7c2a39b5a7922f66a1da",
+  "worker_verified": true,
+  "proposal_sha256": "a71bf4805e58110f68d81582e72f30ffe4f5cb23268dc086f6cf36e8e8d25562",
+  "consistent_live_temporal_backup_checked": true,
+  "actual_completed_release_history_verified": true,
+  "original_release_history_events": 33,
+  "workflow_server_restart_proposed": false,
+  "controller_tests": {
+    "tests": 7,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "controller_effects_simulated": true,
+  "native_preflight_read_only": true,
+  "source_commit": "a62439f94e48a9ae76d23ec60eb35fc2b16f6063",
+  "reviewed_sources": {
+    "local-window.py": "6ec0143bf0d87eb75654dc8a48c04d15e4f41be3d1b29cccf28d3681a7c61530",
+    "new_selection_reviewed.py": "72079d3be62406bbcc2064c8073881788131fb05a93a0395ae8cad28b6194508",
+    "test_local_window.py": "2be1f946a5627a81ecb4f2e27d70c0c249159c5630464df478b6bd3ec4902171"
+  },
+  "approval_received": false,
+  "local_window_executed": false,
+  "aws_resources_removed": false,
+  "shared_teardown": false,
+  "preparation_failures_preserved": [
+    "tuple/dictionary row-reader mismatch before proposal creation",
+    "initial controller import path failure",
+    "local variable shadowing of imported module before writes",
+    "initial isolated-test collection failure from missing scripts path/async marker support"
+  ]
+}
