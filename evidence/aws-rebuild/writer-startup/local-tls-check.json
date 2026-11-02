@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-11-02T15:59:14.584833+00:00",
+  "classification": "Actual local socket-pair TLS handshake using the new private material; no remote holder authentication",
+  "tls_version": "TLSv1.3",
+  "application_protocol": "idp-holder/1",
+  "strict_certificate_and_hostname_verification": true,
+  "exact_leaf_fingerprint_matches": true,
+  "bidirectional_local_bytes_checked": true,
+  "private_material_unchanged": true,
+  "network_listener_created": false,
+  "remote_holder_connection": false,
+  "purpose_token_authenticated": false,
+  "writer_credentials_acquired": 0,
+  "remote_writes": 0,
+  "success": true
+}

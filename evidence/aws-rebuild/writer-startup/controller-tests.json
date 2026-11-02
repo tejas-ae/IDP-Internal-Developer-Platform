@@ -1,0 +1,16 @@
+{
+  "classification": "Retained isolated operational run; all external services simulated",
+  "counts": {
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "report_sha256": "14a343fa0cbb5cc95b4232c14b68f3db291da694c5fb686537b7ee7b08085e9a",
+  "controller_sha256": "4d907f170dbb545ac93a9ffba94a5b2d514cea245e9383dba28eb34c19e0c223",
+  "test_source_sha256": "df3e149a93ffb59344db9a569fcb6cfc0206dbc9d9f16ef08e69dd0cc44b5906",
+  "includes_complete_call_sequence_with_real_api_signatures": true,
+  "same_15_cases_as_earlier_local_run_not_additional_cases": true,
+  "remote_writes": 0,
+  "writer_credentials_acquired": 0
+}

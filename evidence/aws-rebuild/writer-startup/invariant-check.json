@@ -1,0 +1,12 @@
+{
+  "catalog_tables_unchanged_from_connection_preparation_through_live_preflight": 25,
+  "original_creation_journal_unchanged": true,
+  "creation_secret_slot_unprepared": true,
+  "original_and_separate_attachment_configuration_bytes_unchanged": true,
+  "live_window_claim_absent": true,
+  "cache_update_claim_absent": true,
+  "approval_absent": true,
+  "proofs_admitted": 0,
+  "remote_writes": 0,
+  "success": true
+}
