@@ -1,0 +1,47 @@
+{
+  "observed_at": "2026-11-02T14:50:13.672257+00:00",
+  "classification": "Actual original installation review and non-persistent server probes; no holder installed",
+  "published_manifest_verified_again": true,
+  "same_original_reserved_action": true,
+  "reserved_actions": 1,
+  "proofs_admitted": 0,
+  "all_historical_recorded_pins_match": true,
+  "historical_service_account_pin_recorded": false,
+  "fresh_service_account_pin_observed_twice": true,
+  "fresh_pin_is_historical_proof": false,
+  "namespace_policy_binding_and_service_account_unchanged": true,
+  "pod_and_required_secret_absent_before_and_after": true,
+  "creation_journal_not_initialized": true,
+  "operator_access_reviews_allowed": 10,
+  "policy_server_schema_dry_run_passed": true,
+  "original_policy_denies_exact_holder_dry_run": true,
+  "new_generation_typechecking_or_positive_admission_proven": false,
+  "policy_spec_sha256": "c9e09eacdd0b7a430c16fd83ea7d9bb8f034ec7f47bb8e265ac75f220fc95b54",
+  "pod_manifest_sha256": "c0a2b7a54d2e72d65c98af10c795b7926084c80b969bf08aaddf434923283b8f",
+  "catalog_tables_unchanged": 25,
+  "adapter_requests": 24,
+  "stored_api_changes": 0,
+  "holder_installations": 0,
+  "secrets_created": 0,
+  "iam_or_rbac_changes": 0,
+  "resource_deletions": 0,
+  "installation_approved": false,
+  "shared_teardown": false,
+  "success": true,
+  "review_controller_sha256": "72187141df77fb00c570c1372506c44e8973b8f35a9d0696ad8d58a4173be60a",
+  "private_proposal_sha256": "3ae24a1626ff7e79d9ad047ce04b7cea0d5f2da28da72ebe46d95a786c598b10",
+  "isolated_boundary_cases_passed": 23,
+  "retained_stopped_reviews": [
+    {
+      "stage": "before_api_calls",
+      "cause": "missing Settings import"
+    },
+    {
+      "stage": "expected_original_policy_denial",
+      "cause": "checker expected Forbidden/403 but the exact policy denial returned Invalid/422"
+    }
+  ],
+  "verified_runtime_source": "7b1f71011b5dd87acc318686576e6b7fb7cd3748",
+  "runtime_source_python_cases": 4031,
+  "new_review_script_in_that_hosted_count": false
+}
