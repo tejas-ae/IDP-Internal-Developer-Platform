@@ -1,0 +1,104 @@
+{
+  "classification": "Actual isolated new-account catalog, images, identities and delivery-controller restoration; sample service remains undeployed",
+  "source_commit": "39f49584219b5fb7709b830fe1ceb80fa055f7d0",
+  "observed_at": "2026-11-02T00:05:21.246831+00:00",
+  "source_run_id": 41363671502,
+  "catalog": {
+    "separate_physical_server": true,
+    "old_credentials_or_history_copied": false,
+    "revision": "catalog_operator_launches",
+    "initial_counts": {
+      "services": 0,
+      "operations": 0,
+      "teams": 2,
+      "memberships": 3,
+      "operator_launch_journals": 0
+    },
+    "runtime_role_logins_verified": 12,
+    "old_database_connected_or_modified": false
+  },
+  "images": {
+    "create_worker_offline_checks": 7,
+    "release_worker_offline_checks": 8,
+    "terraform_runner": {
+      "source_commit": "39f49584219b5fb7709b830fe1ceb80fa055f7d0",
+      "release_archives_verified": true,
+      "offline_nonroot_readonly_smoke_passed": true,
+      "image_pushed": true,
+      "repository_removed": false,
+      "success": true
+    }
+  },
+  "github_identity": {
+    "source_commit": "fef56c8519e7671e33936ef61bb81afb7e023315",
+    "run_id": 41362330708,
+    "signature_issuer_audience_and_time_verified": true,
+    "aws_role_assumed": false,
+    "raw_token_stored": false
+  },
+  "shared_identity_creation": {
+    "oidc_provider_creates": 1,
+    "routing_controller_creates": 6,
+    "oidc_plan_sha256": "abfffdd4e2b5fac91c451de5694ee95629ff250ced595e6b6def1fcf7a4a6ad1",
+    "routing_controller_plan_sha256": "972215609707ee6650130511165e9c137b3f27528bed21daa4cc47e5298e7ac7",
+    "oidc_native_verified": true,
+    "routing_boundary_access_trust_association_native_verified": true,
+    "before_after_state_custody_retained": true,
+    "deletes": 0
+  },
+  "controllers": {
+    "observed_at": "2026-11-02T00:05:21.246831+00:00",
+    "source_commit": "39f49584219b5fb7709b830fe1ceb80fa055f7d0",
+    "gitops": {
+      "success": true,
+      "argocd_version": "v3.5.5",
+      "controller_workloads": 3,
+      "network_policies": 5,
+      "read_only_deploy_key_registered": true,
+      "server_dry_run_passed": true
+    },
+    "routing": {
+      "success": true,
+      "version": "v3.6.0",
+      "controller_replicas": 1,
+      "crds": 2
+    },
+    "native": {
+      "ready_delivery_pods": 4,
+      "application_deployments": 0,
+      "system_policies": {
+        "system_policy_count": 4,
+        "exact_policy_content_verified": true,
+        "dedicated_cluster_context_verified": true,
+        "system_policy_sha256": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0"
+      }
+    },
+    "retained": true,
+    "sample_application_deployed": false,
+    "success": true
+  },
+  "preserved_failures": [
+    {
+      "stage": "PostgreSQL network preflight",
+      "reason": "Docker built-in network IPAM config was null; first controller stopped before creation",
+      "resolution": "Separate controller parses absent config as empty; new server ownership and isolation verify"
+    },
+    {
+      "stage": "Release-worker offline check",
+      "reason": "Inherited restrictive umask made staged source unreadable by the non-root container user",
+      "resolution": "Separate build uses readable non-secret source modes under a protected parent; eight offline checks pass"
+    },
+    {
+      "stage": "Readiness summary wrapper",
+      "reason": "Wrapper expected an addons field omitted by the returned summary after all native checks and report write passed",
+      "resolution": "Original actual report reconciled without repeating native checks or converting the failed wrapper return to success"
+    }
+  ],
+  "limits": [
+    "No sample service, hosted publishing assumption, public endpoint or new-account release is established by controller installation.",
+    "Historical publishing secret bindings remain unchanged. Fresh service execution needs a recoverable publishing cutover and a shared canonical admission/reservation catalog.",
+    "Retained project resources, histories, old account context and uncommitted source are preserved. Final shared teardown requires explicit owner approval.",
+    "No screenshot, video, backup/zone recovery, final billing or independent learner exercise is claimed."
+  ],
+  "success": true
+}

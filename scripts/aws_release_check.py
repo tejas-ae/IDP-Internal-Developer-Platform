@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import subprocess
 import time
 import traceback
@@ -53,7 +54,14 @@ from platform_core.endpoint_verification import (
 )
 from platform_core.git_delivery import DeliveryCatalog, GitStore, publish_desired
 from platform_core.local_manifests import service_name
-from platform_core.operator_terraform import PROFILES, environment, paths, selected
+from platform_core.operator_terraform import (
+    PROFILES,
+    catalog_identity,
+    environment,
+    operator_catalog,
+    paths,
+    selected,
+)
 from platform_core.runner_image import selected_receipt
 from platform_core.workflow_catalog import WorkflowCatalog
 from platform_core.workflow_config import WorkflowSettings, local_docker_network
@@ -77,6 +85,7 @@ def inputs():
         "scripts/aws_release_check.py",
         "scripts/release_execution_check.py",
         "tests/test_aws_release_fixture.py",
+        "tests/test_existing_aws_catalog.py",
         "pyproject.toml",
         "uv.lock",
         *V1,
@@ -637,7 +646,46 @@ def publish_report(report, journal, path):
     path.write_text(json.dumps(selected_report, indent=2) + "\n")
 
 
-def check(action):
+def select_existing_catalog(base, database, *, expected=None):
+    if not isinstance(database, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", database):
+        raise RuntimeError("invalid_existing_catalog_name")
+    settings = replace(base, database=database)
+    configured = operator_catalog()
+    if any(getattr(settings, key) != getattr(configured, key) for key in ("host", "port", "database")):
+        raise RuntimeError("existing_catalog_must_match_operator_admission")
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        observed = catalog_identity(pool, settings)
+    if expected is not None and observed != expected:
+        raise RuntimeError("original_existing_catalog_identity_changed")
+    return settings, observed
+
+
+def retained_catalog_settings(base, journal, catalog_db=None):
+    if "existing_catalog" in journal:
+        if not isinstance(journal["existing_catalog"], dict):
+            raise RuntimeError("original_existing_catalog_identity_missing")
+        if catalog_db is not None and catalog_db != journal["database"]:
+            raise RuntimeError("preserve_original_existing_catalog_selection")
+        settings, _ = select_existing_catalog(base, journal["database"], expected=journal["existing_catalog"])
+        return settings
+    if catalog_db is not None:
+        raise RuntimeError("cannot_rebind_original_fixture_catalog")
+    return replace(base, database=journal["database"])
+
+
+def prepare_create_catalog(base, settings, journal):
+    if "existing_catalog" in journal:
+        retained_catalog_settings(base, journal, settings.database)
+        return
+    with psycopg.connect(base.conninfo("admin"), autocommit=True) as c:
+        c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(settings.database)))
+    journal["database_created"] = True
+    save(journal)
+    initialize(settings)
+    seed_local(settings)
+
+
+def check(action, *, catalog_db=None):
     guard(action)
     source, snapshot = preflight()
     resume = action == "resume-create"
@@ -653,6 +701,9 @@ def check(action):
         directory.mkdir(mode=0o700)
         base = Settings.load(ROOT)
         settings = replace(base, database="idp_aws_release_" + fixture)
+        existing = None
+        if catalog_db is not None:
+            settings, existing = select_existing_catalog(base, catalog_db)
         journal = {
             "fixture": fixture,
             "directory": str(directory),
@@ -667,12 +718,14 @@ def check(action):
             "create_verified": False,
             "release_attempted": False,
         }
+        if existing is not None:
+            journal["existing_catalog"] = existing
         save(journal)
     else:
         journal = json.loads(JOURNAL.read_text())
         directory = Path(journal["directory"])
         base = Settings.load(ROOT)
-        settings = replace(base, database=journal["database"])
+        settings = retained_catalog_settings(base, journal, catalog_db)
         if not resume and source == journal["create_source_commit"]:
             raise RuntimeError("release_requires_a_distinct_verified_source_revision")
         if not resume:
@@ -745,12 +798,7 @@ def check(action):
             )
             configure_publication(journal)
         elif action == "create":
-            with psycopg.connect(base.conninfo("admin"), autocommit=True) as c:
-                c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(settings.database)))
-            journal["database_created"] = True
-            save(journal)
-            initialize(settings)
-            seed_local(settings)
+            prepare_create_catalog(base, settings, journal)
             with ConnectionPool(settings.conninfo("api"), kwargs={"row_factory": dict_row}) as pool:
                 accepted = Catalog(pool).create(
                     settings.issuer,
@@ -1003,10 +1051,16 @@ def show():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["images", "create", "resume-create", "release", "show"])
-    action = parser.parse_args().action
+    parser.add_argument(
+        "--catalog-db", help="Use an initialized catalog shared with operator admission, without upgrades"
+    )
+    args = parser.parse_args()
+    action = args.action
+    if args.catalog_db is not None and action in {"images", "show"}:
+        parser.error("--catalog-db is only valid for create, resume-create or release")
     if action == "images":
         images()
     elif action == "show":
         show()
     else:
-        raise SystemExit(0 if check(action) else 1)
+        raise SystemExit(0 if check(action, catalog_db=args.catalog_db) else 1)

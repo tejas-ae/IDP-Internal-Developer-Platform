@@ -1,0 +1,33 @@
+{
+  "observed_at": "2026-11-02T00:01:18.836324+00:00",
+  "classification": "Exact-source hosted verification; no live AWS deployment",
+  "source_commit": "39f49584219b5fb7709b830fe1ceb80fa055f7d0",
+  "run_id": 41363671502,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41363671502",
+  "artifact_digest": "sha256:5e9b4dfd76bf35246231c625ae217e2f59cf9305875b1efd4052b3eb0911d449",
+  "source_archive_sha256": "68f231ff5045bbe4c8a7e95c9a36a6a6b83e7b3db6b651cb011e0cd065f93d45",
+  "source_input_count": 408,
+  "critical_source_hashes": {
+    "src/platform_core/workflow_config.py": "759b24ff9062a6afc0cace07a732c9f80d6b6253f39faafcba41bf8b9c37fd51",
+    "tests/test_workflow_network.py": "f7693e042fc7a8429d7e77f44bb9781be6f9dbf693117c10d8c9024d5a96e828",
+    "scripts/cloud_workflow_check.py": "39fcb383af8214673e6f181b0356bec23f2f98533344f67c527e9b8698fe6c0f",
+    "scripts/aws_completion_check.py": "b6b3d18f13acdcb9f047b26185e5a837f52f86df4e645b579948aa3009598cb4",
+    "scripts/aws_release_check.py": "f5d02f364de1b07715d9d54e9a1f4e71b98870549e3c01fdf6183b64dbaa34ca",
+    "scripts/release_execution_check.py": "1ed48e4df966ad600e9a0207cf962f9ba0f45573d8f4edd4ea0df30254809421",
+    "scripts/delete_execution_check.py": "a4c5c99ad8f4d30fd8ab3f8b3614c2bf96046aa4866dc77f44f321825038aced",
+    "scripts/delete_execution_recovery.py": "274bd4c2df623e14a882214adea6d0c21c2d6d30dcfeaee86556b0c099b440a9"
+  },
+  "python_counts": {
+    "tests": 3902,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_cases_included": 10,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "success": true
+}

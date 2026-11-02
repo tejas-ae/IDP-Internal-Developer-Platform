@@ -24,6 +24,16 @@ The new-account [runtime receipt](../evidence/aws-rebuild/runtime/verification.j
 
 An initial image preflight stops on Docker's short repository alias before any AWS mutation. The original result stays intact. The correction accepts only known Docker Hub aliases and retains exact descriptor and registry-digest checks. The [source receipt](../evidence/aws-rebuild/runtime/source-verification.json) verifies the actual commit and hosted artifacts before live workload creation.
 
+## Separate local execution and delivery restoration
+
+Published source runs in a separate execution checkout with new private inputs, fresh database passwords, its own PostgreSQL server/volume/loopback port and owned Docker network. It shares Git history, not the original working files or runtime directories. Historical evidence remains in the original checkout and Git; it is not materialized as fresh reports in the execution checkout. The original `.local/cloud` context, catalogs and unfinished source files remain unchanged.
+
+The [delivery restoration receipt](../evidence/aws-rebuild/delivery/README.md) verifies all twelve new runtime database logins, worker offline checks, a trusted Terraform runner upload, fresh GitHub OIDC trust and the restricted routing identity. Argo CD's three workloads and the routing controller are Ready. No sample service is deployed by these installations. The first network preflight, source-permission build failure and summary-wrapper error remain preserved.
+
+The service helper now supports an explicitly selected initialized catalog through `--catalog-db`. Its host, port, database, owner and required revision must match operator admission; the journal pins the original database OID. Continued execution refuses a different incarnation or conversion of an old fixture. This path runs no catalog initializer, upgrade, role-password update or database creation. Select the same catalog for service operators and deletion reservations. The historical default fixture path remains separate.
+
+Existing GitHub publishing bindings still describe the old deployment. Preserve their original journal and recoverable private values, verify current metadata and active jobs, then perform a bounded new-account configuration cutover. Do not remove them merely to bypass a create guard or reassign an old writer approval. Actual hosted publication, service create/release, GitOps endpoint and unfinished removal proof remain required.
+
 ## Cost and retention
 
 A fresh AWS Price List Query read estimates the complete one-node demo at $7.8312 per day before credits, including a later ALB, one continuously used LCU, three public IPv4 addresses, 90 GiB gp3 using a 30-day conversion and a small variable-use allowance. This is a planning estimate, not a cap or final bill.
