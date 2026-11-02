@@ -1,4 +1,4 @@
-# Recreated-account holder publication preparation
+# Recreated-account holder publication
 
 The publisher now uses explicit initial preparation and the maintained shared-catalog guard. Its private plan pins preparation mode and selection scope as well as the original target, code source and image-report digest. Existing recovery defaults and uncertain-write refusal stay intact. [Local preparation](preparation.json).
 
@@ -8,4 +8,6 @@ The [actual read-only proposal](proposal-check.json) validates the same original
 
 The [window review](window-review.json) then passes at the final publisher source. Its [controller](publish-window.py) creates the fresh canonical plan only inside a separately approved window, matches it to the unchanged earlier proposal, and invokes one publication. Eleven isolated [tests](test_publish_window.py) cover an old proposal with fresh matching plan, changed plan fields, unknown preparation/push replies, wrong result and retained one-use claims. Effects in those tests are simulated. Native preflight independently verifies the actual current source/image/action/destination and unchanged catalog.
 
-No canonical plan or publication attempt, registry authorization, repository, upload, holder, policy, proof or deletion is created by preparation. The [exact proposed scope](../../../docs/NEW_ACCOUNT_HOLDER_PUBLICATION.md) awaits fresh owner approval. Existing local intent approval is consumed. Final shared teardown is not approved.
+No canonical plan or publication attempt, registry authorization, repository, upload, holder, policy, proof or deletion is created by preparation. That preparation checkpoint is followed by the explicitly approved [actual publication](../../../docs/NEW_ACCOUNT_HOLDER_PUBLICATION.md#actual-execution-and-independent-readback). Both the local-intent and publication approvals are now consumed. Final shared teardown is not approved.
+
+The [actual publication receipt](publication-verification.json) records one repository creation and one successful Docker push invocation. Independent reads match repository incarnation/ownership, immutable tags/AES256, the exact approved manifest/configuration, one image/tag, no repository policy and availability/sizes for all eleven layers. Remote layer bytes were not re-downloaded; one invocation is not a single network-request guarantee. Original proposal/canonical records remain intact and all twenty-five catalog row sets remain unchanged. One reserved action and zero proofs remain. No holder, permission/admission change or deletion is implied.

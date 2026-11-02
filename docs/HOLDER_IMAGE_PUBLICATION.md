@@ -18,7 +18,7 @@ For the recreated account, pass `--preparation initial` on both prepare and publ
 
 Local regression checks pass 83 cases, including ten new publisher cases. Full source verification and a concrete new-account proposal remain pending at this preparation checkpoint. No new repository, registry authorization, upload or holder is created by these checks. [Preparation receipt](../evidence/aws-rebuild/holder-publication/preparation.json).
 
-The subsequent recreated-account [source verification and native proposal](../evidence/aws-rebuild/holder-publication/README.md) now pass: 4,031 hosted Python cases/49 Terraform mocks/28 container checks, all 415 source inputs, the actual eleven-layer content chain and unchanged catalog. The [one-use publication window](NEW_ACCOUNT_HOLDER_PUBLICATION.md) has eleven isolated controller tests and actual read-only preflight. Its fresh canonical plan will be created only after approval and matched to the earlier immutable proposal; the existing thirty-minute publish limit remains unchanged. No registry write is executed yet.
+The subsequent recreated-account [source verification and native proposal](../evidence/aws-rebuild/holder-publication/README.md) now pass: 4,031 hosted Python cases/49 Terraform mocks/28 container checks, all 415 source inputs, the actual eleven-layer content chain and unchanged catalog. The [one-use publication window](NEW_ACCOUNT_HOLDER_PUBLICATION.md) has eleven isolated controller tests and actual read-only preflight. Its fresh canonical plan will be created only after approval and matched to the earlier immutable proposal; the existing thirty-minute publish limit remains unchanged. The subsequent explicitly approved new-account publication succeeds once and its independent readback passes; [actual receipt](../evidence/aws-rebuild/holder-publication/publication-verification.json).
 
 ## Publish once and read the result
 
@@ -44,6 +44,10 @@ A missing create or push reply is not permission to retry. The dispatched attemp
 
 This command creates only the dedicated artifact repository and publishes the checked image. It installs no holder, Pod, Secret, admission revision, permission or writer barrier, admits no proof and deletes no resource. The reserved gate remains unproven. Actual publication results and exact-source verification belong in the [evidence index](../evidence/service-deletions/README.md). Final shared teardown requires fresh explicit approval.
 
-## Actual recorded result
+## Historical original-account result
 
 The first push fails and its record stays consumed. After explicit approval of one additional invocation, the corrected single-platform push succeeds. [Independent readback](../evidence/service-deletions/holder-registry-published-check.json) verifies both the exact immutable tag and manifest digest, the original repository incarnation and the unchanged first-attempt hash. The observed manifest is `sha256:fc14ad8e05f8582fc9f4dd5637e65024ce61f6fbb644ceb46d8b746d8ec18b99`, while configuration is `sha256:be7e0e8a9a4d445577530caeeee542a62f08f46c1688c0c069ae41b1b91d4918`. All eleven local layers verify. This publishes the artifact; actual holder execution remains separate.
+
+## Recreated-account result
+
+November 2, 2026: the owner-approved window creates its own action-owned repository and pushes the previously verified `b260349` image once. Independent reads verify manifest `sha256:1d57cd6a1a277d0149eb32a7407dd33189967cce8d1b28a75fe039b3d1a5c50e`, configuration `sha256:0689de4c7bf67243b9b9ff556e3cc02cad078722742f2f2681f9c3e05b544ac7`, repository identity/tags/encryption and availability/sizes of all eleven remote layers. Both this approval and its canonical attempt remain consumed; no old-account attempt is reassigned. All twenty-five catalog row sets stay unchanged, with one reserved action and zero proofs. [Scope and limits](NEW_ACCOUNT_HOLDER_PUBLICATION.md#actual-execution-and-independent-readback).
