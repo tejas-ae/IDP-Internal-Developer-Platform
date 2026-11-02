@@ -1,0 +1,134 @@
+{
+  "classification": "Actual approved combined window stopped at holder_startup_deadline; no retry",
+  "approved_scope_commit": "4f88e670c82381441ead53aa6bec1c010b47b4d6",
+  "scope_sha256": "771eb3503ccd00a693cad2a6fc9f434287d50bcb9689c33cc2888ea318b2163b",
+  "controller_sha256": "4d907f170dbb545ac93a9ffba94a5b2d514cea245e9383dba28eb34c19e0c223",
+  "window_started_at": "2026-11-02T21:16:29.967313+00:00",
+  "window_stopped_at": "2026-11-02T21:19:12.742932+00:00",
+  "failure_code": "holder_startup_deadline",
+  "native_readback": {
+    "observed_at": "2026-11-02T21:22:37.414177+00:00",
+    "classification": "Independent fixed-target operator readback of the one approved live attempt; no credential or write replay",
+    "window_state": "stopped_requires_review",
+    "same_original_action_and_resource_incarnations": true,
+    "reserved_actions": 1,
+    "catalog_tables_unchanged": 25,
+    "pod_same_uid_and_definition": true,
+    "pod_phase_observed": "Failed",
+    "pod_process_has_started_evidence": true,
+    "configuration_secret_present": true,
+    "configuration_secret_creation_acknowledged": true,
+    "service_only_policies_present": {
+      "publisher_identity": false,
+      "repository": false,
+      "runner": false
+    },
+    "service_only_policies_match_review": {
+      "publisher_identity": false,
+      "repository": false,
+      "runner": false
+    },
+    "agent_active": true,
+    "agent_default_configuration_verified": true,
+    "agent_ready": true,
+    "agent_restore_record_matches_native_state": true,
+    "agent_generation_observed": 3,
+    "cache_stages": {
+      "apply": "verified",
+      "restore": "verified"
+    },
+    "holding_run_status": null,
+    "holding_run_conclusion": null,
+    "holding_run_id": null,
+    "original_journal_attempt_bytes_preserved": true,
+    "approval_consumed": true,
+    "proofs_admitted": 0,
+    "resource_deletions": 0,
+    "shared_teardown": false,
+    "writer_checks_success_record_present": false,
+    "audit_reads_succeeded": true,
+    "complete_live_window_verified": false
+  },
+  "startup_diagnosis": {
+    "observed_at": "2026-11-02T21:24:34.026489+00:00",
+    "classification": "Actual failed-startup Pod/event/job diagnosis; no attachment, restart, reconnect or retry",
+    "pod_phase": "Failed",
+    "same_original_pod_and_secret": true,
+    "configuration_secret_created_at": "2026-11-02T21:18:13Z",
+    "container_started_at": "2026-11-02T21:20:18Z",
+    "container_finished_at": "2026-11-02T21:21:18Z",
+    "seconds_from_secret_creation_to_container_start": 125.0,
+    "container_runtime_seconds": 60.0,
+    "termination_reason": "Error",
+    "exit_code": 1,
+    "restart_count": 0,
+    "event_timeline": [
+      {
+        "reason": "FailedMount",
+        "first_timestamp": "2026-11-02T15:13:59Z",
+        "last_timestamp": "2026-11-02T21:14:08Z",
+        "event_time": null,
+        "series_last_observed": null,
+        "count": 185
+      },
+      {
+        "reason": "Pulling",
+        "first_timestamp": "2026-11-02T21:20:15Z",
+        "last_timestamp": "2026-11-02T21:20:15Z",
+        "event_time": null,
+        "series_last_observed": null,
+        "count": 1
+      },
+      {
+        "reason": "Pulled",
+        "first_timestamp": "2026-11-02T21:20:17Z",
+        "last_timestamp": "2026-11-02T21:20:17Z",
+        "event_time": null,
+        "series_last_observed": null,
+        "count": 1
+      },
+      {
+        "reason": "Created",
+        "first_timestamp": "2026-11-02T21:20:17Z",
+        "last_timestamp": "2026-11-02T21:20:17Z",
+        "event_time": null,
+        "series_last_observed": null,
+        "count": 1
+      },
+      {
+        "reason": "Started",
+        "first_timestamp": "2026-11-02T21:20:18Z",
+        "last_timestamp": "2026-11-02T21:20:18Z",
+        "event_time": null,
+        "series_last_observed": null,
+        "count": 1
+      }
+    ],
+    "holding_run_id": 41526984365,
+    "holding_run_status": "completed",
+    "holding_run_conclusion": "failure",
+    "holding_job_conclusions": [
+      "failure"
+    ],
+    "runner_authenticated": false,
+    "writer_result_present": false,
+    "publisher_profile_published": false,
+    "operator_history_files": [],
+    "original_attempt_bytes_preserved": true,
+    "writer_credentials_acquired": 0,
+    "remote_writes": 0,
+    "resource_deletions": 0,
+    "shared_teardown": false,
+    "success": true
+  },
+  "approval_consumed": true,
+  "cache_apply_verified": true,
+  "cache_restore_verified": true,
+  "writer_credentials_acquired": 0,
+  "service_deny_policies_installed": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "complete_live_window_verified": false,
+  "success": false
+}
