@@ -63,49 +63,55 @@ def _mapping(loader, node):
 _ConfigLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
 
 
-def _original_config(raw, cluster):
+def _original_config(raw, cluster, *, initial_profile=None):
     value = yaml.load(raw, Loader=_ConfigLoader)
-    require(
-        value
-        == {
-            "apiVersion": "v1",
-            "kind": "Config",
-            "preferences": {},
-            "current-context": "idp-aws",
-            "clusters": [
-                {
-                    "name": cluster["arn"],
-                    "cluster": {
-                        "server": cluster["endpoint"],
-                        "certificate-authority-data": cluster["certificateAuthority"]["data"],
-                    },
-                }
-            ],
-            "contexts": [{"name": "idp-aws", "context": {"cluster": cluster["arn"], "user": "idp-operator"}}],
-            "users": [
-                {
-                    "name": "idp-operator",
-                    "user": {
-                        "exec": {
-                            "apiVersion": "client.authentication.k8s.io/v1beta1",
-                            "command": "aws",
-                            "args": [
-                                "--region",
-                                "us-east-1",
-                                "eks",
-                                "get-token",
-                                "--cluster-name",
-                                CLUSTER,
-                                "--output",
-                                "json",
-                            ],
-                        }
-                    },
-                }
-            ],
-        },
-        "writer_kube_original_configuration",
-    )
+    expected = {
+        "apiVersion": "v1",
+        "kind": "Config",
+        "preferences": {},
+        "current-context": "idp-aws",
+        "clusters": [
+            {
+                "name": cluster["arn"],
+                "cluster": {
+                    "server": cluster["endpoint"],
+                    "certificate-authority-data": cluster["certificateAuthority"]["data"],
+                },
+            }
+        ],
+        "contexts": [{"name": "idp-aws", "context": {"cluster": cluster["arn"], "user": "idp-operator"}}],
+        "users": [
+            {
+                "name": "idp-operator",
+                "user": {
+                    "exec": {
+                        "apiVersion": "client.authentication.k8s.io/v1beta1",
+                        "command": "aws",
+                        "args": [
+                            "--region",
+                            "us-east-1",
+                            "eks",
+                            "get-token",
+                            "--cluster-name",
+                            CLUSTER,
+                            "--output",
+                            "json",
+                        ],
+                    }
+                },
+            }
+        ],
+    }
+    allowed = [expected]
+    if initial_profile is not None:
+        require(isinstance(initial_profile, str) and bool(initial_profile), "writer_kube_initial_profile")
+        initial = deepcopy(expected)
+        initial.pop("preferences")
+        initial["clusters"][0]["name"] = "idp-aws"
+        initial["contexts"][0]["context"]["cluster"] = "idp-aws"
+        initial["users"][0]["user"]["exec"]["env"] = [{"name": "AWS_PROFILE", "value": initial_profile}]
+        allowed.append(initial)
+    require(value in allowed, "writer_kube_original_configuration")
 
 
 class OriginalKubernetesClient(httpx.Client):
@@ -227,7 +233,13 @@ class OriginalKubernetesClient(httpx.Client):
             and re.fullmatch(r"https://[A-Za-z0-9.-]+\.eks\.amazonaws\.com", cluster["endpoint"]),
             "writer_kube_existing_cluster",
         )
-        _original_config(self.config.read(), cluster)
+        _original_config(
+            self.config.read(),
+            cluster,
+            initial_profile=(
+                self.identity.context["profile"] if self.identity.selection.preparation == "initial" else None
+            ),
+        )
         ca = base64.b64decode(cluster["certificateAuthority"]["data"], validate=True).decode("ascii")
         require(len(ca) <= 65536 and "PRIVATE KEY" not in ca, "writer_kube_public_ca")
         self.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
