@@ -12,3 +12,6 @@ Policy presence is not pod-traffic enforcement. Addon/worker readiness is not pe
 
 
 The subsequent [native removal preparation](removal-preparation/README.md) passes twenty ownership/backup checks without changing intent or resources. Its SQL-only image passes eight offline checks; the [local first-gate proposal](../../docs/RECREATED_WRITER_WINDOW.md) has seven isolated tests and actual read-only preflight, followed by one owner-approved [actual first-gate execution](removal-preparation/local-window-execution.json). Both the old-account approvals and this new one-use local approval are consumed; no writer proof or resource removal is established.
+
+
+The [maintained initial writer readers](writer-selection/README.md) now verify the same reserved action and original resources without creating recovery history. Full source verification passes 4,021 Python cases; actual resource/installation reads keep all twenty-five catalog table row sets unchanged. Current installation checks pass while missing historical service-account pin coverage remains explicit. The new holder image passes offline checks and stays local; live holder authentication/denial and removal remain unfinished.

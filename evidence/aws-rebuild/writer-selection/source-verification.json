@@ -1,0 +1,35 @@
+{
+  "observed_at": "2026-11-02T11:03:23.454128+00:00",
+  "classification": "Exact-source hosted verification; no live AWS deployment",
+  "source_commit": "468c1a9e37c6f81a6b358c365f09e3f2d27f0ebe",
+  "run_id": 41427887212,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41427887212",
+  "artifact_digest": "sha256:7d80a2baad0f3737ae99d8a3894366f987bff8864962b79ecfbb9acac1520af0",
+  "source_archive_sha256": "01de1347558bfbf616cb7690e7e6fc0a52acd285b45f361c6b26900aa292d6fe",
+  "source_input_count": 414,
+  "critical_source_hashes": {
+    "src/platform_core/writer_operator.py": "f56d50cbf4430937a34e332a76b21e5a6f38b60caaba8a1acffa7da47a0b156f",
+    "src/platform_core/writer_installation.py": "474b5fa0ef81ea4d7a0fe663126f69271b159e46f5ee462bf6d08ad0c0e58beb",
+    "scripts/writer_operator.py": "4262b12b8a1c9f756158f18b9c3e05df5fd80b86c37446f8a974a4487ac86254",
+    "scripts/writer_sources.py": "1c26e4b815f74e4940882b15ec8eaa9b447e0ebf22f8ff39ce09711558b3742a",
+    "scripts/writer_connections.py": "431ccea0dc5a3c3eb3e1edb9a5319101cecfb6c074aa8252d9470b5a52a19f77",
+    "scripts/writer_installation.py": "2b64b801becdd3c669c2f3d141ae8b754f7d70d2da649ddefc1b73a3a415108e",
+    "scripts/writer_kubernetes.py": "f0ac658a186fccd22f5d8a80aeadaa8cf89e7a0d5ebb388145dc0195b8479ac7",
+    "tests/test_writer_initial_selection.py": "80b11aa1e11e3eb1c20c890e285ef1e45bf1535d1dce3047143e0fa86e4701ab",
+    "tests/test_writer_initial_catalog.py": "2a0b9f88eab86b925218d71b8529d4b91c1d4162f13faa1e920f13eaea7faf91",
+    "tests/test_writer_installation.py": "bb1a6b66fae9bb0186382538ec31e65f63e68ebbcfa32a3f3dd7a1cae84944f7"
+  },
+  "python_counts": {
+    "tests": 3994,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_cases_included": 29,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "success": true
+}

@@ -55,3 +55,10 @@ Next: complete reviewed publisher connectivity and concrete holder/operator pack
 ## Trusted component composition
 
 The subsequent [original startup assembly](ORIGINAL_WRITER_STARTUP.md) now connects the existing controllers, concrete readers and six child journals under one retained local process lock. A current action must be discovered before file creation; normal reopening requires every original file. The lifetime guard checks canonical path/inode, lock identity and current action. The CLI above remains read-only: real client selection, live command/transport packaging and installation are still separate work. Local files/processes and authenticated simulated exchanges verify composition, not current cloud permission or live startup.
+
+
+## Recreated-account native result
+
+Source `a05ee25` passes 4,021 Python cases, 49 Terraform mocks and 28 container checks, including 56 new selection/database/configuration cases, with all 415 Git inputs and original artifacts verified. The maintained initial-selection resource reader matches the original generation-three action and current publisher/runner/state/association through 33 read CLI commands. A separate final installation read authenticates the operator and performs eight object reads/five access questions. Recorded pins/configuration/access match; original service-account pin coverage remains missing, so exit 2 and runtime readiness false are retained. All twenty-five catalog table row sets remain unchanged in both reads. [Evidence](../evidence/aws-rebuild/writer-selection/README.md).
+
+The first two installation reads refuse the kubeconfig shape. Preserve both diagnostics. The complete retained file contains an initial alias and its selected canonical ARN, both bound to the same independently observed server and CA, with one context/user and exactly the selected named profile. Support only these reviewed layouts for explicit initial selection; no arbitrary fields, server, certificate, command, arguments or environment are ignored. The original kubeconfig is not rewritten. Actual holder authentication, effective denial, state-lock handoff and removal remain separate unfinished work.

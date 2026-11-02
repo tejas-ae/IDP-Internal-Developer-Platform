@@ -1,0 +1,97 @@
+{
+  "catalog": {
+    "catalog_writes": 0,
+    "classification": "Read-only original catalog bootstrap preflight; no holder or permission proof",
+    "cloud_requests": 0,
+    "current_action_observed": true,
+    "deletion_executions": 1,
+    "desired_state": "absent",
+    "observed_at": "2026-11-02T13:41:12.108521+00:00",
+    "original_scope_sha256": "2d763baea6a99f6e62204336edf218379c0f6026319cc73d919809b388acc559",
+    "reserved_actions": 1,
+    "runtime_ready": false,
+    "service_generation": 3,
+    "shared_teardown": false,
+    "status": "current_action_observed"
+  },
+  "holder_token_reviews": 0,
+  "installation": {
+    "access_allowed": {
+      "create_pods": true,
+      "create_secrets": true,
+      "read_binding": true,
+      "read_policy": true,
+      "update_policy": true
+    },
+    "access_review_requests": 5,
+    "all_original_objects_match": false,
+    "all_recorded_objects_match": true,
+    "all_reviewed_access_allowed": true,
+    "classification": "Dated original installation readback and authorization queries; no admission, permission grant or holder startup",
+    "holder_token_reviews": 0,
+    "objects": {
+      "binding": {
+        "canonical_deny_scope_matches": true,
+        "original_definition_matches": true,
+        "original_pin_recorded": true,
+        "original_uid_matches": true,
+        "present": true
+      },
+      "namespace": {
+        "active": true,
+        "controlled_namespace_labels_match": true,
+        "original_definition_matches": true,
+        "original_pin_recorded": true,
+        "original_uid_matches": true,
+        "present": true
+      },
+      "policy": {
+        "basic_policy_configuration_matches": true,
+        "original_definition_matches": true,
+        "original_pin_recorded": true,
+        "original_uid_matches": true,
+        "present": true,
+        "typecheck_current_and_clear": true
+      },
+      "service_account": {
+        "api_token_automount_disabled": true,
+        "original_definition_matches": null,
+        "original_pin_recorded": false,
+        "original_uid_matches": null,
+        "present": true
+      }
+    },
+    "observed_at": "2026-11-02T13:41:11.709853+00:00",
+    "observed_configuration_checks_passed": true,
+    "original_input_sha256": {
+      "original_preparation_pointer": "7c35e0cd7aeedf5deeba9c305f37b688e106206bbdb572465805c09c97736e64",
+      "original_preparation_selection": "6149c2e4ba5ecdd73105c81c60d8c2ad86a9ff8cf339248ccb0ab5e1a88c439f",
+      "original_runner_admission": "e044461e2d94413618a136e99be556ed2f1c2c3520cd185920ae1393830c877b"
+    },
+    "original_installation_scope_sha256": "a2b863afc159fef603f2641e2db7861d46f78b3a7a53eaa143840fb2805619ad",
+    "original_pin_coverage_complete": false,
+    "persistent_changes": 0,
+    "read_requests": 8,
+    "runtime_ready": false,
+    "shared_teardown": false
+  },
+  "kubernetes_api_authenticated": true,
+  "operator_authentication_cli_invocations": 15,
+  "persistent_changes": 0,
+  "python_aws_http_sends": 2,
+  "runtime_ready": false,
+  "shared_teardown": false,
+  "source_sha256": {
+    "scripts/writer_installation.py": "2b64b801becdd3c669c2f3d141ae8b754f7d70d2da649ddefc1b73a3a415108e",
+    "src/platform_core/runner_jobs.py": "50c3f5e45d06a050be107067426f2ffcd09567c5c64da1c9d58ae88e16c2933a",
+    "src/platform_core/writer_connections.py": "edbdaa5544252755036a6cd92bf7fe34725f944b33045ea1973028ca8d24a01b",
+    "src/platform_core/writer_installation.py": "474b5fa0ef81ea4d7a0fe663126f69271b159e46f5ee462bf6d08ad0c0e58beb",
+    "src/platform_core/writer_kubernetes.py": "8c8f392d2ff243fe4db248e401e1a74465bf476f1bd776de57d789aa83115e46"
+  },
+  "status": "original_installation_and_access_observed",
+  "token_review_access_allowed": true,
+  "catalog_tables_unchanged": 25,
+  "source_commit": "a05ee258d03d765286e7f6aaf16088023a4bdc5b",
+  "expected_exit_code": 2,
+  "interpretation": "Readback observed successfully; historical service-account UID/definition pin was not recorded. Full original pin coverage and runtime readiness remain false."
+}

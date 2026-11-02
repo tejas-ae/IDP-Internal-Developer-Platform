@@ -1,0 +1,17 @@
+{
+  "classification": "Two preserved read-only installation refusals and complete retained-layout diagnosis",
+  "initial_rejection": "writer_kube_original_configuration",
+  "initial_diagnostic_python_aws_reads": 2,
+  "first_correction_source": "b2603494bf9424be972fce05e36bf9bde3b11bc3",
+  "first_correction_python_tests_passed": 4011,
+  "second_rejection": "writer_kube_original_configuration",
+  "second_diagnostic_python_aws_reads": 2,
+  "cause": "The first correction inspected only the initial alias. The complete retained file also has one canonical ARN entry selected by its sole context; both entries use identical original server/CA data.",
+  "complete_file_matches_proposed_pure_parser": true,
+  "proposed_pure_parser_fixed_identity_cluster_reads": 2,
+  "live_client_module_changed_by_pure_parser_check": false,
+  "original_kubeconfig_rewritten": false,
+  "holder_token_reviews": 0,
+  "persistent_changes": 0,
+  "shared_teardown": false
+}
