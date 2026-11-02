@@ -6,7 +6,8 @@
     "scripts/aws_release_check.py": "d7a0c6d764734506e38bf3d9246a0de2fb5ab877682784cdba9f5fd418952151",
     "tests/test_existing_aws_catalog.py": "396e2e89628a2f6b49b63e2468dec906fef96c4b98e01e4be22a634be4187317"
   },
-  "hosted_verification": "Pending on the publication containing this change",
+  "hosted_verification": "Verified at b8672234b49c1898a4501237c930ebb6018dd1f9",
   "success": true,
-  "local_junit_sha256": "e39f541a1601a808d4f105178b7ecac2c3b3ab18cdbd423fcec79552940e8296"
+  "local_junit_sha256": "e39f541a1601a808d4f105178b7ecac2c3b3ab18cdbd423fcec79552940e8296",
+  "hosted_receipt": "../service-create/source-verification.json"
 }

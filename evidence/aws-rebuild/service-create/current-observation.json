@@ -1,0 +1,35 @@
+{
+  "observed_at": "2026-11-02T00:32:09.782992+00:00",
+  "catalog_operation_succeeded": true,
+  "catalog_observed_health": "healthy",
+  "ready_status": 200,
+  "ready_response": {
+    "generation": 1,
+    "service_id": "57603af0-91e1-42c1-902a-c745ed1cce73",
+    "status": "ready"
+  },
+  "version_status": 200,
+  "version_response": {
+    "generation": 1,
+    "service_id": "57603af0-91e1-42c1-902a-c745ed1cce73",
+    "version": "build-b8672234b49c"
+  },
+  "original_catalog_identity_reverified": true,
+  "routing_identity": {
+    "role_id_sha256": "9bd87c116506a31fcd9a80db29932d39263dfea8de23a2ea6f5c8237e3986b04",
+    "role_arn_sha256": "396d235eebc627fe857bda97fd9c4cf625fd49166557955f4aec8ea97680853c",
+    "exact_boundary_access_trust_and_association": true
+  },
+  "system_policies": {
+    "system_policy_count": 4,
+    "exact_policy_content_verified": true,
+    "dedicated_cluster_context_verified": true,
+    "system_policy_sha256": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0"
+  },
+  "endpoint_url_published": false,
+  "success": true,
+  "publishing_run_id": 41367246627,
+  "publishing_run_success": true,
+  "old_journal_unchanged": true,
+  "source_commit": "b8672234b49c1898a4501237c930ebb6018dd1f9"
+}

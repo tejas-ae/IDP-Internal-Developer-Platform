@@ -32,7 +32,7 @@ The [delivery restoration receipt](../evidence/aws-rebuild/delivery/README.md) v
 
 The service helper now supports an explicitly selected initialized catalog through `--catalog-db`. Its host, port, database, owner and required revision must match operator admission; the journal pins the original database OID. Continued execution refuses a different incarnation or conversion of an old fixture. This path runs no catalog initializer, upgrade, role-password update or database creation. Select the same catalog for service operators and deletion reservations. The historical default fixture path remains separate.
 
-Existing GitHub publishing bindings still describe the old deployment. Preserve their original journal and recoverable private values, verify current metadata and active jobs, then perform a bounded new-account configuration cutover. Do not remove them merely to bypass a create guard or reassign an old writer approval. Actual hosted publication, service create/release, GitOps endpoint and unfinished removal proof remain required.
+The bounded publishing cutover is complete. Verified original state/configuration and matching GitHub timestamps establish recoverable historical values before three binding removals. No original publishing job is active; the new service installs its own three values. The old journal and AWS resources remain untouched. The [actual create baseline](../evidence/aws-rebuild/service-create/README.md) passes all five checks and an independent current endpoint/catalog observation. Generation-two release, portal reconnection and unfinished removal proof remain required; old writer approvals are not reassigned.
 
 ## Cost and retention
 

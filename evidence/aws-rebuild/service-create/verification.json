@@ -1,0 +1,66 @@
+{
+  "classification": "Actual AWS create with selected EKS provisioning, authenticated hosted publication, pinned Git/Application and public endpoint evidence",
+  "source_commit": "b8672234b49c1898a4501237c930ebb6018dd1f9",
+  "fixture_id": "75070aaa68ca",
+  "started_at": "2026-11-02T00:26:00.394612+00:00",
+  "finished_at": "2026-11-02T00:31:57.953821+00:00",
+  "checks": {
+    "original_create_runner_job_provisions_service": true,
+    "actual_hosted_build_admitted_and_git_published": true,
+    "actual_create_public_endpoint_and_registry_digest_match": true,
+    "original_create_result_matches_actual_observation": true,
+    "existing_create_v1_workflow_definitions_unchanged": true
+  },
+  "expected_checks": 5,
+  "success": true,
+  "service_id": "57603af0-91e1-42c1-902a-c745ed1cce73",
+  "operation_id": "939050dd-e489-4b94-a5eb-0e4cf2f294b9",
+  "create_operation_id": "939050dd-e489-4b94-a5eb-0e4cf2f294b9",
+  "workflow_run_id": "01a199a6-a311-70f7-9ea7-6e5fa7892273",
+  "generation": 1,
+  "result_summary": {
+    "application_write_id": "704103ec-eebb-4f45-9f0e-481be09eb1c6",
+    "deployment_observation_id": "ed0fb2fe-1188-4e54-b8a6-eb50324d4ddc",
+    "environment": "aws",
+    "generation": 1,
+    "git_commit": "b57f2c5469a065aa5fe473c6c5de6b713220a741",
+    "image_digest": "sha256:bbcc794b34dd75b65075b642213b7c8b5a2ccfc5dc47f53a9d9cab1d52d827ff",
+    "service_id": "57603af0-91e1-42c1-902a-c745ed1cce73",
+    "source_commit": "b8672234b49c1898a4501237c930ebb6018dd1f9",
+    "status": "verified"
+  },
+  "history_events": 55,
+  "publication_started_at": "2026-11-02T00:27:29.201406+00:00",
+  "publication_through_result_seconds": 268.7404470420006,
+  "accepted_through_result_seconds": 353.726348,
+  "manual_effort_seconds": null,
+  "manual_baseline_seconds": null,
+  "ownership_snapshot_sha256": "f156fe38f004fa5efeee70bdd6aef5a848b92ed0ed28b51e7db78d2c0c91bd7d",
+  "retained_for_developer_deletion": true,
+  "limits": [
+    "Operator-launched integration uses an isolated local catalog/Temporal and retained AWS foundations; continuously isolated hosting is not established.",
+    "Only the create provisions infrastructure. Release must reuse ownership and preserve the create result. Developer deletion is a separate pending action.",
+    "The public sample uses HTTP without credentials. TLS, field admission, continuous credential rotation, restoration, actual billing, video and independent learner reproduction remain open.",
+    "The actual service, route, identities, catalog and original workflow histories are retained for developer deletion. Shared final teardown still requires explicit approval; retained resources continue charging."
+  ],
+  "private_full_report_sha256": "a32796efd04a292de451f3415e8b6bef44a8bc80f2cab94dfa5381b4c9d97724",
+  "publication": {
+    "run_id": 41367246627,
+    "source_commit": "b8672234b49c1898a4501237c930ebb6018dd1f9",
+    "image_digest": "sha256:bbcc794b34dd75b65075b642213b7c8b5a2ccfc5dc47f53a9d9cab1d52d827ff",
+    "git_commit": "b57f2c5469a065aa5fe473c6c5de6b713220a741"
+  },
+  "runner_worker_source_commit": "39f49584219b5fb7709b830fe1ceb80fa055f7d0",
+  "existing_canonical_catalog_used": true,
+  "catalog_reinitialized_or_role_passwords_changed_during_create": false,
+  "publishing_cutover": {
+    "old_binding_names_retired": 3,
+    "recoverable_original_values_retained_privately": true,
+    "original_timestamps_matched_before_retirement": true,
+    "active_original_publishing_jobs": 0,
+    "new_bindings_installed": 3,
+    "old_account_resources_modified": false,
+    "old_journal_unchanged": true
+  },
+  "proof_scope": "Actual API-role request, selected EKS runner, hosted AWS publishing, GitOps, public HTTP endpoint and original Temporal result; not a portal browser submission or a release/deletion"
+}
