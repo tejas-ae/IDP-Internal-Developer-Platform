@@ -1,5 +1,7 @@
 # Recreated-service ownership and writer preparation
 
+This directory retains the original preparation below and its subsequent [actual approved local-window result](local-window-execution.json). The window now stops at generation three with one reserved first gate and zero proofs. The initial generation-two inventories remain dated preparation evidence.
+
 The actual [native inventory](verification.json) passes twenty checks at source `a62439f`. Forty-seven AWS read calls observe the selected new account. The service is still generation two, desired present; the original catalog reader reports `deletion_request_required` before and after. No intent, policy, credential, holder or removal is created.
 
 Private records retain a consistent 239,471-byte PostgreSQL archive with verified listing, five exact versioned state backups, a self-contained Git history bundle, seventeen pinned Kubernetes objects, current role/repository/route incarnations and twenty-two closed publication runs. All twenty-five catalog table row sets and the original release journal remain unchanged. The new PostgreSQL container/physical server and shared catalog OID are checked explicitly. Archive inspection establishes no restoration result; closed jobs establish no writer fence.
@@ -10,4 +12,4 @@ The next [local-only window](../../../docs/RECREATED_WRITER_WINDOW.md) has a com
 
 The initial proposal read fails because a dictionary row factory is passed to a tuple-row helper. Two controller preflights then stop on an import-path error and module shadowing. All stop before catalog changes; originals remain retained. The corrected proposal and final controller are separate files. Initial test collection failures are also retained; the corrected seven-case report passes.
 
-The published [controller](local-window.py) and [selection adapter](new_selection_reviewed.py) match the reviewed private copies. The adapter selects the genuine initial preparation, not a fabricated recovery receipt. Actual shared-catalog identity is checked through the existing release selector. Approval for this new-account window remains pending. No resource removal or final shared teardown is authorized, and owner captures remain deferred.
+The published [controller](local-window.py) and [selection adapter](new_selection_reviewed.py) match the reviewed private copies. The adapter selects the genuine initial preparation, not a fabricated recovery receipt. Actual shared-catalog identity is checked through the existing release selector. The owner subsequently approves this new-account window once; its actual execution consumes that approval. No resource removal or final shared teardown is authorized, and owner captures remain deferred.
