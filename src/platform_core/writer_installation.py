@@ -24,7 +24,7 @@ class RetainedHolderInstallation:
         self.selection = selection
         selection.current()
         private = selection.root / ".local/cloud"
-        pointer, pointer_sha = _private_json(private / "aws-delete-preparation-recovery.json")
+        pointer, pointer_sha = _private_json(selection.preparation_file)
         path = Path(pointer["directory"]) / "selection.json"
         prepared, prepared_sha = _private_json(path)
         require(
@@ -40,9 +40,7 @@ class RetainedHolderInstallation:
         )
         stored, artifact_sha = _private_json(artifact)
         self.files = {
-            "original_preparation_pointer": _PinnedFile(
-                private / "aws-delete-preparation-recovery.json", pointer_sha
-            ),
+            "original_preparation_pointer": _PinnedFile(selection.preparation_file, pointer_sha),
             "original_preparation_selection": _PinnedFile(path, prepared_sha),
             "original_runner_admission": _PinnedFile(artifact, artifact_sha),
         }

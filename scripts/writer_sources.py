@@ -12,7 +12,7 @@ from platform_core.config import Settings
 from platform_core.deletion_inventory import require
 from platform_core.runner_contract import Rejected
 from platform_core.writer_connections import RetainedAwsIdentity
-from platform_core.writer_operator import RetainedWriterSelection, WriterOperatorCatalog
+from platform_core.writer_operator import RetainedWriterSelection
 from platform_core.writer_sources import OriginalWriterResources, WriterResourceFailure
 
 
@@ -21,14 +21,20 @@ def main(argv=None):
     parser.add_argument("--check", required=True, action="store_true")
     parser.add_argument("--aws-executable", required=True, type=Path)
     parser.add_argument("--aws-sha256", required=True)
+    parser.add_argument(
+        "--preparation",
+        choices=["recovery", "initial"],
+        default="recovery",
+        help="Select the genuine original preparation; no fallback",
+    )
     args = parser.parse_args(argv)
     stage = "original_catalog"
     try:
-        selection = RetainedWriterSelection(ROOT)
+        selection = RetainedWriterSelection(ROOT, preparation=args.preparation)
         settings = replace(Settings.load(ROOT), database=selection.expected["database"])
         require(settings.host == "127.0.0.1", "writer_sources_loopback_catalog")
         with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1, timeout=5) as pool:
-            catalog = WriterOperatorCatalog(pool, selection.expected, check_selection=selection.current)
+            catalog = selection.catalog(pool, settings)
             observed = catalog.inspect()
             if not observed["current_action_observed"]:
                 print(json.dumps({"catalog": observed, "runtime_ready": False}))

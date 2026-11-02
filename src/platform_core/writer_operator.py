@@ -7,6 +7,7 @@ Readiness is a dated catalog observation, never permission to install barriers.
 import hashlib
 import json
 import os
+import re
 import stat
 from copy import deepcopy
 from datetime import UTC, datetime
@@ -91,18 +92,26 @@ def _private_json(path):
 
 
 class RetainedWriterSelection:
-    """Keep existing selectors in place; no alternative path or migration is supplied."""
+    """Select one explicit original preparation; never infer recovery history."""
 
-    def __init__(self, root):
+    def __init__(self, root, *, preparation="recovery"):
+        require(preparation in {"initial", "recovery"}, "writer_operator_preparation_kind")
         self.root = Path(root).resolve()
-        self.expected, self.inputs = self._read()
+        self.preparation = preparation
+        self.expected, self.inputs, self.catalog_identity = self._read()
         self.scope = checksum({"expected": self.expected, "inputs": self.inputs})
+
+    @property
+    def preparation_file(self):
+        require(self.preparation in {"initial", "recovery"}, "writer_operator_preparation_kind")
+        name = "aws-delete-preparation" + ("-recovery" if self.preparation == "recovery" else "")
+        return self.root / ".local/cloud" / (name + ".json")
 
     def _read(self):
         private = self.root / ".local/cloud"
         release, release_hash = _private_json(private / "aws-release-fixture.json")
         retained_scope(release)
-        pointer, pointer_hash = _private_json(private / "aws-delete-preparation-recovery.json")
+        pointer, pointer_hash = _private_json(self.preparation_file)
         directory = Path(pointer["directory"])
         require(
             directory.is_absolute()
@@ -118,30 +127,91 @@ class RetainedWriterSelection:
             and selected.get("provisioning_operation_id") == release["create_operation_id"]
             and selected.get("authorizes_removal") is False
             and isinstance(release.get("database"), str)
-            and release["database"].startswith("idp_")
-            and len(release["database"]) <= 63,
+            and re.fullmatch(r"[a-z][a-z0-9_]{0,62}", release["database"]),
             "writer_operator_original_selection",
         )
+        identity = release.get("existing_catalog")
+        if "existing_catalog" in release:
+            require(
+                isinstance(identity, dict)
+                and set(identity) == {"host", "port", "database", "oid"}
+                and identity["host"] == "127.0.0.1"
+                and type(identity["port"]) is int
+                and 1 <= identity["port"] <= 65535
+                and identity["database"] == release["database"]
+                and type(identity["oid"]) is int
+                and 0 < identity["oid"] <= 4294967295,
+                "writer_operator_existing_catalog_identity",
+            )
+        else:
+            require(release["database"].startswith("idp_"), "writer_operator_original_selection")
         expected = {
             "service_id": release["service_id"],
             "previous_operation_id": release["operation_id"],
             "provisioning_operation_id": release["create_operation_id"],
             "database": release["database"],
         }
-        return expected, {
+        inputs = {
             "retained_release": release_hash,
             "original_preparation": pointer_hash,
             "original_selection": selected_hash,
         }
+        # Preserve the historical recovery scope while pinning an explicit initial choice.
+        if self.preparation == "initial":
+            inputs["preparation_kind"] = checksum({"kind": "initial"})
+        return expected, inputs, deepcopy(identity)
 
     def current(self):
-        expected, inputs = self._read()
+        expected, inputs, identity = self._read()
         require(
             expected == self.expected
             and inputs == self.inputs
+            and identity == self.catalog_identity
             and checksum({"expected": expected, "inputs": inputs}) == self.scope,
             "writer_operator_original_selectors_changed",
         )
+
+    def catalog(self, pool, settings):
+        """Keep catalog incarnation checks on every later discovery/guard boundary."""
+        self.current()
+        require(
+            Path(settings.root).resolve() == self.root
+            and settings.host == "127.0.0.1"
+            and settings.database == self.expected["database"],
+            "writer_operator_catalog_destination",
+        )
+        destination = {key: getattr(settings, key) for key in ("host", "port", "database")}
+
+        def check():
+            self.current()
+            if self.catalog_identity is None:
+                return
+            require(
+                destination == {key: self.catalog_identity[key] for key in destination},
+                "writer_operator_catalog_destination",
+            )
+            with pool.connection() as connection, connection.transaction():
+                connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                rows = connection.execute(
+                    "SELECT current_database(),current_user,d.oid,a.version_num "
+                    "FROM pg_database d CROSS JOIN catalog.alembic_version a "
+                    "WHERE d.datname=current_database()"
+                ).fetchall()
+            require(
+                rows
+                == [
+                    (
+                        self.expected["database"],
+                        "idp_catalog_owner",
+                        self.catalog_identity["oid"],
+                        CATALOG_REVISION,
+                    )
+                ],
+                "writer_operator_catalog_incarnation",
+            )
+            self.current()
+
+        return WriterOperatorCatalog(pool, self.expected, check_selection=check)
 
 
 class WriterOperatorCatalog:

@@ -357,3 +357,16 @@ def test_nonempty_selector_is_not_erased_as_a_default(installed):
         result = inspect_installation(client)
     assert result["all_recorded_objects_match"]
     assert result["observed_configuration_checks_passed"] is False
+
+
+def test_initial_preparation_pins_its_actual_pointer_without_a_recovery_file(files):
+    private = files["root"] / ".local/cloud"
+    original = private / "aws-delete-preparation-recovery.json"
+    initial = private / "aws-delete-preparation.json"
+    initial.write_bytes(original.read_bytes())
+    initial.chmod(0o600)
+    original.unlink()
+    selection = RetainedWriterSelection(files["root"], preparation="initial")
+    installation = RetainedHolderInstallation(selection)
+    assert installation.files["original_preparation_pointer"].path == initial
+    selection.current()

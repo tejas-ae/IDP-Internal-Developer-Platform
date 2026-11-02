@@ -14,7 +14,7 @@ from platform_core.deletion_inventory import require
 from platform_core.writer_connections import OriginalAwsReads, RetainedAwsIdentity
 from platform_core.writer_installation import RetainedHolderInstallation, inspect_installation
 from platform_core.writer_kubernetes import OriginalKubernetesClient
-from platform_core.writer_operator import RetainedWriterSelection, WriterOperatorCatalog
+from platform_core.writer_operator import RetainedWriterSelection
 
 
 def main(argv=None):
@@ -23,6 +23,12 @@ def main(argv=None):
     parser.add_argument("--aws-executable", required=True, type=Path)
     parser.add_argument("--aws-sha256", required=True)
     parser.add_argument("--kubeconfig-sha256", required=True)
+    parser.add_argument(
+        "--preparation",
+        choices=["recovery", "initial"],
+        default="recovery",
+        help="Select the genuine original preparation; no fallback",
+    )
     args = parser.parse_args(argv)
     reads = None
     result = {
@@ -32,12 +38,12 @@ def main(argv=None):
         "shared_teardown": False,
     }
     try:
-        selection = RetainedWriterSelection(ROOT)
+        selection = RetainedWriterSelection(ROOT, preparation=args.preparation)
         installation = RetainedHolderInstallation(selection)
         settings = replace(Settings.load(ROOT), database=selection.expected["database"])
         require(settings.host == "127.0.0.1", "installation_loopback_catalog_required")
         with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1, timeout=5) as pool:
-            catalog = WriterOperatorCatalog(pool, selection.expected, check_selection=selection.current)
+            catalog = selection.catalog(pool, settings)
             before = catalog.inspect()
             reads = OriginalAwsReads(RetainedAwsIdentity(selection), services=("sts", "eks"))
             with OriginalKubernetesClient(

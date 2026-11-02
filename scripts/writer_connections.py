@@ -12,7 +12,7 @@ from platform_core.config import Settings
 from platform_core.deletion_inventory import require
 from platform_core.writer_connections import RetainedAwsIdentity, WriterConnectionPreview
 from platform_core.writer_delivery import PrivateGithubDelivery
-from platform_core.writer_operator import RetainedWriterSelection, WriterOperatorCatalog
+from platform_core.writer_operator import RetainedWriterSelection
 
 
 def main(argv=None):
@@ -23,11 +23,17 @@ def main(argv=None):
         "--gh-executable", required=True, type=Path, help="Reviewed absolute resolved CLI path"
     )
     parser.add_argument("--gh-sha256", required=True, help="Reviewed installed CLI content digest")
+    parser.add_argument(
+        "--preparation",
+        choices=["recovery", "initial"],
+        default="recovery",
+        help="Select the genuine original preparation; no fallback",
+    )
     args = parser.parse_args(argv)
     result = {"runtime_ready": False, "shared_teardown": False}
     preview = None
     try:
-        selection = RetainedWriterSelection(ROOT)
+        selection = RetainedWriterSelection(ROOT, preparation=args.preparation)
         identity = RetainedAwsIdentity(selection)
         github = PrivateGithubDelivery(args.gh_executable, args.gh_sha256)
         preview = WriterConnectionPreview(identity, github, args.source)
@@ -38,11 +44,11 @@ def main(argv=None):
         if preview is not None:
             preview.close()
     try:
-        selection = RetainedWriterSelection(ROOT)
+        selection = RetainedWriterSelection(ROOT, preparation=args.preparation)
         settings = replace(Settings.load(ROOT), database=selection.expected["database"])
         require(settings.host == "127.0.0.1", "writer_operator_loopback_catalog_required")
         with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1, timeout=5) as pool:
-            catalog = WriterOperatorCatalog(pool, selection.expected, check_selection=selection.current)
+            catalog = selection.catalog(pool, settings)
             result["catalog"] = catalog.inspect()
     except Exception:
         result["catalog"] = {"status": "original_catalog_check_unavailable", "runtime_ready": False}
