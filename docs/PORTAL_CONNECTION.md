@@ -25,6 +25,12 @@ No AWS, IAM, retained database migration, worker replacement, resource removal o
 
 The connection exercises the existing local catalog. It does not start an unattended cloud lifecycle. Real event/history/proof APIs and cloud deletion/recovery remain separate work.
 
+## Recreated-account connection
+
+The later [recreated-account connection](../evidence/aws-rebuild/portal-connection/README.md) restores the stopped local API and portal listeners from verified source while preserving the existing local catalog, settings, credentials and pending request. A separate AWS-only observer reads the new catalog and actual saved histories through a schema-two initialization binding. The proxy keeps local routes on the original API and sends only AWS discovery/read routes to the observer. No identity-client update, database initialization, migration or new grant is performed.
+
+Both direct and proxied checks pass the same 43 actual PKCE/access conditions; counts overlap. Browser sign-in and switching verify both completed new-account generations and the original accepted local request. The old report-artifact recovery bundle is not assigned to the fresh service. Final owner captures remain deferred.
+
 ## Recorded local result
 
 Actual browser developer login, local request acceptance and reader UI inspection work. The API/identity/catalog check passes 30 conditions: real PKCE logins for developer/reader/outsider, same-key replay, changed-input conflict, team-scoped reads/write denials, missing-PKCE and wrong-redirect denials, disabled password grant and both client boundaries. The existing CLI device login still works. Only headless test-created sessions were logged out; the separate browser logout was also checked for immediate data/control clearing.

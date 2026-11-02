@@ -1,0 +1,78 @@
+{
+  "observed_at": "2026-11-02T02:01:11.090405+00:00",
+  "source_commit": "1e75f3b12d5e3772dcaf302915dadbacb95ed245",
+  "classification": "Actual separate read-only AWS observer, split local/AWS portal proxy, local PKCE and browser verification; no new cloud deployment",
+  "binding": {
+    "binding_schema": 2,
+    "native_readonly_catalog_owner_revision_verified": true,
+    "raw_history_event_counts": [
+      55,
+      33
+    ],
+    "display_history_event_counts": [
+      21,
+      15
+    ],
+    "generation_counts": [
+      1,
+      2
+    ],
+    "primary_local_pool_opened": false,
+    "database_created_or_migrated": false,
+    "role_permissions_changed": false,
+    "old_credentials_or_histories_copied": false,
+    "success": true,
+    "observed_at": "2026-11-02T01:43:42.505214+00:00",
+    "source_commit": "1e75f3b12d5e3772dcaf302915dadbacb95ed245",
+    "controller_sha256": "321c4791a34e9140af60fa6157b1b3b7b6cd45f908c3e8eca87857e8277e8bfb"
+  },
+  "direct_http_checks_passed": 43,
+  "proxy_http_checks_passed": 43,
+  "counts_overlap": true,
+  "both_catalogs_unchanged": true,
+  "original_local_pending_request_preserved": true,
+  "browser_checks": {
+    "normal_developer_signin": true,
+    "new_account_generation_two_service_visible": true,
+    "original_create_and_release_completed_visible": true,
+    "create_filtered_history_21_of_55": true,
+    "release_filtered_history_15_of_33": true,
+    "dated_health_label_preserved": true,
+    "aws_new_service_release_deletion_controls_disabled": true,
+    "switch_back_to_original_local_pending_request": true,
+    "returned_to_new_aws_workspace": true,
+    "owner_screenshot_captured": false
+  },
+  "stopped_listeners_restored": {
+    "original_local_api": true,
+    "portal_same_address": true,
+    "verified_source_used": true,
+    "old_settings_and_credentials_unchanged": true,
+    "catalog_migration_or_role_changes": false
+  },
+  "preserved_failed_attempts": [
+    {
+      "stage": "Binding preparation",
+      "reason": "Child-program quoting error before database access",
+      "resolution": "Separate compiled controller validates actual receipts and native read-only catalog"
+    },
+    {
+      "stage": "Initial direct HTTP check",
+      "reason": "Existing local API listener was absent; check stopped before login sessions",
+      "resolution": "Restore listener from verified source with existing configuration; separate direct/proxy checks pass"
+    },
+    {
+      "stage": "Local API restoration preparation",
+      "reason": "Controller newline compilation failure before execution",
+      "resolution": "Preserve unexecuted source and execute corrected compiled controller"
+    }
+  ],
+  "limitations": [
+    "The portal reads recorded AWS catalog/history; it does not continuously measure AWS workload health. Generation-two live endpoint observation is separate.",
+    "The original five-report artifact bundle describes a historical recovery chain absent from this fresh create. A fresh create/release report-card binding is still required; the new observer currently returns unavailable report artifacts rather than fabricating recovery records.",
+    "Writer authentication/denial, native state-lock handoff and ordered service removal/recovery/absence remain unfinished.",
+    "VoiceOver, independent learner exercises, owner screenshots/video and final shared teardown remain pending; teardown requires explicit owner approval."
+  ],
+  "aws_writes_during_portal_connection": 0,
+  "success": true
+}
