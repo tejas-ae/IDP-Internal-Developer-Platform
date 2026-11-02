@@ -119,3 +119,52 @@ def test_initial_profile_does_not_relax_other_configuration(fault):
 def test_initial_profile_must_be_an_explicit_nonempty_name(profile):
     with pytest.raises(Rejected, match="initial_profile"):
         _original_config(yaml.safe_dump(config(True)), CLUSTER, initial_profile=profile)
+
+
+def retained_alias():
+    value = config(True)
+    value["clusters"].append(deepcopy(config(False)["clusters"][0]))
+    value["contexts"][0]["context"]["cluster"] = CLUSTER["arn"]
+    return value
+
+
+def test_retained_matching_alias_and_selected_arn_require_the_original_initial_profile():
+    _original_config(yaml.safe_dump(retained_alias()), CLUSTER, initial_profile="idp-new")
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "primary_server",
+        "primary_ca",
+        "selected_server",
+        "selected_ca",
+        "alias_name",
+        "selected_name",
+        "extra_entry",
+        "wrong_reference",
+        "historical_mode",
+    ],
+)
+def test_retained_alias_cannot_hide_another_server_or_context(fault):
+    value = retained_alias()
+    if fault == "primary_server":
+        value["clusters"][0]["cluster"]["server"] = "https://foreign.invalid"
+    elif fault == "primary_ca":
+        value["clusters"][0]["cluster"]["certificate-authority-data"] = "foreign-ca"
+    elif fault == "selected_server":
+        value["clusters"][1]["cluster"]["server"] = "https://foreign.invalid"
+    elif fault == "selected_ca":
+        value["clusters"][1]["cluster"]["certificate-authority-data"] = "foreign-ca"
+    elif fault == "alias_name":
+        value["clusters"][0]["name"] = "foreign"
+    elif fault == "selected_name":
+        value["clusters"][1]["name"] = "foreign"
+    elif fault == "extra_entry":
+        value["clusters"].append(deepcopy(value["clusters"][1]))
+    elif fault == "wrong_reference":
+        value["contexts"][0]["context"]["cluster"] = "idp-aws"
+    with pytest.raises(Rejected, match="original_configuration"):
+        _original_config(
+            yaml.safe_dump(value), CLUSTER, initial_profile=None if fault == "historical_mode" else "idp-new"
+        )

@@ -1,0 +1,20 @@
+{
+  "classification": "Complete retained kubeconfig shape correction; no live client replacement or configuration rewrite",
+  "previous_native_read_stop": "writer_kube_original_configuration",
+  "previous_native_reads_preserved": 2,
+  "retained_layout": "One idp-aws alias and one selected canonical ARN, both with the same independently observed server and CA; one context/user and exactly the original named profile.",
+  "parser_cases_passed": 27,
+  "new_retained_alias_cases_included": 10,
+  "complete_original_file_checked_against_proposed_pure_parser": true,
+  "fresh_fixed_identity_and_cluster_reads": 2,
+  "live_client_module_modified_by_shape_check": false,
+  "kubernetes_client_entered_by_shape_check": false,
+  "input_checksums": {
+    "src/platform_core/writer_kubernetes.py": "8c8f392d2ff243fe4db248e401e1a74465bf476f1bd776de57d789aa83115e46",
+    "tests/test_writer_initial_kubeconfig.py": "903e5274940aa47f38f61c121468290f88425c1ea210119668a958a9f155694b"
+  },
+  "hosted_verification_pending": true,
+  "native_installation_readback_pending": true,
+  "persistent_changes": 0,
+  "shared_teardown": false
+}

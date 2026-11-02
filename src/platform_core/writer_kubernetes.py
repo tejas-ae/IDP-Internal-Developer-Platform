@@ -111,6 +111,12 @@ def _original_config(raw, cluster, *, initial_profile=None):
         initial["contexts"][0]["context"]["cluster"] = "idp-aws"
         initial["users"][0]["user"]["exec"]["env"] = [{"name": "AWS_PROFILE", "value": initial_profile}]
         allowed.append(initial)
+        # The retained account setup also keeps its original alias beside the selected ARN.
+        # Both entries must name the same independently observed server and public CA.
+        retained_alias = deepcopy(initial)
+        retained_alias["clusters"].append(deepcopy(expected["clusters"][0]))
+        retained_alias["contexts"][0]["context"]["cluster"] = cluster["arn"]
+        allowed.append(retained_alias)
     require(value in allowed, "writer_kube_original_configuration")
 
 
