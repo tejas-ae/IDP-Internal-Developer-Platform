@@ -18,6 +18,8 @@ For the recreated account, pass `--preparation initial` on both prepare and publ
 
 Local regression checks pass 83 cases, including ten new publisher cases. Full source verification and a concrete new-account proposal remain pending at this preparation checkpoint. No new repository, registry authorization, upload or holder is created by these checks. [Preparation receipt](../evidence/aws-rebuild/holder-publication/preparation.json).
 
+The subsequent recreated-account [source verification and native proposal](../evidence/aws-rebuild/holder-publication/README.md) now pass: 4,031 hosted Python cases/49 Terraform mocks/28 container checks, all 415 source inputs, the actual eleven-layer content chain and unchanged catalog. The [one-use publication window](NEW_ACCOUNT_HOLDER_PUBLICATION.md) has eleven isolated controller tests and actual read-only preflight. Its fresh canonical plan will be created only after approval and matched to the earlier immutable proposal; the existing thirty-minute publish limit remains unchanged. No registry write is executed yet.
+
 ## Publish once and read the result
 
 Pass the returned review hash within thirty minutes:

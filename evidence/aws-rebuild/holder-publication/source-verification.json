@@ -1,0 +1,40 @@
+{
+  "observed_at": "2026-11-02T14:15:03.431643+00:00",
+  "classification": "Exact-source hosted verification; no live AWS deployment",
+  "source_commit": "7b1f71011b5dd87acc318686576e6b7fb7cd3748",
+  "run_id": 41458350081,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41458350081",
+  "artifact_digest": "sha256:084e55c151214aa76d864d1e9f956a68f29dd3fc80c18c584d5a398f19d88b83",
+  "source_archive_sha256": "6c0cefe66110285ce67c396792b5a99d6bb8b1f823b47334886e80efbf334bea",
+  "source_input_count": 415,
+  "critical_source_hashes": {
+    "src/platform_core/writer_operator.py": "f56d50cbf4430937a34e332a76b21e5a6f38b60caaba8a1acffa7da47a0b156f",
+    "src/platform_core/writer_installation.py": "474b5fa0ef81ea4d7a0fe663126f69271b159e46f5ee462bf6d08ad0c0e58beb",
+    "scripts/writer_operator.py": "4262b12b8a1c9f756158f18b9c3e05df5fd80b86c37446f8a974a4487ac86254",
+    "scripts/writer_sources.py": "1c26e4b815f74e4940882b15ec8eaa9b447e0ebf22f8ff39ce09711558b3742a",
+    "scripts/writer_connections.py": "431ccea0dc5a3c3eb3e1edb9a5319101cecfb6c074aa8252d9470b5a52a19f77",
+    "scripts/writer_installation.py": "2b64b801becdd3c669c2f3d141ae8b754f7d70d2da649ddefc1b73a3a415108e",
+    "scripts/writer_kubernetes.py": "f0ac658a186fccd22f5d8a80aeadaa8cf89e7a0d5ebb388145dc0195b8479ac7",
+    "tests/test_writer_initial_selection.py": "80b11aa1e11e3eb1c20c890e285ef1e45bf1535d1dce3047143e0fa86e4701ab",
+    "tests/test_writer_initial_catalog.py": "2a0b9f88eab86b925218d71b8529d4b91c1d4162f13faa1e920f13eaea7faf91",
+    "tests/test_writer_installation.py": "bb1a6b66fae9bb0186382538ec31e65f63e68ebbcfa32a3f3dd7a1cae84944f7",
+    "src/platform_core/writer_kubernetes.py": "8c8f392d2ff243fe4db248e401e1a74465bf476f1bd776de57d789aa83115e46",
+    "tests/test_writer_initial_kubeconfig.py": "903e5274940aa47f38f61c121468290f88425c1ea210119668a958a9f155694b",
+    "scripts/publish_holder_image.py": "f5269a78f360d74c9bc3dc520fc10d28f6721676ca67ab10e7a6ae61d004d2d5",
+    "src/platform_core/holder_registry.py": "57c9420590e382cea12d532e13c387cdd0b9a470c59d2dcb527466fcbedff9e7",
+    "tests/test_holder_registry.py": "ad95ec9ec9e8361cb9689a77ebea1ff11dd03b49d4fc90e8aaac2f0de1cb748d"
+  },
+  "python_counts": {
+    "tests": 4031,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_cases_included": 66,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "success": true
+}

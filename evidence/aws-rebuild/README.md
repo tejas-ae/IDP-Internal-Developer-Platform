@@ -15,3 +15,6 @@ The subsequent [native removal preparation](removal-preparation/README.md) passe
 
 
 The [maintained initial writer readers](writer-selection/README.md) now verify the same reserved action and original resources without creating recovery history. Full source verification passes 4,021 Python cases; actual resource/installation reads keep all twenty-five catalog table row sets unchanged. Current installation checks pass while missing historical service-account pin coverage remains explicit. The new holder image passes offline checks and stays local; live holder authentication/denial and removal remain unfinished.
+
+
+The [holder publication proposal](holder-publication/README.md) now verifies its exact new-account destination and eleven-layer image, with full source verification at 4,031 Python cases and eleven controller cases. The [single repository/upload window](../../docs/NEW_ACCOUNT_HOLDER_PUBLICATION.md) awaits fresh owner approval; no registry write or holder installation is performed by preparation.

@@ -1,0 +1,28 @@
+{
+  "checked": true,
+  "proposal_sha256": "1fc2fce95cc4e3975f5fdd7eb9559940fb2b459eb62e1990954b8a6fcad459d2",
+  "catalog_tables_unchanged": 25,
+  "repository_created": false,
+  "registry_uploads": 0,
+  "holders_installed": 0,
+  "shared_teardown": false,
+  "controller_sha256": "1e8b1e29e1c8c680489a90a1de982fd8453820e9d75c5c50a6ccaa61eb81ca45",
+  "tests_sha256": "00d68c682d96ca747d271802f57a0c36cf737d7019522aed21f144e55443d264",
+  "source_commit": "7b1f71011b5dd87acc318686576e6b7fb7cd3748",
+  "approval_pending": true,
+  "publication_executed": false,
+  "controller_test_counts": {
+    "tests": 11,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "controller_effects_simulated_in_tests": true,
+  "native_preflight_read_only": true,
+  "fresh_canonical_plan_created_only_after_explicit_approval": true,
+  "repository_create_calls_allowed_after_approval": 1,
+  "docker_push_invocations_allowed_after_approval": 1,
+  "wire_request_count_guaranteed": false,
+  "registry_authorization_requested": false,
+  "canonical_plan_created": false
+}

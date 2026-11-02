@@ -1,0 +1,11 @@
+# Recreated-account holder publication preparation
+
+The publisher now uses explicit initial preparation and the maintained shared-catalog guard. Its private plan pins preparation mode and selection scope as well as the original target, code source and image-report digest. Existing recovery defaults and uncertain-write refusal stay intact. [Local preparation](preparation.json).
+
+[Exact-source CI](source-verification.json) at `7b1f710` passes 4,031 Python cases, 49 Terraform mocks and 28 container checks, with all 415 source inputs and original artifacts verified. Ten new publisher cases are included in the 66 relevant new cases and the full count. The 83 focused local cases overlap these totals.
+
+The [actual read-only proposal](proposal-check.json) validates the same original reserved action and current non-root operator, verifies all forty-nine image inputs and eleven exported layers, distinguishes configuration from manifest/engine digests, confirms Docker supports a Linux/amd64 push and observes the dedicated repository absent. All twenty-five catalog table row sets stay unchanged. The inspected helper functions match the proposed publisher source exactly; the helper execution uses the already verified `a05ee25` code and no changed write path.
+
+The [window review](window-review.json) then passes at the final publisher source. Its [controller](publish-window.py) creates the fresh canonical plan only inside a separately approved window, matches it to the unchanged earlier proposal, and invokes one publication. Eleven isolated [tests](test_publish_window.py) cover an old proposal with fresh matching plan, changed plan fields, unknown preparation/push replies, wrong result and retained one-use claims. Effects in those tests are simulated. Native preflight independently verifies the actual current source/image/action/destination and unchanged catalog.
+
+No canonical plan or publication attempt, registry authorization, repository, upload, holder, policy, proof or deletion is created by preparation. The [exact proposed scope](../../../docs/NEW_ACCOUNT_HOLDER_PUBLICATION.md) awaits fresh owner approval. Existing local intent approval is consumed. Final shared teardown is not approved.
