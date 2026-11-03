@@ -42,3 +42,10 @@ Two URL-string equality checks stop before local material creation. A read-only 
 [Actual successor result](successor-window-result.json) records the consumed approved window: stale evidence before configuration Secret retention, one failed unprofiled job, matching cache application/restoration, native Ready/default generation five, unchanged Pending/unstarted Pod and no writer policy/sample/proof/deletion. Earlier preparation receipts above remain historical.
 
 [Correction checks](fresh-source-controller-check.json), [actual cache preparation](fresh-source-cache-preparation.json) and [independent final native review](fresh-source-native-review.json) prepare a separate, unapproved window. Collect fresh evidence before configuration and after Running; preserve both failed delivery ancestors and all clocks/identity guards. Thirty-eight controller cases and 421 focused cases overlap. Eight histories and twenty-five catalog row sets remain unchanged. [Exact proposed scope](../../../docs/FRESH_WRITER_OBSERVATIONS.md). No new live result is claimed.
+
+
+## Actual fresh-observation startup result
+
+[Executed result and independent readback](fresh-source-window-result.json) record the consumed window: Secret creation and actual Pod startup succeed, then concrete operator assembly consumes the unchanged sixty-second authentication budget. The Pod/Secret and four partial bootstrap files are retained. Cache application/restoration verify; the matching default agent is Ready at generation seven. No writer profile/sample/deny/proof/deletion is reached, and twenty-five catalog row sets remain unchanged.
+
+[Whole-assembly budget reproduction](assembly-startup-budget-check.json) passes ten new latency cases and thirty-one existing bootstrap cases. It reveals three snapshot pairs before assembly completes and verifies refusal without clearing partial history. It is diagnosis, not a deployed latency correction or permission for another attempt. [Current boundary and next work](../../../docs/FRESH_WRITER_OBSERVATIONS.md#actual-approved-result).

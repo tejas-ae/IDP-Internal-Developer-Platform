@@ -1,0 +1,110 @@
+{
+  "observed_at": "2026-11-03T21:58:07.028862+00:00",
+  "classification": "Independent fixed-target native successor-window readback; no credential or write replay",
+  "window_state": "stopped_requires_review",
+  "same_original_action_and_resource_incarnations": true,
+  "reserved_actions": 1,
+  "catalog_tables_unchanged": 25,
+  "pod_same_uid_and_definition": true,
+  "pod_phase_observed": "Failed",
+  "pod_process_has_started_evidence": true,
+  "configuration_secret_present": true,
+  "configuration_secret_creation_acknowledged": true,
+  "service_only_policies_present": {
+    "publisher_identity": false,
+    "repository": false,
+    "runner": false
+  },
+  "service_only_policies_match_review": {
+    "publisher_identity": false,
+    "repository": false,
+    "runner": false
+  },
+  "agent_active": true,
+  "agent_default_configuration_verified": true,
+  "agent_ready": true,
+  "agent_restore_record_matches_native_state": true,
+  "agent_generation_observed": 7,
+  "cache_stages": {
+    "apply": "verified",
+    "restore": "verified"
+  },
+  "holding_run_status": "completed",
+  "holding_run_conclusion": "failure",
+  "holding_run_id": 41725853135,
+  "original_creation_failed_delivery_live_and_cache_histories_preserved": 7,
+  "authorized_child_secret_journal_observed": true,
+  "approval_consumed": true,
+  "runner_authenticated_record_present": false,
+  "new_delivery_profile_published": false,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "writer_checks_success_record_present": false,
+  "audit_reads_succeeded": true,
+  "complete_live_window_verified": false,
+  "executed_review_commit": "97b84c7e21d2852edc00867f9439a6a3e075e3d8",
+  "executed_controller_sha256": "e33181d6d4f84eb4a0ee19944743f80fd060a802c8e233cbad74e73b1ee471a3",
+  "executed_scope_sha256": "33085127e19f203c21d8da8d4583f95afd79bdf17fdab5ab9619ada87a2aaf76",
+  "stop_code": "holder_startup_deadline",
+  "stop_boundary": "OriginalWriterOperator initialization, WriterAcquisitions runner current-check",
+  "configuration_prepared_at": "2026-11-03T21:54:44.740106+00:00",
+  "native_container_timings": [
+    {
+      "name": "holder",
+      "restart_count": 0,
+      "exit_code": 1,
+      "reason": "Error",
+      "started_at": "2026-11-03T21:55:24Z",
+      "finished_at": "2026-11-03T21:56:24Z"
+    }
+  ],
+  "partial_bootstrap_files": {
+    "acquisitions.lock": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "modified_at": "2026-11-03T21:55:50.246795+00:00"
+    },
+    "operator.lock": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "modified_at": "2026-11-03T21:55:50.055557+00:00"
+    },
+    "publisher-fence.json": {
+      "sha256": "208f3a6cb498dbc6a921cf87cc8adc00676de9480c14cd80b7cff7c0ff61a0db",
+      "bytes": 7869,
+      "modified_at": "2026-11-03T21:55:50.119508+00:00"
+    },
+    "runner-fence.json": {
+      "sha256": "ede84f0b61bcc1c1ad2432ca7767f589818f151c252773f65431f4a1b6dca9db",
+      "bytes": 14150,
+      "modified_at": "2026-11-03T21:55:50.174819+00:00"
+    }
+  },
+  "fence_journal_states": {
+    "publisher-fence.json": {
+      "steps": {}
+    },
+    "runner-fence.json": "prepared"
+  },
+  "acquisition_journal_present": false,
+  "remote_acquisition_journal_present": false,
+  "holder_observation_journal_present": false,
+  "writer_credential_samples_acquired": 0,
+  "initial_read_only_catalog_stop_before_any_execution_claim": true,
+  "same_still_unclaimed_approval_continued_once": true,
+  "partial_history_requires_review_before_any_new_attempt": true,
+  "automatic_retry_permitted": false,
+  "execution_record": {
+    "state": "stopped_requires_review",
+    "started_at": "2026-11-03T21:52:21.782485+00:00",
+    "stopped_at": "2026-11-03T21:56:30.725608+00:00"
+  },
+  "private_report_sha256": {
+    "writer-fresh-source-window/window-execution.json": "d5374f887cd2d817edecf70d24def98e7845cb9a6bbb995fd567efb41202b378",
+    "writer-fresh-source-cache/execution.json": "ffda5de29256700b08ecd861595c3ede451ce0af315826447e60a09f8ee9a152",
+    "fresh-source-independent-readback/result.json": "5f0d2b4623024935db4edb6a359811a78c3a029f3ef2f26dc4dd1a783fb5de39",
+    "fresh-source-partial-bootstrap/result.json": "d5352c152361c83400a465042eba5debde0e0e40241f47ac7b90da1aa04de6c5",
+    "fresh-source-preclaim-catalog-check/result.json": "3e4705be988cc97e710c2620f8fbf5081758a68b1b4e840476eb578e9a414d16"
+  }
+}

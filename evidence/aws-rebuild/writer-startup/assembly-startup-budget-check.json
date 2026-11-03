@@ -1,0 +1,42 @@
+{
+  "observed_at": "2026-11-03T22:05:08.935072+00:00",
+  "classification": "Real operator assembly with simulated provider latency; no external services or live recovery",
+  "new_budget_cases": 10,
+  "existing_bootstrap_cases": 31,
+  "total_passed": 41,
+  "elapsed_seconds": 4.88,
+  "command": "python -m pytest -q tests/test_writer_bootstrap.py evidence/aws-rebuild/writer-startup/test_assembly_startup_budget.py --tb=short",
+  "already_running_seconds": [
+    0,
+    20
+  ],
+  "per_publisher_snapshot_elapsed_seconds": [
+    0,
+    10,
+    15,
+    20,
+    30
+  ],
+  "complete_constructor_snapshot_pairs_observed": 3,
+  "startup_seconds_unchanged": 60,
+  "positive_control": "A complete coordinator with empty acquisition/request slots and the actual remaining startup budget",
+  "negative_control": "Cumulative budget exhaustion refuses assembly and retains the actual partial files; both create and incomplete reopen are refused without file changes",
+  "clock_model": "Only monotonic elapsed I/O advances; native observation bodies/wall timestamps are unchanged",
+  "live_performance_fix_implemented": false,
+  "new_live_recovery_prepared": false,
+  "draft_findings": [
+    "Evidence-directory tests need their own signing-key fixture",
+    "Legacy attachment context is not the strict action-owned holder selection",
+    "Probe-journal initialization adds a third snapshot pair"
+  ],
+  "files": {
+    "src/platform_core/writer_bootstrap.py": "69b4cf0a17da2dacc4898e2d161783ac5a50ec9e8394e7f49e90c80954db6e64",
+    "src/platform_core/writer_acquisition.py": "9ee1f1a3e4fb7defd2082c8091670477567a114f6f11622c49b87a672c11c01d",
+    "src/platform_core/ecr_probe_journal.py": "9c21b0be8e870230f7b81cc35068f68565e181be418181fd75cd5c99ad93b906",
+    "tests/test_writer_bootstrap.py": "6551baf3ba3197ae110002f570d8bac87291c0469a9b1fed059d5c13e15534d8",
+    "evidence/aws-rebuild/writer-startup/test_assembly_startup_budget.py": "25c6b3e07a3df1b2b91d120a77d49b28d9a884512746ce8a22b583532a641395"
+  },
+  "new_cloud_requests": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false
+}

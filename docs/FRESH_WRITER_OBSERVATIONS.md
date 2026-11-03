@@ -1,6 +1,18 @@
 # Collect writer evidence when it is needed
 
-Prepared for separate explicit approval. The [previous attempt](SUCCESSOR_WRITER_WINDOW.md) consumed its approval and stopped before creating a configuration Secret. Its job failed, its cache restoration verified, and both failed delivery histories remain intact. This correction creates no replacement Pod or image.
+Historical proposal, explicitly approved and attempted November 3. Its one-use approval is consumed. The [previous attempt](SUCCESSOR_WRITER_WINDOW.md) and both earlier failed delivery histories remain intact. No replacement Pod or image was created in this window.
+
+## Actual approved result
+
+The corrected resource ordering passes configuration rendering and Secret creation. The same Pod starts, new resource evidence is collected, and operator construction begins. Construction then stops on `holder_startup_deadline` inside the acquisition coordinator's runner current-check, before attachment/authentication or any writer sample. The native container runs from 21:55:24 to 21:56:24 UTC, exits one, and has zero restarts. The 60-second limit is unchanged and is not restarted. The configuration Secret and failed Pod are retained. [Actual result and independent native readback](../evidence/aws-rebuild/writer-startup/fresh-source-window-result.json).
+
+Both cache application and restoration verify. Independent readback finds the matching default agent Active/Ready at generation seven, all three service-only denies absent, seven unchanged historical files plus the separately observed authorized child journal, twenty-five unchanged catalog row sets, one reserved action and zero proofs/deletions. The new holding job fails without receiving a profile. An initial read-only catalog preflight stops before any claim; three subsequent original-action reads pass in 6–16 milliseconds with all eight pre-window histories unchanged. Only that still-unclaimed approval is continued once. No consumed mutation is replayed.
+
+The retained local operator directory now contains `operator.lock`, `publisher-fence.json`, `runner-fence.json` and `acquisitions.lock`. Publisher steps are empty and the runner fence is only prepared. Acquisition, remote-acquisition, observation and probe journals were not completed. A normal create refuses the nonempty directory; a normal reopen requires the missing complete original inventory. Do not clear, relocate, reconstruct or pretend to reopen these files, replace the helper automatically, or start another job.
+
+The simulated controller checks missed cumulative latency in the concrete constructor. Acquisition initialization reads both resource snapshots twice; probe-journal initialization adds a third pair. Those reads use the same startup budget as post-start selection and authentication. [Whole-assembly reproduction](../evidence/aws-rebuild/writer-startup/assembly-startup-budget-check.json) tests the real constructor, cumulative monotonic latency, partial-history preservation and refused replay. It reproduces the constraint; it does not fix live latency or authorize recovery.
+
+Next work is local: reduce read-transport overhead while preserving fresh ownership checks, test the complete setup/authentication path against its deadlines, and define reviewed reconciliation for an incomplete bootstrap with no issued writer samples. Only then prepare any additional native recovery scope. Do not extend deadlines, cache old ownership observations or reuse this consumed approval.
 
 ## Timing correction
 
@@ -33,4 +45,4 @@ Failure preserves consumed sends and partial state; it may block this service's 
 - Cache scope: `00b6cb8976b38cbdcd1f2d3d475292cb9236f4003205502faa818736b8103efe`
 - Cache controller: `4cae6aa1d7bd29eacf98fbf746083f9c53f5e47d4e41043fb15bab32a51f777e`
 
-[Controller](../evidence/aws-rebuild/writer-startup/fresh-source-live-window.py), [cache driver](../evidence/aws-rebuild/writer-startup/fresh-source-cache-window.py), [cases](../evidence/aws-rebuild/writer-startup/test_fresh_source_live_window.py). No approval or execution claim exists for this new window. Final portal captures/video remain deferred; shared teardown remains unapproved.
+[Controller](../evidence/aws-rebuild/writer-startup/fresh-source-live-window.py), [cache driver](../evidence/aws-rebuild/writer-startup/fresh-source-cache-window.py), [cases](../evidence/aws-rebuild/writer-startup/test_fresh_source_live_window.py). These are the exact executed bytes at review commit `97b84c7e21d2852edc00867f9439a6a3e075e3d8`; the preparation receipts above remain historical. This window is consumed, with no automatic retry or new recovery approval. Final portal captures/video remain deferred; shared teardown remains unapproved.
