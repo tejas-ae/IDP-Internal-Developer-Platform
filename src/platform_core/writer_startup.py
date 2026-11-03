@@ -1,9 +1,11 @@
 """One conservative startup window for one original holder identity.
 
-Trusted orchestration starts this window immediately before dispatching the
-required immutable Secret. It never starts a holder, creates an action or
-interrupts arbitrary blocking code; callers must clamp their own waits and
-check again after each operation. The later session lifetime is separate.
+Legacy orchestration starts this window before dispatching the required Secret.
+Explicit release-gate orchestration instead charges an authenticated native
+process-start timestamp, including time already spent running. It never starts
+a holder, creates an action or interrupts arbitrary blocking code; callers must
+clamp their own waits and check again after each operation. The later session
+lifetime is separate.
 """
 
 import math
@@ -142,13 +144,26 @@ class HolderStartupBudget:
         self._last_wall, self._last_tick = now, tick
         return now, tick
 
-    def start(self):
+    def start(self, *, started_at=None):
         with self._attempt():
             require(self.state == "prepared", "holder_startup_already_started")
             self._state = "active"
             # Include the guard's own read time rather than releasing a new window
-            # after it. The required Secret must still be absent at this point.
+            # after it. Legacy callers dispatch the required Secret afterward;
+            # explicit release callers supply the already-observed process start.
             self._wall, self._tick = self._now()
+            if started_at is not None:
+                require(
+                    isinstance(started_at, datetime)
+                    and started_at.tzinfo is not None
+                    and started_at.utcoffset() is not None,
+                    "holder_startup_observed_start_time",
+                )
+                elapsed = (self._wall - started_at).total_seconds()
+                require(0 <= elapsed < 60, "holder_startup_observed_start_expired_or_future")
+                # Charge time already spent running; observation grants no new minute.
+                self._wall = started_at
+                self._tick -= elapsed
             snapshot = self.guard(deepcopy(self.binding))
             now, _ = self._now()
             validate_snapshot(self.binding, snapshot, now)

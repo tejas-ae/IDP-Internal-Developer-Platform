@@ -40,6 +40,7 @@ from platform_core.holder_admission import admitted_holder_spec
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import PodStdioHoldingReader
 from platform_core.writer_context import GithubHoldingReader
+from platform_core.writer_release import HolderReleaseGate
 from platform_core.writer_startup import HolderStartupBudget
 
 
@@ -148,6 +149,99 @@ def test_exact_immutable_secret_starts_the_window_after_pending_and_absence_read
     assert all(
         v not in (j.directory / "creation.json").read_text() for v in s["secret_body"]["data"].values()
     )
+
+
+def test_explicit_release_gate_waits_for_the_same_process_before_authentication(secret_case):
+    s = secret_case
+    gate = HolderReleaseGate(s["startup"])
+    seen = []
+
+    def observe(path):
+        if path == s["secret_path"].rsplit("/", 1)[0]:
+            seen.append((gate.state, s["startup"].state))
+
+    s["after"] = observe
+    with s["make"](
+        catalog=s["catalog"], creation=s["creation"], startup=s["startup"], release=gate
+    ) as client:
+        assert client.create_holder("secret", s["secret_body"]).status_code == 201
+        assert seen == [("waiting", "prepared")]
+        s["tick"] += 125
+        assert gate.remaining() == 115 and s["startup"].state == "prepared"
+        pod = s["objects"][s["pod_path"]]
+        pod["status"] = {
+            "phase": "Running",
+            "containerStatuses": [
+                {
+                    "name": "holder",
+                    "restartCount": 0,
+                    "state": {"running": {"startedAt": s["now"].isoformat()}},
+                }
+            ],
+        }
+        gate.observe_running(pod)
+        assert gate.state == "authenticating" and s["startup"].remaining() == 60
+        s["startup"].complete()
+        assert gate.state == "completed"
+
+
+def test_release_expiry_after_secret_acceptance_is_retained_without_retry(secret_case):
+    s = secret_case
+    gate = HolderReleaseGate(s["startup"])
+
+    def expire(path):
+        if path == s["secret_path"].rsplit("/", 1)[0]:
+            s["tick"] += 241
+
+    s["after"] = expire
+    with s["make"](
+        catalog=s["catalog"], creation=s["creation"], startup=s["startup"], release=gate
+    ) as client:
+        with pytest.raises(Rejected):
+            client.create_holder("secret", s["secret_body"])
+        before = len(s["requests"])
+        with pytest.raises(Rejected):
+            client.create_holder("secret", s["secret_body"])
+        assert len(s["requests"]) == before
+    slot = s["creation"]._read()["slots"]["secret"]
+    assert slot["dispatched"] and slot["send_claimed"] and slot["acknowledged"] is None
+    assert gate.state == "failed" and s["secret_path"] in s["objects"]
+
+
+def test_release_gate_must_belong_to_the_exact_original_startup_object(secret_case):
+    s = secret_case
+    other = HolderStartupBudget(
+        s["startup"].binding,
+        s["startup"].selected,
+        s["catalog"].guard,
+        clock=lambda: s["now"],
+        monotonic=lambda: s["tick"],
+    )
+    before = len(s["requests"])
+    with pytest.raises(Rejected, match="original_release_gate"):
+        s["make"](
+            catalog=s["catalog"],
+            creation=s["creation"],
+            startup=s["startup"],
+            release=HolderReleaseGate(other),
+        )
+    assert len(s["requests"]) == before
+
+
+@pytest.mark.parametrize("replacement", [False, True])
+def test_release_gate_cannot_be_removed_or_replaced_after_secret_dispatch(secret_case, replacement):
+    s = secret_case
+    gate = HolderReleaseGate(s["startup"])
+    with s["make"](
+        catalog=s["catalog"], creation=s["creation"], startup=s["startup"], release=gate
+    ) as client:
+        client.create_holder("secret", s["secret_body"])
+        before = len(s["requests"])
+        client.release = HolderReleaseGate(s["startup"]) if replacement else None
+        with pytest.raises(Rejected, match="request_unavailable_no_raw_credentials_or_response"):
+            client.get(s["pod_path"])
+        assert len(s["requests"]) == before
+        assert client.poisoned and gate.state == "failed"
 
 
 @pytest.mark.parametrize("fault", ["pod_uid", "pod_started", "namespace_uid", "account_uid"])

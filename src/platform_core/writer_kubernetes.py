@@ -33,6 +33,7 @@ from platform_core.writer_mailbox import quiet_http
 from platform_core.writer_messages import _json
 from platform_core.writer_operator import WriterOperatorCatalog
 from platform_core.writer_pod import RunnerHolderPod
+from platform_core.writer_release import HolderReleaseGate
 from platform_core.writer_startup import HolderStartupBudget
 
 SELF = "/apis/authentication.k8s.io/v1/selfsubjectreviews"
@@ -138,6 +139,7 @@ class OriginalKubernetesClient(httpx.Client):
         catalog=None,
         installation=None,
         startup=None,
+        release=None,
         creation=None,
         image_update=None,
         seconds=900,
@@ -168,6 +170,12 @@ class OriginalKubernetesClient(httpx.Client):
         self.mutex = threading.Lock()
         self.catalog, self.binding = catalog, None
         self.startup = self._original_startup = startup
+        self.release = self._original_release = release
+        if release is not None:
+            require(
+                isinstance(release, HolderReleaseGate) and release.startup is startup,
+                "writer_kube_original_release_gate",
+            )
         self.creation = self._original_creation = creation
         self.creation_scope = None if creation is None else creation.scope
         self.creation_selection_scope = None
@@ -199,7 +207,7 @@ class OriginalKubernetesClient(httpx.Client):
                 "writer_kube_original_startup",
             )
             startup.match(self.binding, startup.selected)
-            startup.limit(15)
+            self._limit(15)
         if creation is not None:
             require(
                 isinstance(creation, HolderCreationJournal)
@@ -224,7 +232,7 @@ class OriginalKubernetesClient(httpx.Client):
             image_update._read()
         caller = reads._call("sts", "get_caller_identity")
         if startup is not None:
-            startup.limit(15)
+            self._limit(15)
         require(
             caller["Account"] == self.identity.context["account_id"]
             and caller["Arn"] == self.identity.context["principal_arn"],
@@ -232,7 +240,7 @@ class OriginalKubernetesClient(httpx.Client):
         )
         cluster = reads._call("eks", "describe_cluster", name=CLUSTER)["cluster"]
         if startup is not None:
-            startup.limit(15)
+            self._limit(15)
         require(
             cluster["arn"] == f"arn:aws:eks:us-east-1:{caller['Account']}:cluster/{CLUSTER}"
             and cluster["status"] == "ACTIVE"
@@ -291,6 +299,11 @@ class OriginalKubernetesClient(httpx.Client):
         require(self.catalog is not None and self.binding is not None, "writer_kube_current_original_action")
         validate_snapshot(self.binding, self.catalog.guard(deepcopy(self.binding)))
 
+    def _limit(self, seconds):
+        if self.release is not None:
+            return self.release.limit(seconds)
+        return seconds if self.startup is None else self.startup.limit(seconds)
+
     def _current(self):
         quiet_http()
         self.identity.current()
@@ -309,9 +322,10 @@ class OriginalKubernetesClient(httpx.Client):
             self.image_update._current()
             self.creation._guard()
         require(self.startup is self._original_startup, "writer_kube_startup_changed")
+        require(self.release is self._original_release, "writer_kube_release_changed")
         if self.startup is not None:
             self.startup.match(self.binding, self.startup.selected)
-            self.startup.limit(15)
+            self._limit(15)
         require(self.installation is self._original_installation, "writer_kube_installation_changed")
         if self.installation is not None:
             self.installation.current()
@@ -385,7 +399,7 @@ class OriginalKubernetesClient(httpx.Client):
             input=b"",
             env=env,
             capture_output=True,
-            timeout=10 if self.startup is None else self.startup.limit(10),
+            timeout=self._limit(10),
             close_fds=True,
         )
         require(
@@ -559,13 +573,13 @@ class OriginalKubernetesClient(httpx.Client):
                     "writer_kube_request_deadline",
                 )
                 if self.startup is not None:
-                    self.startup.limit(15)
+                    self._limit(15)
 
             request.headers["Authorization"] = "Bearer " + self._token()
             budget()
             remaining = min(15 - (self.clock() - started).total_seconds(), 15 - (self.monotonic() - tick))
             if self.startup is not None:
-                remaining = self.startup.limit(remaining)
+                remaining = self._limit(remaining)
             require(remaining > 0, "writer_kube_request_deadline")
             request.extensions["timeout"] = {
                 "connect": min(3, remaining),
@@ -715,7 +729,10 @@ class OriginalKubernetesClient(httpx.Client):
                 require(self.creation.plan.selected is None, "writer_kube_creation_pod_already_selected")
             self._absent_creation(kind)
             if kind == "secret":
-                self.startup.start()
+                if self.release is None:
+                    self.startup.start()
+                else:
+                    self.release.start()
             self.creation.dispatch(kind, body)
             self._pending_create = kind, checksum(body)
             response = self.post(

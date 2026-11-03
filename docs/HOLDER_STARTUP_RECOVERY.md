@@ -1,0 +1,29 @@
+# Recovering a holder that started too late
+
+The first new-account live attempt is consumed. Kubernetes starts its container 125 seconds after configuration Secret creation, after the operator's original sixty-second startup deadline. Image pulling takes about two seconds. The holder subsequently exits with code one and zero restarts. The failed Pod, immutable Secret, acknowledged job and original journals remain intact. [Actual observations](../evidence/aws-rebuild/writer-startup/live-window-execution.json).
+
+## Separate release waiting from authentication
+
+`HolderReleaseGate` is an explicit operator-side option. It starts immediately before Secret dispatch and bounds Kubernetes release waiting to 240 seconds by default; accepted settings are 60–300 seconds. Both wall and monotonic clocks constrain the wait. Backward/non-finite clocks, expiry, changed bindings or a second start reject the attempt.
+
+The trusted native observation must identify the exact selected Running Pod and its single unrestarted holder container. No previous, init or ephemeral container state is accepted. The reported process-start timestamp must fall inside the release attempt and be less than sixty seconds old. Up to one second before the operator's release timestamp is accepted for whole-second API timestamp rounding; that earlier time is charged against authentication and never adds time. This contract trusts the authenticated API and node clock; future or stale timestamps fail closed.
+
+`HolderStartupBudget.start(started_at=...)` subtracts the process's already elapsed time from the unchanged sixty-second authentication window. Observing a process after twelve seconds therefore leaves at most forty-eight seconds, including guard/read latency. A successful Running observation is not authenticated readiness. The existing TLS, purpose-token, identity and one-use session checks still have to finish. No clock is renewed after failure. Legacy callers that omit the release gate retain their original pre-Secret behavior.
+
+## Keep predecessor and successor history separate
+
+`HolderReplacementReview` is a local review of an acknowledged Failed predecessor and its acknowledged immutable Secret. It requires exact original identities/definitions, a nonzero terminal exit, no restart, ordered past process timestamps and no progressed writer-operator history. The original journal remains open, locked and byte-pinned throughout use. History is checked again as the child prepares or dispatches work, so progress after the first review also refuses replacement.
+
+An explicitly selected successor `HolderCreationJournal` uses a separate directory while preserving the original action, selection, catalog and image. Each predecessor has exactly one canonical child location, keyed by the stable predecessor scope. A changed review digest cannot create an alternate retry directory or adopt an existing child's bytes. The child has independent one-use Pod/Secret slots; unknown sends remain consumed. Review chains are bounded to eight predecessors.
+
+These components do not delete a Pod or Secret, retire SQL work, authorize replacement, create a live child journal or dispatch another job. Conditional retirement, fresh native absence checks, new delivery and controller integration remain separate work. The existing SQL action must not be reset or replaced.
+
+## Verification and retained image
+
+[Local evidence](../evidence/aws-rebuild/writer-startup/recovery-local-check.json) records 323 regression cases before the final history recheck and forty passing journal cases after that change. These counts overlap. The final regression guard rejects writer progress introduced after review. Local TLS/API fixtures exercise creation and uncertain-reply behavior; external Kubernetes/AWS responses are simulated. Full committed-source hosted verification is tracked separately.
+
+[Image compatibility analysis](../evidence/aws-rebuild/writer-startup/recovery-image-compatibility.json) compares all 49 retained image inputs: 48 are byte-identical; the remaining startup module adds an optional operator timing branch. With that branch and keyword removed, its legacy AST matches the original, apart from the module docstring. The new release gate and journal/client changes are excluded from the holder image input map. The retained image keeps its original source/digest; it is not relabeled as built from the recovery source. This analysis neither rebuilds/uploads the image nor proves a successful remote startup.
+
+## Next live boundary
+
+First verify the committed recovery source and integrate a separately checked operational controller. Then refresh read-only native observations and prepare an exact recovery proposal. Any deletion of the two failed-attempt objects, successor installation, private job/Secret delivery, cache changes or service deny policies requires a new explicit scope: the previous combined approval is consumed. Do not replay the old controller or restart a timer on the failed attempt. No resource deletion or shared teardown is approved here. Final portal screenshots and video remain deferred until the implementation is ready.

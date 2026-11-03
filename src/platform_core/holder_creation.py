@@ -11,6 +11,7 @@ import os
 import stat
 import threading
 from copy import deepcopy
+from datetime import datetime
 from functools import wraps
 
 from platform_core.delete_guard import canonical_uuid
@@ -34,10 +35,118 @@ def _serialized(method):
     return call
 
 
+class HolderReplacementReview:
+    """Pin a terminal predecessor without retiring it or authorizing a new Pod.
+
+    Trusted code supplies authenticated native observations. Actual conditional
+    retirement, fresh name absence, delivery and startup still need their own
+    reviewed execution. The predecessor's lock and original bytes stay held.
+    """
+
+    def __init__(self, parent, pod, secret):
+        require(
+            isinstance(parent, HolderCreationJournal) and parent.fd is not None,
+            "holder_replacement_open_parent",
+        )
+        record = parent._read()
+        require(
+            parent.plan.selected is not None
+            and record["slots"]["pod"] is not None
+            and record["slots"]["secret"] is not None
+            and record["slots"]["pod"]["acknowledged"] is not None
+            and record["slots"]["secret"]["acknowledged"] is not None,
+            "holder_replacement_acknowledged_parent_required",
+        )
+        pod_pin = object_pin(pod, "Pod", parent.plan.name, parent.plan.namespace)
+        secret_pin = object_pin(secret, "Secret", parent.plan.secret_name, parent.plan.namespace)
+        require(
+            pod_pin == parent.plan.selected["pod"]
+            and pod_pin["uid"] == record["slots"]["pod"]["acknowledged"]["uid"]
+            and secret_pin == record["slots"]["secret"]["acknowledged"]
+            and secret.get("immutable") is True,
+            "holder_replacement_parent_incarnations",
+        )
+        status = pod.get("status", {})
+        containers = status.get("containerStatuses", [])
+        require(
+            status.get("phase") == "Failed"
+            and len(containers) == 1
+            and not status.get("initContainerStatuses")
+            and not status.get("ephemeralContainerStatuses")
+            and containers[0].get("name") == "holder"
+            and type(containers[0].get("restartCount")) is int
+            and containers[0]["restartCount"] == 0
+            and not containers[0].get("lastState")
+            and set(containers[0].get("state", {})) == {"terminated"},
+            "holder_replacement_terminal_unrestarted_pod",
+        )
+        terminated = containers[0]["state"]["terminated"]
+        require(
+            type(terminated.get("exitCode")) is int
+            and terminated["exitCode"] != 0
+            and isinstance(terminated.get("startedAt"), str)
+            and isinstance(terminated.get("finishedAt"), str),
+            "holder_replacement_failed_process",
+        )
+        try:
+            started = datetime.fromisoformat(terminated["startedAt"].replace("Z", "+00:00"))
+            finished = datetime.fromisoformat(terminated["finishedAt"].replace("Z", "+00:00"))
+        except ValueError:
+            raise Rejected("holder_replacement_terminal_times") from None
+        require(
+            started.tzinfo is not None
+            and finished.tzinfo is not None
+            and started <= finished <= parent.plan.catalog.clock(),
+            "holder_replacement_terminal_times",
+        )
+        self.parent = self._parent = parent
+        self.parent_sha256 = parent.pinned.digest
+        self.depth = 1 if parent.replacement is None else parent.replacement.depth + 1
+        require(self.depth <= 8, "holder_replacement_chain_bound")
+        self.review = {
+            "parent_scope": parent.scope,
+            "parent_record_sha256": self.parent_sha256,
+            "pod": pod_pin,
+            "secret": secret_pin,
+            "depth": self.depth,
+            "termination": {
+                key: terminated.get(key) for key in ("exitCode", "reason", "startedAt", "finishedAt")
+            },
+        }
+        self.scope = self._scope = checksum(self.review)
+        self.current()
+
+    def current(self):
+        require(
+            self.parent is self._parent and self.scope == self._scope == checksum(self.review),
+            "holder_replacement_review_changed",
+        )
+        self.parent._read()
+        operator = self.parent.selection.root / ".local/cloud/writer-actions" / checksum(self.parent.binding)
+        if operator.exists() or operator.is_symlink():
+            info = operator.lstat()
+            require(
+                operator.resolve() == operator
+                and stat.S_ISDIR(info.st_mode)
+                and info.st_uid == os.getuid()
+                and stat.S_IMODE(info.st_mode) == 0o700
+                and not any(operator.iterdir()),
+                "holder_replacement_operator_history_progressed",
+            )
+        require(
+            self.parent.fd is not None
+            and self.parent.pinned.digest == self.parent_sha256
+            and self.parent.scope == self.review["parent_scope"]
+            and self.parent_sha256 == self.review["parent_record_sha256"]
+            and self.depth == self.review["depth"],
+            "holder_replacement_parent_changed",
+        )
+
+
 class HolderCreationJournal:
     """One guarded original-action directory, retained across uncertain replies."""
 
-    def __init__(self, selection, plan, *, create=False):
+    def __init__(self, selection, plan, *, create=False, replacement=None):
         require(
             isinstance(selection, RetainedWriterSelection)
             and isinstance(plan, RunnerHolderPod)
@@ -46,8 +155,19 @@ class HolderCreationJournal:
         )
         self.selection, self.plan, self.create = selection, plan, create
         self.binding = deepcopy(plan.binding)
-        self.scope = checksum({"binding": self.binding, "plan": plan.scope, "pod": plan.manifest()})
-        self.directory = selection.root / ".local/cloud/holder-creations" / checksum(self.binding)
+        self.replacement = self._original_replacement = replacement
+        if replacement is not None:
+            require(isinstance(replacement, HolderReplacementReview), "holder_creation_replacement_review")
+            replacement.current()
+            require(
+                replacement.parent.selection is selection
+                and replacement.parent.plan.catalog is plan.catalog
+                and replacement.parent.binding == self.binding
+                and replacement.parent.plan.image == plan.image,
+                "holder_creation_replacement_original_action",
+            )
+        self.scope = self._scope_value()
+        self.directory = self._directory_path()
         self.fd = self.identity = self.pinned = None
         self.used = self.closed = self.poisoned = False
         self.mutex = threading.Lock()
@@ -56,6 +176,24 @@ class HolderCreationJournal:
 
     def __repr__(self):
         return f"HolderCreationJournal(open={self.fd is not None}, cloud_requests=0)"
+
+    def _scope_value(self):
+        value = {"binding": self.binding, "plan": self.plan.scope, "pod": self.plan.manifest()}
+        if self.replacement is not None:
+            value["replacement_review_sha256"] = self.replacement.scope
+        return checksum(value)
+
+    def _directory_path(self):
+        if self.replacement is None:
+            return self.selection.root / ".local/cloud/holder-creations" / checksum(self.binding)
+        # One child per predecessor attempt, even if a later review or dated
+        # observation changes its review digest. No alternate retry directory.
+        return (
+            self.selection.root
+            / ".local/cloud/holder-creation-replacements"
+            / checksum(self.binding)
+            / self.replacement.review["parent_scope"]
+        )
 
     @staticmethod
     def _file(info):
@@ -71,13 +209,14 @@ class HolderCreationJournal:
         require(not self.closed and not self.poisoned, "holder_creation_closed_or_unresolved")
         self.selection.current()
         self.plan._current()
+        require(self.replacement is self._original_replacement, "holder_creation_replacement_changed")
+        if self.replacement is not None:
+            self.replacement.current()
         require(
             self.plan.catalog.expected == self.selection.expected
             and self.plan.binding == self.binding
-            and self.scope
-            == checksum({"binding": self.binding, "plan": self.plan.scope, "pod": self.plan.manifest()})
-            and self.directory
-            == self.selection.root / ".local/cloud/holder-creations" / checksum(self.binding)
+            and self.scope == self._scope_value()
+            and self.directory == self._directory_path()
             and self.directory.resolve() == self.directory,
             "holder_creation_original_scope",
         )

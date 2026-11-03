@@ -134,6 +134,24 @@ def test_action_guard_read_time_is_part_of_the_startup_budget(setup):
     assert budget.remaining() == 48
 
 
+def test_native_process_start_time_charges_already_elapsed_authentication_time(setup):
+    s = setup
+    started = s["wall"] - timedelta(seconds=17)
+    budget = s["make"]().start(started_at=started)
+    assert budget.remaining() == 43
+    advance(s, 42)
+    assert budget.remaining() == 1
+
+
+@pytest.mark.parametrize("age", [-1, 60, 125])
+def test_future_or_expired_native_start_time_never_resets_the_clock(setup, age):
+    s = setup
+    budget = s["make"]()
+    with pytest.raises(Rejected, match="observed_start_expired_or_future"):
+        budget.start(started_at=s["wall"] - timedelta(seconds=age))
+    assert budget.state == "failed"
+
+
 def test_a_guard_that_outlives_the_window_cannot_release_a_new_window(setup):
     s = setup
 
