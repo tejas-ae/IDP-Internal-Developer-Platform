@@ -35,3 +35,10 @@ Two URL-string equality checks stop before local material creation. A read-only 
 ## Successor writer verification prepared
 
 [24-case controller receipt](successor-controller-check.json), [actual cache baseline](successor-cache-preparation.json), [cache check](successor-cache-check.json) and [independent native review](successor-native-review.json) prepare the acknowledged successor under the same original action. Both startup budgets stay prepared; five retained histories and twenty-five catalog row sets stay unchanged. New recovery delivery and cache requests have separate unused custody. [Frozen unapproved scope](../../../docs/SUCCESSOR_WRITER_WINDOW.md). This includes real bounded ECR baseline writes after approval, read-only state probes and combined deny checks; no job/Secret/startup/sample/policy/rollout or deletion has occurred in preparation.
+
+
+## Actual successor stop and fresh-observation correction
+
+[Actual successor result](successor-window-result.json) records the consumed approved window: stale evidence before configuration Secret retention, one failed unprofiled job, matching cache application/restoration, native Ready/default generation five, unchanged Pending/unstarted Pod and no writer policy/sample/proof/deletion. Earlier preparation receipts above remain historical.
+
+[Correction checks](fresh-source-controller-check.json), [actual cache preparation](fresh-source-cache-preparation.json) and [independent final native review](fresh-source-native-review.json) prepare a separate, unapproved window. Collect fresh evidence before configuration and after Running; preserve both failed delivery ancestors and all clocks/identity guards. Thirty-eight controller cases and 421 focused cases overlap. Eight histories and twenty-five catalog row sets remain unchanged. [Exact proposed scope](../../../docs/FRESH_WRITER_OBSERVATIONS.md). No new live result is claimed.

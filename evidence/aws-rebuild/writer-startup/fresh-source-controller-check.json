@@ -1,0 +1,36 @@
+{
+  "observed_at": "2026-11-03T19:26:28.026192+00:00",
+  "classification": "Local operational controller and selected component regression checks; no live execution",
+  "operational_cases": 38,
+  "earlier_controller_cases": 24,
+  "focused_total_cases": 421,
+  "focused_elapsed_seconds": 96.16,
+  "counts_overlap": true,
+  "final_formatted_operational_recheck_cases": 38,
+  "final_formatted_operational_recheck_elapsed_seconds": 0.77,
+  "runtime_source_unchanged": "5a3b232970836e5e68fef636afd8ecc026b98cd5",
+  "lint_and_format": "passed",
+  "external_services_in_controller_tests": "simulated",
+  "covers": [
+    "slow pre-Secret Git/deployment work placed before resource selection",
+    "new resource evidence after 125-second Pending wait",
+    "unchanged account/role/state/holder/deployment identities",
+    "stale role/state evidence rejected",
+    "authentication deadline checked before and after collection",
+    "failed delivery ancestor hashes retained",
+    "progressed or unknown histories refused",
+    "consumed requests not replayed",
+    "conditional cache restoration"
+  ],
+  "source_files": {
+    "fresh-source-live-window.py": "e33181d6d4f84eb4a0ee19944743f80fd060a802c8e233cbad74e73b1ee471a3",
+    "fresh-source-cache-window.py": "4cae6aa1d7bd29eacf98fbf746083f9c53f5e47d4e41043fb15bab32a51f777e",
+    "test_fresh_source_live_window.py": "87f8ada4719d4b0b0be64c129a0c3a520455294c2a53314245c57a333e0e8049"
+  },
+  "aws_changes": 0,
+  "new_jobs": 0,
+  "new_secrets": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false
+}

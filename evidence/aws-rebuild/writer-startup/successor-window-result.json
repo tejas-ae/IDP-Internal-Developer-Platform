@@ -1,0 +1,57 @@
+{
+  "observed_at": "2026-11-03T19:14:58.567634+00:00",
+  "classification": "Independent fixed-target native successor-window readback; no credential or write replay",
+  "window_state": "stopped_requires_review",
+  "same_original_action_and_resource_incarnations": true,
+  "reserved_actions": 1,
+  "catalog_tables_unchanged": 25,
+  "pod_same_uid_and_definition": true,
+  "pod_phase_observed": "Pending",
+  "pod_process_has_started_evidence": false,
+  "configuration_secret_present": false,
+  "configuration_secret_creation_acknowledged": false,
+  "service_only_policies_present": {
+    "publisher_identity": false,
+    "repository": false,
+    "runner": false
+  },
+  "service_only_policies_match_review": {
+    "publisher_identity": false,
+    "repository": false,
+    "runner": false
+  },
+  "agent_active": true,
+  "agent_default_configuration_verified": true,
+  "agent_ready": true,
+  "agent_restore_record_matches_native_state": true,
+  "agent_generation_observed": 5,
+  "cache_stages": {
+    "apply": "verified",
+    "restore": "verified"
+  },
+  "holding_run_status": "completed",
+  "holding_run_conclusion": "failure",
+  "holding_run_id": 41700520986,
+  "original_creation_failed_delivery_live_and_cache_histories_preserved": 4,
+  "authorized_child_secret_journal_observed": true,
+  "approval_consumed": true,
+  "runner_authenticated_record_present": false,
+  "new_delivery_profile_published": false,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "writer_checks_success_record_present": false,
+  "audit_reads_succeeded": true,
+  "complete_live_window_verified": false,
+  "executed_review_commit": "e6e92e159d69a6a34a944838655f5cb240963b1f",
+  "executed_controller_sha256": "4dab54f5c5becae77c3b8e19b9465d7da7dda1716bee727a21deac52dbadecae",
+  "stop_code": "delete_guard_stale_observation",
+  "stop_boundary": "configuration rendering, before Secret retention or creation",
+  "initial_transport_stop_before_any_execution_claim": true,
+  "initial_transport_stop_reused_only_unclaimed_owner_approval": true,
+  "private_original_report_sha256": {
+    "writer-successor-window/window-execution.json": "9fbf552674413b47317f1097ec95c9377493e24fbe397939497dbae93bb644f9",
+    "writer-successor-cache/execution.json": "d219221581f13e0e6e478f293906922eafc907d70d524903c576618ef91e7014",
+    "successor-independent-readback/result.json": "e028cdd0010157fa8e63c4141c64417bc4fd8ad2623b04de3f93489ac97126dd"
+  }
+}

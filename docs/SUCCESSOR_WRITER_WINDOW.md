@@ -1,6 +1,8 @@
 # Verify writers using the acknowledged successor
 
-Prepared for a new explicit approval. The helper-only replacement approval is consumed and excluded startup, new Secrets/jobs, cache changes and IAM/policy changes. This window starts from its independently verified, scheduled but unstarted successor. It preserves the original service action, failed creation/delivery, consumed cache history and acknowledged child journal.
+Historical proposal, approved and attempted November 3. Its approval is consumed. The actual attempt stopped on `delete_guard_stale_observation` during configuration rendering, before Secret retention or creation. The matching cache apply and default restoration both verified; independent native readback confirms the agent Active/Ready at generation five. One acknowledged holding job completed with failure without receiving a profile. The same holder remains Pending and unstarted, its configuration Secret absent. No service deny policy, writer authentication, SQL proof or deletion occurred; all twenty-five catalog row sets remain unchanged. [Actual result](../evidence/aws-rebuild/writer-startup/successor-window-result.json).
+
+An initial STS connection failure occurred before any execution claim. The same still-unclaimed approval was continued once; that continuation is the consumed attempt above. No consumed mutation was replayed. The executed controller remains byte-for-byte preserved below and at commit `e6e92e159d69a6a34a944838655f5cb240963b1f`. [Fresh-observation correction and separate proposed window](FRESH_WRITER_OBSERVATIONS.md).
 
 ## Exact proposed execution
 
@@ -34,4 +36,4 @@ Runtime source remains `5a3b232`: **4,094 Python / 49 Terraform mock / 28 contai
 - Cache controller SHA-256: `134dc627890ff039c14e2595a15c745b7218608b0c8fc4b697329b195cce03c6`
 - [Live controller](../evidence/aws-rebuild/writer-startup/successor-live-window.py), [cache driver](../evidence/aws-rebuild/writer-startup/successor-cache-window.py) and [isolated cases](../evidence/aws-rebuild/writer-startup/test_successor_live_window.py).
 
-Exact account/role/endpoint values, request tokens, credentials, raw state and original reports remain private. No approval, execution claim, new delivery directory, job, Secret, writer sample, policy update or agent rollout exists for this window. Earlier one-use approvals remain consumed. Final portal screenshots/video remain deferred, and shared teardown still needs separate explicit approval.
+Exact account/role/endpoint values, request tokens, credentials, raw state and original reports remain private. The preparation receipts above predate the actual stopped attempt; they are not current-state observations. This window's approval and requests remain consumed. Final portal screenshots/video remain deferred, and shared teardown still needs separate explicit approval.
