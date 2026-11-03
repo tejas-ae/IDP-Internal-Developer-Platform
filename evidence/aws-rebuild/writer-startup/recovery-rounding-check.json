@@ -1,0 +1,29 @@
+{
+  "observed_at": "2026-11-03T01:34:47.262364+00:00",
+  "classification": "Deterministic timestamp-rounding test correction after a preserved failed hosted run; production code unchanged",
+  "previous_source_commit": "1cf4b29b97d90406cbf5bdef36d2b76ad7a83892",
+  "failed_run_id": 41556707468,
+  "failed_run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41556707468",
+  "failed_hosted_python_counts": {
+    "tests": 4087,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "failure": "Exact binary floating-point equality in the whole-second timestamp test; difference below 1e-12 seconds",
+  "correction": "Five fixed microsecond cases, absolute tolerance 1e-12 seconds and zero relative tolerance; original strict remaining-time bound retained",
+  "local_python_counts": {
+    "tests": 31,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "9f650c2c4248bcb865ab2cf36a18968999c393f1be51f2e46e8b51e90c19625b",
+  "input_checksums": {
+    "tests/test_writer_release.py": "bb614205818617c2a97f8edb84e35db306f5fc584b2e027806b9e67c74377547"
+  },
+  "production_code_changed": false,
+  "cloud_writes": 0,
+  "live_retry": false,
+  "success": true
+}

@@ -27,3 +27,7 @@ These components do not delete a Pod or Secret, retire SQL work, authorize repla
 ## Next live boundary
 
 First verify the committed recovery source and integrate a separately checked operational controller. Then refresh read-only native observations and prepare an exact recovery proposal. Any deletion of the two failed-attempt objects, successor installation, private job/Secret delivery, cache changes or service deny policies requires a new explicit scope: the previous combined approval is consumed. Do not replay the old controller or restart a timer on the failed attempt. No resource deletion or shared teardown is approved here. Final portal screenshots and video remain deferred until the implementation is ready.
+
+## First clean-source run and deterministic test correction
+
+[Run 41556707468](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41556707468) at `1cf4b29` finishes with 4,086 passing Python cases and one failed assertion. The second-precision timestamp test uses exact binary floating-point equality; its two equivalent calculations differ below a picosecond. Preserve the failed run. Replace that assertion with five fixed microsecond cases and a strict absolute `1e-12`-second tolerance, zero relative tolerance and the original remaining-time bound. All 31 release-gate cases pass locally. [Correction receipt](../evidence/aws-rebuild/writer-startup/recovery-rounding-check.json). Production code is unchanged; corrected-source full hosted verification is separate and pending.

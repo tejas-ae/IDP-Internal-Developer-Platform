@@ -154,14 +154,18 @@ def test_running_observation_cannot_renew_an_active_attempt(setup):
     assert gate.state == "failed"
 
 
-def test_second_precision_start_time_is_charged_conservatively(setup):
+@pytest.mark.parametrize("microsecond", [0, 1, 500000, 862153, 999999])
+def test_second_precision_start_time_is_charged_conservatively(setup, microsecond):
     s = setup
+    advance(s, 1)
+    s["wall"] = s["wall"].replace(microsecond=microsecond)
     pod = running_pod(s)
     gate = HolderReleaseGate(s["make"]()).start()
     started = s["wall"].replace(microsecond=0)
     pod["status"]["containerStatuses"][0]["state"]["running"]["startedAt"] = started.isoformat()
     gate.observe_running(pod)
-    assert gate.remaining() == 60 - (s["wall"] - started).total_seconds()
+    expected = 60 - (s["wall"] - started).total_seconds()
+    assert gate.remaining() == pytest.approx(expected, rel=0, abs=1e-12)
     assert 59 < gate.remaining() <= 60
 
 
