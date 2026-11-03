@@ -1,0 +1,26 @@
+{
+  "http_status": 201,
+  "allowed": true,
+  "denied": false,
+  "evaluation_error_present": false,
+  "requested_attribute_keys": [
+    "group",
+    "name",
+    "namespace",
+    "resource",
+    "verb"
+  ],
+  "returned_attribute_keys": [
+    "name",
+    "namespace",
+    "resource",
+    "verb"
+  ],
+  "omitted_attribute_keys": [
+    "group"
+  ],
+  "extra_attribute_keys": [],
+  "changed_common_attribute_keys": [],
+  "only_omitted_empty_core_group": true,
+  "stored_cloud_changes": 0
+}

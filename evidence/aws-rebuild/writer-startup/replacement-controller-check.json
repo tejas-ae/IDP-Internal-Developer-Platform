@@ -1,0 +1,25 @@
+{
+  "observed_at": "2026-11-03T13:14:49.051850+00:00",
+  "classification": "Isolated replacement-controller verification; actual one-use files and simulated API effects",
+  "runtime_source": "5a3b232970836e5e68fef636afd8ecc026b98cd5",
+  "input_checksums": {
+    "evidence/aws-rebuild/writer-startup/replace-pending.py": "88c6a00ab51996bfed974abcf7e8c7b7572f56fbcead1783414deba7ffc91c9d",
+    "evidence/aws-rebuild/writer-startup/test_replace_pending.py": "83e492e9f8e80adb9e7d74c1d39b3fa3d8ff458b0f929377e3793cd48edead72"
+  },
+  "python_counts": {
+    "tests": 37,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "e8c69396b8278bfa7aaef32164e9cd6020a462ed53d728875aaa44153f85d209",
+  "separate_from_hosted_runtime_counts": true,
+  "secret_before_failed_pod_order_verified": true,
+  "uid_and_resource_version_preconditions_verified": true,
+  "unscoped_native_requests_refused_before_authentication": true,
+  "unknown_reply_no_replay_verified": true,
+  "simulated_stop": "One scheduled Pending replacement with no Secret or process start",
+  "cloud_writes": 0,
+  "resource_deletions_performed": 0,
+  "success": true
+}

@@ -1,0 +1,36 @@
+{
+  "observed_at": "2026-11-03T13:23:57.952358+00:00",
+  "classification": "Actual Kubernetes server-side DeleteOptions dry-run; mandatory dryRun=All and independently unchanged originals",
+  "scope_sha256": "8f1b47c229df50cc634ea6d1f1efaf509499fb63b993566e4355ec4c5e99158f",
+  "controller_sha256": "ecd1f3a1f92e79389bea93332ba6359b2046b08de602783a0fc5ed53e78caa3c",
+  "requests": [
+    {
+      "kind": "secret",
+      "http_status": 200,
+      "server_side_dry_run": [
+        "All"
+      ],
+      "same_original_uid_version_definition_afterward": true,
+      "deletion_timestamp_absent_afterward": true
+    },
+    {
+      "kind": "pod",
+      "http_status": 200,
+      "server_side_dry_run": [
+        "All"
+      ],
+      "same_original_uid_version_definition_afterward": true,
+      "deletion_timestamp_absent_afterward": true
+    }
+  ],
+  "original_failed_pod_and_configuration_secret_still_present": true,
+  "approval_absent": true,
+  "execution_absent": true,
+  "canonical_child_absent": true,
+  "stored_cloud_resource_changes": 0,
+  "resource_deletions": 0,
+  "new_pods": 0,
+  "new_secrets": 0,
+  "shared_teardown": false,
+  "success": true
+}

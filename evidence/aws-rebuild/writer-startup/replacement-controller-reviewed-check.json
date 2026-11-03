@@ -1,0 +1,24 @@
+{
+  "observed_at": "2026-11-03T13:28:22.770302+00:00",
+  "classification": "Corrected isolated replacement-controller verification; actual one-use files and simulated external effects",
+  "runtime_source": "5a3b232970836e5e68fef636afd8ecc026b98cd5",
+  "input_checksums": {
+    "evidence/aws-rebuild/writer-startup/replace-pending.py": "ecd1f3a1f92e79389bea93332ba6359b2046b08de602783a0fc5ed53e78caa3c",
+    "evidence/aws-rebuild/writer-startup/test_replace_pending.py": "af8407403e5c127c7e5fda3544e48556e9079f279486741734035acae2ca6093"
+  },
+  "python_counts": {
+    "tests": 43,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "8979e4112567e894d300f387d794cb8cb64c241fe34627c3317356424895ab71",
+  "separate_from_hosted_runtime_counts": true,
+  "canonical_core_access_review_response_checked_exactly": true,
+  "changed_group_name_verb_permission_or_evaluation_refused": true,
+  "unknown_reply_no_replay_verified": true,
+  "sole_creation_claim_precedes_native_send": true,
+  "cloud_resource_writes": 0,
+  "resource_deletions_performed": 0,
+  "success": true
+}
