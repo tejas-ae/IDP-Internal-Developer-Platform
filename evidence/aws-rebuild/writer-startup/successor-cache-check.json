@@ -1,0 +1,11 @@
+{
+  "aws_writes": 0,
+  "controller_sha256": "134dc627890ff039c14e2595a15c745b7218608b0c8fc4b697329b195cce03c6",
+  "credentials_requested": 0,
+  "native_source_matches": true,
+  "no_holder_or_identity_changes": true,
+  "observed_at": "2026-11-03T16:50:52.708830+00:00",
+  "original_agent_ready": true,
+  "scope_sha256": "37fab48fbdc25ed79f57a1f6960af53efae18dcd4451aa0cd201c680c9ee53e2",
+  "sdk_requests_validated": 2
+}

@@ -1,0 +1,28 @@
+{
+  "observed_at": "2026-11-03T17:10:42.356782+00:00",
+  "classification": "Isolated successor orchestration verification; simulated external services and actual one-use local files",
+  "runtime_source": "5a3b232970836e5e68fef636afd8ecc026b98cd5",
+  "input_checksums": {
+    "evidence/aws-rebuild/writer-startup/successor-live-window.py": "4dab54f5c5becae77c3b8e19b9465d7da7dda1716bee727a21deac52dbadecae",
+    "evidence/aws-rebuild/writer-startup/successor-cache-window.py": "134dc627890ff039c14e2595a15c745b7218608b0c8fc4b697329b195cce03c6",
+    "evidence/aws-rebuild/writer-startup/test_successor_live_window.py": "3f044f40a2bb679e2ec8dad619ded354a95dd284d78fcd9ce4e06c099b816e43"
+  },
+  "python_counts": {
+    "tests": 24,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "0af8a70a975a58efbde589055d8c891bfd3d99811fdb974fa24590840a8a203d",
+  "real_api_signature_spies_across_complete_sequence": true,
+  "retained_failed_delivery_and_no_history_reset_checked": true,
+  "cache_driver_bound_to_frozen_approval_hash": true,
+  "native_process_start_charged_before_collection": true,
+  "unknown_apply_or_restore_not_replayed": true,
+  "committed_evidence_loader_checked_without_runtime_copy": true,
+  "aws_writes": 0,
+  "new_jobs_or_secrets": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "success": true
+}
