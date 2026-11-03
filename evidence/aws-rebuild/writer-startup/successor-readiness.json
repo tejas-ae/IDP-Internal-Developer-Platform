@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-11-03T02:39:26.476520+00:00",
+  "classification": "Actual native read-only failed predecessor review using one source-verified candidate module and unchanged original runtime; no source cutover",
+  "review_source": "ec6fd5813e10223cc0e22d1bd0e798e349a0a1fd",
+  "candidate_module_sha256": "07b88acb9289124bbd6e6f4086f42a435f09574e2f1c527a9ff07eafdb4c1e5a",
+  "historical_selected_pending_pin_restored_from_original_archive": true,
+  "current_native_pod_phase": "Failed",
+  "current_native_failed_process_exit": 1,
+  "same_acknowledged_original_pod_and_immutable_secret": true,
+  "predecessor_review_passed": true,
+  "predecessor_bytes_and_lock_preserved": true,
+  "canonical_child_absent": true,
+  "catalog_tables_unchanged": 25,
+  "runtime_source_advanced": false,
+  "child_journal_created": false,
+  "cloud_writes": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "success": true
+}

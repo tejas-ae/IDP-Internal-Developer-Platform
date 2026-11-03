@@ -1,0 +1,16 @@
+{
+  "classification": "Original failed-source report retained and independently digest-verified",
+  "source_commit": "1cf4b29b97d90406cbf5bdef36d2b76ad7a83892",
+  "run_id": 41556707468,
+  "artifact_digest": "sha256:3e5da14c85ee1be150b1915c2932cd654a68e13ef0cc63d1c681be76b457f9be",
+  "artifact_bytes": 73875,
+  "python_counts": {
+    "tests": 4087,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "original_junit_retained_privately": true,
+  "superseded_by_source": "ec6fd5813e10223cc0e22d1bd0e798e349a0a1fd",
+  "success": true
+}
