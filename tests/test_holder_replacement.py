@@ -210,6 +210,59 @@ def test_progress_after_review_stops_child_before_dispatch(failed_parent):
         assert (result.directory / "creation.json").read_bytes() == retained
 
 
+@pytest.mark.parametrize("dispatched", [False, True])
+def test_progress_stops_the_next_creation_boundary_without_consuming_it(failed_parent, dispatched):
+    s = failed_parent
+    review = replacement(s)
+    result = child(s, review, create=True)
+    result.directory.mkdir(parents=True, mode=0o700)
+    with result:
+        body = result.prepare_pod()
+        if dispatched:
+            result.dispatch("pod", body)
+        retained = (result.directory / "creation.json").read_bytes()
+        directory = s["selection"].root / ".local/cloud/writer-actions" / checksum(s["parent"].binding)
+        directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+        (directory / "acquisitions.json").write_text("retained-progress")
+        boundary = result.claim_send if dispatched else result.dispatch
+        with pytest.raises(Rejected, match="operator_history_progressed"):
+            boundary("pod", body)
+        assert (result.directory / "creation.json").read_bytes() == retained
+        assert result._read()["slots"]["pod"]["send_claimed"] is False
+
+
+def test_retained_reads_continue_after_writer_progress_but_new_creation_still_refuses(failed_parent):
+    s = failed_parent
+    review = replacement(s)
+    result = child(s, review, create=True)
+    result.directory.mkdir(parents=True, mode=0o700)
+    with result:
+        body = result.prepare_pod()
+        result.dispatch("pod", body)
+        result.claim_send("pod", body)
+        pod = deepcopy(s["pod"])
+        pod["metadata"]["uid"] = str(uuid4())
+        acknowledged = result.acknowledge("pod", body, pod)
+        retained = (result.directory / "creation.json").read_bytes()
+        directory = s["selection"].root / ".local/cloud/writer-actions" / checksum(s["parent"].binding)
+        directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+        (directory / "acquisitions.json").write_text("retained-progress")
+        # Native client's identity checks call these existing-history guards
+        # during authentication; they must not erase acknowledged history.
+        review.current()
+        result._guard()
+        assert result._read()["slots"]["pod"]["acknowledged"] == acknowledged
+        with pytest.raises(Rejected, match="operator_history_progressed"):
+            result.prepare_secret(None, None, None)
+        assert (result.directory / "creation.json").read_bytes() == retained
+    with child(s, review) as existing:
+        assert existing._read()["slots"]["pod"]["acknowledged"] == acknowledged
+    with pytest.raises(Rejected, match="operator_history_progressed"):
+        replacement(s)
+    with pytest.raises(Rejected, match="operator_history_progressed"):
+        child(s, review, create=True)
+
+
 def test_replacing_or_removing_child_review_is_not_an_implicit_legacy_fallback(failed_parent):
     s = failed_parent
     review = replacement(s)

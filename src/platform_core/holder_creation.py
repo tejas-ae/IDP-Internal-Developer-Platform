@@ -114,7 +114,7 @@ class HolderReplacementReview:
             },
         }
         self.scope = self._scope = checksum(self.review)
-        self.current()
+        self.unprogressed()
 
     def current(self):
         require(
@@ -122,6 +122,18 @@ class HolderReplacementReview:
             "holder_replacement_review_changed",
         )
         self.parent._read()
+        require(
+            self.parent.fd is not None
+            and self.parent.pinned.digest == self.parent_sha256
+            and self.parent.scope == self.review["parent_scope"]
+            and self.parent_sha256 == self.review["parent_record_sha256"]
+            and self.depth == self.review["depth"],
+            "holder_replacement_parent_changed",
+        )
+
+    def unprogressed(self):
+        """Fence new creation work, without revoking reads after writer startup."""
+        self.current()
         operator = self.parent.selection.root / ".local/cloud/writer-actions" / checksum(self.parent.binding)
         if operator.exists() or operator.is_symlink():
             info = operator.lstat()
@@ -133,14 +145,6 @@ class HolderReplacementReview:
                 and not any(operator.iterdir()),
                 "holder_replacement_operator_history_progressed",
             )
-        require(
-            self.parent.fd is not None
-            and self.parent.pinned.digest == self.parent_sha256
-            and self.parent.scope == self.review["parent_scope"]
-            and self.parent_sha256 == self.review["parent_record_sha256"]
-            and self.depth == self.review["depth"],
-            "holder_replacement_parent_changed",
-        )
 
 
 class HolderCreationJournal:
@@ -159,6 +163,8 @@ class HolderCreationJournal:
         if replacement is not None:
             require(isinstance(replacement, HolderReplacementReview), "holder_creation_replacement_review")
             replacement.current()
+            if create:
+                replacement.unprogressed()
             require(
                 replacement.parent.selection is selection
                 and replacement.parent.plan.catalog is plan.catalog
@@ -182,6 +188,11 @@ class HolderCreationJournal:
         if self.replacement is not None:
             value["replacement_review_sha256"] = self.replacement.scope
         return checksum(value)
+
+    def _creation_gate(self):
+        require(self.replacement is self._original_replacement, "holder_creation_replacement_changed")
+        if self.replacement is not None:
+            self.replacement.unprogressed()
 
     def _directory_path(self):
         if self.replacement is None:
@@ -359,6 +370,8 @@ class HolderCreationJournal:
         self.used = True
         try:
             self.identity = self._guard()
+            if self.create:
+                self._creation_gate()
             actual = {p.name for p in self.directory.iterdir()}
             require(
                 actual == (set() if self.create else {"creation.lock", "creation.json"}),
@@ -392,6 +405,7 @@ class HolderCreationJournal:
             raise
 
     def _prepare(self, kind, body, *, holder_update=None):
+        self._creation_gate()
         record = self._read()
         require(record["slots"][kind] is None, "holder_creation_slot_already_retained")
         record["slots"][kind] = {
@@ -413,6 +427,7 @@ class HolderCreationJournal:
 
     @_serialized
     def prepare_secret(self, sources, endpoint, ca):
+        self._creation_gate()
         record = self._read()
         plan = self.active_plan()
         require(
@@ -433,6 +448,7 @@ class HolderCreationJournal:
         """Retain a verified new selection without changing the original plan."""
         from platform_core.holder_startup_selection import UpdatedHolderSelection
 
+        self._creation_gate()
         record = self._read()
         require(
             record["slots"]["secret"] is None and self._holder_selection is None,
@@ -485,6 +501,7 @@ class HolderCreationJournal:
 
     @_serialized
     def dispatch(self, kind, body):
+        self._creation_gate()
         require(kind in {"pod", "secret"}, "holder_creation_kind")
         if kind == "secret":
             self.active_plan()
@@ -542,6 +559,7 @@ class HolderCreationJournal:
     @_serialized
     def claim_send(self, kind, body):
         """Consume the sole HTTP attempt before authentication or network dispatch."""
+        self._creation_gate()
         require(kind in {"pod", "secret"}, "holder_creation_kind")
         if kind == "secret":
             self.active_plan()

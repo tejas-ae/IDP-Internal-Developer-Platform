@@ -1,0 +1,24 @@
+{
+  "observed_at": "2026-11-03T12:56:14.628406+00:00",
+  "classification": "Local successor creation-boundary correction; actual files/locks and simulated native objects",
+  "base_verified_source": "ec6fd5813e10223cc0e22d1bd0e798e349a0a1fd",
+  "input_checksums": {
+    "src/platform_core/holder_creation.py": "5a578fc79a76a65b9b4dad9435380c3ed4fb2e658d8ca4e96d3b54d593a5a52d",
+    "tests/test_holder_replacement.py": "1216c8c3f2a821a11a49bf2b8bc9f1758bc2d1d63bbf184c04c812b7547695db"
+  },
+  "python_counts": {
+    "tests": 43,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "fee47a3879b1ea1e5d255572a0b88b864f6a377527b29257721179b1d8ba7d7b",
+  "new_creation_refused_after_writer_progress": true,
+  "dispatch_and_send_claim_rechecked": true,
+  "retained_identity_reads_continue_with_original_review_custody": true,
+  "new_review_after_progress_refused": true,
+  "unknown_sends_and_original_bytes_preserved": true,
+  "cloud_writes": 0,
+  "live_retry": false,
+  "success": true
+}

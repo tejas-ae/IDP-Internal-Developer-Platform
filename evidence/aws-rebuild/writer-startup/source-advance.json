@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-11-03T02:43:56.397485+00:00",
+  "classification": "Verified local operator source-only fast-forward; no worker/process restart or catalog migration",
+  "old_source_commit": "7b1f71011b5dd87acc318686576e6b7fb7cd3748",
+  "source_commit": "ec6fd5813e10223cc0e22d1bd0e798e349a0a1fd",
+  "verified_source_inputs": 418,
+  "runtime_evidence_files_preserved": 11,
+  "canonical_writer_history_files_preserved": 2,
+  "dependencies_changed": false,
+  "process_restarts": 0,
+  "catalog_mutations": 0,
+  "cloud_writes": 0,
+  "holder_or_image_replacement": false,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "success": true
+}
