@@ -1,8 +1,8 @@
 # Replace only the failed validation helper
 
-Prepared for fresh explicit approval. The previous combined live window is consumed and excluded resource deletion and a replacement Pod. This proposal does not reuse it. The original service removal action remains unchanged.
+The owner explicitly approves the frozen [review at `d94769f`](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/d94769fd072c199d4a720da43dd1ef7ebaf2e84f/docs/HOLDER_REPLACEMENT.md) once. The approved helper-only window executes successfully, and [independent native readback](../evidence/aws-rebuild/writer-startup/replacement-execution.json) verifies the scheduled, unstarted successor with no configuration Secret. This approval is consumed. The original service removal action remains unchanged.
 
-## Exact proposed window
+## Exact executed window
 
 1. Recheck the verified canonical operator source, original action/journal, current failed Pod and its immutable configuration Secret, existing Node, namespace, ServiceAccount, admission policy/binding and three existing access permissions. All identities, definitions and both deletion resource versions must match the frozen proposal. Retain private native originals before any mutation.
 2. Delete only the old configuration Secret first, with its exact UID and resource version. Verify its authenticated native name is absent. The original Pod must still be the exact failed, unrestarted process.
@@ -31,4 +31,14 @@ The first preparation stops at exact permission-review echo comparison because t
 - [Exact controller](../evidence/aws-rebuild/writer-startup/replace-pending.py) and [isolated cases](../evidence/aws-rebuild/writer-startup/test_replace_pending.py).
 - Exact resource identifiers, full source/input records and original configuration snapshots remain private. The canonical child is keyed by the stable predecessor scope; changed review hashes cannot mint another attempt directory.
 
-The new execution approval must bind this scope, these controller bytes and the published review commit. Fresh mismatch refuses before execution claim; a consumed send or partial execution refuses replay. This document is a proposal, not approval or a live result. Final portal captures/video remain deferred, and final shared teardown still requires separate explicit owner approval.
+The new execution approval must bind this scope, these controller bytes and the published review commit. Fresh mismatch refuses before execution claim; a consumed send or partial execution refuses replay. The original preparation and reviewed scope remain at `d94769f`; the actual approved outcome is recorded below. No further execution is authorized by this consumed approval. Final portal captures/video remain deferred, and final shared teardown still requires separate explicit owner approval.
+
+## Actual approved execution and independent readback
+
+The frozen controller passes fresh scope checks, removes only the exact owned configuration Secret and failed Pod in that order, then creates one same-image Pod through its separate canonical child journal. Both deletion preconditions and native absence gates complete. The child Pod creation is acknowledged once; its required Secret slot stays unprepared. The controller stops at scheduled Pending with no process start. No write is repeated.
+
+A separate process verifies all 418 canonical source inputs, the new acknowledged UID and complete selected definition, unchanged image, same Ready main Node and absent Secret. Existing policy UID/generation-two/spec, namespace, ServiceAccount and binding pins remain unchanged. The original parent selection/custody is reconstructed only from verified historical native archives after the successful conditional retirement; current native reads independently validate the new incarnation. Both original writer-history files and the original parent journal hash remain unchanged. All twenty-five catalog row sets remain identical, with the same one reserved action and zero admitted proofs. [Execution and independent receipt](../evidence/aws-rebuild/writer-startup/replacement-execution.json).
+
+The one measured interval is **27.987826 seconds**, from execution claim to the verified unstarted stop and catalog comparison. Fresh preflight and independent readback are outside that interval. Broader provisioning, deployment, recovery and manual-effort measurements remain open. No holder authentication, writer-credential collection, GitHub job, cache rollout, policy/IAM change, application removal or shared teardown occurs.
+
+Next prepare a separate live bootstrap/denial window using the acknowledged child selection, original action and retained failed histories. The consumed replacement approval permits no new Secret, startup, permission change, proof or further deletion. Final portal screenshots/video remain deferred until the real flow is ready.
