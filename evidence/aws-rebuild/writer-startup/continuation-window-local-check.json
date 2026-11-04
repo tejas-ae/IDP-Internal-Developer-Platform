@@ -1,0 +1,32 @@
+{
+  "observed_at": "2026-11-04T17:12:53.673152+00:00",
+  "classification": "Local combined-window orchestration and ancestry checks; native effects simulated",
+  "focused": {
+    "tests": 30,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "report_sha256": "b704d93127046ad8474a37a40cb2b222824b4e66e064e7350d6f97ba19c84b48"
+  },
+  "broader_overlapping_regression": {
+    "tests": 201,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "report_sha256": "f3e7adef225ca1b89bfe195c6b895bf096e26be0ab6fcb2285e4dba75cde1cd4"
+  },
+  "source_files_sha256": {
+    "src/platform_core/writer_delivery_recovery.py": "9fd4650449b65fd18a45f664045654568027e9f859ad046ef38c87bc8883095c",
+    "tests/test_preparation_continuation_window.py": "7cf4666593e336a95324cb1e993d98d4c95244fb3da7f5aa2b46a2ac9231bee2",
+    "evidence/aws-rebuild/writer-startup/preparation-continuation-window.py": "3498f53d1627dacedb67bd381523929ac5d1b0d952a2c750f87497af6c52fc70"
+  },
+  "native_windows_executed": 0,
+  "existing_runtime_source_not_advanced": true,
+  "native_child_or_claim_created": false,
+  "cloud_changes": 0,
+  "proofs_admitted": 0,
+  "application_resource_deletions": 0,
+  "shared_teardown": false,
+  "preserved_initial_diagnostics": "Two missing fixture imports corrected before final run; no native attempt",
+  "broader_run_precedes_additional_cache_scope_checksum_guard": true
+}

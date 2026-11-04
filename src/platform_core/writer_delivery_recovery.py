@@ -347,6 +347,34 @@ class RecoveredPublisherDelivery(PublisherDelivery):
         finally:
             self.close()
 
+    def inspect_retained_parents(self):
+        """Observe failed ancestry before a replacement holder exists.
+
+        Existing-only mode opens the original parent locks, not a delivery child.
+        It grants no creation gate and cannot reconstruct or dispatch a grant.
+        """
+        require(not self.create and not self.used and not self.closed, "publisher_recovery_retained_only")
+        self.used = True
+        try:
+            self.selection.current()
+            require(self.selection.expected == self.catalog.expected, "publisher_delivery_original_catalog")
+            require(
+                self.catalog.inspect()["current_action_observed"],
+                "publisher_delivery_original_action_required",
+            )
+            self._prepare_parents()
+            self._source()
+            rows = (self.parent_record, *(parent.record for parent in self.extra))
+            return {
+                "parents": [
+                    {"sha256": digest, "run_id": row["steps"]["dispatch"]["response"]["workflow_run_id"]}
+                    for digest, row in zip((self.parent.digest, *self.recovery_chain), rows, strict=True)
+                ],
+                "creation_authorized": False,
+            }
+        finally:
+            self.close()
+
     def __enter__(self):
         try:
             self._prepare_parents()
