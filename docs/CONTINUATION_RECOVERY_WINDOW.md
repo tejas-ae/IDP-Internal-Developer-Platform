@@ -1,6 +1,6 @@
 # One combined writer recovery window
 
-The combined controller is implemented locally. [Thirty focused cases and 201 overlapping regression cases pass](../evidence/aws-rebuild/writer-startup/continuation-window-local-check.json); full source verification and a fresh native review are required before this proposal is ready for approval. This document grants no execution permission. All previous one-use live windows remain consumed.
+The combined controller is implemented locally. [Thirty-six focused cases and 201 overlapping regression cases pass](../evidence/aws-rebuild/writer-startup/continuation-window-local-check.json); full source verification and a fresh native review are required before this proposal is ready for approval. This document grants no execution permission. All previous one-use live windows remain consumed.
 
 ## Purpose and preserved state
 

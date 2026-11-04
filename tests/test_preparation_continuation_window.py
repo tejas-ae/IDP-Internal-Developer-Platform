@@ -298,3 +298,96 @@ def test_retained_ancestry_review_refuses_create_or_unverified_ancestors(recover
     with pytest.raises(Rejected):
         s["recovery"](create=fault == "create").inspect_retained_parents()
     assert gh(s)["dispatches"] == writes and not (s["recovery_directory"] / "delivery.json").exists()
+
+
+@pytest.mark.parametrize("fault", [None, "foreign_uid", "generation", "not_ready", "spec", "scope_hash"])
+def test_cache_readiness_uses_the_scoped_metadata_route_and_checks_original_agent(window, monkeypatch, fault):
+    from types import SimpleNamespace
+
+    m = window
+    parent = (
+        Path(__file__).resolve().parents[1]
+        / "evidence/aws-rebuild/writer-startup/fresh-source-cache-window.py"
+    )
+    parent_bytes = parent.read_bytes()
+    changed = parent_bytes.replace(
+        b'FOLDER = LEDGER / "writer-fresh-source-cache"',
+        b'FOLDER = LEDGER / "writer-preparation-continuation-cache"',
+    )
+    (m.CACHE / "cache-window.py").write_bytes(changed)
+    scope = {
+        "addon_arn": "reviewed-addon",
+        "addon_version": "reviewed-version",
+        "daemonset_uid": "reviewed-agent",
+        "original_daemonset_spec": {"template": {"spec": {"containers": [{"name": "agent"}]}}},
+        "original_generation": 7,
+    }
+    reviewed = {
+        "scope": scope,
+        "scope_sha256": checksum(scope),
+        "controller_sha256": m.digest(m.CACHE / "cache-window.py"),
+    }
+    if fault == "scope_hash":
+        reviewed["scope_sha256"] = "f" * 64
+    durable_save(m.CACHE / "review.json", reviewed)
+    previous = m.LEDGER / "writer-fresh-source-cache"
+    previous.mkdir(mode=0o700)
+    durable_save(previous / "execution.json", {"stages": {"restore": {"result": "verified"}}})
+    monkeypatch.setattr(m, "committed", lambda commit, path: parent_bytes)
+    addon = {
+        "status": "ACTIVE",
+        "configurationValues": "{}",
+        "addonArn": "reviewed-addon",
+        "addonVersion": "reviewed-version",
+    }
+    requests = []
+
+    def describe(**kwargs):
+        assert kwargs == {"clusterName": "idp-development", "addonName": "eks-pod-identity-agent"}
+        requests.append("addon")
+        return {"addon": addon}
+
+    reads = SimpleNamespace(clients={"eks": SimpleNamespace(describe_addon=describe)})
+    ds = {
+        "metadata": {"uid": "reviewed-agent", "generation": 7},
+        "spec": deepcopy(scope["original_daemonset_spec"]),
+        "status": {
+            "observedGeneration": 7,
+            "desiredNumberScheduled": 1,
+            "numberReady": 1,
+            "numberAvailable": 1,
+            "updatedNumberScheduled": 1,
+        },
+    }
+    if fault == "foreign_uid":
+        ds["metadata"]["uid"] = "foreign"
+    elif fault == "generation":
+        ds["metadata"]["generation"] = 8
+    elif fault == "not_ready":
+        ds["status"]["numberReady"] = 0
+    elif fault == "spec":
+        ds["spec"] = {"changed": True}
+
+    class Metadata:
+        def __init__(self):
+            self.paths = {}
+
+        def get(self, path):
+            assert self.paths == {
+                "credential_agent": "/apis/apps/v1/namespaces/kube-system/daemonsets/eks-pod-identity-agent"
+            }
+            assert path == self.paths["credential_agent"]
+            requests.append(path)
+            return ds
+
+    metadata = Metadata()
+    if fault:
+        with pytest.raises(AssertionError):
+            m.cache_current(reads, metadata)
+        if fault == "scope_hash":
+            assert not requests
+    else:
+        result = m.cache_current(reads, metadata)
+        assert result["generation"] == 7 and result["scope_sha256"] == checksum(scope)
+        assert len(requests) == 2
+    assert not (m.CACHE / "approval.json").exists() and not (m.CACHE / "execution.json").exists()

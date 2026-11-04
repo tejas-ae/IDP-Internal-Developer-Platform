@@ -246,9 +246,9 @@ def cache_current(reads, native):
     )["addon"]
     assert addon["status"] == "ACTIVE" and not addon.get("health", {}).get("issues")
     assert json.loads(addon.get("configurationValues") or "{}") == {}
-    response = native.get("/apis/apps/v1/namespaces/kube-system/daemonsets/eks-pod-identity-agent")
-    assert response.status_code == 200
-    ds = response.json()
+    route = "/apis/apps/v1/namespaces/kube-system/daemonsets/eks-pod-identity-agent"
+    native.paths["credential_agent"] = route
+    ds = native.get(route)
     scope = reviewed["scope"]
     assert addon["addonArn"] == scope["addon_arn"] and addon["addonVersion"] == scope["addon_version"]
     assert ds["metadata"]["uid"] == scope["daemonset_uid"] and ds["spec"] == scope["original_daemonset_spec"]
@@ -783,7 +783,7 @@ def original():
         live["scope"] = {"delivery_parent_sha256": parent_sha, "delivery_recovery_chain": list(chain)}
         ancestry = make_delivery(live, create=False).inspect_retained_parents()
         assert len(ancestry["parents"]) == 3 and ancestry["creation_authorized"] is False
-        cache = cache_current(reads, native)
+        cache = cache_current(reads, helper)
         # Git, certificates, custody and cache reads precede this new target selection.
         targets = parent_resources.select()
         selected_fixture = fixture(parent_resources)
