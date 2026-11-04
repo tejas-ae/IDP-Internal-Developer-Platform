@@ -1,33 +1,42 @@
 # Continue after an incomplete writer preparation
 
-Design for local implementation and review. This is not an executable recovery capability, native plan or approval. The [connection optimization](WRITER_READ_CONNECTIONS.md) is verified; the original four-file bootstrap and failed Pod/Secret remain retained.
+The local continuation implementation passes [222 focused tests](../evidence/aws-rebuild/writer-startup/preparation-continuation-local-check.json), including thirty new continuation cases and fifty-one pooled-resource cases. External replies are simulated; the startup cases use actual local TLS. Hosted source verification and a fresh native proposal remain separate. No recovery has run against the retained environment.
 
-## Preserve the parent, initialize a new coordinator
+## Keep the failed preparation intact
 
-The old directory contains both locks and both prepared fence journals. Its publisher has no steps, its runner has no policy dispatch, and its acquisition coordinator never completed. Keep every original byte and filename. Do not complete missing history in place or present a new process as the old authenticated session.
+The original directory has two locks and two prepared fence journals. Its publisher has no steps, its runner has no dispatched policy, and acquisition initialization never completed. Keep every byte, filename and failed history. A new coordinator must not fill missing old records or claim to restore a previous authenticated session.
 
-Use at most one canonical child directory for the original action:
+The continuation holds both original locks for its entire lifetime. It rechecks the exact inventory, hashes, private permissions, original action/catalog binding and directory/file identities. Initial creation also uses maintained fence readers to check fresh native role, repository, state-version and association facts, with unowned writer fences absent. The earlier read-only report remains an observation; it cannot replace this concrete capability.
+
+## One child and one persistent claim
+
+Both locations derive only from the original action binding:
 
 ```text
 .local/cloud/writer-action-continuations/<original-binding-checksum>/
+.local/cloud/writer-action-continuations/<original-binding-checksum>.claim.json
 ```
 
-The location derives only from the original binding. Another review hash, nonce, source commit or clock cannot mint another location. A consumed/nonempty child cannot be reused for another create. A missing child history cannot be regenerated during reopen.
+Opening the capability is read-only. Orchestration must separately authorize and prepare the empty private child directory. Initialization exclusively creates and synchronizes the sibling claim before any child lock or journal. The claim binds the original four hashes, capability scope and child directory identity. Its separate location means losing the child cannot make the action look unused.
 
-The new child must retain a creation-time preparation receipt binding the original action, four parent hashes and original parent location. New empty acquisition/message/probe records describe a genuinely new coordinator and actual new holder selection. They do not reconstruct credentials, rewrite old fence targets or infer a previous session from fingerprints.
+The child receives a private preparation receipt and genuinely new coordinator journals. Another review hash, source commit, nonce or clock cannot derive another retry location. A claim or receipt write with an uncertain result remains consumed; no create fallback repairs or clears it. Normal calls without the concrete capability keep refusing the original incomplete inventory.
 
-## Required implementation boundaries
+## Separate creation from continued observation
 
-1. A concrete continuation object must hold both original parent locks throughout its use and recheck the exact parent inventory, hashes, catalog binding and directory/file identities. The existing read-only report is an observation, not this capability.
-2. Initial child creation requires native confirmation of the original role/repository/state/association targets and absent writer fences, plus the frozen source proof that the parent stopped before a complete acquisition coordinator. Any added/progressed/unknown file, issued sample, uncertain write or changed target refuses.
-3. `OriginalWriterOperator` must accept only that concrete object for the derived child path. Its usual path and default refusal behavior remain strict. Child initialization uses genuinely fresh selections, new holder pins and ordinary guarded constructors. The receipt becomes part of the child's exact inventory. Reopen validates original complete child history and never restores held credentials.
-4. The holder-replacement and recovered-delivery gates currently require an empty original operator directory. They may accept this reviewed parent only through the same concrete continuation object. Creation gates require an absent/empty child; ongoing read/ownership guards must continue to work after legitimate child progress. Existing callers receive no exception by default.
-5. Reopening an acknowledged continuation must distinguish validation of existing child-owned policy history from permission to create another coordinator, holder or job. A read path must not become a create fallback or a way to evade a consumed child.
+`OriginalWriterOperator` accepts the capability only for its exact derived child and matching original components/targets. The receipt joins the strict child inventory and stays pinned while open. Parent locks and file identities remain checked after legitimate child progress.
 
-Test busy/replaced locks, changed parent hashes and authority, foreign/missing/extra child receipt fields, changed scope, nonempty/unknown child history, partial writes, process failure and repeated creation. Exercise complete pooled selection/assembly/authentication against the original clocks. Verify the parent bytes stay identical through success and every failure.
+Holder replacement and recovered publisher delivery accept the same capability through explicit optional arguments. Their creation checks require the child to remain unclaimed and empty. Continued reads and ownership checks remain valid after initialization; grant installation, another dispatch or another holder creation refuse at that point.
 
-## Native execution remains separate
+An existing-only holder review preserves historical custody without opening new creation gates. A continuation opened with `create=False` validates an existing claim and complete child history; it cannot recreate missing files, create another coordinator or restore held credential objects. Existing child-owned fences are checked through the normal coordinator history rather than being mistaken for permission to start another attempt.
 
-Another real attempt also needs fresh native captures of the current Failed Pod and immutable Secret, exact conditional helper replacement, a separately observed same-image successor, retained failed grants/jobs, verified source adoption, two new cache request tokens and a fresh publisher delivery. Keep the same original SQL action and admit no proof automatically. Prepare those exact effects only after the continuation implementation and full hosted checks pass; request approval for that concrete scope then.
+## What the checks establish
 
-No parent file, resource or Secret may be removed under this design alone. No helper replacement, additional job, cache rollout, deny policy, proof admission, application removal or shared teardown is approved here.
+Tests cover busy/replaced locks, changed parent bytes or authority, foreign/missing/extra receipt fields, changed scope, corrupt/lost claims, partial durable writes, changed directory identity, repeated creation and strict existing-only behavior. Canonical comparisons distinguish boolean values from integers and ignore only documented observation clocks, preserving policy fields with similar names. The original parent bytes stay identical through success and failure.
+
+Complete startup tests charge pooled resource selection, all constructor snapshot pairs and local TLS authentication against the same already-running sixty-second budget. Slow reads expire; no timer is reset. These cases establish local behavior, not actual EKS authentication or future latency guarantees.
+
+## Native execution still requires a fresh reviewed window
+
+The retained Failed Pod and immutable Secret still need fresh captures and exact conditional helper replacement. A future proposal must bind a separately observed same-image successor, all failed grants/jobs, verified source adoption, two new cache request tokens and fresh publisher delivery to this same original SQL action. New source verification does not itself deploy the code or authorize any of those effects.
+
+No actual child/claim, helper replacement, additional holding job, cache rollout, deny policy, SQL proof admission, application removal or shared teardown has run under this implementation. Prepare the exact effects after full hosted checks, then request approval for that concrete scope.

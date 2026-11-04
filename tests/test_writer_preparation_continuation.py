@@ -1,0 +1,400 @@
+# ruff: noqa: F401, F811
+"""Real parent/child files and original components; external services simulated."""
+
+import hashlib
+import json
+import os
+from copy import deepcopy
+
+import pytest
+from test_holder_creation import setup as creation_case
+from test_holder_replacement import failed_parent
+from test_writer_delivery import recovery_setup, setup
+from test_writer_pod import setup as pod_case
+from test_writer_resource_reads import (
+    acquisition_case,
+    attachment_case,
+    auth_case,
+    barriers_case,
+    base_issuer_case,
+    bootstrap_case,
+    case,
+    certificates,
+    connected,
+    context_case,
+    issuer_case,
+    model,
+    partial,
+    policy_case,
+    publication_case,
+    remote_case,
+    wired,
+)
+
+from platform_core import writer_bootstrap
+from platform_core.deletion_inventory import checksum
+from platform_core.holder_creation import HolderCreationJournal, HolderReplacementReview
+from platform_core.runner_contract import Rejected
+from platform_core.writer_acquisition import WriterAcquisitions
+from platform_core.writer_bootstrap import JOURNALS, LOCKS, OriginalWriterOperator
+from platform_core.writer_pod import RunnerHolderPod
+from platform_core.writer_preparation_continuation import RECEIPT, OriginalPreparationContinuation
+from platform_core.writer_resource_reads import ConnectedWriterResources
+
+
+@pytest.fixture
+def prepared(partial, monkeypatch):
+    s, parent_resources, pool, state, directory, hashes = partial
+    monkeypatch.setattr(writer_bootstrap, "WriterAcquisitions", WriterAcquisitions)
+    resources = ConnectedWriterResources(
+        s["identity"],
+        s["b"]["catalog"],
+        s["tool"],
+        hashlib.sha256(s["tool"].read_bytes()).hexdigest(),
+        read_pool=pool,
+    )
+    resources.select()
+    template = s["b"]["source"]
+    sources = resources.sources(
+        template.publisher_holder,
+        template.runner_holder,
+        template.publications,
+        template.jobs,
+        template.deployment_selection,
+        template.deployment_reader,
+    )
+    return s, parent_resources, resources, sources, directory, hashes
+
+
+def contents(path):
+    return {p.name: p.read_bytes() for p in path.iterdir()}
+
+
+def make(prepared, review, *, create=True):
+    s, parent, resources, sources, _, _ = prepared
+    return OriginalWriterOperator(
+        s["b"]["selection"], resources.catalog, sources, create=create, continuation=review
+    )
+
+
+def test_new_coordinator_preserves_parent_and_retains_its_own_complete_inventory(prepared):
+    s, parent, resources, sources, directory, hashes = prepared
+    before = contents(directory)
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        assert review.directory == s["b"][
+            "selection"
+        ].root / ".local/cloud/writer-action-continuations" / checksum(parent.binding)
+        assert not review.directory.exists()
+        review.directory.mkdir(mode=0o700, parents=True)
+        with make(prepared, review) as operator:
+            assert operator.directory == review.directory
+            assert set(contents(operator.directory)) == JOURNALS | LOCKS | {RECEIPT}
+            assert operator.acquisitions._load()["slots"] == {}
+            assert operator.remote.read()["requests"] == {}
+            receipt = json.loads((operator.directory / RECEIPT).read_bytes())
+            assert receipt["parent_hashes"] == hashes and receipt["scope_sha256"] == review.scope
+            review.current()  # Legitimate child progress cannot revoke parent reads.
+            with pytest.raises(Rejected, match="child_claimed"):
+                review.unprogressed()
+        assert contents(directory) == before
+    with pytest.raises(Rejected, match="not_open"):
+        review.current()
+
+
+def test_existing_child_owned_fences_reopen_without_new_create_or_sample_reconstruction(prepared):
+    s, parent, resources, sources, directory, hashes = prepared
+    before = contents(directory)
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        with make(prepared, review) as operator:
+            resources.bind(operator)
+            assert operator.publisher.install("identity") and operator.publisher.install("repository")
+            assert operator.runner.install()
+        child_before = contents(review.directory)
+    with OriginalPreparationContinuation(parent, hashes, create=False) as existing:
+        with make(prepared, existing, create=False) as reopened:
+            assert reopened.publisher.read()["identity_fence"] is not None
+            assert reopened.runner.read()["runner_fence"] is not None
+            assert reopened.acquisitions.held == {} and reopened.remote.read()["requests"] == {}
+            with pytest.raises(Rejected, match="existing_only"):
+                existing.unprogressed()
+        assert contents(existing.directory) == child_before
+    assert contents(directory) == before
+    assert model(s)["writes"] == ["put-role-policy", "set-repository-policy", "put-role-policy"]
+
+
+def test_default_create_and_reopen_still_refuse_the_original_partial_history(prepared):
+    s, parent, resources, sources, directory, hashes = prepared
+    before = contents(directory)
+    for create in (True, False):
+        with pytest.raises(Rejected):
+            with OriginalWriterOperator(s["b"]["selection"], resources.catalog, sources, create=create):
+                pytest.fail("No implicit continuation is permitted")
+        assert contents(directory) == before
+
+
+@pytest.mark.parametrize("fault", ["unknown", "missing", "changed", "lock_replaced", "mode", "closed"])
+def test_parent_change_or_closed_review_stops_an_open_child(prepared, fault):
+    s, parent, resources, sources, directory, hashes = prepared
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        with make(prepared, review) as operator:
+            if fault == "unknown":
+                (directory / "acquisitions.json").write_text("{}")
+            elif fault == "missing":
+                (directory / "runner-fence.json").unlink()
+            elif fault == "changed":
+                p = directory / "publisher-fence.json"
+                p.write_bytes(p.read_bytes() + b"\n")
+            elif fault == "lock_replaced":
+                p = directory / "operator.lock"
+                p.rename(directory / "old.lock")
+                p.touch(mode=0o600)
+                (directory / "old.lock").unlink()
+            elif fault == "mode":
+                (directory / "operator.lock").chmod(0o644)
+            else:
+                review.close()
+            child_before = contents(operator.directory)
+            with pytest.raises(Rejected):
+                operator.guard(parent.binding)
+            assert contents(operator.directory) == child_before
+
+
+@pytest.mark.parametrize("fault", ["extra", "missing", "parent", "scope", "future", "schema"])
+def test_changed_child_receipt_refuses_use_and_reopen(prepared, fault):
+    s, parent, resources, sources, directory, hashes = prepared
+    before = contents(directory)
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        with make(prepared, review) as operator:
+            path = operator.directory / RECEIPT
+            receipt = json.loads(path.read_bytes())
+            if fault == "extra":
+                receipt["extra"] = True
+            elif fault == "missing":
+                del receipt["parent_hashes"]
+            elif fault == "parent":
+                receipt["parent"] += "/foreign"
+            elif fault == "scope":
+                receipt["scope_sha256"] = "f" * 64
+            elif fault == "schema":
+                receipt["schema"] = True
+            else:
+                receipt["created_at"] = "2999-01-01T00:00:00+00:00"
+            path.write_text(json.dumps(receipt))
+            with pytest.raises(Rejected):
+                operator.guard(parent.binding)
+    with pytest.raises(Rejected):
+        with OriginalPreparationContinuation(parent, hashes, create=False):
+            pytest.fail("A changed receipt cannot authorize existing history")
+    assert contents(directory) == before
+
+
+@pytest.mark.parametrize("failed_fsync", [1, 3])
+def test_partial_child_write_is_retained_and_cannot_mint_another_child(prepared, monkeypatch, failed_fsync):
+    s, parent, resources, sources, directory, hashes = prepared
+    before = contents(directory)
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        calls = []
+        original_fsync = writer_bootstrap.os.fsync
+
+        def interrupted(fd):
+            calls.append(fd)
+            if len(calls) == failed_fsync:
+                raise OSError("simulated_uncertain_fsync")
+            return original_fsync(fd)
+
+        with monkeypatch.context() as changes:
+            changes.setattr(writer_bootstrap.os, "fsync", interrupted)
+            with pytest.raises(OSError):
+                with make(prepared, review):
+                    pytest.fail("Uncertain receipt write must stop")
+        assert set(contents(review.directory)) == (set() if failed_fsync == 1 else {"operator.lock", RECEIPT})
+        assert review.claim_path.is_file()
+        claim_bytes = review.claim_path.read_bytes()
+        retained = contents(review.directory)
+        with pytest.raises(Rejected):
+            with make(prepared, review):
+                pytest.fail("No repeat create")
+        assert contents(review.directory) == retained
+        assert review.claim_path.read_bytes() == claim_bytes
+        canonical = review.directory
+    with pytest.raises(Rejected):
+        with OriginalPreparationContinuation(parent, hashes, create=False):
+            pytest.fail("Incomplete reopen")
+    another = OriginalPreparationContinuation(parent, hashes)
+    assert another.directory == canonical
+    with pytest.raises(Rejected):
+        with another:
+            pytest.fail("Another review cannot mint a retry path")
+    assert contents(directory) == before
+
+
+def test_parent_hash_revision_cannot_change_the_child_location(prepared):
+    s, parent, resources, sources, directory, hashes = prepared
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        with make(prepared, review):
+            pass
+        canonical = review.directory
+    path = directory / "runner-fence.json"
+    value = json.loads(path.read_bytes())
+    value["target"]["selected_at"] = parent.catalog.clock().isoformat()
+    value["target_sha256"] = checksum(value["target"])
+    path.write_text(json.dumps(value))
+    changed = dict(hashes)
+    changed[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    other = OriginalPreparationContinuation(parent, changed)
+    assert other.directory == canonical and other.scope != review.scope
+    with pytest.raises(Rejected, match="child_claimed"):
+        with other:
+            pytest.fail("A changed review does not permit another child")
+
+
+def test_missing_child_cannot_erase_the_separate_consumed_claim(prepared):
+    s, parent, resources, sources, directory, hashes = prepared
+    before = contents(directory)
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        with make(prepared, review):
+            pass
+        claim = review.claim_path.read_bytes()
+        for path in review.directory.iterdir():
+            path.unlink()
+        review.directory.rmdir()
+    with pytest.raises(Rejected, match="child_claimed"):
+        with OriginalPreparationContinuation(parent, hashes):
+            pytest.fail("Lost child records cannot become a fresh attempt")
+    assert review.claim_path.read_bytes() == claim and contents(directory) == before
+
+
+@pytest.mark.parametrize("fault", ["scope", "extra", "missing", "memory"])
+def test_changed_claim_stops_use_and_refuses_existing_reopen(prepared, fault):
+    s, parent, resources, sources, directory, hashes = prepared
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        with make(prepared, review) as operator:
+            if fault == "memory":
+                review._claim_value["directory_identity"][1] += 1
+            elif fault == "missing":
+                review.claim_path.unlink()
+            else:
+                value = json.loads(review.claim_path.read_bytes())
+                if fault == "scope":
+                    value["receipt"]["scope_sha256"] = "f" * 64
+                else:
+                    value["extra"] = True
+                review.claim_path.write_text(json.dumps(value))
+            with pytest.raises((Rejected, FileNotFoundError)):
+                operator.guard(parent.binding)
+    if fault != "memory":
+        with pytest.raises((Rejected, FileNotFoundError)):
+            with OriginalPreparationContinuation(parent, hashes, create=False):
+                pytest.fail("A changed or absent claim cannot be adopted")
+
+
+def test_nested_policy_time_named_field_is_not_ignored_as_an_observation(prepared):
+    s, parent, resources, sources, directory, hashes = prepared
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        sources.runner_selected["role"]["trust"]["selected_at"] = "different-authority-field"
+        with pytest.raises(Rejected, match="original_targets"):
+            make(prepared, review)
+        assert not any(review.directory.iterdir())
+
+
+def test_report_dict_or_changed_mode_cannot_stand_in_for_the_concrete_review(prepared):
+    s, parent, resources, sources, directory, hashes = prepared
+    with pytest.raises(Rejected, match="concrete_continuation"):
+        make(prepared, {"reviewed": True})
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.create = False
+        with pytest.raises(Rejected, match="scope_changed"):
+            review.current()
+
+
+def test_holder_creation_requires_the_same_concrete_unprogressed_parent_review(prepared, failed_parent):
+    s, parent, resources, sources, directory, hashes = prepared
+    h = failed_parent
+    before = contents(directory)
+    with pytest.raises(Rejected, match="operator_history_progressed"):
+        HolderReplacementReview(h["parent"], h["failed_pod"], h["acknowledged_secret"])
+    with OriginalPreparationContinuation(parent, hashes) as preparation:
+        review = HolderReplacementReview(
+            h["parent"], h["failed_pod"], h["acknowledged_secret"], writer_preparation=preparation
+        )
+        plan = RunnerHolderPod(h["parent"].plan.catalog, h["parent"].plan.image)
+        child = HolderCreationJournal(h["selection"], plan, create=True, replacement=review)
+        child.directory.mkdir(parents=True, mode=0o700)
+        with child:
+            pod = child.prepare_pod()
+            preparation.directory.mkdir(parents=True, mode=0o700)
+            (preparation.directory / "operator.lock").touch(mode=0o600)
+            review.current()
+            assert child._read()["slots"]["pod"]["dispatched"] is False
+            with pytest.raises(Rejected, match="child_consumed"):
+                child.dispatch("pod", pod)
+        assert contents(directory) == before
+
+
+def test_existing_only_holder_review_preserves_scope_and_never_opens_creation(prepared, failed_parent):
+    s, parent, resources, sources, directory, hashes = prepared
+    h = failed_parent
+    review = HolderReplacementReview(
+        h["parent"], h["failed_pod"], h["acknowledged_secret"], existing_only=True
+    )
+    expected = dict(review.review)
+    assert "writer_preparation_scope" not in expected
+    assert checksum(expected) == review.scope
+    review.current()
+    with pytest.raises(Rejected, match="existing_only"):
+        review.unprogressed()
+    plan = RunnerHolderPod(h["parent"].plan.catalog, h["parent"].plan.image)
+    with pytest.raises(Rejected, match="existing_only"):
+        HolderCreationJournal(h["selection"], plan, create=True, replacement=review)
+
+
+@pytest.mark.parametrize("progressed", [False, True])
+def test_recovered_delivery_checks_the_concrete_continuation_without_dispatch(
+    prepared, recovery_setup, progressed
+):
+    s, parent, resources, sources, directory, hashes = prepared
+    d = recovery_setup
+    before = contents(directory)
+    with pytest.raises(Rejected, match="operator_history_exists"):
+        d["recovery"](create=True).inspect_parents()
+    with OriginalPreparationContinuation(parent, hashes) as preparation:
+        if progressed:
+            preparation.directory.mkdir(parents=True, mode=0o700)
+            (preparation.directory / "operator.lock").touch(mode=0o600)
+        candidate = d["recovery"](create=True, writer_preparation=preparation)
+        if progressed:
+            with pytest.raises(Rejected, match="child_consumed"):
+                candidate.inspect_parents()
+        else:
+            report = candidate.inspect_parents()
+            assert len(report["parents"]) == 1
+            assert candidate.scope["writer_preparation_scope"] == preparation.scope
+            assert not (d["recovery_directory"] / "delivery.json").exists()
+        assert contents(directory) == before
+        assert (d["directory"] / "delivery.json").read_bytes() == d["parent_bytes"]
+
+
+def test_delivery_creation_steps_refuse_after_child_claim_but_history_stays_readable(
+    prepared, recovery_setup
+):
+    s, parent, resources, sources, directory, hashes = prepared
+    d = recovery_setup
+    with OriginalPreparationContinuation(parent, hashes) as preparation:
+        preparation.directory.mkdir(parents=True, mode=0o700)
+        with d["recovery"](create=True, writer_preparation=preparation) as candidate:
+            preparation.claim_child()
+            before = (candidate.directory / "delivery.json").read_bytes()
+            for step in (candidate.prepare_grant, candidate.install_secret, candidate.dispatch):
+                with pytest.raises(Rejected, match="child_claimed"):
+                    step()
+                assert (candidate.directory / "delivery.json").read_bytes() == before
+            candidate._source()
+            assert candidate._read()["grant"] is None

@@ -1466,3 +1466,12 @@ Add a read-only four-file preparation review under both original locks. Use the 
 
 
 The exact optimization source `6ac2e8f` now passes [hosted run 41756157533](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41756157533): 4,143 Python / 49 Terraform mock / six application-container / twenty-two holder-container checks. Verify original artifact/archive digests, all 421 Git blobs and four critical local/native module/test/script hashes. All 49 new cases and 331 existing targeted cases are included; counts overlap. The original three local fixture failures remain recorded. Publishing identity is skipped for this push event, with no AWS assumption, registry upload, source adoption or runtime cutover. [Receipt](../evidence/aws-rebuild/writer-startup/pooled-resource-source-verification.json).
+
+
+## Keep one continuation without reconstructing the failed attempt
+
+Implement a concrete continuation over both original locks, pinned four-file hashes and the same catalog action. Derive exactly one child and one sibling exclusive claim from the original binding. Save the claim before child journals, then retain a strict preparation receipt. An uncertain write remains consumed, even if child files disappear; no alternate review/nonce path or missing-history fallback exists.
+
+Keep normal bootstrap refusal unchanged. Couple holder-replacement and publisher-delivery creation gates to the same capability while allowing ongoing observations after legitimate progress. Existing-only historical review and complete-child reopen grant no new creation or recovered session. Canonical comparisons preserve nested policy facts and reject boolean/integer schema substitution.
+
+The final focused run passes **222 cases**, including thirty new continuation cases and fifty-one pooled-resource cases. Actual local TLS exercises normal/continuation assembly under one charged deadline with simulated external replies. Slow paths refuse. Earlier local development failures are not native attempts. [Local receipt](../evidence/aws-rebuild/writer-startup/preparation-continuation-local-check.json). Hosted source verification remains separate. No native child, claim, helper, job, policy, proof, application removal or shared teardown is executed.

@@ -59,3 +59,8 @@ Two URL-string equality checks stop before local material creation. A read-only 
 
 
 [Exact-source pooled-reader verification](pooled-resource-source-verification.json) passes 4,143 Python / 49 Terraform / 28 container checks in hosted run 41756157533 at `6ac2e8f`. Original artifact/archive digests, all 421 source inputs and all four critical final file hashes verify. The 49 new cases are included; counts overlap other receipts. The earlier local fixture failures remain recorded. No active runtime/source cutover, registry upload, cloud mutation or recovery authorization follows from the passing check.
+
+
+## Local incomplete-preparation continuation
+
+[Local continuation checks](preparation-continuation-local-check.json) pass 222 focused cases, including thirty new continuation cases and fifty-one pooled-resource cases. Both parent locks and all four file hashes stay pinned. A binding-derived child plus a separate persistent one-use claim refuses uncertain-write retries or child-loss resets. Creation checks stop after initialization while continued reads remain valid. Actual local TLS charges full assembly to the unchanged startup budget; external replies are simulated. [Implementation and remaining native boundary](../../../docs/WRITER_PREPARATION_CONTINUATION.md). Hosted source verification is pending; no actual retained child/claim or cloud change occurs.

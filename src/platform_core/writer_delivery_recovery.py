@@ -78,7 +78,11 @@ class _RetainedParent:
 class RecoveredPublisherDelivery(PublisherDelivery):
     """A separately reviewed attempt, never an automatic normal-path fallback."""
 
-    def __init__(self, *args, original_creation, parent_sha256, recovery_chain=(), **kwargs):
+    def __init__(
+        self, *args, original_creation, parent_sha256, recovery_chain=(), writer_preparation=None, **kwargs
+    ):
+        from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
+
         super().__init__(*args, **kwargs)
         require(
             isinstance(original_creation, HolderCreationJournal)
@@ -88,6 +92,14 @@ class RecoveredPublisherDelivery(PublisherDelivery):
             "publisher_recovery_original_creation",
         )
         self.creation = original_creation
+        self.writer_preparation = self._original_writer_preparation = writer_preparation
+        if writer_preparation is not None:
+            require(
+                isinstance(writer_preparation, OriginalPreparationContinuation),
+                "publisher_recovery_concrete_preparation",
+            )
+            writer_preparation.match(self.selection, self.catalog, original_creation.binding)
+            self.scope["writer_preparation_scope"] = writer_preparation.scope
         self.parent_directory = (
             self.selection.root / ".local/cloud/writer-delivery" / checksum(original_creation.binding)
         )
@@ -125,6 +137,16 @@ class RecoveredPublisherDelivery(PublisherDelivery):
         self.scope_hash = checksum(self.scope)
 
     def _parent_guard(self):
+        require(
+            self.writer_preparation is self._original_writer_preparation,
+            "publisher_recovery_preparation_changed",
+        )
+        if self.writer_preparation is not None:
+            self.writer_preparation.match(self.selection, self.catalog, self.creation.binding)
+            require(
+                self.scope.get("writer_preparation_scope") == self.writer_preparation.scope,
+                "publisher_recovery_preparation_changed",
+            )
         require(
             (self.creation, self.parent_directory, self.parent) == self._original_parent,
             "publisher_recovery_parent_components_changed",
@@ -214,6 +236,27 @@ class RecoveredPublisherDelivery(PublisherDelivery):
             "publisher_recovery_original_run_reply_reused",
         )
 
+    def _creation_gate(self):
+        require(
+            self.writer_preparation is self._original_writer_preparation,
+            "publisher_recovery_preparation_changed",
+        )
+        if self.writer_preparation is not None:
+            self.writer_preparation.match(self.selection, self.catalog, self.creation.binding)
+            self.writer_preparation.unprogressed()
+
+    def prepare_grant(self, *, seconds=900):
+        self._creation_gate()
+        return super().prepare_grant(seconds=seconds)
+
+    def install_secret(self):
+        self._creation_gate()
+        return super().install_secret()
+
+    def dispatch(self):
+        self._creation_gate()
+        return super().dispatch()
+
     def _prepare_parents(self):
         info = self.parent_directory.lstat()
         self.parent_identity = info.st_dev, info.st_ino
@@ -274,12 +317,17 @@ class RecoveredPublisherDelivery(PublisherDelivery):
                 and plan.selected["pod"]["uid"] == record["slots"]["pod"]["acknowledged"]["uid"],
                 "publisher_recovery_unstarted_original_required",
             )
-            operator = self.selection.root / ".local/cloud/writer-actions" / checksum(self.creation.binding)
-            require(
-                (not operator.exists() and not operator.is_symlink())
-                or (operator.resolve() == operator and operator.is_dir() and not any(operator.iterdir())),
-                "publisher_recovery_operator_history_exists",
-            )
+            if self.writer_preparation is not None:
+                self.writer_preparation.unprogressed()
+            else:
+                operator = (
+                    self.selection.root / ".local/cloud/writer-actions" / checksum(self.creation.binding)
+                )
+                require(
+                    (not operator.exists() and not operator.is_symlink())
+                    or (operator.resolve() == operator and operator.is_dir() and not any(operator.iterdir())),
+                    "publisher_recovery_operator_history_exists",
+                )
 
     def inspect_parents(self):
         """Run the same creation gates and native parent reads without a child write."""

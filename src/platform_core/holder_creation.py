@@ -43,11 +43,22 @@ class HolderReplacementReview:
     reviewed execution. The predecessor's lock and original bytes stay held.
     """
 
-    def __init__(self, parent, pod, secret):
+    def __init__(self, parent, pod, secret, *, writer_preparation=None, existing_only=False):
+        from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
+
         require(
             isinstance(parent, HolderCreationJournal) and parent.fd is not None,
             "holder_replacement_open_parent",
         )
+        require(type(existing_only) is bool, "holder_replacement_existing_mode")
+        self.existing_only = self._original_existing_only = existing_only
+        self.writer_preparation = self._original_writer_preparation = writer_preparation
+        if writer_preparation is not None:
+            require(
+                isinstance(writer_preparation, OriginalPreparationContinuation),
+                "holder_replacement_concrete_preparation",
+            )
+            writer_preparation.match(parent.selection, parent.plan.catalog, parent.binding)
         record = parent._read()
         require(
             parent.plan.selected is not None
@@ -113,10 +124,27 @@ class HolderReplacementReview:
                 key: terminated.get(key) for key in ("exitCode", "reason", "startedAt", "finishedAt")
             },
         }
+        if writer_preparation is not None:
+            self.review["writer_preparation_scope"] = writer_preparation.scope
         self.scope = self._scope = checksum(self.review)
-        self.unprogressed()
+        self.current()
+        if not existing_only:
+            self.unprogressed()
 
     def current(self):
+        require(
+            self.existing_only is self._original_existing_only
+            and self.writer_preparation is self._original_writer_preparation,
+            "holder_replacement_preparation_changed",
+        )
+        if self.writer_preparation is not None:
+            self.writer_preparation.match(
+                self.parent.selection, self.parent.plan.catalog, self.parent.binding
+            )
+            require(
+                self.review.get("writer_preparation_scope") == self.writer_preparation.scope,
+                "holder_replacement_preparation_changed",
+            )
         require(
             self.parent is self._parent and self.scope == self._scope == checksum(self.review),
             "holder_replacement_review_changed",
@@ -134,6 +162,10 @@ class HolderReplacementReview:
     def unprogressed(self):
         """Fence new creation work, without revoking reads after writer startup."""
         self.current()
+        require(not self.existing_only, "holder_replacement_existing_only")
+        if self.writer_preparation is not None:
+            self.writer_preparation.unprogressed()
+            return
         operator = self.parent.selection.root / ".local/cloud/writer-actions" / checksum(self.parent.binding)
         if operator.exists() or operator.is_symlink():
             info = operator.lstat()

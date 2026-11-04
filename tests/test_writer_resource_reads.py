@@ -8,6 +8,7 @@ import json
 import os
 import socket
 import threading
+from contextlib import ExitStack
 from copy import deepcopy
 from datetime import datetime, timedelta
 from urllib.parse import quote
@@ -43,6 +44,7 @@ from platform_core.deletion_inventory import checksum
 from platform_core.runner_contract import Rejected
 from platform_core.state_reservation import MAX_OBJECT_BYTES
 from platform_core.writer_bootstrap import OriginalWriterOperator
+from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
 from platform_core.writer_preparation_review import review_incomplete_preparation
 from platform_core.writer_remote import HeldWriterAcquisitions
 from platform_core.writer_resource_reads import ConnectedWriterResources, OriginalWriterReadPool
@@ -430,8 +432,9 @@ def test_guard_failure_after_state_get_closes_unconsumed_body(connected):
 
 
 @pytest.mark.parametrize("per_read_seconds", [0.025, 0.5])
+@pytest.mark.parametrize("use_continuation", [False, True])
 def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
-    connected, pod_case, certificates, per_read_seconds
+    connected, pod_case, certificates, per_read_seconds, use_continuation, monkeypatch
 ):
     s, r, pool, state = connected
     template = pod_case["sources"]()
@@ -481,13 +484,55 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
             },
         )
 
-    with ORIGINAL_CLIENT(base_url="https://eks.invalid", transport=httpx.MockTransport(kube)) as client:
+    with (
+        ORIGINAL_CLIENT(base_url="https://eks.invalid", transport=httpx.MockTransport(kube)) as client,
+        ExitStack() as stack,
+    ):
         holder = type(holder)(r.binding, holder.selected, client, r.catalog.guard, clock=r.catalog.clock)
+        preparation = None
+        if use_continuation:
+            r.select()
+            parent_sources = r.sources(
+                template.publisher_holder,
+                holder,
+                template.publications,
+                template.jobs,
+                template.deployment_selection,
+                template.deployment_reader,
+            )
+
+            def stop(directory, *args, **kwargs):
+                (directory / "acquisitions.lock").touch(mode=0o600)
+                raise RuntimeError("simulated_original_incomplete_preparation")
+
+            with monkeypatch.context() as changes:
+                changes.setattr(writer_bootstrap, "WriterAcquisitions", stop)
+                with pytest.raises(RuntimeError, match="simulated_original_incomplete_preparation"):
+                    with OriginalWriterOperator(s["b"]["selection"], r.catalog, parent_sources, create=True):
+                        pytest.fail("Original preparation must stop before the acquisition journal")
+            parent_directory = s["b"]["directory"]
+            parent_bytes = {p.name: p.read_bytes() for p in parent_directory.iterdir()}
+            hashes = {name: hashlib.sha256(raw).hexdigest() for name, raw in parent_bytes.items()}
+            preparation = stack.enter_context(OriginalPreparationContinuation(r, hashes))
+            preparation.directory.mkdir(mode=0o700, parents=True)
+
+            def unchanged():
+                assert parent_bytes == {p.name: p.read_bytes() for p in parent_directory.iterdir()}
+
+            stack.callback(unchanged)
+            r = ConnectedWriterResources(
+                s["identity"],
+                r.catalog,
+                s["tool"],
+                hashlib.sha256(s["tool"].read_bytes()).hexdigest(),
+                read_pool=pool,
+            )
         budget = HolderStartupBudget(
             r.binding, holder.selected, r.catalog.guard, clock=r.catalog.clock, monotonic=lambda: tick[0]
         )
         client.startup = budget
         budget.start(started_at=r.catalog.clock() - timedelta(seconds=20))
+        charged_start = len(state["calls"])
         state["after"] = lambda: tick.__setitem__(0, tick[0] + per_read_seconds)
         r.select()
         budget.remaining()
@@ -500,7 +545,7 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
             template.deployment_reader,
         )
         operator = OriginalWriterOperator(
-            s["b"]["selection"], r.catalog, sources, create=True, startup=budget
+            s["b"]["selection"], r.catalog, sources, create=True, startup=budget, continuation=preparation
         )
         if per_read_seconds == 0.5:
             with pytest.raises(Rejected, match="holder_startup_deadline"):
@@ -510,9 +555,10 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
             return
         with operator:
             r.bind(operator)
+            charged = state["calls"][charged_start:]
             for role in r.roles.values():
-                assert sum(op == "GetRole" and p.get("RoleName") == role for _, op, p in state["calls"]) == 4
-            assert 0 < budget.remaining() <= 40 - len(state["calls"]) * per_read_seconds
+                assert sum(op == "GetRole" and p.get("RoleName") == role for _, op, p in charged) == 4
+            assert 0 < budget.remaining() <= 40 - len(charged) * per_read_seconds
             claims["aud"] = [operator.verifier.audience]
             purpose_token = s["b"]["a"]["issuer"].sign(claims)
             held = HeldWriterAcquisitions(

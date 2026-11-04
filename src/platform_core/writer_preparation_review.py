@@ -4,7 +4,8 @@ import fcntl
 import hashlib
 import os
 import stat
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
+from copy import deepcopy
 from datetime import UTC, datetime
 
 from platform_core.deletion_inventory import checksum, require
@@ -12,28 +13,53 @@ from platform_core.publication_action import ActionPublicationFence
 from platform_core.runner_contract import Rejected
 from platform_core.runner_fence import RunnerFence
 from platform_core.writer_operator import _private_json
-from platform_core.writer_sources import OriginalWriterResources
 
 FILES = {"operator.lock", "acquisitions.lock", "publisher-fence.json", "runner-fence.json"}
 
 
-def review_incomplete_preparation(resources, expected_hashes):
+class _LockedPreparation:
+    def __init__(self, resources, directory, hashes, publisher, runner, inventory, report):
+        self.resources, self.directory = resources, directory
+        self.hashes, self.publisher, self.runner = map(deepcopy, (hashes, publisher, runner))
+        self._guard = inventory
+        self._scope = checksum([self.hashes, self.publisher, self.runner])
+        self.report = deepcopy(report)
+
+    def current(self):
+        require(
+            checksum([self.hashes, self.publisher, self.runner]) == self._scope,
+            "writer_preparation_view_changed",
+        )
+        self._guard()
+
+
+@contextmanager
+def _locked_preparation(resources, expected_hashes, *, native=True):
     """Read the actual four-file boundary under both existing locks.
 
     This returns observations, never a bootstrap/session/recovery capability.
     Fresh native reads use the original fence readers and reject changed roles,
     authority, state versions, associations or any unowned policy.
     """
+    from platform_core.writer_sources import OriginalWriterResources
+
+    require(type(native) is bool, "writer_preparation_native_mode")
     require(
         isinstance(resources, OriginalWriterResources) and resources.operator is None,
         "writer_preparation_original_resources",
     )
     require(
-        isinstance(expected_hashes, dict) and set(expected_hashes) == FILES,
+        isinstance(expected_hashes, dict)
+        and set(expected_hashes) == FILES
+        and all(
+            isinstance(v, str) and len(v) == 64 and set(v) <= set("0123456789abcdef")
+            for v in expected_hashes.values()
+        ),
         "writer_preparation_expected_inventory",
     )
     resources.current()
-    binding = resources.binding
+    binding = deepcopy(resources.binding)
+    expected_hashes = deepcopy(expected_hashes)
     directory = resources.identity.selection.root / ".local/cloud/writer-actions" / checksum(binding)
     require(directory.resolve() == directory, "writer_preparation_original_directory")
     original = directory.lstat()
@@ -44,7 +70,10 @@ def review_incomplete_preparation(resources, expected_hashes):
         "writer_preparation_private_directory",
     )
 
+    active, file_pins, held = [True], {}, {}
+
     def inventory():
+        require(active[0] and resources.operator is None, "writer_preparation_review_closed")
         resources.current()
         info = directory.lstat()
         require(
@@ -64,6 +93,23 @@ def review_incomplete_preparation(resources, expected_hashes):
                 and info.st_size <= 131072,
                 "writer_preparation_private_file",
             )
+            pin = (
+                info.st_dev,
+                info.st_ino,
+                info.st_mode,
+                info.st_uid,
+                info.st_nlink,
+                info.st_size,
+                info.st_mtime_ns,
+                info.st_ctime_ns,
+            )
+            require(file_pins.setdefault(name, pin) == pin, "writer_preparation_file_replaced")
+            if name in held:
+                opened = os.fstat(held[name])
+                require(
+                    (opened.st_dev, opened.st_ino) == (info.st_dev, info.st_ino),
+                    "writer_preparation_original_lock",
+                )
             if name.endswith(".lock"):
                 require(info.st_size == 0, "writer_preparation_original_lock")
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
@@ -104,6 +150,7 @@ def review_incomplete_preparation(resources, expected_hashes):
                 (opened.st_dev, opened.st_ino) == (named.st_dev, named.st_ino) and opened.st_size == 0,
                 "writer_preparation_original_lock",
             )
+            held[name] = fd
         inventory()
         publisher, _ = _private_json(directory / "publisher-fence.json")
         runner, _ = _private_json(directory / "runner-fence.json")
@@ -113,12 +160,13 @@ def review_incomplete_preparation(resources, expected_hashes):
             and runner.get("state") == "prepared",
             "writer_preparation_progressed",
         )
-        caller = resources.call(["sts", "get-caller-identity"])
-        require(
-            caller.get("Account") == resources.account
-            and caller.get("Arn") == resources.identity.context["principal_arn"],
-            "writer_preparation_original_caller",
-        )
+        if native:
+            caller = resources.call(["sts", "get-caller-identity"])
+            require(
+                caller.get("Account") == resources.account
+                and caller.get("Arn") == resources.identity.context["principal_arn"],
+                "writer_preparation_original_caller",
+            )
         publication = ActionPublicationFence(
             binding,
             publisher["component"]["target"],
@@ -137,17 +185,18 @@ def review_incomplete_preparation(resources, expected_hashes):
             association_reader=resources.associations.collect,
             journal=runner,
         )
-        publication.read()
-        execution.read()
+        if native:
+            publication.read()
+            execution.read()
         inventory()
-        return {
+        report = {
             "observed_at": datetime.now(UTC).isoformat(),
             "classification": "Read-only original incomplete-preparation review; no recovery capability",
             "original_four_file_inventory_and_hashes_match": True,
             "both_original_locks_held": True,
             "publisher_steps_empty_and_runner_prepared": True,
-            "native_role_repository_state_and_association_checks_pass": True,
-            "unowned_native_fences_absent": True,
+            "native_role_repository_state_and_association_checks_pass": native,
+            "unowned_native_fences_absent": native,
             "new_journals_created": 0,
             "files_cleared_or_reconstructed": 0,
             "normal_reopen_supported": False,
@@ -158,3 +207,15 @@ def review_incomplete_preparation(resources, expected_hashes):
             "resource_deletions": 0,
             "shared_teardown": False,
         }
+        view = _LockedPreparation(resources, directory, expected_hashes, publisher, runner, inventory, report)
+        try:
+            yield view
+        finally:
+            active[0] = False
+
+
+def review_incomplete_preparation(resources, expected_hashes):
+    """Observe the locked parent and native authority; grant no recovery capability."""
+    with _locked_preparation(resources, expected_hashes) as view:
+        view.current()
+        return deepcopy(view.report)

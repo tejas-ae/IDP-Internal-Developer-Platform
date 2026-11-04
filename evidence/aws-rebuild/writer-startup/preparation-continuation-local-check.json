@@ -1,0 +1,44 @@
+{
+  "observed_at": "2026-11-04T06:14:49.482119+00:00",
+  "classification": "Local continuation and regression checks; external services simulated; real localhost TLS exercised",
+  "python_counts": {
+    "tests": 222,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_continuation_cases_included": 30,
+  "pooled_resource_cases_included": 51,
+  "report_sha256": "2ba11e6ca9efaef811f360a25e47ff2390735c9a62acc52b22e3deb623bdd915",
+  "source_files_sha256": {
+    "src/platform_core/writer_preparation_review.py": "75a96630f968b0bb03be2ad70d1e4fef3442218976e2f41f14f81c31d443c30e",
+    "src/platform_core/writer_preparation_continuation.py": "807909e7a39a989ac14c89a801fe89d8dd4086ad4e811b9ab2595ba6a9c6cc24",
+    "src/platform_core/writer_bootstrap.py": "14f8927e43d650716785f9153e98fc2eac12cf7c6372c3c45f50ad77a263b969",
+    "src/platform_core/holder_creation.py": "feab4b4545de2a1544548245784f16321c05774a23c41851609d772233c827e4",
+    "src/platform_core/writer_delivery_recovery.py": "c7c40d33895431c9789b2b311292c17e83b9409422f38d29e891e834c7b64c0f",
+    "tests/test_writer_resource_reads.py": "d75d3e3c1fa59b573194c06e705b743074b56e14c5cf2f3055bbd206c89e66ef",
+    "tests/test_writer_preparation_continuation.py": "330e453f7d60f2ace03f64d69610acc9126ef97f92d5953030dc212cb234ee87"
+  },
+  "covers": [
+    "both retained parent locks and exact four-file hashes",
+    "one binding-derived child path and separate exclusive persistent claim",
+    "claim and receipt save failures cannot become a fresh attempt",
+    "strict typed continuation, scope and receipt checks",
+    "original default incomplete-history refusals preserved",
+    "read guards survive legitimate progress; creation guards refuse",
+    "existing-only historical holder review cannot create resources",
+    "concrete pooled selection, assembly and localhost TLS share the unchanged deadline",
+    "slow reads refuse without extending the startup timer"
+  ],
+  "native_recovery_executed": false,
+  "existing_runtime_source_not_advanced": true,
+  "old_consumed_controller_not_changed": true,
+  "native_claim_or_child_created": false,
+  "aws_writes": 0,
+  "kubernetes_writes": 0,
+  "github_holding_jobs_dispatched": 0,
+  "credential_samples_acquired": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false
+}
