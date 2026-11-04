@@ -1,0 +1,77 @@
+{
+  "observed_at": "2026-11-04T06:19:47.575065+00:00",
+  "classification": "Actual read-only failed-helper continuation review and mandatory server dry-runs; no native recovery authorization",
+  "candidate_source": "cb1ff500de599f551095fcb5d7efc511a675ceba",
+  "prospective_scope_sha256": "063a1d74ccb943a3e4aa31943450f979649a1483b251e780173e94a8a6cf86d7",
+  "same_original_action_and_retained_image": true,
+  "existing_only_ancestor_custody_verified": true,
+  "current_helper_phase": "Failed",
+  "current_helper_restarts": 0,
+  "configuration_immutable": true,
+  "current_policy_generation": 2,
+  "access_reviews": [
+    {
+      "resource": "secrets",
+      "verb": "delete",
+      "allowed": true
+    },
+    {
+      "resource": "pods",
+      "verb": "delete",
+      "allowed": true
+    },
+    {
+      "resource": "pods",
+      "verb": "create",
+      "allowed": true
+    }
+  ],
+  "delete_dry_runs": [
+    {
+      "kind": "secret",
+      "http_status": 200,
+      "server_side_dry_run": [
+        "All"
+      ],
+      "original_uid_version_definition_unchanged": true
+    },
+    {
+      "kind": "pod",
+      "http_status": 200,
+      "server_side_dry_run": [
+        "All"
+      ],
+      "original_uid_version_definition_unchanged": true
+    }
+  ],
+  "cache_default_active_ready": true,
+  "cache_generation": 7,
+  "tls_valid_for_more_than_30_minutes": true,
+  "native_four_file_parent_unchanged": true,
+  "holder_creation_histories_unchanged": 2,
+  "catalog_tables_unchanged": 25,
+  "native_child_or_claim_created": false,
+  "source_adopted": false,
+  "helper_replacement_executed": false,
+  "new_jobs": 0,
+  "new_secrets": 0,
+  "stored_cloud_changes": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "success": true,
+  "private_result_sha256": "9e3ed907b718e6e7c5adfaf0119173b8fa946017fe3b9f2a7082319d6450a7ea",
+  "source_verification": {
+    "source_commit": "cb1ff500de599f551095fcb5d7efc511a675ceba",
+    "run_id": 41784338444,
+    "source_inputs_verified": 423,
+    "success": true
+  },
+  "review_controller_sha256": "405959ef3fa1596682beb0995f95ad9a832c2dc8c5b8e858626003df6ad617f4",
+  "clean_candidate_inputs_match_commit": 423,
+  "active_runtime_inputs_unchanged": 418,
+  "unrelated_source_and_old_account_state_inputs_unchanged": 13,
+  "supporting_controller_source": "cb1ff500de599f551095fcb5d7efc511a675ceba",
+  "supporting_controller_path": "evidence/aws-rebuild/writer-startup/replace-pending.py",
+  "supporting_controller_sha256": "ecd1f3a1f92e79389bea93332ba6359b2046b08de602783a0fc5ed53e78caa3c"
+}

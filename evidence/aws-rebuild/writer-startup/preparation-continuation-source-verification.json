@@ -1,0 +1,33 @@
+{
+  "observed_at": "2026-11-04T07:17:39.090195+00:00",
+  "classification": "Exact-source hosted preparation-continuation verification; no runtime cutover or live retry",
+  "source_commit": "cb1ff500de599f551095fcb5d7efc511a675ceba",
+  "run_id": 41784338444,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41784338444",
+  "artifact_digest": "sha256:08805ad05522c303d44731a9ca35ffbc49be0293fabbb19df96dcacec111580c",
+  "source_archive_sha256": "25deb743e4fabea64736c612d107533ba12993d8ae2725d4a9e9ce6cddd017c9",
+  "source_input_count": 423,
+  "critical_source_hashes": {
+    "src/platform_core/writer_preparation_review.py": "75a96630f968b0bb03be2ad70d1e4fef3442218976e2f41f14f81c31d443c30e",
+    "src/platform_core/writer_preparation_continuation.py": "807909e7a39a989ac14c89a801fe89d8dd4086ad4e811b9ab2595ba6a9c6cc24",
+    "src/platform_core/writer_bootstrap.py": "14f8927e43d650716785f9153e98fc2eac12cf7c6372c3c45f50ad77a263b969",
+    "src/platform_core/holder_creation.py": "feab4b4545de2a1544548245784f16321c05774a23c41851609d772233c827e4",
+    "src/platform_core/writer_delivery_recovery.py": "c7c40d33895431c9789b2b311292c17e83b9409422f38d29e891e834c7b64c0f",
+    "tests/test_writer_resource_reads.py": "d75d3e3c1fa59b573194c06e705b743074b56e14c5cf2f3055bbd206c89e66ef",
+    "tests/test_writer_preparation_continuation.py": "330e453f7d60f2ace03f64d69610acc9126ef97f92d5953030dc212cb234ee87"
+  },
+  "python_counts": {
+    "tests": 4175,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_regression_cases_included": 412,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "success": true
+}
