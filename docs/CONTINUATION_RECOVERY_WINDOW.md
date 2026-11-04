@@ -1,6 +1,6 @@
 # One combined writer recovery window
 
-The combined controller is implemented locally. [Thirty-six focused cases and 201 overlapping regression cases pass](../evidence/aws-rebuild/writer-startup/continuation-window-local-check.json); full source verification and a fresh native review are required before this proposal is ready for approval. This document grants no execution permission. All previous one-use live windows remain consumed.
+The combined controller is implemented locally. [Thirty-six focused cases and 201 overlapping regression cases pass](../evidence/aws-rebuild/writer-startup/continuation-window-local-check.json); [full source verification](../evidence/aws-rebuild/writer-startup/continuation-window-source-verification.json) and [independent native review](../evidence/aws-rebuild/writer-startup/continuation-window-native-review.json) now pass. This proposal is prepared for one explicit approval. This document grants no execution permission. All previous one-use live windows remain consumed.
 
 ## Purpose and preserved state
 
@@ -42,8 +42,17 @@ No new IAM/RBAC grant, admission-policy exception, replacement image, old-accoun
 
 [Controller source](../evidence/aws-rebuild/writer-startup/preparation-continuation-window.py) uses the existing guarded replacement implementation and writer verification sequence, adding one explicit combined claim, concrete continuation ownership and conditional cache restoration. A narrow existing-only delivery API permits ancestry review before a replacement exists; it creates no child or grant and opens no creation gate.
 
-The focused checks cover stage order, changed approval, consumed/uncertain claims, save failures, every interrupted stage, conditional restoration and invalid ancestry. Initial local drafts miss two fixture imports; their diagnostic reports remain private, and neither draft runs against AWS. The passing local/hosted/native receipts below will identify their exact source. The prior [continuation implementation](WRITER_PREPARATION_CONTINUATION.md) and [read-only readiness evidence](../evidence/aws-rebuild/writer-startup/preparation-continuation-helper-check.json) remain separate historical checks.
+The focused checks cover stage order, changed approval, consumed/uncertain claims, save failures, every interrupted stage, conditional restoration and invalid ancestry. Initial local drafts miss two fixture imports; their diagnostic reports remain private, and neither draft runs against AWS. The linked local, hosted and native receipts identify their exact source. The prior [continuation implementation](WRITER_PREPARATION_CONTINUATION.md) and [read-only readiness evidence](../evidence/aws-rebuild/writer-startup/preparation-continuation-helper-check.json) remain separate historical checks.
 
-## Approval readiness
+## Prepared for review
 
-Pending: full hosted verification, exact source/report collection, a newly frozen native scope and an independent freshness check of that same scope. Once these pass, publish their hashes and request one explicit approval. No native execution approval exists for this controller.
+Target: the existing `demo-team / release-75070aaa68ca` action in the recreated account. [Prepared bounded scope](../evidence/aws-rebuild/writer-startup/continuation-window-prepared-scope.json).
+
+- Verified controller source: `05f6d2d8636b1aad680d9f1358de483e8a1e01f4`; [hosted run 41876502442](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41876502442).
+- Exact scope SHA-256: `fccf895f1cd23bb246f6cf34905f3096d685f2050b8250fc4ee7680aed56d804`.
+- Exact controller SHA-256: `98b77e6b8691945c06aaea90372088448fac05702bcffd73e4ea633613095af2`.
+- Source checks: **4,211 Python / 49 Terraform / 28 container checks**, original artifact/archive digests, all 427 Git inputs and three critical file hashes verified. Counts overlap local receipts.
+- Native readiness: both exact helper deletion requests pass mandatory server dry-runs; three existing-access reviews pass; all three failed publishing ancestors verify; the default credential agent is Active/Ready at generation seven.
+- Independent comparison: exact same scope, fifteen unchanged historical files, twenty-five unchanged catalog table sets, all prospective child/claim/delivery paths absent and no approval/execution record.
+
+This review has made no stored cloud change. No approval exists yet. Approval covers only the ordered effects and bounds above; it does not authorize proof admission, application removal or final shared teardown. The execution command repeats the native scope checks and refuses changed state before claiming the window.

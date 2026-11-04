@@ -29,5 +29,13 @@
   "shared_teardown": false,
   "preserved_initial_diagnostics": "Two missing fixture imports corrected before final run; no native attempt",
   "broader_run_precedes_additional_cache_scope_checksum_guard": true,
-  "metadata_route_correction": "Use the existing fixed agent metadata route; original service client stays restricted. Six readiness regressions pass."
+  "metadata_route_correction": "Use the existing fixed agent metadata route; original service client stays restricted. Six readiness regressions pass.",
+  "broader_run_precedes_metadata_route_correction": true,
+  "final_hosted_verification": {
+    "source_commit": "05f6d2d8636b1aad680d9f1358de483e8a1e01f4",
+    "run_id": 41876502442,
+    "python_passed": 4211,
+    "archived_inputs_verified": 427,
+    "success": true
+  }
 }

@@ -1,0 +1,79 @@
+{
+  "observed_at": "2026-11-04T21:27:27.418253+00:00",
+  "classification": "Prepared exact combined recovery scope; read-only native review and independent comparison; no approval or execution",
+  "source_commit": "05f6d2d8636b1aad680d9f1358de483e8a1e01f4",
+  "source_run_id": 41876502442,
+  "scope_sha256": "fccf895f1cd23bb246f6cf34905f3096d685f2050b8250fc4ee7680aed56d804",
+  "controller_sha256": "98b77e6b8691945c06aaea90372088448fac05702bcffd73e4ea633613095af2",
+  "initial_native_review_at": "2026-11-04T18:00:31.965676+00:00",
+  "private_review_record_sha256": "9da8f694fbadf8a4817152d5f88a54c6ccf30d882788ee283b806ea3ca1d9ad2",
+  "source_inputs_verified": 427,
+  "active_runtime_source": "5a3b232970836e5e68fef636afd8ecc026b98cd5",
+  "active_runtime_inputs_unchanged": 418,
+  "same_original_action_and_retained_image": true,
+  "failed_delivery_ancestors_verified": 3,
+  "exact_conditional_helper_deletion_dry_runs": [
+    {
+      "dryRun": [
+        "All"
+      ],
+      "kind": "secret",
+      "original_unchanged": true,
+      "status": 200
+    },
+    {
+      "dryRun": [
+        "All"
+      ],
+      "kind": "pod",
+      "original_unchanged": true,
+      "status": 200
+    }
+  ],
+  "existing_access_reviews_passed": 3,
+  "cache_scope_sha256": "8357ba2327f3d1962cce8a42a9571821c1d23e1608254e45b8a7cfd8d18970ab",
+  "cache_controller_sha256": "80d2cf6498f089b579607b7d98522e2124098df048a3df11ac0dcf34c549aab5",
+  "cache_default_active_ready": true,
+  "cache_generation": 7,
+  "policies_sha256": "631bca69a4c1b45a2e6e1b2f68dd96befa9184d666cde1992b65656f7d12a2fa",
+  "bounds": {
+    "application_resource_deletions": 0,
+    "bootstrap_objects": 1,
+    "credential_agent_updates": 2,
+    "credential_samples": 4,
+    "failed_helper_pod_deletions": 1,
+    "github_fetch_secrets": 1,
+    "helper_pods": 1,
+    "helper_secret_deletions": 1,
+    "holder_secrets": 1,
+    "operator_child_initializations": 1,
+    "proof_admissions": 0,
+    "publisher_denial_results": 16,
+    "release_wait_seconds": 240,
+    "repository_policy_installs": 1,
+    "role_policy_installs": 2,
+    "runner_state_denial_results": 2,
+    "session_seconds": 900,
+    "shared_teardown": false,
+    "startup_seconds": 60,
+    "transport_objects": 4,
+    "workflow_dispatches": 1
+  },
+  "approved": false,
+  "executed": false,
+  "new_holder_or_child_or_claim_or_delivery_created": false,
+  "source_adopted": false,
+  "iam_or_rbac_grants": 0,
+  "admission_policy_updates": 0,
+  "new_image_or_registry_uploads": 0,
+  "native_cloud_resource_writes": 0,
+  "sql_proofs_admitted": 0,
+  "application_resource_deletions": 0,
+  "shared_teardown": false,
+  "scope_notes": [
+    "Only the retained failed helper Secret and Pod may be conditionally removed during a future approved execution.",
+    "Two shared credential-agent rollouts may briefly interrupt new credential requests.",
+    "Three service-only deny policies intentionally block this service publishing/runner writes.",
+    "Unknown replies or uncertain application/restoration stop for reviewed reconciliation; no automatic replay."
+  ]
+}
