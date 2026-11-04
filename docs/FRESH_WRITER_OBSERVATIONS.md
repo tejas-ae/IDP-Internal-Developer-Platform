@@ -12,7 +12,7 @@ The retained local operator directory now contains `operator.lock`, `publisher-f
 
 The simulated controller checks missed cumulative latency in the concrete constructor. Acquisition initialization reads both resource snapshots twice; probe-journal initialization adds a third pair. Those reads use the same startup budget as post-start selection and authentication. [Whole-assembly reproduction](../evidence/aws-rebuild/writer-startup/assembly-startup-budget-check.json) tests the real constructor, cumulative monotonic latency, partial-history preservation and refused replay. It reproduces the constraint; it does not fix live latency or authorize recovery.
 
-Next work is local: reduce read-transport overhead while preserving fresh ownership checks, test the complete setup/authentication path against its deadlines, and define reviewed reconciliation for an incomplete bootstrap with no issued writer samples. Only then prepare any additional native recovery scope. Do not extend deadlines, cache old ownership observations or reuse this consumed approval.
+The [local connection-pool correction](WRITER_READ_CONNECTIONS.md) now reduces measured selection/read overhead and tests concrete assembly plus localhost authentication under the same deadline. Its locked read-only preparation review creates no recovery capability. Explicit continuation of the incomplete preparation remains to be implemented before any additional native scope is ready. Do not extend deadlines, cache old ownership observations or reuse this consumed approval.
 
 ## Timing correction
 

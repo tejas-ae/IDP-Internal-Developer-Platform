@@ -2,6 +2,8 @@
 
 `OriginalWriterResources` connects the existing publisher and runner policy adapters, identity-state reader and complete cluster-association collector to the retained operator identity. Selection performs reads only. The original catalog must already expose its current AWS writer action; this component creates no action, parent history, workflow, Secret or holder.
 
+The optional [connection-pool adapter](WRITER_READ_CONNECTIONS.md) keeps those validators and the original one-shot CLI write path, while reusing fixed original-account SDK clients for fresh reads. The preview can opt in with `--connection-reuse`; it reports SDK reads and selection time separately from CLI command counts. It creates no recovery capability for an incomplete operator.
+
 ## Select from real sources
 
 The check authenticates the actual caller, reads the two exact service roles and original ECR repository, collects the current versioned identity state twice between absent-lock reads, and checks the complete configured-cluster Pod Identity association inventory. The existing `target` and `runner_target` validators compare role/repository incarnations, Terraform identities, boundaries, trust and associations. Publisher IDs and repository birth also match the original catalog ownership plan.

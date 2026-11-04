@@ -49,3 +49,10 @@ Two URL-string equality checks stop before local material creation. A read-only 
 [Executed result and independent readback](fresh-source-window-result.json) record the consumed window: Secret creation and actual Pod startup succeed, then concrete operator assembly consumes the unchanged sixty-second authentication budget. The Pod/Secret and four partial bootstrap files are retained. Cache application/restoration verify; the matching default agent is Ready at generation seven. No writer profile/sample/deny/proof/deletion is reached, and twenty-five catalog row sets remain unchanged.
 
 [Whole-assembly budget reproduction](assembly-startup-budget-check.json) passes ten new latency cases and thirty-one existing bootstrap cases. It reveals three snapshot pairs before assembly completes and verifies refusal without clearing partial history. It is diagnosis, not a deployed latency correction or permission for another attempt. [Current boundary and next work](../../../docs/FRESH_WRITER_OBSERVATIONS.md#actual-approved-result).
+
+
+## Pooled fresh reads and retained preparation review
+
+[Actual CLI/SDK comparison](pooled-resource-native-check.json) selects identical native targets while reducing selection from 20.176 seconds to 6.296–6.659 seconds. Three following snapshot pairs take 18.460 seconds. [Local source checks](pooled-resource-local-check.json) include real local TLS with simulated external replies, one charged startup budget, exact CLI policy dispatch, private streaming and no cached observations. Forty-nine new cases pass separately; the broader local receipt retains three stale-observation fixture failures.
+
+[Actual locked incomplete-preparation review](incomplete-preparation-read-check.json) validates the four original files and current native authority under both retained locks. It changes no file/catalog row and returns no recovery capability. The live failed Pod/Secret, consumed windows and current runtime remain intact. [Implementation and limits](../../../docs/WRITER_READ_CONNECTIONS.md).

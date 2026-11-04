@@ -1,0 +1,45 @@
+{
+  "observed_at": "2026-11-04T01:42:40.061666+00:00",
+  "classification": "Local SDK/read-review unit tests including real localhost TLS; AWS and issuer responses simulated",
+  "new_cases_passed": 49,
+  "new_cases_elapsed_seconds": 13.336,
+  "native_authentication_verified": false,
+  "existing_runtime_source_not_advanced": true,
+  "old_consumed_controller_not_changed": true,
+  "holder_dependency_closure_contains_new_modules": false,
+  "holder_runtime_dependency_count": 39,
+  "limits": {
+    "startup_seconds": 60,
+    "fresh_observation_seconds": 30,
+    "sdk_attempts_per_read": 1,
+    "connect_timeout_seconds": 3,
+    "read_timeout_seconds": 5
+  },
+  "covers": [
+    "same CLI/SDK targets with genuine new reads",
+    "actual signed IAM wire and URL-decoded policy documents",
+    "SDK writes and foreign scopes refused",
+    "policy writes retain original one-shot CLI path",
+    "bounded private state streams closed on rejection",
+    "concrete selection/assembly/local TLS under one charged budget",
+    "slow reads expire without resetting clock",
+    "four-file review under original locks; no repair capability"
+  ],
+  "source_files_sha256": {
+    "src/platform_core/writer_resource_reads.py": "48cff5730cce9b50e3bd5014d5aaa43cfec05e317547fd7bc040ec29977342c7",
+    "src/platform_core/writer_preparation_review.py": "4249ed671c088082c0b80ded56a3967f95bd0add625e09846049c4eb41f9879d",
+    "scripts/writer_sources.py": "21193ba5dd50937be575beedfe0a4802da971d62a7909ad8be9a99e39cfafa31",
+    "tests/test_writer_resource_reads.py": "e8864452b91a1dd2b43d9db9689897963fd081c126d94eeacd8310f1783bfb28"
+  },
+  "broader_local_regression": {
+    "passed": 140,
+    "failed_stale_fixture_observation": 3,
+    "elapsed_seconds": 40.92,
+    "final_hosted_verification": "pending"
+  },
+  "policy_writes": 0,
+  "proofs_admitted": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "final_report_sha256": "b307887528f9f0036d42f621beb45470a665483895bb54409577306ce8c9ea04"
+}

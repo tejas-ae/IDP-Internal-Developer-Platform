@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import time
+from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from platform_core.deletion_inventory import require
 from platform_core.runner_contract import Rejected
 from platform_core.writer_connections import RetainedAwsIdentity
 from platform_core.writer_operator import RetainedWriterSelection
+from platform_core.writer_resource_reads import ConnectedWriterResources, OriginalWriterReadPool
 from platform_core.writer_sources import OriginalWriterResources, WriterResourceFailure
 
 
@@ -21,6 +24,11 @@ def main(argv=None):
     parser.add_argument("--check", required=True, action="store_true")
     parser.add_argument("--aws-executable", required=True, type=Path)
     parser.add_argument("--aws-sha256", required=True)
+    parser.add_argument(
+        "--connection-reuse",
+        action="store_true",
+        help="Use fixed original-account SDK connections for fresh reads; never write through the SDK",
+    )
     parser.add_argument(
         "--preparation",
         choices=["recovery", "initial"],
@@ -33,7 +41,10 @@ def main(argv=None):
         selection = RetainedWriterSelection(ROOT, preparation=args.preparation)
         settings = replace(Settings.load(ROOT), database=selection.expected["database"])
         require(settings.host == "127.0.0.1", "writer_sources_loopback_catalog")
-        with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1, timeout=5) as pool:
+        with ExitStack() as stack:
+            pool = stack.enter_context(
+                ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1, timeout=5)
+            )
             catalog = selection.catalog(pool, settings)
             observed = catalog.inspect()
             if not observed["current_action_observed"]:
@@ -41,8 +52,20 @@ def main(argv=None):
                 return 2
             stage = "original_identity"
             identity = RetainedAwsIdentity(selection)
-            resources = OriginalWriterResources(identity, catalog, args.aws_executable, args.aws_sha256)
+            reads = None
+            if args.connection_reuse:
+                reads = stack.enter_context(OriginalWriterReadPool(identity, catalog))
+                resources = ConnectedWriterResources(
+                    identity,
+                    catalog,
+                    args.aws_executable,
+                    args.aws_sha256,
+                    read_pool=reads,
+                )
+            else:
+                resources = OriginalWriterResources(identity, catalog, args.aws_executable, args.aws_sha256)
             stage = "current_resource_selection"
+            started = time.monotonic()
             selected = resources.select()
             result = {
                 "status": "original_resource_selections_checked",
@@ -53,7 +76,10 @@ def main(argv=None):
                 "identity_state_version_selected": True,
                 "original_publisher_ownership_matches": True,
                 "runner_role_state_and_association_match": True,
-                "cli_commands": resources.commands,
+                "cli_commands": 0 if reads else resources.commands,
+                "sdk_read_requests": reads.requests if reads else 0,
+                "read_transport": "reused_sdk_connections" if reads else "original_cli",
+                "selection_seconds": time.monotonic() - started,
                 "cli_internal_http_count_observed": False,
                 "catalog_writes": 0,
                 "policy_writes": 0,
