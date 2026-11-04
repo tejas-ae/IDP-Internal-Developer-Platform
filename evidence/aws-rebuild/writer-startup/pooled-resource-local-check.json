@@ -35,7 +35,13 @@
     "passed": 140,
     "failed_stale_fixture_observation": 3,
     "elapsed_seconds": 40.92,
-    "final_hosted_verification": "pending"
+    "final_hosted_verification": {
+      "source_commit": "6ac2e8fcb9879a011049b9b816c254ea2b7a41f5",
+      "run_id": 41756157533,
+      "python_passed": 4143,
+      "source_inputs_verified": 421,
+      "success": true
+    }
   },
   "policy_writes": 0,
   "proofs_admitted": 0,
