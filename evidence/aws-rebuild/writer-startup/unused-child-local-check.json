@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "status": "local_checks_passed",
+  "base_commit": "74acf7da936d0572d156f883b7688cd23519a18b",
+  "inputs_sha256": {
+    "src/platform_core/writer_unused_review.py": "ebd7b8c81635f37b5e35ce3a69e7a6b81af73c59e68b20ca74165402f6b34619",
+    "tests/test_writer_preparation_continuation.py": "c9505e43405aa160919dffcfdc519b4fb73abde78da654283c4658e64fe0641e"
+  },
+  "checks": {
+    "passed": 96,
+    "new_custody_cases": 14,
+    "counts_overlap": true,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 74.774,
+    "ruff": "passed"
+  },
+  "xml_sha256": "1bb6ac95c95283accc08099804ab5ffad6101e78143e48abfede97770bf32e24",
+  "scope": "isolated simulated components and real private fixture files; no native execution",
+  "properties": [
+    "original parent and separate claim retained",
+    "both existing child locks acquired without creating files",
+    "all nine files match reviewed digests and stable file identities",
+    "all four acquisition/probe/observation journals empty",
+    "no local fence intent",
+    "changes during report lifetime refuse",
+    "report grants no retry or successor initialization"
+  ],
+  "limits": {
+    "actual_failed_child_reviewed": false,
+    "native_state_verified": false,
+    "remote_credentials_absence_proven": false,
+    "successor_capability_implemented": false,
+    "new_live_authority": false,
+    "hosted_full_verification_for_new_review": false
+  }
+}

@@ -398,3 +398,112 @@ def test_delivery_creation_steps_refuse_after_child_claim_but_history_stays_read
                 assert (candidate.directory / "delivery.json").read_bytes() == before
             candidate._source()
             assert candidate._read()["grant"] is None
+
+
+@pytest.fixture
+def unused_child(prepared):
+    s, parent, resources, sources, directory, hashes = prepared
+    with OriginalPreparationContinuation(parent, hashes) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        with make(prepared, review):
+            pass
+        child = review.directory
+        claim = review.claim_path
+    return prepared, child, claim
+
+
+def unused_review(unused_child):
+    from platform_core.writer_unused_review import review_unused_child
+
+    prepared, child, claim = unused_child
+    return review_unused_child(
+        prepared[1],
+        prepared[5],
+        {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in child.iterdir()},
+        hashlib.sha256(claim.read_bytes()).hexdigest(),
+    )
+
+
+def test_unused_complete_review_is_read_only_and_not_retry_authority(unused_child):
+    prepared, child, claim = unused_child
+    before, parent_before, claim_before = contents(child), contents(prepared[4]), claim.read_bytes()
+    with unused_review(unused_child) as report:
+        assert report["local_progress_absent"] is True
+        assert report["native_state_verified"] is False
+        assert report["remote_credentials_absent_proven"] is False
+        assert report["retry_authorized"] is False
+    assert contents(child) == before and contents(prepared[4]) == parent_before
+    assert claim.read_bytes() == claim_before
+    with pytest.raises(Rejected, match="child_claimed"):
+        with OriginalPreparationContinuation(prepared[1], prepared[5]):
+            pass
+
+
+@pytest.mark.parametrize(
+    "name,key",
+    [
+        ("acquisitions.json", "slots"),
+        ("remote-acquisitions.json", "requests"),
+        ("holder-observations.json", "observations"),
+        ("publisher-probes.json", "requests"),
+    ],
+)
+def test_unused_review_refuses_even_one_progress_record(unused_child, name, key):
+    _, child, _ = unused_child
+    path = child / name
+    value = json.loads(path.read_bytes())
+    value[key] = {"attempt": {"state": "intent"}}
+    path.write_text(json.dumps(value))
+    with pytest.raises(Rejected, match="progress_or_schema"):
+        with unused_review(unused_child):
+            pass
+
+
+@pytest.mark.parametrize("name", ["operator.lock", "acquisitions.lock"])
+def test_unused_review_refuses_busy_child_without_modification(unused_child, name):
+    import fcntl
+
+    _, child, _ = unused_child
+    before = contents(child)
+    with (child / name).open("rb") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(Rejected, match="busy"):
+            with unused_review(unused_child):
+                pass
+    assert contents(child) == before
+
+
+@pytest.mark.parametrize("fault", ["replace_file", "change_file", "extra_file", "claim", "permissions"])
+def test_unused_review_detects_changes_while_report_is_held(unused_child, fault):
+    _, child, claim = unused_child
+    with pytest.raises(Rejected):
+        with unused_review(unused_child):
+            path = child / "acquisitions.json"
+            if fault == "replace_file":
+                raw = path.read_bytes()
+                path.unlink()
+                path.write_bytes(raw)
+                path.chmod(0o600)
+            elif fault == "change_file":
+                path.write_bytes(path.read_bytes() + b" ")
+            elif fault == "extra_file":
+                (child / "unexpected").write_bytes(b"x")
+            elif fault == "claim":
+                claim.write_bytes(claim.read_bytes() + b" ")
+            else:
+                path.chmod(0o644)
+
+
+@pytest.mark.parametrize("name", ["publisher-fence.json", "runner-fence.json"])
+def test_unused_review_refuses_policy_intent(unused_child, name):
+    _, child, _ = unused_child
+    path = child / name
+    value = json.loads(path.read_bytes())
+    if name == "publisher-fence.json":
+        value["component"]["steps"] = {"identity": {"state": "intent"}}
+    else:
+        value["state"] = "intent"
+    path.write_text(json.dumps(value))
+    with pytest.raises(Rejected, match="fence_progress"):
+        with unused_review(unused_child):
+            pass
