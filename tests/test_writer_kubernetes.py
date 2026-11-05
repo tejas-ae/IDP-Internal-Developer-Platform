@@ -7,6 +7,7 @@ import importlib.util
 import json
 import logging
 import ssl
+import subprocess
 import sys
 import threading
 from copy import deepcopy
@@ -1195,3 +1196,62 @@ def test_creation_selection_does_not_unlock_secret_collections_or_siblings(creat
         with pytest.raises(Rejected, match="request_unavailable"):
             client.get(base + suffix)
     assert len(s["requests"]) == 1
+
+
+@pytest.mark.parametrize(
+    "fault,category,stage",
+    [
+        (
+            subprocess.TimeoutExpired("private-command", 1, output=b"private-output"),
+            "token_timeout",
+            "operator_token",
+        ),
+        (httpx.ReadTimeout("private-endpoint"), "http_timeout", "http_headers"),
+        (httpx.ConnectError("private-endpoint"), "transport_error", "http_headers"),
+        (Rejected("private-guard-detail"), "guard_rejected", "operator_token"),
+        (RuntimeError("private-output"), "unexpected_error", "operator_token"),
+    ],
+)
+def test_failed_request_diagnostic_contains_only_fixed_labels_and_times(
+    connection, monkeypatch, fault, category, stage
+):
+    s = connection
+    with s["make"]() as client:
+
+        def fail(*args, **kwargs):
+            raise fault
+
+        if stage == "operator_token":
+            monkeypatch.setattr(client, "_token", fail)
+        else:
+            monkeypatch.setattr(httpx.Client, "send", fail)
+        path = next(iter(client.get_paths))
+        with pytest.raises(Rejected, match="writer_kube_request_unavailable_no_raw_credentials_or_response"):
+            client.get(path)
+        report = client.last_request_diagnostic
+        assert report["outcome"] == "failed"
+        assert report["category"] == category and report["stage"] == stage
+        assert all(set(item) == {"stage", "elapsed_seconds"} for item in report["checkpoints"])
+        times = [item["elapsed_seconds"] for item in report["checkpoints"]]
+        assert times == sorted(times) and times[0] >= 0
+        assert "private-" not in json.dumps(report) and KEY not in json.dumps(report)
+        report["checkpoints"].clear()
+        assert client.last_request_diagnostic["checkpoints"]
+        assert client.poisoned
+        retained = client.last_request_diagnostic
+        # Observation must never turn a failed client into an available retry.
+        with pytest.raises(Rejected):
+            client.get(path)
+        assert client.last_request_diagnostic == retained
+
+
+def test_successful_request_diagnostic_is_bounded_and_replaced(connection):
+    with connection["make"]() as client:
+        first = client.last_request_diagnostic
+        assert first["outcome"] == "complete"
+        assert first["stage"] == "complete" and "category" not in first
+        client.get(next(iter(client.get_paths)))
+        report = client.last_request_diagnostic
+        assert len(report["checkpoints"]) == 6
+        assert report["checkpoints"] is not first["checkpoints"]
+        assert "authorization" not in json.dumps(report).lower()

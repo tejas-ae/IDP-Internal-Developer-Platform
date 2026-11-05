@@ -168,6 +168,7 @@ class OriginalKubernetesClient(httpx.Client):
         self.last_wall, self.last_tick, self.seconds = self.started, self.tick, seconds
         self.authenticated, self.poisoned, self.authentication_calls = False, False, 0
         self.mutex = threading.Lock()
+        self._last_request_diagnostic = None
         self.catalog, self.binding = catalog, None
         self.startup = self._original_startup = startup
         self.release = self._original_release = release
@@ -544,6 +545,15 @@ class OriginalKubernetesClient(httpx.Client):
                     "writer_kube_original_holder_review",
                 )
 
+    @property
+    def last_request_diagnostic(self):
+        """Last request only: fixed stage labels and relative times, never payloads.
+
+        This observation grants no retry or deadline extension. Copy it before
+        closing the client if a private operator record needs the failure stage.
+        """
+        return deepcopy(self._last_request_diagnostic)
+
     def send(
         self,
         request,
@@ -554,6 +564,16 @@ class OriginalKubernetesClient(httpx.Client):
     ):
         require(self.mutex.acquire(blocking=False), "writer_kube_busy")
         response = None
+        already_poisoned = self.poisoned
+        observed_at = time.perf_counter()
+        stage = "validation"
+        checkpoints = []
+
+        def mark(next_stage):
+            nonlocal stage
+            checkpoints.append({"stage": stage, "elapsed_seconds": time.perf_counter() - observed_at})
+            stage = next_stage
+
         try:
             self._current()
             require(
@@ -575,7 +595,9 @@ class OriginalKubernetesClient(httpx.Client):
                 if self.startup is not None:
                     self._limit(15)
 
+            mark("operator_token")
             request.headers["Authorization"] = "Bearer " + self._token()
+            mark("request_budget")
             budget()
             remaining = min(15 - (self.clock() - started).total_seconds(), 15 - (self.monotonic() - tick))
             if self.startup is not None:
@@ -587,7 +609,9 @@ class OriginalKubernetesClient(httpx.Client):
                 "write": min(5, remaining),
                 "pool": min(1, remaining),
             }
+            mark("http_headers")
             response = super().send(request, stream=True, follow_redirects=False)
+            mark("response_body")
             require(
                 response.headers.get("content-encoding", "identity") == "identity",
                 "writer_kube_uncompressed_response",
@@ -624,9 +648,37 @@ class OriginalKubernetesClient(httpx.Client):
             self.cookies.clear()
             if image_update is not None:
                 image_update.record_response(response.status_code, raw)
+            mark("final_budget")
             budget()
+            mark("complete")
+            self._last_request_diagnostic = {
+                "outcome": "complete",
+                "stage": stage,
+                "checkpoints": checkpoints,
+            }
             return response
-        except Exception:
+        except Exception as exc:
+            # Never stringify the exception: subprocess/HTTP failures may contain
+            # bearer headers, private endpoints, output or request bodies.
+            category = (
+                "token_timeout"
+                if isinstance(exc, subprocess.TimeoutExpired)
+                else "http_timeout"
+                if isinstance(exc, httpx.TimeoutException)
+                else "transport_error"
+                if isinstance(exc, httpx.TransportError)
+                else "guard_rejected"
+                if isinstance(exc, Rejected)
+                else "unexpected_error"
+            )
+            mark(stage)
+            if not already_poisoned:
+                self._last_request_diagnostic = {
+                    "outcome": "failed",
+                    "stage": stage,
+                    "category": category,
+                    "checkpoints": checkpoints,
+                }
             self.poisoned = True
             if self._original_startup is not None:
                 self._original_startup.fail()

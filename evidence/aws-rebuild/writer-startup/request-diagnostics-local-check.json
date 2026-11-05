@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "status": "local_checks_passed",
+  "base_commit": "154456d0f792030ba5479d8c47885d42342919d0",
+  "inputs_sha256": {
+    "src/platform_core/writer_kubernetes.py": "f61b9b6abeeb436f2467f244a3397f14f3b43af129a2bf934013da02fc5f6f47",
+    "tests/test_writer_kubernetes.py": "3886c3a491222c472153600bb497d2804a38a366ca053d1d169b558ca6a6f507"
+  },
+  "checks": {
+    "regression_cases": 201,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 74.843,
+    "new_diagnostic_cases": 6,
+    "counts_overlap": true,
+    "ruff_check": "passed",
+    "ruff_format": "passed",
+    "diff_check": "passed"
+  },
+  "isolation": "committed source archive plus the two listed changed inputs; loopback HTTPS fixtures with simulated AWS and Kubernetes",
+  "regression_xml_sha256": "d86c402dc64fd6433c048b7bbc2053013d684933de4a79ff0f8f448219132891",
+  "limits": {
+    "hosted_full_verification": false,
+    "active_runtime_updated": false,
+    "cloud_changes": false,
+    "live_attempt_replayed": false,
+    "past_failure_cause_identified": false,
+    "operator_journal_integration": false,
+    "startup_performance_fixed": false,
+    "new_live_authorization": false
+  }
+}
