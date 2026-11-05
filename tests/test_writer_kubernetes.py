@@ -1255,3 +1255,51 @@ def test_successful_request_diagnostic_is_bounded_and_replaced(connection):
         assert len(report["checkpoints"]) == 6
         assert report["checkpoints"] is not first["checkpoints"]
         assert "authorization" not in json.dumps(report).lower()
+
+
+def test_local_signing_authenticates_each_request_without_a_cli_process(connection, monkeypatch):
+    s = connection
+    generated = []
+    original = kube.local_operator_credential
+
+    def sign(credentials):
+        generated.append(True)
+        return original(credentials)
+
+    def forbid_process(*args, **kwargs):
+        raise AssertionError("no subprocess should be started")
+
+    monkeypatch.setattr(kube, "local_operator_credential", sign)
+    monkeypatch.setattr(kube.subprocess, "run", forbid_process)
+    with s["make"](local_signing=True) as client:
+        path = next(iter(client.get_paths))
+        assert client.get(path).status_code == 200
+        assert client.get(path).status_code == 200
+        assert len(generated) == client.authentication_calls == 3
+        assert calls(s) == []
+        client.local_signing = False
+        with pytest.raises(Rejected):
+            client.get(path)
+        assert len(generated) == 3 and client.poisoned
+
+
+@pytest.mark.parametrize("mode", [None, 0, 1, "yes"])
+def test_local_signing_requires_an_explicit_boolean(connection, mode):
+    with pytest.raises(Rejected, match="writer_kube_signing_mode"):
+        connection["make"](local_signing=mode)
+
+
+def test_failed_local_signing_never_falls_back_to_cli_or_sends_request(connection, monkeypatch):
+    s = connection
+    with s["make"](local_signing=True) as client:
+        before = len(s["requests"])
+
+        def fail(credentials):
+            raise RuntimeError("private-signing-detail")
+
+        monkeypatch.setattr(kube, "local_operator_credential", fail)
+        with pytest.raises(Rejected, match="writer_kube_request_unavailable_no_raw_credentials_or_response"):
+            client.get(next(iter(client.get_paths)))
+        assert calls(s) == [] and len(s["requests"]) == before
+        assert client.poisoned
+        assert "private-signing-detail" not in json.dumps(client.last_request_diagnostic)

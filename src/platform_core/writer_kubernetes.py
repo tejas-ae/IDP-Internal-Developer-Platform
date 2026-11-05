@@ -35,6 +35,7 @@ from platform_core.writer_operator import WriterOperatorCatalog
 from platform_core.writer_pod import RunnerHolderPod
 from platform_core.writer_release import HolderReleaseGate
 from platform_core.writer_startup import HolderStartupBudget
+from platform_core.writer_token_signing import local_operator_credential
 
 SELF = "/apis/authentication.k8s.io/v1/selfsubjectreviews"
 ACCESS = "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews"
@@ -142,6 +143,7 @@ class OriginalKubernetesClient(httpx.Client):
         release=None,
         creation=None,
         image_update=None,
+        local_signing=False,
         seconds=900,
         clock=None,
         monotonic=None,
@@ -150,6 +152,8 @@ class OriginalKubernetesClient(httpx.Client):
             isinstance(reads, OriginalAwsReads) and type(seconds) is int and 30 <= seconds <= 900,
             "writer_kube_original_reads",
         )
+        require(type(local_signing) is bool, "writer_kube_signing_mode")
+        self.local_signing = self._original_local_signing = local_signing
         self.reads = reads
         self.identity = reads.identity
         self.installation = self._original_installation = installation
@@ -306,6 +310,7 @@ class OriginalKubernetesClient(httpx.Client):
         return seconds if self.startup is None else self.startup.limit(seconds)
 
     def _current(self):
+        require(self.local_signing is self._original_local_signing, "writer_kube_signing_mode_changed")
         quiet_http()
         self.identity.current()
         self.aws.read()
@@ -362,9 +367,7 @@ class OriginalKubernetesClient(httpx.Client):
         if self.catalog is not None:
             self._catalog()
 
-    def _token(self):
-        self._current()
-        frozen = self.identity._credentials.get_frozen_credentials()
+    def _cli_credential(self, frozen):
         env = {
             "PATH": "/usr/bin:/bin",
             "AWS_ACCESS_KEY_ID": frozen.access_key,
@@ -382,7 +385,6 @@ class OriginalKubernetesClient(httpx.Client):
             "AWS_PAGER": "",
             "KUBERNETES_EXEC_INFO": '{"apiVersion":"client.authentication.k8s.io/v1","kind":"ExecCredential","spec":{"interactive":false}}',
         }
-        self.authentication_calls += 1
         result = subprocess.run(
             [
                 str(self.aws.path),
@@ -407,7 +409,15 @@ class OriginalKubernetesClient(httpx.Client):
             result.returncode == 0 and len(result.stdout) <= 32768 and len(result.stderr) <= 65536,
             "writer_kube_operator_token_unavailable",
         )
-        value = _json(result.stdout)
+        return _json(result.stdout)
+
+    def _token(self):
+        self._current()
+        frozen = self.identity._credentials.get_frozen_credentials()
+        self.authentication_calls += 1
+        self._limit(10)
+        value = local_operator_credential(frozen) if self.local_signing else self._cli_credential(frozen)
+        self._limit(10)
         require(
             value.get("kind") == "ExecCredential"
             and value.get("apiVersion") == "client.authentication.k8s.io/v1",

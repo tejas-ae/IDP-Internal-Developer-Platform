@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "status": "local_checks_passed",
+  "base_commit": "b44d5a0ec33265034734f67e18d3d45970d44296",
+  "inputs_sha256": {
+    "src/platform_core/writer_token_signing.py": "6c86ef02fb29c44dc32899d29c971bf5a5a06ad6bada34e2a708a3ed087eb0e1",
+    "src/platform_core/writer_kubernetes.py": "9f2ca0adfdc68187179d481c01bd6f2413e62b90424a51166d0331bfda91a7e7",
+    "tests/test_writer_token_signing.py": "09b6c4014b5a106368c57e6e249f9c7cd853f2bdeeb121219490545e5992270a",
+    "tests/test_writer_kubernetes.py": "0cba95d115824b43164a587f0962df4beddcaad86be485402037879fb3a610c8",
+    "evidence/aws-rebuild/writer-startup/preparation-continuation-window.py": "1ed1246797f80897baef5a74f8409e9e1ec0dadf9569011062e88ab04f175f49"
+  },
+  "checks": {
+    "result.xml": {
+      "passed": 212,
+      "seconds": 76.774,
+      "sha256": "06d5ac2c25c75f9a7a374f7d781a309107419d7026ea4b68a86c06835bfca228"
+    },
+    "controller.xml": {
+      "passed": 52,
+      "seconds": 3.894,
+      "sha256": "9d30822135be2e13dae1eb8e6653857b2eab300a1dfba620e2c02d9d334668cd"
+    },
+    "final-focused.xml": {
+      "passed": 12,
+      "seconds": 4.421,
+      "sha256": "6c9c8f22cb09c9b90d847c80d84f4e3988d0b8ec624968284afe2c94855bc013"
+    }
+  },
+  "test_scope_note": "212 regression cases ran before adding the final no-fallback test; implementation inputs were unchanged. All 12 signing cases, including that new test, then passed against final test source. The focused count overlaps the regression set. 52 controller cases passed separately.",
+  "offline_benchmark": {
+    "samples": 5,
+    "dummy_credentials_only": true,
+    "all_query_fields_and_signatures_match": true,
+    "cli_version": "aws-cli/2.34.45 Python/3.14.4 Darwin/27.0.0 exe/arm64",
+    "cli_seconds": [
+      0.549236833001487,
+      0.42722512502223253,
+      0.38984575000358745,
+      0.35195029198075645,
+      0.35433249999186955
+    ],
+    "local_seconds_including_test_patch": [
+      0.001376499974867329,
+      0.0008492920023854822,
+      0.0008440000237897038,
+      0.0007749589858576655,
+      0.0007752079982310534
+    ],
+    "vector_timestamp": "20261105T030056Z",
+    "vector_sha256": "ffb31a943e993d3fa931a5be1d0f4ec9c4e8ccbfa2ebdc131378782787605613",
+    "scope": "offline token generation only, not real EKS acceptance or total startup"
+  },
+  "upstream_reference": "https://raw.githubusercontent.com/aws/aws-cli/develop/awscli/customizations/eks/get_token.py",
+  "limits": {
+    "live_authentication_verified": false,
+    "full_startup_deadline_verified": false,
+    "active_runtime_updated": false,
+    "hosted_source_verified": false,
+    "new_live_approval": false
+  }
+}

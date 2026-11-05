@@ -851,7 +851,12 @@ def original():
         stack.callback(reads.close)
         native = stack.enter_context(
             OriginalKubernetesClient(
-                reads, tools["aws"], pin["aws_executable_sha256"], pin["kubeconfig_sha256"], catalog=catalog
+                reads,
+                tools["aws"],
+                pin["aws_executable_sha256"],
+                pin["kubeconfig_sha256"],
+                catalog=catalog,
+                local_signing=True,
             )
         )
         live = dict(
@@ -1007,6 +1012,7 @@ class NativeOperations:
                 creation=live["creation"],
                 startup=budget,
                 release=release,
+                local_signing=True,
             )
         )
         client._pending_holder()
