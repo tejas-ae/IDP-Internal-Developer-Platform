@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "observed_at": "2026-11-05T04:03:55.954395+00:00",
+  "classification": "Actual read-only existing helper lineage reconstructed against retained native observations; no fresh cloud observations",
+  "verified_code_source": "74acf7da936d0572d156f883b7688cd23519a18b",
+  "three_existing_creation_journals_opened": true,
+  "both_replacement_reviews_match_original_scope": true,
+  "original_preparation_scope_preserved": true,
+  "creation_records_unchanged": 3,
+  "fresh_native_objects_verified": false,
+  "cloud_calls": 0,
+  "new_journals": 0,
+  "new_secrets": 0,
+  "holder_starts": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "success": true
+}

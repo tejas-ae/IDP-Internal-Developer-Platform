@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-11-05T04:01:40.621429+00:00",
+  "classification": "Actual read-only agent baseline and fresh unexecuted cache request preparation",
+  "same_original_addon_and_daemonset_identity": true,
+  "default_configuration_verified": true,
+  "active_and_ready": true,
+  "generation": 9,
+  "prior_restoration_matches": true,
+  "fresh_client_request_tokens": 2,
+  "sdk_requests_validated": 2,
+  "scope_sha256": "dbd88fc5efcc1a8dcdd53f23125eff9ee18c2e45a81d353d374ff1f8970886a5",
+  "controller_sha256": "aba3eb3c3db372b89f77c360cc3be973d1766be7eaa24f828908eda5b1478d44",
+  "approval_absent": true,
+  "execution_absent": true,
+  "aws_updates": 0,
+  "shared_teardown": false,
+  "success": true
+}
