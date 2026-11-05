@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "status": "local_checks_passed",
+  "base_commit": "c6ae91b576bb4b71fe19fb62eb9d00f697457cb8",
+  "inputs_sha256": {
+    "evidence/aws-rebuild/writer-startup/preparation-continuation-window.py": "2580c4131ee45ecece8112c083a10ba41645c590acd96fe049ca302c55d31c00",
+    "tests/test_preparation_continuation_window.py": "b1063101f55c759dfd7b071025f67fcef5934349bee1fab7233ecc7357c6d614"
+  },
+  "checks": {
+    "cases": 52,
+    "new_trace_cases": 16,
+    "counts_overlap": true,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "elapsed_seconds": 3.702,
+    "ruff_check": "passed",
+    "ruff_format": "passed"
+  },
+  "report_sha256": "2e25bae74afe622d044342cb2b9f35f97aca71dfb19fa3184e41fad866aa9770",
+  "environment": "isolated committed-source archive plus listed changes; simulated native operations",
+  "coverage": [
+    "success and failure persistence",
+    "strict diagnostic field and numeric validation",
+    "out-of-order and backward-clock rejection",
+    "no disk writes during verification",
+    "private file permissions",
+    "interruption recording",
+    "diagnostic-write failure still restores cache and consumes the window",
+    "native wrapper integration"
+  ],
+  "limits": {
+    "hosted_full_source_verified": false,
+    "live_execution": false,
+    "historical_failure_reconstructed": false,
+    "active_runtime_updated": false,
+    "new_authorization": false,
+    "startup_performance_fixed": false
+  }
+}

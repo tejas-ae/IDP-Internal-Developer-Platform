@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import re
 import shutil
@@ -378,6 +379,89 @@ def wait_for_runner(live, runner):
         time.sleep(min(0.5, release.remaining()))
 
 
+STARTUP_MILESTONES = (
+    "publisher_ready",
+    "deployment_observed",
+    "sources_prepared",
+    "secret_created",
+    "runner_observed_running",
+    "running_sources_observed",
+    "operator_assembled",
+    "attachment_opened",
+    "runner_authenticated",
+)
+
+
+def startup_checkpoint(live, name):
+    trace = live.get("startup_diagnostics")
+    if trace is None:
+        return
+    assert name in STARTUP_MILESTONES
+    index = STARTUP_MILESTONES.index(name)
+    assert len(trace["checkpoints"]) == index
+    elapsed = time.perf_counter() - trace["started"]
+    assert math.isfinite(elapsed) and elapsed >= 0
+    assert not trace["checkpoints"] or elapsed >= trace["checkpoints"][-1]["elapsed_seconds"]
+    trace["checkpoints"].append({"milestone": name, "elapsed_seconds": elapsed})
+
+
+def safe_request_diagnostic(value):
+    # Validate before persistence even though the client currently emits only
+    # fixed labels. A future incompatible client must not leak arbitrary fields.
+    stages = {
+        "validation",
+        "operator_token",
+        "request_budget",
+        "http_headers",
+        "response_body",
+        "final_budget",
+        "complete",
+    }
+    categories = {"token_timeout", "http_timeout", "transport_error", "guard_rejected", "unexpected_error"}
+    assert type(value) is dict and value.get("outcome") in {"complete", "failed"}
+    expected = {"outcome", "stage", "checkpoints"}
+    if value["outcome"] == "failed":
+        expected.add("category")
+        assert value.get("category") in categories
+    assert set(value) == expected and value["stage"] in stages
+    assert type(value["checkpoints"]) is list and 1 <= len(value["checkpoints"]) <= 6
+    previous = 0
+    for item in value["checkpoints"]:
+        assert type(item) is dict and set(item) == {"stage", "elapsed_seconds"}
+        elapsed = item["elapsed_seconds"]
+        assert item["stage"] in stages and type(elapsed) in {int, float}
+        assert math.isfinite(elapsed) and elapsed >= previous
+        previous = elapsed
+    return deepcopy(value)
+
+
+def verify_with_diagnostics(live, folder, verify):
+    assert "startup_diagnostics" not in live
+    trace = {"started": time.perf_counter(), "checkpoints": []}
+    live["startup_diagnostics"] = trace
+    outcome = "stopped"
+    try:
+        result = verify(live)
+        outcome = "complete"
+        return result
+    finally:
+        report = {
+            "schema": 1,
+            "outcome": outcome,
+            "timing_origin": "verify_writers_entry_not_native_process_start",
+            "checkpoints": deepcopy(trace["checkpoints"]),
+            "last_request_is_not_necessarily_failure_cause": True,
+            "request_diagnostic_status": "unavailable",
+        }
+        try:
+            report["last_request"] = safe_request_diagnostic(live["client"].last_request_diagnostic)
+            report["request_diagnostic_status"] = "available"
+        except Exception:
+            # Neither an invalid diagnostic nor its exception text is persisted.
+            pass
+        durable_save(folder / "startup-diagnostics.json", report)
+
+
 def verify_writers(live):
     c, selection, stack = live["catalog"], live["selection"], live["stack"]
     scope, delivery = live["scope"], live["delivery"]
@@ -387,6 +471,7 @@ def verify_writers(live):
     dispatched = delivery.dispatch()
     reader = live["publications"].reader
     publisher = wait_for_job(c, reader, dispatched["workflow_run_id"], scope["workflow_id"], live["source"])
+    startup_checkpoint(live, "publisher_ready")
     runner = PodStdioHoldingReader(c.binding, live["active"].selected, live["client"], c.guard, clock=c.clock)
     ownership = c.guard(c.binding)["execution"]["plan"]["ownership"]
     name = service_name(c.binding["service_id"])
@@ -418,6 +503,7 @@ def verify_writers(live):
     deployed = {"branch": ownership["branch"], "head": result.stdout[:40], "application": app}
     deployment = DeploymentWriterReader(c.binding, deployed, live["client"], c.guard)
     deployment.collect()
+    startup_checkpoint(live, "deployment_observed")
     # Git/deployment work belongs before the thirty-second resource observation.
     resources, sources = collect_sources(live, publisher, runner, deployed, deployment)
     secret = live["creation"].prepare_secret(sources, live["tls"]["endpoint"], ca)
@@ -433,18 +519,23 @@ def verify_writers(live):
             "scope_sha256": checksum(scope),
         },
     )
+    startup_checkpoint(live, "sources_prepared")
     live["client"].create_holder("secret", secret)
     del secret
+    startup_checkpoint(live, "secret_created")
     wait_for_runner(live, runner)
+    startup_checkpoint(live, "runner_observed_running")
     # Kubernetes may take 240 seconds. Collect actual new observations rather
     # than feeding the pre-Secret selection into a newly created RunnerFence.
     resources, sources = collect_sources(live, publisher, runner, deployed, deployment, previous=sources)
+    startup_checkpoint(live, "running_sources_observed")
     operator = stack.enter_context(
         OriginalWriterOperator(
             selection, c, sources, create=True, startup=live["budget"], continuation=live["preparation"]
         )
     )
     resources.bind(operator)
+    startup_checkpoint(live, "operator_assembled")
     attachment = stack.enter_context(
         KubectlHolderAttachment(
             runner,
@@ -457,6 +548,7 @@ def verify_writers(live):
             startup=live["budget"],
         )
     )
+    startup_checkpoint(live, "attachment_opened")
     runner_connection = OperatorHolderConnection(
         operator.remote,
         operator.observations,
@@ -467,6 +559,7 @@ def verify_writers(live):
     )
     stack.callback(runner_connection.close)
     runner_connection.open()
+    startup_checkpoint(live, "runner_authenticated")
     durable_save(
         FOLDER / "runner-authenticated.json",
         {
@@ -946,7 +1039,7 @@ class NativeOperations:
         cache_operation("apply", self.scope["cache"]["controller_sha256"])
 
     def verify_writers(self):
-        verify_writers(self.live)
+        verify_with_diagnostics(self.live, FOLDER, verify_writers)
 
     def restore_cache_if_owned(self):
         path = CACHE / "execution.json"

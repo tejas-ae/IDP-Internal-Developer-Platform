@@ -391,3 +391,161 @@ def test_cache_readiness_uses_the_scoped_metadata_route_and_checks_original_agen
         assert result["generation"] == 7 and result["scope_sha256"] == checksum(scope)
         assert len(requests) == 2
     assert not (m.CACHE / "approval.json").exists() and not (m.CACHE / "execution.json").exists()
+
+
+def diagnostic():
+    return {
+        "outcome": "failed",
+        "stage": "http_headers",
+        "category": "http_timeout",
+        "checkpoints": [{"stage": "validation", "elapsed_seconds": 0.25}],
+    }
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_startup_trace_is_saved_on_success_and_failure_without_payloads(window, fail):
+    from types import SimpleNamespace
+
+    m = window
+    live = {"client": SimpleNamespace(last_request_diagnostic=diagnostic())}
+
+    def verify(current):
+        m.startup_checkpoint(current, "publisher_ready")
+        if fail:
+            raise RuntimeError("private-token-and-endpoint")
+        return 42
+
+    if fail:
+        with pytest.raises(RuntimeError, match="private-token"):
+            m.verify_with_diagnostics(live, m.FOLDER, verify)
+    else:
+        assert m.verify_with_diagnostics(live, m.FOLDER, verify) == 42
+    value = json.loads((m.FOLDER / "startup-diagnostics.json").read_bytes())
+    assert value["outcome"] == ("stopped" if fail else "complete")
+    assert value["timing_origin"] == "verify_writers_entry_not_native_process_start"
+    assert value["request_diagnostic_status"] == "available"
+    assert value["last_request_is_not_necessarily_failure_cause"] is True
+    assert value["last_request"] == diagnostic()
+    assert len(value["checkpoints"]) == 1 and "private-token" not in json.dumps(value)
+    with pytest.raises(AssertionError):
+        m.verify_with_diagnostics(live, m.FOLDER, verify)
+
+
+@pytest.mark.parametrize(
+    "fault", ["extra", "stage", "category", "nan", "infinite", "bool", "backward", "too_many", "empty"]
+)
+def test_invalid_request_diagnostic_is_omitted_without_exception_text(window, fault):
+    from types import SimpleNamespace
+
+    m = window
+    value = diagnostic()
+    if fault == "extra":
+        value["authorization"] = "private-token"
+    elif fault in {"stage", "category"}:
+        value[fault] = "private-endpoint"
+    elif fault in {"nan", "infinite", "bool"}:
+        value["checkpoints"][0]["elapsed_seconds"] = {
+            "nan": float("nan"),
+            "infinite": float("inf"),
+            "bool": True,
+        }[fault]
+    elif fault == "backward":
+        value["checkpoints"].append({"stage": "operator_token", "elapsed_seconds": 0.1})
+    elif fault == "too_many":
+        value["checkpoints"] *= 7
+    else:
+        value["checkpoints"] = []
+    live = {"client": SimpleNamespace(last_request_diagnostic=value)}
+    m.verify_with_diagnostics(live, m.FOLDER, lambda _: None)
+    report = json.loads((m.FOLDER / "startup-diagnostics.json").read_bytes())
+    assert report["request_diagnostic_status"] == "unavailable" and "last_request" not in report
+    assert "private-" not in json.dumps(report)
+
+
+def test_diagnostic_write_failure_still_restores_cache_and_consumes_window(window, monkeypatch):
+    m = window
+    scope, approval, ops = args(m)
+    original_save = m.durable_save
+
+    def save(path, value):
+        if path.name == "startup-diagnostics.json":
+            raise OSError("simulated-disk-failure")
+        original_save(path, value)
+
+    monkeypatch.setattr(m, "durable_save", save)
+    ops.verify_writers = lambda: m.verify_with_diagnostics({}, m.FOLDER, lambda _: None)
+    with pytest.raises(OSError, match="simulated-disk-failure"):
+        execute(m, scope, approval, ops)
+    assert ops.calls[-1] == "restore"
+    assert record(m)["state"] == "stopped_requires_review"
+    with pytest.raises(FileExistsError):
+        execute(m, scope, approval, Operations(scope))
+
+
+def test_startup_milestones_refuse_skips_repeats_and_clock_regression(window, monkeypatch):
+    m = window
+    ticks = iter([10, 11, 10.5])
+    monkeypatch.setattr(m.time, "perf_counter", lambda: next(ticks))
+    live = {}
+
+    def verify(current):
+        with pytest.raises(AssertionError):
+            m.startup_checkpoint(current, "secret_created")
+        m.startup_checkpoint(current, "publisher_ready")
+        with pytest.raises(AssertionError):
+            m.startup_checkpoint(current, "publisher_ready")
+        with pytest.raises(AssertionError):
+            m.startup_checkpoint(current, "deployment_observed")
+
+    m.verify_with_diagnostics(live, m.FOLDER, verify)
+    report = json.loads((m.FOLDER / "startup-diagnostics.json").read_bytes())
+    assert report["checkpoints"] == [{"milestone": "publisher_ready", "elapsed_seconds": 1}]
+
+
+def test_trace_is_written_after_verification_and_keeps_private_permissions(window, monkeypatch):
+    import stat
+
+    m = window
+    writes = []
+    original_save = m.durable_save
+
+    def save(path, value):
+        writes.append(path.name)
+        original_save(path, value)
+
+    monkeypatch.setattr(m, "durable_save", save)
+
+    def verify(live):
+        for milestone in m.STARTUP_MILESTONES:
+            m.startup_checkpoint(live, milestone)
+            assert not writes
+        return "done"
+
+    assert m.verify_with_diagnostics({}, m.FOLDER, verify) == "done"
+    assert writes == ["startup-diagnostics.json"]
+    path = m.FOLDER / writes[0]
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    report = json.loads(path.read_bytes())
+    assert [item["milestone"] for item in report["checkpoints"]] == list(m.STARTUP_MILESTONES)
+
+
+def test_interrupted_verification_still_records_stop_without_exception_text(window):
+    m = window
+
+    def verify(live):
+        raise KeyboardInterrupt("private-exception")
+
+    with pytest.raises(KeyboardInterrupt):
+        m.verify_with_diagnostics({}, m.FOLDER, verify)
+    value = json.loads((m.FOLDER / "startup-diagnostics.json").read_bytes())
+    assert value["outcome"] == "stopped" and "private-exception" not in json.dumps(value)
+
+
+def test_native_operations_uses_diagnostic_wrapper(window, monkeypatch):
+    m = window
+    live = {}
+    ops = object.__new__(m.NativeOperations)
+    ops.live = live
+    monkeypatch.setattr(m, "verify_writers", lambda current: m.startup_checkpoint(current, "publisher_ready"))
+    ops.verify_writers()
+    assert (m.FOLDER / "startup-diagnostics.json").exists()
