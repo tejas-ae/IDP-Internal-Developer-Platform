@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "observed_at": "2026-11-05T03:28:59.608597+00:00",
+  "review_source_commit": "b97e4c956002350ed976151355723521bb3786e1",
+  "classification": "Actual read-only local custody review; no fresh AWS or GitHub observation",
+  "success": true,
+  "all_nine_files_match_prior_independent_audit": true,
+  "separate_claim_matches_prior_audit_canonical_bytes": true,
+  "both_child_locks_acquired": true,
+  "original_parent_files_preserved": 4,
+  "older_histories_unchanged": 15,
+  "active_runtime_inputs_unchanged": 418,
+  "catalog_tables_unchanged": 25,
+  "local_progress_absent": true,
+  "native_state_verified": false,
+  "remote_credentials_absent_proven": false,
+  "retry_authorized": false,
+  "new_journals_created": 0,
+  "cloud_calls": 0,
+  "sql_proof_admissions": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false
+}

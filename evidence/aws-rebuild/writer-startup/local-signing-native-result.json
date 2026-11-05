@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "observed_at": "2026-11-05T03:31:03.708256+00:00",
+  "source_commit": "74acf7da936d0572d156f883b7688cd23519a18b",
+  "classification": "Fresh actual EKS acceptance of locally signed operator tokens; not writer authentication or startup proof",
+  "actual_identity_review_passed": true,
+  "fresh_successful_get_requests": 3,
+  "fresh_local_signatures": 4,
+  "get_seconds": [
+    0.14933445799397305,
+    0.19022795799537562,
+    0.18885912498808466
+  ],
+  "failed_holder_uid_and_definition_unchanged": true,
+  "holder_starts": 0,
+  "holder_restarts": 0,
+  "writer_credentials_requested": 0,
+  "writer_authentication_verified": false,
+  "complete_startup_verified": false,
+  "catalog_tables_unchanged": 25,
+  "policy_writes": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "success": true
+}
