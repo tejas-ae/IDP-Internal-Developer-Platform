@@ -1,6 +1,8 @@
 # One combined writer recovery window
 
-The combined controller is implemented locally. [Thirty-six focused cases and 201 overlapping regression cases pass](../evidence/aws-rebuild/writer-startup/continuation-window-local-check.json); [full source verification](../evidence/aws-rebuild/writer-startup/continuation-window-source-verification.json) and [independent native review](../evidence/aws-rebuild/writer-startup/continuation-window-native-review.json) now pass. This proposal is prepared for one explicit approval. This document grants no execution permission. All previous one-use live windows remain consumed.
+The owner approved the published scope once. That window is now **consumed and stopped before runner authentication**. Helper replacement, configuration creation and complete coordinator assembly succeeded; the pre-attachment read failed and the native helper reached its sixty-second limit. Default credential caching is independently verified restored and Ready at generation nine. No writer samples, deny policies, SQL proof admission, application removal or shared teardown occurred. [Actual result](../evidence/aws-rebuild/writer-startup/combined-window-execution-result.json). The proposal below remains its historical approved scope, not permission to repeat it.
+
+The combined controller is implemented locally. [Thirty-six focused cases and 201 overlapping regression cases pass](../evidence/aws-rebuild/writer-startup/continuation-window-local-check.json); [full source verification](../evidence/aws-rebuild/writer-startup/continuation-window-source-verification.json) and [independent native review](../evidence/aws-rebuild/writer-startup/continuation-window-native-review.json) now pass. The separate approved result above supersedes approval readiness. This document grants no further execution permission. All one-use live windows, including this one, are consumed.
 
 ## Purpose and preserved state
 
@@ -55,4 +57,15 @@ Target: the existing `demo-team / release-75070aaa68ca` action in the recreated 
 - Native readiness: both exact helper deletion requests pass mandatory server dry-runs; three existing-access reviews pass; all three failed publishing ancestors verify; the default credential agent is Active/Ready at generation seven.
 - Independent comparison: exact same scope, fifteen unchanged historical files, twenty-five unchanged catalog table sets, all prospective child/claim/delivery paths absent and no approval/execution record.
 
-This review has made no stored cloud change. No approval exists yet. Approval covers only the ordered effects and bounds above; it does not authorize proof admission, application removal or final shared teardown. The execution command repeats the native scope checks and refuses changed state before claiming the window.
+At preparation, this review made no stored cloud change and had no approval. The owner subsequently approved exactly this published scope at `839780d`; the actual consumed result is recorded above. That approval excluded proof admission, application removal and final shared teardown. It cannot be replayed.
+
+
+## Actual approved result and remaining boundary
+
+The exact window claims once, conditionally deletes the failed helper Secret/Pod, creates and independently verifies one same-image unstarted successor, and prepares the canonical operator/delivery children. The cache application verifies at generation eight. One new fetch secret/job and the successor configuration are acknowledged; the process starts and genuinely new pooled resource evidence is collected.
+
+The new coordinator reaches its complete nine-file inventory, with its separate claim retained. The latest assembly journal is written approximately **49.658 seconds after native process start**. Attachment then stops in the first holder observation with `writer_kube_request_unavailable_no_raw_credentials_or_response`. The wrapper deliberately suppresses the raw underlying cause. The native helper exits one after exactly **60 seconds**, with zero restarts. This timing shows little remaining margin; it does not independently identify which request condition failed.
+
+Conditional cache restoration verifies. Independent actual reads find the same Failed successor/immutable Secret, default Active/Ready generation nine, all three service-only denies absent, a failed unprofiled job and zero local/remote credential requests. Fifteen older histories, all four original preparation files, twenty-five catalog table sets and all 418 active code inputs remain unchanged. Three later current control-plane reads succeed in approximately 0.481, 0.487 and 0.543 seconds; these are later observations, not reconstruction of the failed request.
+
+Keep the failed coordinator, claim and helper configuration intact. A complete inventory is not an authenticated or reusable session: its target/context hashes bind the failed holders. Do not clear, reinitialize, retimestamp or silently retarget it. Next work must account for remaining setup/context-read overhead, retain a safe diagnostic reason/timing boundary, and define a concrete reviewed continuation for these complete but unacquired records before another live scope is proposed. No further replacement, job, policy, proof or teardown is authorized.
