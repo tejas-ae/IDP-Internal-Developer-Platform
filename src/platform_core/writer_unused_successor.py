@@ -28,6 +28,7 @@ class UnusedPreparationSuccessor(OriginalPreparationContinuation):
         self.child_hashes = deepcopy(child_hashes)
         self.parent_claim_hash = claim_hash
         self._custody_check = self._original_custody_check = None
+        self._retained_preparation = None
         super().__init__(resources, parent_hashes, create=create)
         self.directory = (
             self.selection.root / ".local/cloud/writer-unused-successors" / checksum(self.binding)
@@ -52,6 +53,15 @@ class UnusedPreparationSuccessor(OriginalPreparationContinuation):
             "writer_successor_custody_not_open",
         )
         self._custody_check()
+
+    @property
+    def retained_preparation(self):
+        """Existing-only ancestor for reconstructing original helper ancestry."""
+        self.current()
+        parent = self._retained_preparation
+        require(parent is not None and parent.create is False, "writer_successor_existing_parent")
+        parent.current()
+        return parent
 
     def _fresh_unowned_fences(self):
         def no_save(value):
@@ -93,6 +103,7 @@ class UnusedPreparationSuccessor(OriginalPreparationContinuation):
             parent, guard, _ = self._stack.enter_context(
                 _locked_unused_child(self.resources, self.hashes, self.child_hashes, self.parent_claim_hash)
             )
+            self._retained_preparation = parent
             self._view = parent._view
             self._custody_check = self._original_custody_check = guard
             if not self.create:

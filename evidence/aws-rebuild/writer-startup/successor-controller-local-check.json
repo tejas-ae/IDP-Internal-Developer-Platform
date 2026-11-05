@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "status": "local_checks_passed",
+  "base_commit": "75fb388fdf5c6933da058a2b7d2046757fa083ce",
+  "inputs_sha256": {
+    "src/platform_core/writer_unused_successor.py": "359de4eaa8c455089a65bc1ecde7730ecb215633ee60a34482c2a0d2c09a3192",
+    "tests/test_preparation_continuation_window.py": "068bb022600e744e5d4c792774b68dd45506902785d13b2f41efe89eb8071e45",
+    "tests/test_writer_preparation_continuation.py": "416db641abfdfe40ebea3082fff5a84b2432e2d7a000c721afc22648b29c5c78",
+    "evidence/aws-rebuild/writer-startup/unused-successor-window.py": "bad5be0f4e7c3f8734313b7f951a66992f980d70b0ffccf9fdae3ab809d816f3"
+  },
+  "checks": {
+    "passed": 153,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 100.032,
+    "ruff": "passed",
+    "format": "passed"
+  },
+  "xml_sha256": "e10452b0ddb7c082283a6c8cfa22582dbf1c054c0452222b7fa5348064e535a0",
+  "coverage": "Both controller versions share the one-use claim, stage/failure, restoration, diagnostic and cache-readiness cases; successor/ancestry capability cases run against fixture files and simulated services. Native helper reconstruction and full preflight are not established by this receipt.",
+  "limits": {
+    "full_hosted_source_verified": false,
+    "fresh_native_review_prepared": false,
+    "new_live_approval": false,
+    "actual_successor_created": false,
+    "cloud_mutations": false,
+    "live_startup_verified": false
+  }
+}

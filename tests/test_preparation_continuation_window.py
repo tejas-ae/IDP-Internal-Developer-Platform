@@ -31,15 +31,12 @@ from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
 
 
-@pytest.fixture
-def window(tmp_path, monkeypatch):
+@pytest.fixture(params=["preparation-continuation-window.py", "unused-successor-window.py"])
+def window(tmp_path, monkeypatch, request):
     monkeypatch.setenv("IDP_WRITER_LEDGER", str(tmp_path / "ledger"))
     monkeypatch.setenv("IDP_RETAINED_RUNTIME", str(tmp_path / "runtime"))
     monkeypatch.setenv("IDP_VERIFIED_CODE", str(tmp_path / "code"))
-    path = (
-        Path(__file__).resolve().parents[1]
-        / "evidence/aws-rebuild/writer-startup/preparation-continuation-window.py"
-    )
+    path = Path(__file__).resolve().parents[1] / "evidence/aws-rebuild/writer-startup" / request.param
     spec = importlib.util.spec_from_file_location("checked_continuation_window", path)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
@@ -312,7 +309,7 @@ def test_cache_readiness_uses_the_scoped_metadata_route_and_checks_original_agen
     parent_bytes = parent.read_bytes()
     changed = parent_bytes.replace(
         b'FOLDER = LEDGER / "writer-fresh-source-cache"',
-        b'FOLDER = LEDGER / "writer-preparation-continuation-cache"',
+        ('FOLDER = LEDGER / "' + m.CACHE.name + '"').encode(),
     )
     (m.CACHE / "cache-window.py").write_bytes(changed)
     scope = {
@@ -330,7 +327,11 @@ def test_cache_readiness_uses_the_scoped_metadata_route_and_checks_original_agen
     if fault == "scope_hash":
         reviewed["scope_sha256"] = "f" * 64
     durable_save(m.CACHE / "review.json", reviewed)
-    previous = m.LEDGER / "writer-fresh-source-cache"
+    previous = m.LEDGER / (
+        "writer-preparation-continuation-cache"
+        if m.CACHE.name == "writer-unused-successor-cache"
+        else "writer-fresh-source-cache"
+    )
     previous.mkdir(mode=0o700)
     durable_save(previous / "execution.json", {"stages": {"restore": {"result": "verified"}}})
     monkeypatch.setattr(m, "committed", lambda commit, path: parent_bytes)

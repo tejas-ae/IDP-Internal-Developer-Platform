@@ -626,3 +626,16 @@ def test_successor_keeps_old_child_locks_held(unused_child):
             with (child / name).open("rb") as handle:
                 with pytest.raises(BlockingIOError):
                     fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def test_successor_exposes_only_existing_ancestor_for_helper_history(unused_child):
+    prepared, child, claim = unused_child
+    with successor(unused_child) as review:
+        ancestor = review.retained_preparation
+        assert type(ancestor) is OriginalPreparationContinuation
+        assert ancestor.create is False and ancestor.directory == child
+        assert ancestor.claim_path == claim
+        with pytest.raises(Rejected, match="existing_only"):
+            ancestor.unprogressed()
+    with pytest.raises(Rejected):
+        review.retained_preparation
