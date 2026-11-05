@@ -507,3 +507,122 @@ def test_unused_review_refuses_policy_intent(unused_child, name):
     with pytest.raises(Rejected, match="fence_progress"):
         with unused_review(unused_child):
             pass
+
+
+def successor(unused_child, *, create=True):
+    from platform_core.writer_unused_successor import UnusedPreparationSuccessor
+
+    prepared, child, claim = unused_child
+    return UnusedPreparationSuccessor(
+        prepared[1],
+        prepared[5],
+        {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in child.iterdir()},
+        hashlib.sha256(claim.read_bytes()).hexdigest(),
+        create=create,
+    )
+
+
+def test_unused_successor_initializes_once_preserving_both_parents_and_claim(unused_child):
+    prepared, child, claim = unused_child
+    old_child, old_root, old_claim = contents(child), contents(prepared[4]), claim.read_bytes()
+    with successor(unused_child) as review:
+        assert review.directory == prepared[0]["b"][
+            "selection"
+        ].root / ".local/cloud/writer-unused-successors" / checksum(prepared[1].binding)
+        assert not review.directory.exists() and not review.claim_path.exists()
+        review.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, review) as operator:
+            assert operator.acquisitions._load()["slots"] == {}
+            assert operator.remote.read()["requests"] == {}
+            assert set(contents(review.directory)) == JOURNALS | LOCKS | {RECEIPT}
+        successor_before = contents(review.directory)
+    assert (
+        contents(child) == old_child and contents(prepared[4]) == old_root and claim.read_bytes() == old_claim
+    )
+    with pytest.raises(Rejected, match="child_claimed"):
+        with successor(unused_child):
+            pass
+    with successor(unused_child, create=False) as existing:
+        with make(prepared, existing, create=False) as operator:
+            assert operator.acquisitions.held == {}
+        assert contents(existing.directory) == successor_before
+    with pytest.raises(Rejected, match="not_open"):
+        review.current()
+
+
+@pytest.mark.parametrize("fault", ["child_hashes", "parent_claim", "directory", "create"])
+def test_successor_scope_cannot_change_while_held(unused_child, fault):
+    with successor(unused_child) as review:
+        if fault == "child_hashes":
+            review.child_hashes["acquisitions.json"] = "f" * 64
+        elif fault == "parent_claim":
+            review.parent_claim_hash = "f" * 64
+        elif fault == "directory":
+            review.directory = review.directory.with_name("arbitrary-retry")
+        else:
+            review.create = False
+        with pytest.raises(Rejected):
+            review.unprogressed()
+
+
+def test_successor_partial_initialization_consumes_separate_claim(unused_child, monkeypatch):
+    prepared, child, claim = unused_child
+    before, old_claim = contents(child), claim.read_bytes()
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("simulated-probe-initialization-stop")
+
+    monkeypatch.setattr(writer_bootstrap, "EcrProbeJournal", fail)
+    with successor(unused_child) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+        with pytest.raises(RuntimeError, match="simulated-probe"):
+            with make(prepared, review):
+                pass
+        assert review.claim_path.exists()
+    with pytest.raises(Rejected):
+        with successor(unused_child):
+            pass
+    with pytest.raises(Rejected):
+        with successor(unused_child, create=False):
+            pass
+    assert contents(child) == before and claim.read_bytes() == old_claim
+
+
+def test_successor_fsync_uncertainty_never_releases_a_retry(unused_child, monkeypatch):
+    prepared, child, claim = unused_child
+    before = contents(child)
+    with successor(unused_child) as review:
+        review.directory.mkdir(mode=0o700, parents=True)
+
+        def fail(fd):
+            raise OSError("simulated-claim-sync-uncertainty")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "fsync", fail)
+            with pytest.raises(OSError, match="simulated-claim"):
+                review.claim_child()
+        assert review.claim_path.exists()
+    with pytest.raises(Rejected, match="child_claimed"):
+        with successor(unused_child):
+            pass
+    assert contents(child) == before
+
+
+def test_successor_detects_original_child_changes_during_use(unused_child):
+    _, child, _ = unused_child
+    with pytest.raises(Rejected):
+        with successor(unused_child) as review:
+            path = child / "acquisitions.json"
+            path.write_bytes(path.read_bytes() + b" ")
+            review.unprogressed()
+
+
+def test_successor_keeps_old_child_locks_held(unused_child):
+    import fcntl
+
+    _, child, _ = unused_child
+    with successor(unused_child):
+        for name in LOCKS:
+            with (child / name).open("rb") as handle:
+                with pytest.raises(BlockingIOError):
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)

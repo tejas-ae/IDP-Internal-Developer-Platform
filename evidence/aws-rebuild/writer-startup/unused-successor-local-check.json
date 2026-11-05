@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "status": "local_checks_passed",
+  "base_commit": "728e075d636add0add43426a75f2416279c91008",
+  "inputs_sha256": {
+    "src/platform_core/writer_unused_successor.py": "a28c8057d3adbb8e20e81266746e14aae6ef87f389a2a2e5ee5eb3c294a8b2ae",
+    "src/platform_core/writer_unused_review.py": "5ee3e808a7378c9ba808a8107617f4eb80865b7c21db92af9353ed4d9dac40af",
+    "tests/test_writer_preparation_continuation.py": "c62a6b8931026ed53a70d5720b9b6fa15eabcec569ed3165cc15601f785892a3"
+  },
+  "checks": {
+    "passed": 105,
+    "new_successor_cases": 9,
+    "counts_overlap": true,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 97.124,
+    "ruff": "passed",
+    "format": "passed"
+  },
+  "report_sha256": "f8b433bdbaa1239f52e308ab2d81340353271b2e8864cfb1c05cd273418209da",
+  "environment": "isolated committed-source archive plus listed changes; real fixture files and simulated native services",
+  "properties": [
+    "single binding-derived successor directory",
+    "original root and child custody retained without lock reacquisition",
+    "separate exclusive persistent claim before journal initialization",
+    "fresh caller and unowned fence checks on create entry",
+    "complete initialize/reopen preserves both parents and original claim",
+    "partial initialization and uncertain fsync consume the attempt",
+    "scope mutation and old child mutation refuse",
+    "original default create still refuses"
+  ],
+  "limits": {
+    "actual_successor_initialized": false,
+    "live_controller_wired": false,
+    "fresh_failed_holder_delivery_reconciled": false,
+    "new_live_approval": false,
+    "full_hosted_source_verified": false,
+    "complete_live_startup_verified": false
+  }
+}

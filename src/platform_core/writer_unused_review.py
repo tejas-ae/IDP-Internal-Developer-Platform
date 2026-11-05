@@ -19,7 +19,7 @@ from platform_core.writer_preparation_continuation import RECEIPT, OriginalPrepa
 
 
 @contextmanager
-def review_unused_child(resources, parent_hashes, child_hashes, claim_hash):
+def _locked_unused_child(resources, parent_hashes, child_hashes, claim_hash):
     require(
         type(child_hashes) is dict
         and set(child_hashes) == JOURNALS | LOCKS | {RECEIPT}
@@ -167,6 +167,12 @@ def review_unused_child(resources, parent_hashes, child_hashes, claim_hash):
             "retry_authorized": False,
         }
         try:
-            yield deepcopy(report)
+            yield existing, inventory, deepcopy(report)
         finally:
             inventory()
+
+
+@contextmanager
+def review_unused_child(resources, parent_hashes, child_hashes, claim_hash):
+    with _locked_unused_child(resources, parent_hashes, child_hashes, claim_hash) as (_, _, report):
+        yield deepcopy(report)
