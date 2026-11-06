@@ -1,0 +1,30 @@
+{
+  "observed_at": "2026-11-06T03:55:48.425943+00:00",
+  "classification": "Exact-source hosted combined recovery controller verification; no native execution or source cutover",
+  "source_commit": "895da8f109075f9960f3c0004dbf60b9bca6b1d0",
+  "run_id": 41964991297,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/41964991297",
+  "artifact_digest": "sha256:83b8b406033b00cb761b0c76223eff388e4be8032b281be51d2343dc6f8f7da8",
+  "source_archive_sha256": "3b4cab7199a2836b73f5520ade8997159e6d9ded6cbcfdf663fca139ffda03d0",
+  "source_input_count": 432,
+  "critical_source_hashes": {
+    "src/platform_core/writer_unused_successor.py": "359de4eaa8c455089a65bc1ecde7730ecb215633ee60a34482c2a0d2c09a3192",
+    "tests/test_preparation_continuation_window.py": "068bb022600e744e5d4c792774b68dd45506902785d13b2f41efe89eb8071e45",
+    "tests/test_writer_preparation_continuation.py": "416db641abfdfe40ebea3082fff5a84b2432e2d7a000c721afc22648b29c5c78",
+    "evidence/aws-rebuild/writer-startup/unused-successor-window.py": "bad5be0f4e7c3f8734313b7f951a66992f980d70b0ffccf9fdae3ab809d816f3"
+  },
+  "python_counts": {
+    "tests": 4316,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_regression_cases_included": 553,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "success": true
+}

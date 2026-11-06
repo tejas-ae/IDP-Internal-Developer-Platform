@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "source_commit": "895da8f109075f9960f3c0004dbf60b9bca6b1d0",
+  "classification": "Actual review-only preflight stopped before scope publication",
+  "stage": "retained_delivery_parent_validation",
+  "stop_code": "publisher_recovery_failed_preprofile_parent_required",
+  "cause_confirmed": "The fourth retained delivery includes writer_preparation_scope; the historical validator expected the older scope keys. The value matches the retained preparation claim.",
+  "native_review_prepared": false,
+  "new_approval": false,
+  "new_execution": false,
+  "actual_successor_initialized": false,
+  "new_holder_started": false,
+  "cache_rollouts": 0,
+  "policy_writes": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "failed_review_diagnostics_retained": true
+}

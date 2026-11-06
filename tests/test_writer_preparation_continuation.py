@@ -639,3 +639,32 @@ def test_successor_exposes_only_existing_ancestor_for_helper_history(unused_chil
             ancestor.unprogressed()
     with pytest.raises(Rejected):
         review.retained_preparation
+
+
+@pytest.mark.parametrize("which", ["current", "ancestor", "foreign", "none"])
+def test_historical_delivery_preparation_requires_concrete_current_or_retained_scope(unused_child, which):
+    from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
+
+    with successor(unused_child) as review:
+        delivery = object.__new__(RecoveredPublisherDelivery)
+        delivery.writer_preparation = review
+        value = {
+            "current": review.scope,
+            "ancestor": review.retained_preparation.scope,
+            "foreign": "f" * 64,
+            "none": None,
+        }[which]
+        if which in {"foreign", "none"}:
+            with pytest.raises(Rejected, match="historical_preparation_scope"):
+                delivery._historical_preparation_scope(value)
+        else:
+            delivery._historical_preparation_scope(value)
+
+
+def test_historical_preparation_cannot_be_inferred_without_capability():
+    from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
+
+    delivery = object.__new__(RecoveredPublisherDelivery)
+    delivery.writer_preparation = None
+    with pytest.raises(Rejected, match="historical_preparation_required"):
+        delivery._historical_preparation_scope("f" * 64)

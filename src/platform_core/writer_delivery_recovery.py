@@ -257,6 +257,17 @@ class RecoveredPublisherDelivery(PublisherDelivery):
         self._creation_gate()
         return super().dispatch()
 
+    def _historical_preparation_scope(self, value):
+        from platform_core.writer_unused_successor import UnusedPreparationSuccessor
+
+        preparation = self.writer_preparation
+        require(preparation is not None, "publisher_recovery_historical_preparation_required")
+        preparation.current()
+        expected = {preparation.scope}
+        if isinstance(preparation, UnusedPreparationSuccessor):
+            expected.add(preparation.retained_preparation.scope)
+        require(type(value) is str and value in expected, "publisher_recovery_historical_preparation_scope")
+
     def _prepare_parents(self):
         info = self.parent_directory.lstat()
         self.parent_identity = info.st_dev, info.st_ino
@@ -280,6 +291,9 @@ class RecoveredPublisherDelivery(PublisherDelivery):
             expected_keys = {"bucket", "owner", "source", "endpoint", "ca_pem"}
             if previous is not None:
                 expected_keys.add("recovery_parent_sha256")
+            if "writer_preparation_scope" in row["scope"]:
+                self._historical_preparation_scope(row["scope"]["writer_preparation_scope"])
+                expected_keys.add("writer_preparation_scope")
             require(
                 set(row) == {"schema", "binding", "scope", "nonce", "grant", "steps"}
                 and type(row.get("schema")) is int

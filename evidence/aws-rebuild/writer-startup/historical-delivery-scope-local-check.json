@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "status": "local_checks_passed",
+  "base_commit": "488f589a877b6d5b2bc03b372a228acb5961e6a7",
+  "inputs_sha256": {
+    "src/platform_core/writer_delivery_recovery.py": "1804bc9e49e2b8b65c7b07801bb6529a3d62b19fe86952ed744c307ce6a21713",
+    "tests/test_writer_preparation_continuation.py": "a1d2018e0728165b259c2465723db4343e746f3a5a2c1ef8d4436a5d2700f36a"
+  },
+  "checks": {
+    "passed": 225,
+    "new_scope_cases": 5,
+    "counts_overlap": true,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "elapsed_seconds": 157.804,
+    "ruff": "passed",
+    "format": "passed"
+  },
+  "xml_sha256": "8894cb4a4c29cd6deb53db01f59bf518977655e2f3b7bfde09b45d356ef26a42",
+  "environment": "isolated committed source plus listed changes; simulated native services",
+  "limits": {
+    "hosted_corrected_source_verified": false,
+    "native_preflight_repeated": false,
+    "new_live_approval": false,
+    "live_execution": false
+  }
+}
