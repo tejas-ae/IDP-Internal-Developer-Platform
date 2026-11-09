@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "status": "local_checks_passed",
+  "base_commit": "ba375561cccaf50a7f4a7e752437268b00053057",
+  "inputs_sha256": {
+    "src/platform_core/writer_mount_custody.py": "2b6c92ce61adb6caaabb317f9643a85b61ddc7ff547e63ee7ffaf906b1210a94",
+    "src/platform_core/writer_preparation_continuation.py": "588a90bbfa6758097beb9c0b07fc65ab514068b7bf1c83211a1ca8253896fb51",
+    "src/platform_core/writer_unused_review.py": "1d5d63861bc43c380307c988b5cd07733afbbb2c04d13c427f6e4f04d4924f5e",
+    "src/platform_core/writer_unused_successor.py": "4478e070ae2af0d6cb2c151ba5d823b0384704f6a52c7241f78f7beb94a482aa",
+    "tests/test_writer_preparation_continuation.py": "3e68c378006f4ec819df54e6953d28eb3f13ddfa54bc7548565ec80e4e0269ec",
+    "tests/test_writer_mount_custody.py": "45375afa5e6f1d1dc97665aa256d1cfa903f5153b663f56362cdfd4417e5451c",
+    "evidence/aws-rebuild/writer-startup/unused-successor-window.py": "e3a4409401e3c03d4737a3c5bec73081a15f53310a6408c2d4eb3dfed15cdb9f"
+  },
+  "checks": {
+    "result.xml": {
+      "passed": 244,
+      "skipped": 0,
+      "seconds": 181.993,
+      "sha256": "829e7908898fb724e3da0db5ad266cfb79e8b6019c6acf79b90ee2b7320a1320"
+    },
+    "volume-query.xml": {
+      "passed": 8,
+      "skipped": 0,
+      "seconds": 0.207,
+      "sha256": "b3a11e9f6fcb93b13d53156fd30a293735449804d33356cc675ed7d271e33e70"
+    },
+    "final-focused.xml": {
+      "passed": 28,
+      "skipped": 0,
+      "seconds": 34.307,
+      "sha256": "5bf7cd1972adeb03251d7703b67973ee6676316a60ef677496d24cfa936a5c91"
+    }
+  },
+  "counts_overlap": true,
+  "scope_note": "244 regression cases and eight protocol cases passed before a final tool-object pin. All 28 mount/protocol cases then passed against final inputs, including the added tool-pinning refusal case. Default/controller implementation inputs were otherwise unchanged.",
+  "properties": [
+    "original claim stays byte-identical",
+    "default device mismatch still refuses",
+    "only existing-only parent consumes reviewed mount evidence",
+    "historical parent scope unchanged",
+    "successor scope explicitly binds mount review",
+    "inode/path/all nine hashes/claim/current reviewed APFS volume required",
+    "volume query runs once before startup; later checks pin current device/inode/files/tools",
+    "foreign/changed/unreviewed identity and tool changes refuse"
+  ],
+  "limits": {
+    "hosted_full_source_verified": false,
+    "actual_existing_parent_reopened": false,
+    "new_preflight_run": false,
+    "native_execution_authorized": false,
+    "historical_volume_uuid_proven": false
+  }
+}

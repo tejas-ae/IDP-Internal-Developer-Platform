@@ -668,3 +668,178 @@ def test_historical_preparation_cannot_be_inferred_without_capability():
     delivery.writer_preparation = None
     with pytest.raises(Rejected, match="historical_preparation_required"):
         delivery._historical_preparation_scope("f" * 64)
+
+
+@pytest.fixture
+def mount_case(unused_child, tmp_path, monkeypatch):
+    from platform_core import writer_mount_custody as mount
+    from platform_core.writer_attach import _PinnedFile
+
+    prepared, directory, claim = unused_child
+    value = json.loads(claim.read_bytes())
+    info = directory.stat()
+    value["directory_identity"] = [info.st_dev + 1, info.st_ino]
+    claim.write_text(json.dumps(value, sort_keys=True, separators=(",", ":")))
+    child_hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir()}
+    tools = {}
+    for name in ("df", "diskutil"):
+        path = tmp_path / (name + "-fixture")
+        path.write_text("#!/bin/sh\nexit 0\n")
+        path.chmod(0o700)
+        tools[name] = _PinnedFile(path, hashlib.sha256(path.read_bytes()).hexdigest(), executable=True)
+    uuid = "12345678-1234-1234-1234-123456789abc"
+    calls = []
+
+    def volume(path, selected):
+        calls.append(path)
+        return uuid
+
+    monkeypatch.setattr(mount, "_tools", lambda hashes: tools)
+    monkeypatch.setattr(mount, "_volume_uuid", volume)
+    proposal = {
+        "schema": 1,
+        "binding_sha256": checksum(prepared[1].binding),
+        "directory": str(directory),
+        "claim_path": str(claim),
+        "claim_sha256": hashlib.sha256(claim.read_bytes()).hexdigest(),
+        "child_hashes": child_hashes,
+        "recorded_identity": value["directory_identity"],
+        "reviewed_identity": [info.st_dev, info.st_ino],
+        "volume_uuid": uuid,
+        "tool_sha256": {k: v.digest for k, v in tools.items()},
+        "owner_context": "Mac restarted; folder unchanged",
+    }
+    path = tmp_path / "mount-review.json"
+
+    def make_review():
+        path.write_text(json.dumps(proposal))
+        path.chmod(0o600)
+        return mount.ReviewedMountCustody(path, hashlib.sha256(path.read_bytes()).hexdigest())
+
+    return unused_child, proposal, make_review, calls
+
+
+def test_mount_review_reopens_only_existing_parent_without_rewriting_claim(mount_case):
+    unused, proposal, review, calls = mount_case
+    prepared, child, claim = unused
+    before, parent_before, raw = contents(child), contents(prepared[4]), claim.read_bytes()
+    with pytest.raises(Rejected, match="claim_directory_changed"):
+        with OriginalPreparationContinuation(prepared[1], prepared[5], create=False):
+            pass
+    selected = review()
+    with OriginalPreparationContinuation(
+        prepared[1], prepared[5], create=False, mount_review=selected
+    ) as old:
+        assert old.scope == json.loads(raw)["receipt"]["scope_sha256"]
+        for _ in range(3):
+            old.current()
+        with pytest.raises(Rejected, match="existing_only"):
+            old.unprogressed()
+    assert calls == [child]
+    assert claim.read_bytes() == raw and contents(child) == before and contents(prepared[4]) == parent_before
+    with pytest.raises(Rejected, match="existing_only_mount_review"):
+        OriginalPreparationContinuation(prepared[1], prepared[5], mount_review=selected)
+
+
+def test_mount_scope_is_explicit_in_successor_while_ancestor_scope_stays_original(mount_case):
+    from platform_core.writer_unused_successor import UnusedPreparationSuccessor
+
+    unused, proposal, make_review, _ = mount_case
+    prepared, child, claim = unused
+    review = make_review()
+    before, raw = contents(child), claim.read_bytes()
+    with UnusedPreparationSuccessor(
+        prepared[1], prepared[5], proposal["child_hashes"], proposal["claim_sha256"], mount_review=review
+    ) as cap:
+        assert cap._scope()["parent_mount_custody_scope"] == review.scope
+        assert cap.retained_preparation.scope == json.loads(raw)["receipt"]["scope_sha256"]
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, cap) as operator:
+            assert operator.acquisitions._load()["slots"] == {}
+    assert claim.read_bytes() == raw and contents(child) == before
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "same_device",
+        "different_inode",
+        "wrong_device",
+        "foreign_claim",
+        "foreign_binding",
+        "unknown_field",
+        "missing_file",
+        "foreign_hash",
+        "missing_context",
+        "uuid_shape",
+    ],
+)
+def test_mount_review_refuses_unreviewed_identity_or_inventory(mount_case, fault):
+    _, value, make_review, _ = mount_case
+    if fault == "same_device":
+        value["recorded_identity"][0] = value["reviewed_identity"][0]
+    elif fault == "different_inode":
+        value["recorded_identity"][1] += 1
+    elif fault == "wrong_device":
+        value["reviewed_identity"][0] += 100
+    elif fault == "foreign_claim":
+        value["claim_sha256"] = "f" * 64
+    elif fault == "foreign_binding":
+        value["binding_sha256"] = "f" * 64
+    elif fault == "unknown_field":
+        value["allow_any_device"] = True
+    elif fault == "missing_file":
+        value["child_hashes"].pop("acquisitions.json")
+    elif fault == "foreign_hash":
+        value["child_hashes"]["acquisitions.json"] = "f" * 64
+    elif fault == "missing_context":
+        value["owner_context"] = "unknown"
+    else:
+        value["volume_uuid"] = "unknown"
+    with pytest.raises(Rejected):
+        make_review()
+
+
+@pytest.mark.parametrize(
+    "fault", ["claim", "child_bytes", "child_replaced", "review_bytes", "extra_file", "permissions"]
+)
+def test_mount_review_refuses_changes_after_volume_observation(mount_case, fault):
+    unused, proposal, make_review, _ = mount_case
+    _, child, claim = unused
+    review = make_review()
+    path = child / "acquisitions.json"
+    if fault == "claim":
+        claim.write_bytes(claim.read_bytes() + b" ")
+    elif fault == "child_bytes":
+        path.write_bytes(path.read_bytes() + b" ")
+    elif fault == "child_replaced":
+        raw = path.read_bytes()
+        path.unlink()
+        path.write_bytes(raw)
+        path.chmod(0o600)
+    elif fault == "review_bytes":
+        review.proposal.path.write_bytes(review.proposal.path.read_bytes() + b" ")
+    elif fault == "extra_file":
+        (child / "extra").write_bytes(b"x")
+    else:
+        path.chmod(0o644)
+    with pytest.raises(Rejected):
+        review.current()
+
+
+def test_mount_review_refuses_a_different_observed_volume(mount_case, monkeypatch):
+    _, _, make_review, _ = mount_case
+    monkeypatch.setattr(
+        "platform_core.writer_mount_custody._volume_uuid",
+        lambda *args: "ffffffff-ffff-ffff-ffff-ffffffffffff",
+    )
+    with pytest.raises(Rejected, match="reviewed_volume"):
+        make_review()
+
+
+def test_mount_review_pins_tool_objects_after_observation(mount_case):
+    _, _, make_review, _ = mount_case
+    review = make_review()
+    review.tools["df"] = review.tools["diskutil"]
+    with pytest.raises(Rejected, match="tools_changed"):
+        review.current()

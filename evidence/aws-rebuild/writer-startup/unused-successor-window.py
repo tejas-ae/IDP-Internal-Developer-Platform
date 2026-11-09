@@ -52,6 +52,7 @@ from platform_core.writer_installation import RetainedHolderInstallation
 from platform_core.writer_kubernetes import OriginalKubernetesClient
 from platform_core.writer_mailbox import MailboxPlan, S3MailboxSocket
 from platform_core.writer_mailbox_signing import prepare_mailboxes
+from platform_core.writer_mount_custody import ReviewedMountCustody
 from platform_core.writer_operator import RetainedWriterSelection, _private_json
 from platform_core.writer_pod import RunnerHolderPod
 from platform_core.writer_preparation_continuation import _runner_identity
@@ -896,8 +897,16 @@ def original():
         claim_hash = hashlib.sha256(
             json.dumps(old_claim, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
+        mount_review = None
+        mount_folder = LEDGER / "writer-mount-custody"
+        if (mount_folder / "review-pin.json").exists():
+            mount_pin = _private_json(mount_folder / "review-pin.json")[0]
+            assert set(mount_pin) == {"review_sha256"}
+            mount_review = ReviewedMountCustody(mount_folder / "review.json", mount_pin["review_sha256"])
         continuation = stack.enter_context(
-            UnusedPreparationSuccessor(parent_resources, parent_hashes, child_hashes, claim_hash)
+            UnusedPreparationSuccessor(
+                parent_resources, parent_hashes, child_hashes, claim_hash, mount_review=mount_review
+            )
         )
         reads = OriginalAwsReads(identity, services=("sts", "eks", "s3"))
         stack.callback(reads.close)
@@ -952,6 +961,7 @@ def original():
             "parent_hashes": parent_hashes,
             "unused_child_hashes": child_hashes,
             "unused_child_claim_sha256": claim_hash,
+            "parent_mount_custody_scope": None if mount_review is None else mount_review.scope,
             "operator_child_directory": str(continuation.directory),
             "operator_claim_path": str(continuation.claim_path),
             "resource_targets": target_identity(targets),

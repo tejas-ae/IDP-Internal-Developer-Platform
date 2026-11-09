@@ -1,0 +1,12 @@
+{
+  "actual_volume_and_inventory_validation_passed": true,
+  "review_scope_sha256": "8b3bfd6d7eafe655e2b5b8223228027e0bec1d1ec64205a542f6345b109945eb",
+  "proposal_sha256": "f1f941da08669a0af228b84406fb2090c480a474728c4e07d5f6bb032bdce8e7",
+  "old_claim_modified": false,
+  "existing_parent_reopened": false,
+  "native_execution_authorized": false,
+  "schema": 1,
+  "classification": "Actual local filesystem proposal validation with locally tested code; no parent reopen or native execution",
+  "historical_volume_uuid_proven": false,
+  "owner_context": "Mac restarted; folder unchanged"
+}

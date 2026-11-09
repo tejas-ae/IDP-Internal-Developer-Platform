@@ -37,7 +37,7 @@ class OriginalPreparationContinuation:
     creation gates or recreate missing histories/held session objects.
     """
 
-    def __init__(self, resources, expected_hashes, *, create=True):
+    def __init__(self, resources, expected_hashes, *, create=True, mount_review=None):
         from platform_core.writer_sources import OriginalWriterResources
 
         require(
@@ -52,6 +52,13 @@ class OriginalPreparationContinuation:
             ),
             "writer_continuation_original_components",
         )
+        from platform_core.writer_mount_custody import ReviewedMountCustody
+
+        require(
+            mount_review is None or type(mount_review) is ReviewedMountCustody and create is False,
+            "writer_continuation_existing_only_mount_review",
+        )
+        self.mount_review = self._original_mount_review = mount_review
         self.resources = self._original_resources = resources
         self.create = self._original_create = create
         self.selection, self.catalog = resources.identity.selection, resources.catalog
@@ -85,7 +92,8 @@ class OriginalPreparationContinuation:
 
     def _components(self):
         require(
-            self.resources is self._original_resources
+            self.mount_review is self._original_mount_review
+            and self.resources is self._original_resources
             and self.create is self._original_create
             and self.resources.identity.selection is self.selection
             and self.resources.catalog is self.catalog
@@ -134,10 +142,15 @@ class OriginalPreparationContinuation:
             self._claim.read()
             self._child_directory()
             info = self.directory.lstat()
-            require(
-                [info.st_dev, info.st_ino] == self._claim_value["directory_identity"],
-                "writer_continuation_claim_directory_changed",
-            )
+            if self.mount_review is not None:
+                self.mount_review.match(
+                    self.directory, self.claim_path, self._claim_value, self._claim.digest
+                )
+            else:
+                require(
+                    [info.st_dev, info.st_ino] == self._claim_value["directory_identity"],
+                    "writer_continuation_claim_directory_changed",
+                )
         elif self.create:
             require(
                 not self.claim_path.exists() and not self.claim_path.is_symlink(),

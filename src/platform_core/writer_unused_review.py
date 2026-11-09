@@ -19,7 +19,7 @@ from platform_core.writer_preparation_continuation import RECEIPT, OriginalPrepa
 
 
 @contextmanager
-def _locked_unused_child(resources, parent_hashes, child_hashes, claim_hash):
+def _locked_unused_child(resources, parent_hashes, child_hashes, claim_hash, *, mount_review=None):
     require(
         type(child_hashes) is dict
         and set(child_hashes) == JOURNALS | LOCKS | {RECEIPT}
@@ -32,7 +32,7 @@ def _locked_unused_child(resources, parent_hashes, child_hashes, claim_hash):
     expected = deepcopy(child_hashes)
     with ExitStack() as stack:
         existing = stack.enter_context(
-            OriginalPreparationContinuation(resources, parent_hashes, create=False)
+            OriginalPreparationContinuation(resources, parent_hashes, create=False, mount_review=mount_review)
         )
         require(_private_json(existing.claim_path)[1] == claim_hash, "writer_unused_claim_hash")
         held, pins = {}, {}
@@ -173,6 +173,8 @@ def _locked_unused_child(resources, parent_hashes, child_hashes, claim_hash):
 
 
 @contextmanager
-def review_unused_child(resources, parent_hashes, child_hashes, claim_hash):
-    with _locked_unused_child(resources, parent_hashes, child_hashes, claim_hash) as (_, _, report):
+def review_unused_child(resources, parent_hashes, child_hashes, claim_hash, *, mount_review=None):
+    with _locked_unused_child(
+        resources, parent_hashes, child_hashes, claim_hash, mount_review=mount_review
+    ) as (_, _, report):
         yield deepcopy(report)

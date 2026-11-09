@@ -24,7 +24,14 @@ class UnusedPreparationSuccessor(OriginalPreparationContinuation):
     A separate exclusive claim survives partial initialization and uncertainty.
     """
 
-    def __init__(self, resources, parent_hashes, child_hashes, claim_hash, *, create=True):
+    def __init__(self, resources, parent_hashes, child_hashes, claim_hash, *, create=True, mount_review=None):
+        from platform_core.writer_mount_custody import ReviewedMountCustody
+
+        require(
+            mount_review is None or type(mount_review) is ReviewedMountCustody,
+            "writer_successor_concrete_mount_review",
+        )
+        self.parent_mount_review = self._original_parent_mount_review = mount_review
         self.child_hashes = deepcopy(child_hashes)
         self.parent_claim_hash = claim_hash
         self._custody_check = self._original_custody_check = None
@@ -40,13 +47,23 @@ class UnusedPreparationSuccessor(OriginalPreparationContinuation):
         return "UnusedPreparationSuccessor(original_history_retained=True, automatic_retry=False)"
 
     def _scope(self):
+        extra = (
+            {}
+            if self.parent_mount_review is None
+            else {"parent_mount_custody_scope": self.parent_mount_review.scope}
+        )
         return {
+            **extra,
             **super()._scope(),
             "unused_child_hashes": self.child_hashes,
             "unused_child_claim_sha256": self.parent_claim_hash,
         }
 
     def current(self):
+        require(
+            self.parent_mount_review is self._original_parent_mount_review,
+            "writer_successor_mount_review_changed",
+        )
         super().current()
         require(
             callable(self._custody_check) and self._custody_check is self._original_custody_check,
@@ -101,7 +118,13 @@ class UnusedPreparationSuccessor(OriginalPreparationContinuation):
         try:
             self._components()
             parent, guard, _ = self._stack.enter_context(
-                _locked_unused_child(self.resources, self.hashes, self.child_hashes, self.parent_claim_hash)
+                _locked_unused_child(
+                    self.resources,
+                    self.hashes,
+                    self.child_hashes,
+                    self.parent_claim_hash,
+                    mount_review=self.parent_mount_review,
+                )
             )
             self._retained_preparation = parent
             self._view = parent._view
