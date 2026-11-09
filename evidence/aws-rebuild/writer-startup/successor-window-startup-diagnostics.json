@@ -1,0 +1,63 @@
+{
+  "checkpoints": [
+    {
+      "elapsed_seconds": 38.72863829200014,
+      "milestone": "publisher_ready"
+    },
+    {
+      "elapsed_seconds": 43.79853054200066,
+      "milestone": "deployment_observed"
+    },
+    {
+      "elapsed_seconds": 54.48735858300006,
+      "milestone": "sources_prepared"
+    },
+    {
+      "elapsed_seconds": 66.1246129580004,
+      "milestone": "secret_created"
+    },
+    {
+      "elapsed_seconds": 105.00969095800065,
+      "milestone": "runner_observed_running"
+    },
+    {
+      "elapsed_seconds": 111.7266248750002,
+      "milestone": "running_sources_observed"
+    }
+  ],
+  "last_request": {
+    "checkpoints": [
+      {
+        "elapsed_seconds": 0.22467499999947904,
+        "stage": "validation"
+      },
+      {
+        "elapsed_seconds": 0.6810542499997609,
+        "stage": "operator_token"
+      },
+      {
+        "elapsed_seconds": 0.9021233749999737,
+        "stage": "request_budget"
+      },
+      {
+        "elapsed_seconds": 0.9349923749996378,
+        "stage": "http_headers"
+      },
+      {
+        "elapsed_seconds": 1.160827749999953,
+        "stage": "response_body"
+      },
+      {
+        "elapsed_seconds": 1.3942839579995052,
+        "stage": "final_budget"
+      }
+    ],
+    "outcome": "complete",
+    "stage": "complete"
+  },
+  "last_request_is_not_necessarily_failure_cause": true,
+  "outcome": "stopped",
+  "request_diagnostic_status": "available",
+  "schema": 1,
+  "timing_origin": "verify_writers_entry_not_native_process_start"
+}
