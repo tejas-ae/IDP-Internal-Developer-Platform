@@ -1,0 +1,43 @@
+{
+  "classification": "Isolated local exact compatibility guard and pooled startup/TLS timing regression checks",
+  "inputs_sha256": {
+    "evidence/aws-rebuild/writer-startup/unused-successor-window.py": "8e09f06d9b0da8dcf2895b5bbda4b39545a68e8b648ab14272c0c2ae43629eca",
+    "tests/test_preparation_continuation_window.py": "9e118b0a28bd63f0f70d33beafebae5d0c6dc3fed324611a8982ee54e66c7490",
+    "tests/test_writer_resource_reads.py": "bd828eb8af04764ced3a227fda26f781d647e31c9775fe343ba22743cfcf9ec5"
+  },
+  "python_counts": {
+    "tests": 170,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "9832937e7d57e6781562d6f7c2d06c1b6a7c1ffaa6cd19512f5d20dca53847e9",
+  "duration_seconds": 25.013,
+  "new_compatibility_cases": 12,
+  "new_timing_cases": 6,
+  "timing_models": {
+    "baseline": "Existing fast/medium SDK cases complete; slow SDK case refuses within the original 60-second budget",
+    "repeated_operator_guard_seconds": 3.0,
+    "repeated_operator_guard_result": "deadline refusal, no authentication",
+    "late_authentication": "original budget expires before authentication; no TokenReview or samples",
+    "mixed_costs": {
+      "sdk_read_seconds": 0.025,
+      "operator_guard_seconds": 0.225,
+      "kubernetes_request_seconds": 1.394,
+      "github_observation_seconds": 1.0,
+      "result": "assembly and local TLS authentication complete within the original budget in both bootstrap modes"
+    }
+  },
+  "limitations": [
+    "The GitHub cost is synthetic; per-guard/Kubernetes costs are stress inputs informed by one prior request, not calibrated end-to-end measurements.",
+    "Loopback TLS uses simulated cloud responses; actual port-forward startup and real shared transport timing are not measured.",
+    "No live startup, credential-denial result or preserved-partial recovery is proven."
+  ],
+  "lint": "passed",
+  "format": "passed",
+  "native_preflight": false,
+  "native_changes": 0,
+  "retained_partial_state_modified": false,
+  "live_approval_available": false,
+  "success": true
+}

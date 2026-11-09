@@ -44,6 +44,7 @@ from platform_core.deletion_inventory import checksum
 from platform_core.runner_contract import Rejected
 from platform_core.state_reservation import MAX_OBJECT_BYTES
 from platform_core.writer_bootstrap import OriginalWriterOperator
+from platform_core.writer_context import GithubHoldingReader
 from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
 from platform_core.writer_preparation_review import review_incomplete_preparation
 from platform_core.writer_remote import HeldWriterAcquisitions
@@ -434,12 +435,37 @@ def test_guard_failure_after_state_get_closes_unconsumed_body(connected):
 @pytest.mark.parametrize("per_read_seconds", [0.025, 0.5, 1.0])
 @pytest.mark.parametrize("use_continuation", [False, True])
 def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
-    connected, pod_case, certificates, per_read_seconds, use_continuation, monkeypatch
+    connected,
+    pod_case,
+    certificates,
+    per_read_seconds,
+    use_continuation,
+    monkeypatch,
+    guard_seconds=0,
+    tls_expired=False,
+    http_read_seconds=0,
+    github_observation_seconds=0,
 ):
     s, r, pool, state = connected
     template = pod_case["sources"]()
     running(pod_case)
     tick = [100.0]
+    if guard_seconds:
+        original_guard = OriginalWriterOperator.guard
+
+        def charged_guard(self, binding):
+            tick[0] += guard_seconds
+            return original_guard(self, binding)
+
+        monkeypatch.setattr(OriginalWriterOperator, "guard", charged_guard)
+    if github_observation_seconds:
+        original_collect = GithubHoldingReader.collect
+
+        def charged_collect(self):
+            tick[0] += github_observation_seconds
+            return original_collect(self)
+
+        monkeypatch.setattr(GithubHoldingReader, "collect", charged_collect)
     holder = template.runner_holder
     context = holder.selected["context"]
     token_reviews = []
@@ -453,6 +479,7 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
     }
 
     def kube(request):
+        tick[0] += http_read_seconds
         if request.url.path != "/apis/authentication.k8s.io/v1/tokenreviews":
             return native.handle_request(request)
         body = json.loads(request.content)
@@ -547,7 +574,7 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
         operator = OriginalWriterOperator(
             s["b"]["selection"], r.catalog, sources, create=True, startup=budget, continuation=preparation
         )
-        if per_read_seconds == 1.0:
+        if per_read_seconds == 1.0 or guard_seconds == 3.0:
             with pytest.raises(Rejected, match="holder_startup_deadline"):
                 with operator:
                     pytest.fail("Slow reads cannot release another startup window")
@@ -600,15 +627,24 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
                     startup=budget,
                 )
                 try:
-                    connection.open()
-                    assert budget.state == "completed" and token_reviews
+                    if tls_expired:
+                        tick[0] += budget.remaining() + 1
+                        with pytest.raises(Rejected, match="holder_runtime_open_unresolved_no_retry"):
+                            connection.open()
+                        assert budget.state == "failed" and token_reviews == []
+                    else:
+                        connection.open()
+                        assert budget.state == "completed" and token_reviews
+                        connection.finish()
                     assert operator.remote.read()["requests"] == {} and not held.held
-                    connection.finish()
                 finally:
                     connection.close()
                     thread.join(3)
-                assert not thread.is_alive() and not errors
-                assert results == [{"commands_completed": 0, "permission_denial_verified": False}]
+                assert not thread.is_alive()
+                if not tls_expired:
+                    assert not errors
+                    assert results == [{"commands_completed": 0, "permission_denial_verified": False}]
+        return {"modeled_native_age_seconds": 20 + tick[0] - 100, "budget_state": budget.state}
 
 
 @pytest.fixture
@@ -683,3 +719,55 @@ def test_changed_or_progressed_incomplete_preparation_refuses_review(partial, fa
     finally:
         if fd is not None:
             os.close(fd)
+
+
+@pytest.mark.parametrize("use_continuation", [False, True])
+def test_catalog_custody_revalidation_cost_consumes_original_startup_budget(
+    connected, pod_case, certificates, use_continuation, monkeypatch
+):
+    test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
+        connected,
+        pod_case,
+        certificates,
+        0.025,
+        use_continuation,
+        monkeypatch,
+        guard_seconds=3.0,
+    )
+
+
+@pytest.mark.parametrize("use_continuation", [False, True])
+def test_authentication_arriving_after_budget_is_refused_without_samples(
+    connected, pod_case, certificates, use_continuation, monkeypatch
+):
+    test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
+        connected,
+        pod_case,
+        certificates,
+        0.025,
+        use_continuation,
+        monkeypatch,
+        tls_expired=True,
+    )
+
+
+@pytest.mark.parametrize("use_continuation", [False, True])
+def test_combined_native_read_and_guard_cost_fits_modeled_budget(
+    connected, pod_case, certificates, use_continuation, monkeypatch
+):
+    # One prior native Kubernetes request took ~1.394s, with ~0.225s
+    # validation phases. The GitHub observation cost below is synthetic.
+    # This is a stress model, not a forecast of a new live attempt.
+    result = test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
+        connected,
+        pod_case,
+        certificates,
+        0.025,
+        use_continuation,
+        monkeypatch,
+        guard_seconds=0.225,
+        http_read_seconds=1.394,
+        github_observation_seconds=1.0,
+    )
+    assert result["budget_state"] == "completed"
+    assert 20 < result["modeled_native_age_seconds"] < 60

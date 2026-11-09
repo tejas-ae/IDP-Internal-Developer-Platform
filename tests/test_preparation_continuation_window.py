@@ -550,3 +550,94 @@ def test_native_operations_uses_diagnostic_wrapper(window, monkeypatch):
     monkeypatch.setattr(m, "verify_writers", lambda current: m.startup_checkpoint(current, "publisher_ready"))
     ops.verify_writers()
     assert (m.FOLDER / "startup-diagnostics.json").exists()
+
+
+@pytest.fixture
+def compatibility_window(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    return window.__wrapped__(tmp_path, monkeypatch, SimpleNamespace(param="unused-successor-window.py"))
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        None,
+        "changed_input",
+        "extra_input",
+        "false_review",
+        "wrong_image",
+        "wrong_count",
+        "default_path",
+        "negative_case",
+        "script_digest",
+        "head_changed",
+        "numeric_boolean",
+    ],
+)
+def test_retained_compatibility_binds_exact_review_script_and_hashes(
+    compatibility_window, monkeypatch, fault
+):
+    m = compatibility_window
+    root = Path(__file__).resolve().parents[1]
+    path = "evidence/aws-rebuild/writer-startup/empty-probe-image-compatibility.json"
+    script = "evidence/aws-rebuild/writer-startup/empty-probe-image-compatibility.py"
+    reviewed = json.loads((root / path).read_text())
+    changed = deepcopy(reviewed["changed_inputs"])
+    image = {
+        "source_commit": reviewed["image_source"],
+        "input_checksums": {str(n): "unchanged" for n in range(49)},
+    }
+    prior = {
+        "success": True,
+        "changed_inputs": {
+            "src/platform_core/writer_startup.py": deepcopy(changed["src/platform_core/writer_startup.py"])
+        },
+    }
+    if fault == "changed_input":
+        changed["src/platform_core/writer_acquisition.py"]["current"] = "f" * 64
+    elif fault == "extra_input":
+        changed["unknown.py"] = {"image": "a", "current": "b"}
+    elif fault == "false_review":
+        reviewed["success"] = False
+    elif fault == "wrong_image":
+        image["source_commit"] = "f" * 40
+    elif fault == "wrong_count":
+        reviewed["unchanged_inputs"] = 45
+    elif fault in {"default_path", "numeric_boolean"}:
+        reviewed["legacy_module_ast_identical_after_explicit_default_path_expansion"][
+            "src/platform_core/writer_acquisition.py"
+        ] = False if fault == "default_path" else 1
+    elif fault == "negative_case":
+        reviewed["negative_mutations_refused"]["changed-live-probe-context"] = False
+    elif fault == "script_digest":
+        reviewed["analysis_script_sha256"] = "f" * 64
+
+    def committed(source, name):
+        if name.endswith("recovery-image-compatibility.json"):
+            return json.dumps(prior).encode()
+        if name == script:
+            return (root / script).read_bytes()
+        assert name == path
+        return json.dumps(reviewed).encode() + (b" " if fault == "head_changed" and source == "head" else b"")
+
+    monkeypatch.setattr(m, "committed", committed)
+    if fault:
+        with pytest.raises(AssertionError):
+            m.verify_retained_compatibility(image, changed, "verified", "head")
+    else:
+        result = m.verify_retained_compatibility(image, changed, "verified", "head")
+        assert result["review"] == "exact-empty-probe-default-paths"
+        assert result["changed_inputs_sha256"] == checksum(changed)
+
+
+def test_original_compatibility_exception_remains_exact(compatibility_window, monkeypatch):
+    m = compatibility_window
+    changed = {"src/platform_core/writer_startup.py": {"image": "a", "current": "b"}}
+    monkeypatch.setattr(
+        m, "committed", lambda *args: json.dumps({"success": True, "changed_inputs": changed}).encode()
+    )
+    assert (
+        m.verify_retained_compatibility({}, changed, "verified", "head")["review"]
+        == "original-startup-exception"
+    )

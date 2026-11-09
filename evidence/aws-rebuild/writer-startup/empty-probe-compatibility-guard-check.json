@@ -1,0 +1,14 @@
+{
+  "guard_checked_against_actual_retained_map": true,
+  "operator_inputs_source": "06864447f1e7539d2328d0cf67e49160281c9997",
+  "reviewed_data_commit": "83294a62861a233b26f86f38d3d08c34e46e811c",
+  "guard_implementation_sha256": "8e09f06d9b0da8dcf2895b5bbda4b39545a68e8b648ab14272c0c2ae43629eca",
+  "result": {
+    "review": "exact-empty-probe-default-paths",
+    "review_sha256": "71f2ecaa3f7e4513e2e811c35d247a0185b317a87b64b9e945da7f7e19030f68",
+    "analysis_script_sha256": "dc92ad1d2173084426cdbc8255bf3e900f7ca516329315d9a4d9ea27bbebdb2d",
+    "changed_inputs_sha256": "9a69811c3b0a436e336dffc19f27eafd14f775e8a239ebfb792c5e211e687d0e"
+  },
+  "native_preflight": false,
+  "native_changes": 0
+}

@@ -1,0 +1,31 @@
+{
+  "observed_at": "2026-11-09T02:30:00.684821+00:00",
+  "classification": "Exact-source hosted combined recovery controller verification; no native execution or source cutover",
+  "source_commit": "06864447f1e7539d2328d0cf67e49160281c9997",
+  "run_id": 42549759753,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/42549759753",
+  "artifact_digest": "sha256:7180299284141203bebc3b8282b9d6790e865ccb1860864eb470da8a82d4166f",
+  "source_archive_sha256": "cab7b3f8f7598d9bed97a4c484f63b1abac5d8fb69675caf1fb44ba8199c89bf",
+  "source_input_count": 434,
+  "critical_source_hashes": {
+    "src/platform_core/writer_acquisition.py": "969749b3e48f2127dc8f1089c8620af77a5224b0ee3df1b0abdffcc26c8d0f48",
+    "src/platform_core/ecr_probe_journal.py": "29f10cb38710362f3bfc868886c7d06a3b25cdaf72e98f9527032f90e4ddc66e",
+    "src/platform_core/writer_bootstrap.py": "cfb567160dedd1b247a6cd67edb801b015547bcc680f84d1b77fc639631ad8de",
+    "tests/test_ecr_write_probes.py": "35bdf92769fc3e8940812f25ae363528a7523161673bb4f8ce0b1f0283bd2838",
+    "tests/test_writer_resource_reads.py": "a69f298d300149c36b95e53e2d23fb36a47a68e969d7629029835d5d97c3f47e"
+  },
+  "python_counts": {
+    "tests": 4364,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_regression_cases_included": 789,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "success": true
+}

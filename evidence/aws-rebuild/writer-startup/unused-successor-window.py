@@ -130,11 +130,7 @@ def source_proof(head):
         for name, value in image["input_checksums"].items()
         if digest(CODE / name) != value
     }
-    compatibility = json.loads(
-        committed(ACTIVE_SOURCE, "evidence/aws-rebuild/writer-startup/recovery-image-compatibility.json")
-    )
-    assert compatibility["success"] and changed == compatibility["changed_inputs"]
-    assert set(changed) == {"src/platform_core/writer_startup.py"}
+    compatibility = verify_retained_compatibility(image, changed, proof["source_commit"], head)
     return {
         "source_commit": proof["source_commit"],
         "source_inputs_sha256": checksum(inputs),
@@ -142,6 +138,68 @@ def source_proof(head):
         "source_archive_sha256": proof["source_archive_sha256"],
         "runtime_source": ACTIVE_SOURCE,
         "runtime_inputs_unchanged": len(active),
+        "retained_image_compatibility": compatibility,
+    }
+
+
+def verify_retained_compatibility(image, changed, source_commit, head):
+    prior = json.loads(
+        committed(ACTIVE_SOURCE, "evidence/aws-rebuild/writer-startup/recovery-image-compatibility.json")
+    )
+    assert prior["success"]
+    if changed == prior["changed_inputs"]:
+        assert set(changed) == {"src/platform_core/writer_startup.py"}
+        return {"review": "original-startup-exception", "changed_inputs_sha256": checksum(changed)}
+    path = "evidence/aws-rebuild/writer-startup/empty-probe-image-compatibility.json"
+    script = "evidence/aws-rebuild/writer-startup/empty-probe-image-compatibility.py"
+    raw = committed(source_commit, path)
+    reviewed = json.loads(raw)
+    assert raw == committed(head, path)
+    script_bytes = committed(source_commit, script)
+    assert script_bytes == committed(head, script)
+    assert hashlib.sha256(script_bytes).hexdigest() == reviewed["analysis_script_sha256"]
+    assert reviewed["success"] is True and reviewed["previous_startup_compatibility_unchanged"] is True
+    assert reviewed["image_source"] == image["source_commit"]
+    assert reviewed["image_input_count"] == len(image["input_checksums"]) == 49
+    assert type(reviewed["image_input_count"]) is int and type(reviewed["unchanged_inputs"]) is int
+    assert reviewed["unchanged_inputs"] == 46
+    assert changed == reviewed["changed_inputs"]
+    assert set(changed) == {
+        "src/platform_core/writer_startup.py",
+        "src/platform_core/writer_acquisition.py",
+        "src/platform_core/ecr_probe_journal.py",
+    }
+    assert (
+        changed["src/platform_core/writer_startup.py"]
+        == prior["changed_inputs"]["src/platform_core/writer_startup.py"]
+    )
+    assert reviewed["legacy_module_ast_identical_after_explicit_default_path_expansion"] == {
+        "src/platform_core/writer_acquisition.py": True,
+        "src/platform_core/ecr_probe_journal.py": True,
+    }
+    assert all(
+        value is True
+        for value in reviewed["legacy_module_ast_identical_after_explicit_default_path_expansion"].values()
+    )
+    assert set(reviewed["negative_mutations_refused"]) == {
+        "src/platform_core/writer_acquisition.py:import-change",
+        "src/platform_core/ecr_probe_journal.py:import-change",
+        "changed-native-policy-check",
+        "new-helper-definition-side-effect",
+        "changed-default-mode",
+        "changed-live-probe-context",
+    }
+    assert all(value is True for value in reviewed["negative_mutations_refused"].values())
+    assert (
+        reviewed["image_rebuilt_or_uploaded"] is False
+        and type(reviewed["native_changes"]) is int
+        and reviewed["native_changes"] == 0
+    )
+    return {
+        "review": "exact-empty-probe-default-paths",
+        "review_sha256": hashlib.sha256(raw).hexdigest(),
+        "analysis_script_sha256": reviewed["analysis_script_sha256"],
+        "changed_inputs_sha256": checksum(changed),
     }
 
 
