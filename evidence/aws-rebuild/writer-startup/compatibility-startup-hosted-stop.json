@@ -1,0 +1,22 @@
+{
+  "source_commit": "cf618254ed821a5070ee067dad06a775da07c509",
+  "run_id": 42569160180,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/42569160180",
+  "artifact_digest": "sha256:f0a9e81b6ffe2395d2820dd444cc15710a15e124ee4d65065c48690786c99548",
+  "python_counts": {
+    "tests": 4382,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "failed_cases": [
+    {
+      "class": "tests.test_writer_resource_reads",
+      "name": "test_authentication_arriving_after_budget_is_refused_without_samples[False]",
+      "message": "Failed: DID NOT RAISE Rejected"
+    }
+  ],
+  "infrastructure_and_container_checks": "not run after test failure",
+  "success": false,
+  "native_changes": 0
+}

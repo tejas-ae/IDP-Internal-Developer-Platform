@@ -255,3 +255,12 @@ All **170 local controller/resource/TLS cases pass**, including twelve new compa
 These costs are stress inputs, not a calibrated native forecast. In particular, GitHub cost is synthetic and one prior Kubernetes request cannot establish every call's duration. Actual port-forward setup and shared transport latency remain unmeasured. This provides source compatibility and deadline regression evidence, not live startup success. The updated controller needs its own hosted verification before any native preflight.
 
 The consumed eight-file successor and claim, older histories, catalogs and active runtime are untouched. There is no fresh live approval. A history-preserving recovery design and a credible complete startup budget remain required before proposing another live window; no retry or partial-journal repair is implied.
+
+
+## Hosted timing-test failure retained; clock simulation corrected
+
+Hosted run 42569160180 for `cf61825` finishes with **4,381 Python passes and one failure** in the new late-authentication test. Terraform and image checks do not run after that failure. The original report archive and digest are retained. [Failed-run receipt](../evidence/aws-rebuild/writer-startup/compatibility-startup-hosted-stop.json). This source is not fully verified.
+
+The test advanced its simulated monotonic clock by `remaining() + 1`. Remaining time is the minimum of independent wall and monotonic budgets; when wall time is closer to expiry, that increment does not necessarily exhaust the monotonic budget, while wall time itself has not advanced. The correction advances the simulated clock beyond the full original sixty-second window. It also separates the result-returning exercise helper from pytest's test wrapper and measures simulated elapsed time from the actual budget-start tick. Production deadline code is unchanged.
+
+All **170 local checks pass without warnings** after the correction. [Corrected exact-input receipt](../evidence/aws-rebuild/writer-startup/startup-clock-simulation-local-check.json). The earlier passing local receipt remains historical evidence; it does not supersede the failed hosted run. Corrected source needs a new full verification. No native preflight, retry, image/runtime update or retained-state repair occurs.

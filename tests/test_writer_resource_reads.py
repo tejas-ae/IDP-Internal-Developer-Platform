@@ -432,9 +432,7 @@ def test_guard_failure_after_state_get_closes_unconsumed_body(connected):
     assert state["bodies"] and all(b.closed for b in state["bodies"])
 
 
-@pytest.mark.parametrize("per_read_seconds", [0.025, 0.5, 1.0])
-@pytest.mark.parametrize("use_continuation", [False, True])
-def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
+def _exercise_pooled_selection_assembly_and_tls(
     connected,
     pod_case,
     certificates,
@@ -558,6 +556,7 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
             r.binding, holder.selected, r.catalog.guard, clock=r.catalog.clock, monotonic=lambda: tick[0]
         )
         client.startup = budget
+        tick_at_budget_start = tick[0]
         budget.start(started_at=r.catalog.clock() - timedelta(seconds=20))
         charged_start = len(state["calls"])
         state["after"] = lambda: tick.__setitem__(0, tick[0] + per_read_seconds)
@@ -628,7 +627,9 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
                 )
                 try:
                     if tls_expired:
-                        tick[0] += budget.remaining() + 1
+                        # remaining() can be limited by wall time before the
+                        # simulated monotonic clock. Expire this clock explicitly.
+                        tick[0] += budget.seconds + 1
                         with pytest.raises(Rejected, match="holder_runtime_open_unresolved_no_retry"):
                             connection.open()
                         assert budget.state == "failed" and token_reviews == []
@@ -644,7 +645,20 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
                 if not tls_expired:
                     assert not errors
                     assert results == [{"commands_completed": 0, "permission_denial_verified": False}]
-        return {"modeled_native_age_seconds": 20 + tick[0] - 100, "budget_state": budget.state}
+        return {
+            "modeled_native_age_seconds": 20 + tick[0] - tick_at_budget_start,
+            "budget_state": budget.state,
+        }
+
+
+@pytest.mark.parametrize("per_read_seconds", [0.025, 0.5, 1.0])
+@pytest.mark.parametrize("use_continuation", [False, True])
+def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
+    connected, pod_case, certificates, per_read_seconds, use_continuation, monkeypatch
+):
+    _exercise_pooled_selection_assembly_and_tls(
+        connected, pod_case, certificates, per_read_seconds, use_continuation, monkeypatch
+    )
 
 
 @pytest.fixture
@@ -725,7 +739,7 @@ def test_changed_or_progressed_incomplete_preparation_refuses_review(partial, fa
 def test_catalog_custody_revalidation_cost_consumes_original_startup_budget(
     connected, pod_case, certificates, use_continuation, monkeypatch
 ):
-    test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
+    _exercise_pooled_selection_assembly_and_tls(
         connected,
         pod_case,
         certificates,
@@ -740,7 +754,7 @@ def test_catalog_custody_revalidation_cost_consumes_original_startup_budget(
 def test_authentication_arriving_after_budget_is_refused_without_samples(
     connected, pod_case, certificates, use_continuation, monkeypatch
 ):
-    test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
+    _exercise_pooled_selection_assembly_and_tls(
         connected,
         pod_case,
         certificates,
@@ -758,7 +772,7 @@ def test_combined_native_read_and_guard_cost_fits_modeled_budget(
     # One prior native Kubernetes request took ~1.394s, with ~0.225s
     # validation phases. The GitHub observation cost below is synthetic.
     # This is a stress model, not a forecast of a new live attempt.
-    result = test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
+    result = _exercise_pooled_selection_assembly_and_tls(
         connected,
         pod_case,
         certificates,

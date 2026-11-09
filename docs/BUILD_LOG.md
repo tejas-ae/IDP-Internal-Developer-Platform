@@ -1554,3 +1554,6 @@ Complete a read-only retained-image compatibility analysis for operator `0686444
 
 
 Confirm full hosted verification of bootstrap source `0686444`: 4,364 Python, 49 Terraform and 28 container checks; all 434 source inputs and 789 selected cases match. Bind the exact retained-image compatibility report and script into the controller's refusal guard, with twelve acceptance/refusal regressions. Expand pooled assembly/TLS timing across both bootstrap modes: mixed simulated I/O/guard costs fit, slower repeated guards and late authentication refuse under the original deadline. All 170 local cases pass. Publish exact receipts and limitations; new controller hosted verification remains pending. No live preflight, image update, native changes or retained-partial-state edits.
+
+
+Retain hosted run 42569160180: 4,381 passes and one new timing-test failure; infrastructure/image checks are skipped after failure. Correct the test's independent-clock assumption by advancing simulated monotonic time beyond its full budget. Separate the exercise helper from the pytest wrapper to remove return-value warnings. All 170 local cases pass without warnings. Production deadline logic and all native/retained state remain unchanged; corrected-source full verification is required.

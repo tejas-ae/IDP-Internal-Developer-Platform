@@ -1,0 +1,23 @@
+{
+  "classification": "Local correction of late-authentication clock simulation after retained hosted failure",
+  "inputs_sha256": {
+    "evidence/aws-rebuild/writer-startup/unused-successor-window.py": "8e09f06d9b0da8dcf2895b5bbda4b39545a68e8b648ab14272c0c2ae43629eca",
+    "tests/test_preparation_continuation_window.py": "9e118b0a28bd63f0f70d33beafebae5d0c6dc3fed324611a8982ee54e66c7490",
+    "tests/test_writer_resource_reads.py": "6accc3d6995861929d2d8f74a1ef7cceacddaf4226547b4115fd08020dee118f"
+  },
+  "python_counts": {
+    "tests": 170,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "warnings": 0,
+  "junit_sha256": "364b414d5bc579d30939b0e1c7dd4c0cc300519eb233631f9576bea7c378d517",
+  "duration_seconds": 25.818,
+  "correction": "Advance simulated monotonic clock beyond its full original 60-second budget; do not assume the minimum of two remaining clock budgets expires one clock. Separate test wrapper from result-returning exercise helper.",
+  "production_deadline_changed": false,
+  "native_changes": 0,
+  "native_preflight": false,
+  "hosted_verification": "required for corrected source",
+  "success": true
+}
