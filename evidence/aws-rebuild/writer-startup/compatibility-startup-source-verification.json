@@ -1,0 +1,29 @@
+{
+  "observed_at": "2026-11-09T20:52:45.318448+00:00",
+  "classification": "Exact-source hosted combined recovery controller verification; no native execution or source cutover",
+  "source_commit": "22c3d48f2b3b76d20e8ef06dd5ef76cc7d681ef0",
+  "run_id": 42694293536,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/42694293536",
+  "artifact_digest": "sha256:93f9ea9cb8469bb369d99ef4b6b46dca30ff071b67c0bcf801abd0a3cff04fa6",
+  "source_archive_sha256": "efcddcdcd58470b73aec182e9f2b2809fc00966edfa9308ccbe4ddadc9b3c280",
+  "source_input_count": 436,
+  "critical_source_hashes": {
+    "evidence/aws-rebuild/writer-startup/unused-successor-window.py": "8e09f06d9b0da8dcf2895b5bbda4b39545a68e8b648ab14272c0c2ae43629eca",
+    "tests/test_preparation_continuation_window.py": "9e118b0a28bd63f0f70d33beafebae5d0c6dc3fed324611a8982ee54e66c7490",
+    "tests/test_writer_resource_reads.py": "6accc3d6995861929d2d8f74a1ef7cceacddaf4226547b4115fd08020dee118f"
+  },
+  "python_counts": {
+    "tests": 4382,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_regression_cases_included": 807,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "success": true
+}

@@ -1557,3 +1557,6 @@ Confirm full hosted verification of bootstrap source `0686444`: 4,364 Python, 49
 
 
 Retain hosted run 42569160180: 4,381 passes and one new timing-test failure; infrastructure/image checks are skipped after failure. Correct the test's independent-clock assumption by advancing simulated monotonic time beyond its full budget. Separate the exercise helper from the pytest wrapper to remove return-value warnings. All 170 local cases pass without warnings. Production deadline logic and all native/retained state remain unchanged; corrected-source full verification is required.
+
+
+Verify corrected source `22c3d48`: hosted run 42694293536 passes 4,382 Python, 49 Terraform and 28 container checks. Immediately retain and verify artifact/archive digests, all 436 inputs and 807 selected cases, including exact compatibility report/script bytes. Publish the successful receipt alongside the retained failure and a controlled-clock counterexample. The retained-image guard and timing regressions are source-verified; native startup, transport calibration and preserved-partial recovery remain open. No active-runtime cutover, live preflight or native changes.
