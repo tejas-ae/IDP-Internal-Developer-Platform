@@ -1,5 +1,7 @@
 # One combined writer recovery window
 
+The latest successor window has passed read-only preflight and independent scope reconstruction; **it is not approved or executed**. See [the exact successor proposal](#successor-window-prepared-for-review). The earlier combined window described below remains consumed.
+
 The owner approved the published scope once. That window is now **consumed and stopped before runner authentication**. Helper replacement, configuration creation and complete coordinator assembly succeeded; the pre-attachment read failed and the native helper reached its sixty-second limit. Default credential caching is independently verified restored and Ready at generation nine. No writer samples, deny policies, SQL proof admission, application removal or shared teardown occurred. [Actual result](../evidence/aws-rebuild/writer-startup/combined-window-execution-result.json). The proposal below remains its historical approved scope, not permission to repeat it.
 
 The combined controller is implemented locally. [Thirty-six focused cases and 201 overlapping regression cases pass](../evidence/aws-rebuild/writer-startup/continuation-window-local-check.json); [full source verification](../evidence/aws-rebuild/writer-startup/continuation-window-source-verification.json) and [independent native review](../evidence/aws-rebuild/writer-startup/continuation-window-native-review.json) now pass. The separate approved result above supersedes approval readiness. This document grants no further execution permission. All one-use live windows, including this one, are consumed.
@@ -182,3 +184,24 @@ Only an existing-only `OriginalPreparationContinuation` can consume this evidenc
 Local verification passes **244 broader delivery/continuation/controller cases**, then **28 final mount/protocol cases**, with overlapping counts. The final set includes a tool-object pin added after the broader run. Acceptance tests preserve all old bytes and historical scope; refusal tests cover wrong devices/inodes/volumes/claims, changed files or review, missing context and tool replacement. [Exact local scope](../evidence/aws-rebuild/writer-startup/mount-custody-local-check.json).
 
 The actual private proposal also validates against the current Mac volume and original retained files using the locally tested constructor. No existing parent is reopened and no new preflight, successor, cache rollout, policy write or teardown occurs. [Proposal-only observation](../evidence/aws-rebuild/writer-startup/mount-custody-proposal-check.json). Full hosted verification and fresh read-only preflight remain required before independent scope review or any owner-approved live window.
+
+
+## Successor window prepared for review
+
+Mount-aware source `098de4f` passes hosted run 42545798074: **4,349 Python tests, 49 Terraform mock checks and 28 container checks**. Immediate report collection verifies original artifact/archive digests, all 434 source inputs and 586 selected regression cases. The complete previous proof bundle remains byte-identical. [Verified source](../evidence/aws-rebuild/writer-startup/mount-custody-source-verification.json).
+
+The actual read-only preflight passes, including non-persistent conditional Secret/Pod deletion dry runs. A separate fresh reconstruction matches the exact scope and controller hash. It verifies all three helper-creation ancestors, four failed delivery ancestors, the same Failed Pod/immutable Secret versions, original policy, three existing access reviews, current tools/TLS and healthy default cache generation nine. All 29 retained history files and 25 catalog table sets remain unchanged. Original claim bytes are preserved; mount reconciliation is explicit in the new scope. No new child, claim, job, Secret, approval or execution exists. [Independent native review](../evidence/aws-rebuild/writer-startup/mount-custody-native-review.json).
+
+[Exact safe proposal and bounds](../evidence/aws-rebuild/writer-startup/mount-custody-window-proposal.json):
+
+- Scope SHA-256: `e165048de28e08ce4cdc14701b2375d4228fad3a33e214ecd932968ed4c7751e`.
+- Controller SHA-256: `e3a4409401e3c03d4737a3c5bec73081a15f53310a6408c2d4eb3dfed15cdb9f`.
+- Service: `demo-team / release-75070aaa68ca`, same reserved original writer action.
+
+The proposed single window deletes only the Failed helper's configuration Secret and then that Failed Pod, with exact version/UID preconditions. It creates one same-image successor helper and configuration, and initializes one separately claimed local coordinator while preserving the complete old child, claim and all ancestry. Reviewed current mount custody is bound into this successor scope; the old claim is not rewritten.
+
+It temporarily disables and restores the credential cache, requiring two shared-agent rollouts. It creates one private GitHub fetch secret and one holding job, uses one bootstrap object and four bounded private S3 transport objects, and collects four old/later credential samples. Service-only ECR/state baseline and denial probes include fixture ECR writes and read-only state observations. It installs two service-role deny policies and one repository deny policy, then checks sixteen publisher denials and two runner-state denials. The native startup limit stays sixty seconds; release wait is bounded to 240 seconds and session lifetime to 900 seconds.
+
+Rollouts can briefly interrupt new credential requests. The service-only denies block this service's publishing/runner work. Failure can retain partial state; unknown outcomes stop for review. The cache-restoration path remains conditional on the window's own acknowledged update. No permission grant, admission-policy change, SQL proof admission, application-resource removal or shared teardown is included. Fresh checks must still match before execution, including more than thirty minutes of TLS lifetime. TLS material expires at the exact timestamp in the proposal.
+
+All earlier approvals are consumed. This proposal grants no authority by itself. A new explicit owner approval must name this single published window; no automatic execution or retry is configured.

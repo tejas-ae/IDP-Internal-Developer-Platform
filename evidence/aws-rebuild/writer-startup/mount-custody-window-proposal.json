@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "classification": "Prepared exact successor scope; approval and execution absent",
+  "scope_sha256": "e165048de28e08ce4cdc14701b2375d4228fad3a33e214ecd932968ed4c7751e",
+  "controller_sha256": "e3a4409401e3c03d4737a3c5bec73081a15f53310a6408c2d4eb3dfed15cdb9f",
+  "verified_source_commit": "098de4ffa1a67f6b7285c3749332f38bc95cbd48",
+  "verification_run": 42545798074,
+  "source_input_count": 434,
+  "mount_custody_scope_sha256": "8b3bfd6d7eafe655e2b5b8223228027e0bec1d1ec64205a542f6345b109945eb",
+  "preparation_scope_sha256": "0e5f4b88570285d3ac50d1bedbf413268cf618e5b8562eb1ea7a06388a4560d9",
+  "original_unused_child_files": 9,
+  "original_unused_child_claim_sha256": "5fb2b76d212973c19bbc2fb5b01bbfd4f65b04f6c9033fc91b943fe69315f8cf",
+  "bounds": {
+    "application_resource_deletions": 0,
+    "bootstrap_objects": 1,
+    "credential_agent_updates": 2,
+    "credential_samples": 4,
+    "failed_helper_pod_deletions": 1,
+    "github_fetch_secrets": 1,
+    "helper_pods": 1,
+    "helper_secret_deletions": 1,
+    "holder_secrets": 1,
+    "operator_child_initializations": 1,
+    "proof_admissions": 0,
+    "publisher_denial_results": 16,
+    "release_wait_seconds": 240,
+    "repository_policy_installs": 1,
+    "role_policy_installs": 2,
+    "runner_state_denial_results": 2,
+    "session_seconds": 900,
+    "shared_teardown": false,
+    "startup_seconds": 60,
+    "transport_objects": 4,
+    "workflow_dispatches": 1
+  },
+  "read_only_delete_dry_runs": [
+    {
+      "dryRun": [
+        "All"
+      ],
+      "kind": "secret",
+      "original_unchanged": true,
+      "status": 200
+    },
+    {
+      "dryRun": [
+        "All"
+      ],
+      "kind": "pod",
+      "original_unchanged": true,
+      "status": 200
+    }
+  ],
+  "independent_scope_matches": true,
+  "original_histories_preserved": 29,
+  "catalog_table_sets_unchanged": 25,
+  "default_cache_active_ready": true,
+  "cache_generation": 9,
+  "failed_delivery_ancestors_verified": 4,
+  "tls_expires_at": "2026-11-09T15:57:33.736163+00:00",
+  "approved": false,
+  "executed": false
+}
