@@ -431,7 +431,7 @@ def test_guard_failure_after_state_get_closes_unconsumed_body(connected):
     assert state["bodies"] and all(b.closed for b in state["bodies"])
 
 
-@pytest.mark.parametrize("per_read_seconds", [0.025, 0.5])
+@pytest.mark.parametrize("per_read_seconds", [0.025, 0.5, 1.0])
 @pytest.mark.parametrize("use_continuation", [False, True])
 def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
     connected, pod_case, certificates, per_read_seconds, use_continuation, monkeypatch
@@ -547,7 +547,7 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
         operator = OriginalWriterOperator(
             s["b"]["selection"], r.catalog, sources, create=True, startup=budget, continuation=preparation
         )
-        if per_read_seconds == 0.5:
+        if per_read_seconds == 1.0:
             with pytest.raises(Rejected, match="holder_startup_deadline"):
                 with operator:
                     pytest.fail("Slow reads cannot release another startup window")
@@ -557,7 +557,9 @@ def test_real_pooled_selection_assembly_and_tls_share_one_startup_budget(
             r.bind(operator)
             charged = state["calls"][charged_start:]
             for role in r.roles.values():
-                assert sum(op == "GetRole" and p.get("RoleName") == role for _, op, p in charged) == 4
+                # Selection plus two acquisition-context checks. Empty probe
+                # initialization no longer repeats the native read pair.
+                assert sum(op == "GetRole" and p.get("RoleName") == role for _, op, p in charged) == 3
             assert 0 < budget.remaining() <= 40 - len(charged) * per_read_seconds
             claims["aud"] = [operator.verifier.audience]
             purpose_token = s["b"]["a"]["issuer"].sign(claims)

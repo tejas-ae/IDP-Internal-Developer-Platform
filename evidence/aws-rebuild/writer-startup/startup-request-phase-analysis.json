@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "classification": "Derived phase timing from one recorded completed request in the failed live window",
+  "source_diagnostic_sha256": "4a9cd420ec923645a81b598ba972cded1bed077b3bc54c96ed0d8b4e39982a4f",
+  "request_outcome": "complete",
+  "phase_durations": [
+    {
+      "stage": "validation",
+      "seconds": 0.22467499999947904
+    },
+    {
+      "stage": "operator_token",
+      "seconds": 0.4563792500002819
+    },
+    {
+      "stage": "request_budget",
+      "seconds": 0.2210691250002128
+    },
+    {
+      "stage": "http_headers",
+      "seconds": 0.032868999999664084
+    },
+    {
+      "stage": "response_body",
+      "seconds": 0.22583537500031525
+    },
+    {
+      "stage": "final_budget",
+      "seconds": 0.23345620799955213
+    }
+  ],
+  "total_seconds": 1.3942839579995052,
+  "limits": [
+    "One request only, not a controlled benchmark or whole-window profile.",
+    "Phase durations include guards and local processing as well as any stage-specific work; they do not isolate individual functions.",
+    "The http_headers phase measures the send-to-headers interval; response_body can include network and guard work.",
+    "No native call or retained journal was replayed."
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "status": "local_checks_passed",
+  "base_commit": "0460a1a7c5b59c7760681bd8fe2068aa231e3889",
+  "inputs_sha256": {
+    "src/platform_core/writer_acquisition.py": "969749b3e48f2127dc8f1089c8620af77a5224b0ee3df1b0abdffcc26c8d0f48",
+    "src/platform_core/ecr_probe_journal.py": "29f10cb38710362f3bfc868886c7d06a3b25cdaf72e98f9527032f90e4ddc66e",
+    "src/platform_core/writer_bootstrap.py": "cfb567160dedd1b247a6cd67edb801b015547bcc680f84d1b77fc639631ad8de",
+    "tests/test_ecr_write_probes.py": "35bdf92769fc3e8940812f25ae363528a7523161673bb4f8ce0b1f0283bd2838",
+    "tests/test_writer_resource_reads.py": "a69f298d300149c36b95e53e2d23fb36a47a68e969d7629029835d5d97c3f47e"
+  },
+  "checks": {
+    "passed": 254,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 36.104,
+    "ruff": "passed"
+  },
+  "report_sha256": "7f711df2cd18f542dabeee5ac610767b458fe67b3ed948e9f6ea5bbe510bb676",
+  "properties": [
+    "only new empty unacquired bootstrap uses local preparation checks",
+    "fresh catalog/startup guard and binding/target/journal custody remain",
+    "normal construction and all credential/probe dispatch retain fresh policies/holder observations",
+    "recorded slots, held sessions, poison, policy intent, wrong mode and changed scope refuse",
+    "role-read rounds in simulated assembly reduce from four to three",
+    "full assembly/TLS model succeeds at 0.025 and 0.5 seconds per SDK read; 1 second per read still fails original budget"
+  ],
+  "test_development_note": "Two earlier regression drafts exposed expected behavior changes: the role-read count reduced, and the former 0.5-second failure case began fitting. Final tests retain that success case and add a slower explicit deadline failure. Initial diagnostic reports remain private.",
+  "limits": {
+    "live_startup_verified": false,
+    "all_native_io_latency_modeled": false,
+    "retained_image_compatibility_verified": false,
+    "partial_successor_adopted": false,
+    "hosted_source_verified": false,
+    "new_live_authority": false
+  }
+}

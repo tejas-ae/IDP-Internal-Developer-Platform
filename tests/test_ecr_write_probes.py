@@ -583,3 +583,88 @@ def test_frozen_credential_children_cannot_inherit_tls_key_logging(setup, monkey
     monkeypatch.setenv("SSLKEYLOGFILE", "/private/not-a-real-test-log")
     inherited = "SSLKEYLOGFILE" in setup.session.environment()
     assert inherited is False
+
+
+def test_empty_bootstrap_defers_live_reads_but_real_probe_still_requires_them(acquisition_case, monkeypatch):
+    a = acquisition_case
+    c = a["driver"]
+    called = []
+
+    def refuse_snapshot():
+        called.append("fresh_policy")
+        raise Rejected("simulated-policy-read-required")
+
+    monkeypatch.setattr(c.publisher.api, "snapshot", refuse_snapshot)
+    journal = EcrProbeJournal(c, create=True, initialize_unacquired=True)
+    assert called == [] and journal.read()["requests"] == {}
+    with pytest.raises(Rejected, match="simulated-policy-read-required"):
+        journal._context("old", 60, lambda: pytest.fail("No holder call before fresh policies"))
+    assert called == ["fresh_policy"] and journal.read()["requests"] == {}
+
+
+def test_normal_probe_journal_construction_keeps_live_checks(acquisition_case, monkeypatch):
+    c = acquisition_case["driver"]
+
+    def refuse():
+        raise Rejected("simulated-live-check")
+
+    monkeypatch.setattr(c.publisher.api, "snapshot", refuse)
+    with pytest.raises(Rejected, match="simulated-live-check"):
+        EcrProbeJournal(c, create=True)
+    assert not (c.directory / "publisher-probes.json").exists()
+
+
+@pytest.mark.parametrize("fault", ["poisoned", "held", "changed_context", "policy_intent", "catalog"])
+def test_empty_bootstrap_refuses_progress_or_changed_scope(acquisition_case, fault):
+    c = acquisition_case["driver"]
+    if fault == "poisoned":
+        c.poisoned = True
+    elif fault == "held":
+        c.held["publisher:old"] = object()
+    elif fault == "changed_context":
+        c.contexts["publisher"]["foreign"] = True
+    elif fault == "policy_intent":
+        c.publisher.journal["steps"]["identity"] = {"state": "intent"}
+    else:
+
+        def refuse(binding):
+            raise Rejected("holder_startup_deadline")
+
+        c.publisher.guard = c.runner.guard = refuse
+    with pytest.raises(Rejected):
+        EcrProbeJournal(c, create=True, initialize_unacquired=True)
+    assert not (c.directory / "publisher-probes.json").exists()
+
+
+@pytest.mark.parametrize("value,create", [(None, True), (1, True), ("yes", True), (True, False)])
+def test_empty_bootstrap_mode_is_explicit_and_creation_only(acquisition_case, value, create):
+    c = acquisition_case["driver"]
+    with pytest.raises(Rejected, match="empty_initialization_mode"):
+        EcrProbeJournal(c, create=create, initialize_unacquired=value)
+    assert not (c.directory / "publisher-probes.json").exists()
+
+
+def test_empty_bootstrap_refuses_recorded_samples_even_if_memory_is_empty(acquisition_case):
+    a = acquisition_case
+    c = a["driver"]
+    c.collect("publisher", "old", a["acquire"]("publisher"))
+    c.held.clear()
+    with pytest.raises(Rejected, match="unacquired_preparation_required"):
+        EcrProbeJournal(c, create=True, initialize_unacquired=True)
+    assert not (c.directory / "publisher-probes.json").exists()
+
+
+def test_real_probe_still_fetches_a_fresh_holder_context_after_empty_initialization(acquisition_case):
+    c = acquisition_case["driver"]
+    called = []
+
+    def refuse(kind):
+        called.append(kind)
+        raise Rejected("simulated-fresh-holder-required")
+
+    c.context_reader = refuse
+    journal = EcrProbeJournal(c, create=True, initialize_unacquired=True)
+    assert called == []
+    with pytest.raises(Rejected, match="simulated-fresh-holder-required"):
+        journal._context("old", 60, lambda: pytest.fail("No holder invocation before context validation"))
+    assert called == ["publisher"] and journal.read()["requests"] == {}

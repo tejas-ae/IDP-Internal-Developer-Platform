@@ -225,13 +225,34 @@ class WriterAcquisitions:
         durable_save(self.path, journal)
         require(self._load() == journal, "writer_acquisition_persistence_readback")
 
-    def _current(self, kind):
+    def _components_current(self):
         require(
             self.publisher.binding == self.runner.binding == self.binding
             and self.publisher.guard == self.runner.guard
             and checksum(self._targets()) == self.targets,
             "writer_acquisition_original_components_changed",
         )
+
+    def _unacquired_preparation(self):
+        """Check local custody/catalog before creating an empty probe journal.
+
+        No holder observation, credential access or probe dispatch is authorized.
+        Actual operations retain _current's fresh policy and context reads.
+        """
+        self._components_current()
+        require(
+            not self.poisoned
+            and not self.held
+            and not self._load()["slots"]
+            and not self.publisher.journal["steps"]
+            and self.runner.journal["state"] == "prepared",
+            "writer_acquisition_unacquired_preparation_required",
+        )
+        self.publisher._guard()
+        self.runner._guard()
+
+    def _current(self, kind):
+        self._components_current()
         publisher, runner = self.publisher.read(), self.runner.read()
         account = self.runner.selected["backend"]["allowed_account_ids"][0]
         require(

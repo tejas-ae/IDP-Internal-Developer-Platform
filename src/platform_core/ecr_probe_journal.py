@@ -97,15 +97,22 @@ def _digest(value):
 
 
 class EcrProbeJournal:
-    def __init__(self, coordinator, *, create=False):
+    def __init__(self, coordinator, *, create=False, initialize_unacquired=False):
         require(isinstance(coordinator, WriterAcquisitions), "ecr_probe_original_coordinator")
+        require(
+            type(initialize_unacquired) is bool and (not initialize_unacquired or create is True),
+            "ecr_probe_empty_initialization_mode",
+        )
         self.coordinator = coordinator
         self.binding = deepcopy(coordinator.binding)
         self.target = deepcopy(coordinator.publisher.selected)
         self.path = coordinator.directory / "publisher-probes.json"
         self.poisoned = False
         with coordinator._lock():
-            coordinator._current("publisher")
+            if initialize_unacquired:
+                coordinator._unacquired_preparation()
+            else:
+                coordinator._current("publisher")
             if create:
                 require(not os.path.lexists(self.path), "ecr_probe_journal_exists")
                 self._save(

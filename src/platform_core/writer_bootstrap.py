@@ -353,7 +353,9 @@ class OriginalWriterOperator:
                 create=self.create,
                 clock=self.catalog.clock,
             )
-            self.probes = EcrProbeJournal(self.acquisitions, create=self.create)
+            self.probes = EcrProbeJournal(
+                self.acquisitions, create=self.create, initialize_unacquired=self.create
+            )
             self._inventory(complete=True)
             self.guard(self.binding)
             return self
