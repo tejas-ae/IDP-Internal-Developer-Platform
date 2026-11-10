@@ -1,0 +1,96 @@
+{
+  "classification": "Actual read-only local custody review and inclusive local-call timing; no native API observations",
+  "custody": {
+    "schema": 1,
+    "binding_sha256": "28cfb70bfb2ee27c4eba0893c5e157ed6e7e648e4bcf69b8d4387871e2c70e88",
+    "historical_scope_sha256": "0e5f4b88570285d3ac50d1bedbf413268cf618e5b8562eb1ea7a06388a4560d9",
+    "ancestor_review_sha256": "bc712a165ee19ed4977d8ff7b30b0685d9ca3dc0d1e9cae7925794d873541e68",
+    "partial_hashes": {
+      "acquisitions.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "preparation.json": "7297f1ce9ba7af0c35ec148d8ab3b002829f8c2de695e3cd333a7a11ae0a5082",
+      "operator.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runner-fence.json": "0bc823f16088099ad23eb314ad5c75638000fc0b768f12c56ee550c0bd02c60e",
+      "publisher-fence.json": "208f3a6cb498dbc6a921cf87cc8adc00676de9480c14cd80b7cff7c0ff61a0db",
+      "holder-observations.json": "7a793aff3125666bb41ee572fc635e4f6d0a8346848e8fe5a695170e5de4c148",
+      "remote-acquisitions.json": "31a7cd22df498cd43b950e8f2152e2b43618a59845fa6490c0ec84105543fc00",
+      "acquisitions.json": "2528fda47242b1f4b7ec7b6d5ecc2fc129edb7a88d1b9ee5301d875825141cf4"
+    },
+    "partial_claim_sha256": "091c40bee1b9d5edf11861fe78edd017a1155d5de9b15a20b1289dd7eccc8844",
+    "missing_journal": "publisher-probes.json",
+    "local_progress_absent": true,
+    "native_state_verified": false,
+    "remote_credentials_absent_proven": false,
+    "normal_reopen_supported": false,
+    "retry_authorized": false,
+    "new_journals_created": 0
+  },
+  "catalog_tables_unchanged": 25,
+  "older_history_files_unchanged": 29,
+  "original_partial_files_unchanged": 8,
+  "original_claim_unchanged": true,
+  "timing": {
+    "whole_local_review_seconds": 1.700261292000505,
+    "functions": {
+      "catalog_guard": {
+        "calls": 36,
+        "inclusive_seconds": 1.184650580995367,
+        "max_seconds": 0.038332665997586446
+      },
+      "resources_current": {
+        "calls": 34,
+        "inclusive_seconds": 1.3724672090029344,
+        "max_seconds": 0.04555512500155601
+      },
+      "selection_current": {
+        "calls": 394,
+        "inclusive_seconds": 0.5556341130431974,
+        "max_seconds": 0.0020258339973224793
+      },
+      "identity_current": {
+        "calls": 34,
+        "inclusive_seconds": 0.0725159980065655,
+        "max_seconds": 0.002348375001020031
+      },
+      "pinned_file_read": {
+        "calls": 176,
+        "inclusive_seconds": 0.24773162099154433,
+        "max_seconds": 0.006235583001398481
+      },
+      "mount_custody_current": {
+        "calls": 27,
+        "inclusive_seconds": 0.1605773750161461,
+        "max_seconds": 0.0077758340012223925
+      }
+    },
+    "inclusive_timings_overlap": true,
+    "profiler_overhead_included": true,
+    "native_network_timing_measured": false,
+    "live_startup_budget_forecast": false
+  },
+  "catalog_lock_function_source_verified": true,
+  "catalog_queries_allowlisted": true,
+  "catalog_transactions_forced_rollback": true,
+  "native_api_requests": 0,
+  "resource_commands": 0,
+  "native_preflight": false,
+  "native_changes": 0,
+  "new_journals_created": 0,
+  "success": true,
+  "inputs_sha256": {
+    "src/platform_core/writer_partial_successor_review.py": "8242a278f31786845f75e315fc0239b820acfd63c89a22e45cd6da8fd7be0230",
+    "tests/test_writer_preparation_continuation.py": "bf3b243d6add39e335bbafa09ea8b04df11f55778544e3cf4788760395e8cc6d"
+  },
+  "base_committed_source": "9730affd3bde37ebc58f5b9cae3464efa94e2857",
+  "source_verification": "Locally tested candidate; full hosted verification pending",
+  "local_wrapper_sha256": "559e07b3a65ca799b266987eba502c8439f7278c2e9ab2362fccb2e2ca71dc78",
+  "preliminary_stops_retained": [
+    {
+      "reason": "PostgreSQL read-only transaction refuses the original guard row locks",
+      "stage": "resource construction before partial review"
+    },
+    {
+      "reason": "Local exact-query assertion initially omitted the existing SELECT CTE",
+      "stage": "wrapper query validation before partial review"
+    }
+  ]
+}

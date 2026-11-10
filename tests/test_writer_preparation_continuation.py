@@ -843,3 +843,244 @@ def test_mount_review_pins_tool_objects_after_observation(mount_case):
     review.tools["df"] = review.tools["diskutil"]
     with pytest.raises(Rejected, match="tools_changed"):
         review.current()
+
+
+@pytest.fixture
+def partial_successor(unused_child, monkeypatch):
+    def stop(*args, **kwargs):
+        raise RuntimeError("simulated-probe-initialization-stop")
+
+    with monkeypatch.context() as changes:
+        changes.setattr(writer_bootstrap, "EcrProbeJournal", stop)
+        with successor(unused_child) as preparation:
+            preparation.directory.mkdir(mode=0o700, parents=True)
+            with pytest.raises(RuntimeError, match="simulated-probe"):
+                with make(unused_child[0], preparation):
+                    pytest.fail("Partial successor must never return an operator")
+            directory, claim = preparation.directory, preparation.claim_path
+    return unused_child, directory, claim
+
+
+def partial_review(partial_successor, *, hashes=None, claim_hash=None, mount_review=None):
+    from platform_core.writer_partial_successor_review import review_partial_successor
+
+    unused, directory, claim = partial_successor
+    prepared, child, child_claim = unused
+    return review_partial_successor(
+        prepared[1],
+        prepared[5],
+        {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in child.iterdir()},
+        hashlib.sha256(child_claim.read_bytes()).hexdigest(),
+        hashes
+        if hashes is not None
+        else {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir()},
+        claim_hash if claim_hash is not None else hashlib.sha256(claim.read_bytes()).hexdigest(),
+        mount_review=mount_review,
+    )
+
+
+def test_partial_successor_review_preserves_all_ancestors_and_does_not_reopen(partial_successor, monkeypatch):
+    unused, directory, claim = partial_successor
+    prepared, child, child_claim = unused
+    before = [
+        contents(prepared[4]),
+        contents(child),
+        contents(directory),
+        child_claim.read_bytes(),
+        claim.read_bytes(),
+    ]
+
+    def no_native(*args, **kwargs):
+        pytest.fail("Read-only local custody must not call cloud readers")
+
+    monkeypatch.setattr(prepared[1], "call", no_native)
+    with partial_review(partial_successor) as report:
+        assert report["missing_journal"] == "publisher-probes.json"
+        assert report["local_progress_absent"] is True
+        for key in [
+            "native_state_verified",
+            "remote_credentials_absent_proven",
+            "normal_reopen_supported",
+            "retry_authorized",
+        ]:
+            assert report[key] is False
+        assert report["new_journals_created"] == 0
+        assert not hasattr(report, "claim_child")
+    assert before == [
+        contents(prepared[4]),
+        contents(child),
+        contents(directory),
+        child_claim.read_bytes(),
+        claim.read_bytes(),
+    ]
+    assert not (directory / "publisher-probes.json").exists()
+    with pytest.raises(Rejected):
+        with successor(unused, create=False):
+            pytest.fail("Review cannot repair normal reopening")
+    with pytest.raises(Rejected):
+        with successor(unused):
+            pytest.fail("Review cannot clear the consumed claim")
+
+
+@pytest.mark.parametrize(
+    "name,key",
+    [
+        ("acquisitions.json", "slots"),
+        ("remote-acquisitions.json", "requests"),
+        ("holder-observations.json", "observations"),
+        ("publisher-fence.json", "component"),
+        ("runner-fence.json", "state"),
+    ],
+)
+def test_partial_review_rejects_progress_even_with_matching_new_hashes(partial_successor, name, key):
+    _, directory, _ = partial_successor
+    path = directory / name
+    value = json.loads(path.read_bytes())
+    if key == "component":
+        value[key]["steps"] = {"identity": {"state": "intent"}}
+    elif key == "state":
+        value[key] = "intent"
+    else:
+        value[key] = {"record": {}}
+    path.write_text(json.dumps(value))
+    with pytest.raises(Rejected):
+        with partial_review(partial_successor):
+            pass
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "extra_probe",
+        "missing_file",
+        "wrong_hash",
+        "wrong_claim",
+        "claim_scope",
+        "claim_directory",
+        "receipt_scope",
+        "receipt_time",
+        "targets",
+        "holder_scope",
+        "schema_boolean",
+        "file_mode",
+        "file_hardlink",
+        "file_symlink",
+        "nonempty_lock",
+    ],
+)
+def test_partial_review_refuses_changed_or_unknown_boundary(partial_successor, fault):
+    from datetime import UTC, datetime, timedelta
+
+    _, directory, claim = partial_successor
+    hashes = None
+    claim_hash = None
+    if fault == "extra_probe":
+        (directory / "publisher-probes.json").write_text("{}")
+    elif fault == "missing_file":
+        (directory / "holder-observations.json").unlink()
+    elif fault == "wrong_hash":
+        hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir()}
+        hashes["acquisitions.json"] = "f" * 64
+    elif fault == "wrong_claim":
+        claim_hash = "f" * 64
+    elif fault in {"claim_scope", "claim_directory"}:
+        value = json.loads(claim.read_bytes())
+        if fault == "claim_scope":
+            value["receipt"]["scope_sha256"] = "f" * 64
+        else:
+            value["directory_identity"][1] += 1
+        claim.write_text(json.dumps(value, sort_keys=True, separators=(",", ":")))
+    else:
+        path = directory / "acquisitions.json"
+        if fault == "file_mode":
+            path.chmod(0o644)
+        elif fault == "file_hardlink":
+            os.link(path, directory.parent / "outside-hardlink")
+        elif fault == "file_symlink":
+            other = directory.parent / "outside-data"
+            path.rename(other)
+            path.symlink_to(other)
+        elif fault == "nonempty_lock":
+            (directory / "operator.lock").write_text("not-empty")
+        else:
+            path = directory / (RECEIPT if fault.startswith("receipt_") else "acquisitions.json")
+            if fault == "holder_scope":
+                path = directory / "holder-observations.json"
+            value = json.loads(path.read_bytes())
+            if fault == "receipt_scope":
+                value["scope_sha256"] = "f" * 64
+            elif fault == "receipt_time":
+                value["created_at"] = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+            elif fault == "targets":
+                value["targets_sha256"] = "f" * 64
+            elif fault == "holder_scope":
+                value["holder_selection_sha256"] = "f" * 64
+            else:
+                value["schema"] = True
+            path.write_text(json.dumps(value))
+    with pytest.raises((Rejected, OSError)):
+        with partial_review(partial_successor, hashes=hashes, claim_hash=claim_hash):
+            pass
+
+
+@pytest.mark.parametrize("name", ["operator.lock", "acquisitions.lock"])
+def test_partial_review_requires_both_existing_locks(partial_successor, name):
+    import fcntl
+
+    _, directory, _ = partial_successor
+    with (directory / name).open("rb") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(Rejected, match="writer_partial_busy"):
+            with partial_review(partial_successor):
+                pass
+
+
+@pytest.mark.parametrize("fault", ["partial", "claim", "ancestor"])
+def test_partial_review_rechecks_custody_after_report_is_yielded(partial_successor, fault):
+    unused, directory, claim = partial_successor
+    with pytest.raises(Rejected):
+        with partial_review(partial_successor):
+            if fault == "claim":
+                value = claim.read_bytes()
+                claim.unlink()
+                claim.write_bytes(value)
+                claim.chmod(0o600)
+            elif fault == "ancestor":
+                (unused[1] / "acquisitions.json").write_text("{}")
+            else:
+                (directory / "acquisitions.json").write_text("{}")
+
+
+def test_partial_review_keeps_ancestor_mount_reconciliation_explicit(mount_case, monkeypatch):
+    from platform_core.writer_unused_successor import UnusedPreparationSuccessor
+
+    unused, proposal, make_review, _ = mount_case
+    prepared, child, old_claim = unused
+    mount = make_review()
+    old_bytes = old_claim.read_bytes()
+
+    def stop(*args, **kwargs):
+        raise RuntimeError("simulated-probe-initialization-stop")
+
+    with monkeypatch.context() as changes:
+        changes.setattr(writer_bootstrap, "EcrProbeJournal", stop)
+        with UnusedPreparationSuccessor(
+            prepared[1],
+            prepared[5],
+            proposal["child_hashes"],
+            proposal["claim_sha256"],
+            mount_review=mount,
+        ) as capability:
+            capability.directory.mkdir(mode=0o700, parents=True)
+            with pytest.raises(RuntimeError, match="simulated-probe"):
+                with make(prepared, capability):
+                    pass
+            partial = unused, capability.directory, capability.claim_path
+            scope = capability.scope
+    with partial_review(partial, mount_review=mount) as report:
+        assert report["historical_scope_sha256"] == scope
+        assert report["normal_reopen_supported"] is False
+    assert old_claim.read_bytes() == old_bytes
+    with pytest.raises(Rejected, match="claim_directory_changed"):
+        with partial_review(partial):
+            pass

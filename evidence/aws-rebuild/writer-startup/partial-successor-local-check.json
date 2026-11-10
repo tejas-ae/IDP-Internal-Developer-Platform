@@ -1,0 +1,45 @@
+{
+  "classification": "Local read-only partial-successor custody regression checks",
+  "inputs_sha256": {
+    "src/platform_core/writer_partial_successor_review.py": "8242a278f31786845f75e315fc0239b820acfd63c89a22e45cd6da8fd7be0230",
+    "tests/test_writer_preparation_continuation.py": "bf3b243d6add39e335bbafa09ea8b04df11f55778544e3cf4788760395e8cc6d"
+  },
+  "broader_run_inputs": {
+    "src/platform_core/writer_partial_successor_review.py": "8242a278f31786845f75e315fc0239b820acfd63c89a22e45cd6da8fd7be0230",
+    "tests/test_writer_preparation_continuation.py": "4d97109aaa5ab8aa4f1215331a1199c3cefa56447e528942848c81c65e618b0a"
+  },
+  "runs": [
+    {
+      "report": "local.xml",
+      "junit_sha256": "e794c5b8f5bd71d9ac8490cf2b7f4d81df02b69ba0b52d9ab49a6eca5b547932",
+      "python_counts": {
+        "tests": 105,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "duration_seconds": 232.11
+    },
+    {
+      "report": "final-focused.xml",
+      "junit_sha256": "ae4e6e1dc2aa61eb9ee827d9f6d1486952841f00895f71ae6899a0642b8cdce4",
+      "python_counts": {
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "duration_seconds": 96.61
+    }
+  ],
+  "counts_overlap": true,
+  "broader_run_precedes_final_mount_case_and_optional_argument": "Final 27-case focused run covers the new mount case and all partial-review cases; broader 105-case run covers the prior test revision.",
+  "new_cases": 27,
+  "lint": "passed",
+  "format": "passed",
+  "native_changes": 0,
+  "new_claims_created_outside_fixtures": 0,
+  "retained_history_modified": false,
+  "native_preflight": false,
+  "success": true
+}
