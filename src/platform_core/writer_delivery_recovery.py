@@ -266,6 +266,10 @@ class RecoveredPublisherDelivery(PublisherDelivery):
         expected = {preparation.scope}
         if isinstance(preparation, UnusedPreparationSuccessor):
             expected.add(preparation.retained_preparation.scope)
+        from platform_core.writer_startup_successor import StartupPreparationSuccessor
+
+        if isinstance(preparation, StartupPreparationSuccessor):
+            expected.add(preparation.retained_preparation.retained_preparation.scope)
         require(type(value) is str and value in expected, "publisher_recovery_historical_preparation_scope")
 
     def _prepare_parents(self):

@@ -1569,3 +1569,6 @@ Retain incomplete hosted run 42730011738: all 4,409 Python cases pass, but the t
 
 
 Verify source `88ee5a0` fully: hosted run 42732955054 passes 4,409 Python, 49 Terraform and 28 container checks. Original artifact/archive digests, 437 inputs and 834 selected cases match. Retain the earlier canceled run and a dropped monitoring connection; direct successful collection completes without an extra rerun. Publish the full receipt. The read-only eight-file boundary and measurements are verified evidence, not a creation/retry capability or successful native startup. No runtime/cloud changes occur.
+
+
+Implement a fixed-location startup successor with a separate exclusive claim, all six ancestor locks and exact root/complete/partial custody. Keep historical scopes read-only; pin both parent objects and extend delivery scope validation only for the concrete new ancestry. 122 broader checks pass before the final additions; all 29 final focused cases pass, with overlap. Explicitly load isolated source and retain the initial stale-fixture stop. All 49 retained-image input paths stay unchanged. No real runtime claim or native resource is created. Document the required one-use Secret-release handoff before attempting pre-release assembly; the startup fix and hosted verification remain pending.

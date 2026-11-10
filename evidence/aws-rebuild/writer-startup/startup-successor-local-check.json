@@ -1,0 +1,53 @@
+{
+  "classification": "Local fixed-location startup successor capability, retained ancestry and delivery-scope checks",
+  "inputs_sha256": {
+    "src/platform_core/writer_partial_successor_review.py": "23b1f89c21f76e507e3d6ebd37a5208428a0ee97a24a6a619f4f4c4da59c1780",
+    "src/platform_core/writer_startup_successor.py": "2e2f47e487e2139855d0ada539dccf5ad122d61f4d620cb7719a2749e354bb65",
+    "src/platform_core/writer_delivery_recovery.py": "f74cdf7f7b991a3af50eef32bfc5041f073da871a5052197a43a16128cf4c836",
+    "tests/test_writer_preparation_continuation.py": "a986adb133612ae1889a1941705d53b40e1bae40c66aafcf31e0b99f331c93b9"
+  },
+  "broader_run_inputs_sha256": {
+    "src/platform_core/writer_partial_successor_review.py": "edf048510c9bc0c0c863ef97998134cd368a26ea1bd237e8b274d886c2a6997d",
+    "src/platform_core/writer_startup_successor.py": "44b3ad08c3d74559c9d41c9ff837ad7aff5d84dd8b01b84b57fa9525604ebf80",
+    "tests/test_writer_preparation_continuation.py": "febf9ea91a232611cde2bdd4a017f6072209ae9b9ff19fee6d730602bdf24e36",
+    "src/platform_core/writer_delivery_recovery.py": "1804bc9e49e2b8b65c7b07801bb6529a3d62b19fe86952ed744c307ce6a21713"
+  },
+  "runs": [
+    {
+      "junit_sha256": "590f53d9f13e1daec329dcaf6e5b140f00e671aeca0423e9daa47f2c95178526",
+      "python_counts": {
+        "tests": 122,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "seconds": 300.372
+    },
+    {
+      "junit_sha256": "60bd4a1ba8f6b28ab9aab69829fde3671c47cdc24f5caa6c452f379bc24b4813",
+      "python_counts": {
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "seconds": 104.887
+    }
+  ],
+  "counts_overlap": true,
+  "broader_run_precedes_final_ancestry_pins_and_delivery_mount_cases": true,
+  "new_cases": 24,
+  "isolated_source_imports_explicitly_selected": true,
+  "preliminary_stop_retained": "Initial fixture setup expired its observation; final runs explicitly select the isolated source tree. Freshness limits unchanged.",
+  "retained_holder_input_paths_unchanged_from_previous_operator_source": 49,
+  "lint": "passed",
+  "format": "passed",
+  "native_services": "simulated",
+  "retained_runtime_claims_created": 0,
+  "retained_runtime_files_changed": false,
+  "native_changes": 0,
+  "native_preflight": false,
+  "startup_fix_implemented": false,
+  "live_execution_authorized": false,
+  "success": true
+}

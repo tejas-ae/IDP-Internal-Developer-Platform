@@ -112,8 +112,22 @@ def _journals(values, binding, ancestor):
     )
 
 
+class _HistoricalPartialPreparation(UnusedPreparationSuccessor):
+    """Existing-only ancestry view, never a normal partial-operator reopen."""
+
+    def __enter__(self):
+        raise Rejected("writer_partial_review_context_required")
+
+    def current(self):
+        require(
+            self._retained_preparation is self._original_retained_preparation,
+            "writer_partial_ancestor_changed",
+        )
+        super().current()
+
+
 @contextmanager
-def review_partial_successor(
+def _locked_partial_successor(
     resources,
     parent_hashes,
     child_hashes,
@@ -138,7 +152,7 @@ def review_partial_successor(
         )
         # Constructor derives the historical path/scope only. Never enter this
         # capability: its normal existing-child gate must still reject eight files.
-        shape = UnusedPreparationSuccessor(
+        shape = _HistoricalPartialPreparation(
             resources,
             parent_hashes,
             child_hashes,
@@ -263,7 +277,41 @@ def review_partial_successor(
             "retry_authorized": False,
             "new_journals_created": 0,
         }
+        # Open only a historical, existing-only view under the locks already
+        # held above. Its inherited complete-child gate remains unchanged.
+        shape.used = True
+        shape._view = ancestor._view
+        shape._retained_preparation = shape._original_retained_preparation = ancestor
+        shape._custody_check = shape._original_custody_check = inventory
         try:
-            yield deepcopy(report)
+            shape._load_claim()
+            shape.current()
+            yield shape, deepcopy(report)
         finally:
-            inventory()
+            try:
+                inventory()
+            finally:
+                shape.close()
+
+
+@contextmanager
+def review_partial_successor(
+    resources,
+    parent_hashes,
+    child_hashes,
+    child_claim_hash,
+    partial_hashes,
+    partial_claim_hash,
+    *,
+    mount_review=None,
+):
+    with _locked_partial_successor(
+        resources,
+        parent_hashes,
+        child_hashes,
+        child_claim_hash,
+        partial_hashes,
+        partial_claim_hash,
+        mount_review=mount_review,
+    ) as (_, report):
+        yield deepcopy(report)

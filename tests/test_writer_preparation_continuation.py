@@ -1084,3 +1084,233 @@ def test_partial_review_keeps_ancestor_mount_reconciliation_explicit(mount_case,
     with pytest.raises(Rejected, match="claim_directory_changed"):
         with partial_review(partial):
             pass
+
+
+def startup_successor(partial_successor, *, create=True):
+    from platform_core.writer_startup_successor import StartupPreparationSuccessor
+
+    unused, partial, partial_claim = partial_successor
+    prepared, child, child_claim = unused
+    return StartupPreparationSuccessor(
+        prepared[1],
+        prepared[5],
+        {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in child.iterdir()},
+        hashlib.sha256(child_claim.read_bytes()).hexdigest(),
+        {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in partial.iterdir()},
+        hashlib.sha256(partial_claim.read_bytes()).hexdigest(),
+        create=create,
+    )
+
+
+def test_startup_successor_creates_once_without_repairing_any_ancestor(partial_successor):
+    unused, partial, partial_claim = partial_successor
+    prepared, child, child_claim = unused
+    directories = [prepared[4], child, partial]
+    before = [contents(d) for d in directories]
+    claims = [child_claim.read_bytes(), partial_claim.read_bytes()]
+    with startup_successor(partial_successor) as cap:
+        old = cap.retained_preparation
+        assert old.create is False
+        assert old.scope == json.loads(partial_claim.read_bytes())["receipt"]["scope_sha256"]
+        assert (
+            old.retained_preparation.scope == json.loads(child_claim.read_bytes())["receipt"]["scope_sha256"]
+        )
+        assert cap.directory not in directories and cap.scope != old.scope
+        assert cap.directory.parent.name == "writer-startup-recoveries"
+        for action in [old.unprogressed, old.claim_child, old.__enter__]:
+            with pytest.raises(Rejected):
+                action()
+        with pytest.raises(Rejected):
+            with make(prepared, old, create=False):
+                pytest.fail("Historical partial view cannot reopen an operator")
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, cap) as operator:
+            assert operator.acquisitions._load()["slots"] == {}
+            assert operator.remote.read()["requests"] == {}
+        new_directory, new_claim = cap.directory, cap.claim_path
+        after = contents(new_directory)
+        claim_bytes = new_claim.read_bytes()
+    with pytest.raises(Rejected):
+        old.current()
+    assert [contents(d) for d in directories] == before
+    assert [child_claim.read_bytes(), partial_claim.read_bytes()] == claims
+    assert not (partial / "publisher-probes.json").exists()
+    with pytest.raises(Rejected):
+        with startup_successor(partial_successor):
+            pytest.fail("A consumed coordinator claim cannot be cleared")
+    with startup_successor(partial_successor, create=False) as existing:
+        assert existing.directory == new_directory
+        with make(prepared, existing, create=False):
+            pass
+    assert contents(new_directory) == after and new_claim.read_bytes() == claim_bytes
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "partial_hashes",
+        "partial_claim",
+        "child_hashes",
+        "directory",
+        "create",
+        "retained_parent",
+        "retained_grandparent",
+    ],
+)
+def test_startup_successor_rejects_scope_change(partial_successor, fault):
+    with startup_successor(partial_successor) as cap:
+        if fault == "partial_hashes":
+            cap.partial_hashes["acquisitions.json"] = "f" * 64
+        elif fault == "partial_claim":
+            cap.partial_claim_hash = "f" * 64
+        elif fault == "child_hashes":
+            cap.child_hashes["acquisitions.json"] = "f" * 64
+        elif fault == "directory":
+            cap.directory = cap.directory.with_name("another-attempt")
+        elif fault == "retained_parent":
+            cap._retained_preparation = cap.retained_preparation.retained_preparation
+        elif fault == "retained_grandparent":
+            cap.retained_preparation._retained_preparation = None
+        else:
+            cap.create = False
+        with pytest.raises(Rejected):
+            cap.unprogressed()
+
+
+def test_startup_successor_partial_creation_keeps_every_old_claim_consumed(partial_successor, monkeypatch):
+    unused, partial, partial_claim = partial_successor
+    prepared = unused[0]
+    before = contents(partial), partial_claim.read_bytes()
+
+    def stop(*a, **kw):
+        raise RuntimeError("simulated-new-coordinator-stop")
+
+    with monkeypatch.context() as changes:
+        changes.setattr(writer_bootstrap, "EcrProbeJournal", stop)
+        with startup_successor(partial_successor) as cap:
+            cap.directory.mkdir(parents=True, mode=0o700)
+            with pytest.raises(RuntimeError, match="new-coordinator-stop"):
+                with make(prepared, cap):
+                    pass
+            assert cap.claim_path.exists()
+            assert not (cap.directory / "publisher-probes.json").exists()
+    for create in [True, False]:
+        with pytest.raises(Rejected):
+            with startup_successor(partial_successor, create=create):
+                pass
+    assert (contents(partial), partial_claim.read_bytes()) == before
+
+
+def test_startup_successor_claim_sync_failure_never_releases_another_attempt(partial_successor, monkeypatch):
+    def fail_sync(*args):
+        raise OSError("simulated-claim-sync-failure")
+
+    with startup_successor(partial_successor) as cap:
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with monkeypatch.context() as changes:
+            changes.setattr(os, "fsync", fail_sync)
+            with pytest.raises(OSError, match="claim-sync"):
+                with make(partial_successor[0][0], cap):
+                    pass
+        assert cap.claim_path.exists()
+        assert not any(cap.directory.iterdir())
+    with pytest.raises(Rejected):
+        with startup_successor(partial_successor):
+            pass
+
+
+@pytest.mark.parametrize("which", ["root", "complete_child", "partial_child"])
+@pytest.mark.parametrize("name", ["operator.lock", "acquisitions.lock"])
+def test_startup_successor_holds_all_six_ancestor_locks(partial_successor, which, name):
+    import fcntl
+
+    unused, partial, _ = partial_successor
+    directory = {"root": unused[0][4], "complete_child": unused[1], "partial_child": partial}[which]
+    with startup_successor(partial_successor):
+        with (directory / name).open("rb") as handle:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def test_startup_successor_refuses_changed_partial_custody_while_open(partial_successor):
+    with pytest.raises(Rejected):
+        with startup_successor(partial_successor) as cap:
+            (partial_successor[1] / "acquisitions.json").write_text("{}")
+            cap.current()
+
+
+def test_startup_successor_rechecks_native_caller_before_creation(partial_successor, monkeypatch):
+    resources = partial_successor[0][0][1]
+    monkeypatch.setattr(resources, "call", lambda *args: {"Account": "0" * 12, "Arn": "foreign"})
+    with pytest.raises(Rejected, match="original_caller"):
+        with startup_successor(partial_successor):
+            pytest.fail("Changed native caller must not obtain a creation gate")
+
+
+def test_startup_successor_retains_explicit_mount_custody(mount_case, monkeypatch):
+    from platform_core.writer_startup_successor import StartupPreparationSuccessor
+    from platform_core.writer_unused_successor import UnusedPreparationSuccessor
+
+    unused, proposal, make_review, _ = mount_case
+    prepared, child, old_claim = unused
+    mount = make_review()
+    original_claim = old_claim.read_bytes()
+
+    def stop(*a, **kw):
+        raise RuntimeError("simulated-probe-stop")
+
+    with monkeypatch.context() as changes:
+        changes.setattr(writer_bootstrap, "EcrProbeJournal", stop)
+        with UnusedPreparationSuccessor(
+            prepared[1], prepared[5], proposal["child_hashes"], proposal["claim_sha256"], mount_review=mount
+        ) as old:
+            old.directory.mkdir(parents=True, mode=0o700)
+            with pytest.raises(RuntimeError, match="probe-stop"):
+                with make(prepared, old):
+                    pass
+            directory, claim = old.directory, old.claim_path
+    hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir()}
+    claim_hash = hashlib.sha256(claim.read_bytes()).hexdigest()
+    before, old_bytes = contents(directory), claim.read_bytes()
+    with StartupPreparationSuccessor(
+        prepared[1],
+        prepared[5],
+        proposal["child_hashes"],
+        proposal["claim_sha256"],
+        hashes,
+        claim_hash,
+        mount_review=mount,
+    ) as fresh:
+        assert fresh._scope()["parent_mount_custody_scope"] == mount.scope
+        assert fresh.retained_preparation.scope == json.loads(old_bytes)["receipt"]["scope_sha256"]
+        fresh.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, fresh):
+            pass
+    assert contents(directory) == before and claim.read_bytes() == old_bytes
+    assert old_claim.read_bytes() == original_claim
+    with pytest.raises(Rejected, match="claim_directory_changed"):
+        with StartupPreparationSuccessor(
+            prepared[1], prepared[5], proposal["child_hashes"], proposal["claim_sha256"], hashes, claim_hash
+        ):
+            pass
+
+
+@pytest.mark.parametrize("which", ["current", "partial", "complete", "foreign", "none"])
+def test_startup_successor_delivery_scopes_require_exact_retained_ancestry(partial_successor, which):
+    from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
+
+    with startup_successor(partial_successor) as cap:
+        delivery = object.__new__(RecoveredPublisherDelivery)
+        delivery.writer_preparation = cap
+        values = {
+            "current": cap.scope,
+            "partial": cap.retained_preparation.scope,
+            "complete": cap.retained_preparation.retained_preparation.scope,
+            "foreign": "f" * 64,
+            "none": None,
+        }
+        if which in {"foreign", "none"}:
+            with pytest.raises(Rejected, match="historical_preparation_scope"):
+                delivery._historical_preparation_scope(values[which])
+        else:
+            delivery._historical_preparation_scope(values[which])
