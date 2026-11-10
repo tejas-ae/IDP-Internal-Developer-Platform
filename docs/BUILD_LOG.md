@@ -1566,3 +1566,6 @@ Add a read-only review for the exact eight-file successor stop, preserving missi
 
 
 Retain incomplete hosted run 42730011738: all 4,409 Python cases pass, but the twenty-minute job cap cancels Terraform before image checks. Verify and preserve its original Python artifact; do not mark full verification successful. Raise only the verification job allowance to thirty minutes after an exact parsed-workflow comparison. Keep all checks and the native sixty-second startup deadline unchanged. Also publish the three-request GitHub timing sample and concrete history-preserving coordinator constraints. A new full-source run remains required.
+
+
+Verify source `88ee5a0` fully: hosted run 42732955054 passes 4,409 Python, 49 Terraform and 28 container checks. Original artifact/archive digests, 437 inputs and 834 selected cases match. Retain the earlier canceled run and a dropped monitoring connection; direct successful collection completes without an extra rerun. Publish the full receipt. The read-only eight-file boundary and measurements are verified evidence, not a creation/retry capability or successful native startup. No runtime/cloud changes occur.

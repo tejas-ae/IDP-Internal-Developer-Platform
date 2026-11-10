@@ -1,0 +1,28 @@
+{
+  "observed_at": "2026-11-10T01:35:41.659331+00:00",
+  "classification": "Exact-source hosted partial-successor custody review verification; no native execution or source cutover",
+  "source_commit": "88ee5a008820bee4c0a80e9e2e7d7c63320562f4",
+  "run_id": 42732955054,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/42732955054",
+  "artifact_digest": "sha256:03ba19977593540d90518967db0a45bca0cdaedd411f88e4ed54a18267ee6b96",
+  "source_archive_sha256": "bb190923772290544d7d1d0d699f58ca1f5031714e09f31fe04681a908da27e7",
+  "source_input_count": 437,
+  "critical_source_hashes": {
+    "src/platform_core/writer_partial_successor_review.py": "8242a278f31786845f75e315fc0239b820acfd63c89a22e45cd6da8fd7be0230",
+    "tests/test_writer_preparation_continuation.py": "bf3b243d6add39e335bbafa09ea8b04df11f55778544e3cf4788760395e8cc6d"
+  },
+  "python_counts": {
+    "tests": 4409,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_regression_cases_included": 834,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "success": true
+}
