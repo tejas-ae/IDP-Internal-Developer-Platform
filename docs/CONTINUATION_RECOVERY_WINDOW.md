@@ -286,3 +286,26 @@ The actual local review also passes against the retained records: all eight part
 The whole local review takes **1.700 seconds** with profiling enabled. Thirty-six catalog guards take 1.185 seconds inclusive in total, with a 0.038-second maximum in this sample. Selection, file, identity and mount checks are also counted. These inclusive timings overlap and must not be added together. This measures the current local review path, not the failed startup call graph or network/port-forward delay. It does not support removing fresh guards or forecasting live startup success.
 
 Recovery still needs a separately claimed canonical coordinator that binds all retained ancestry without completing, moving or retargeting this partial successor. Fresh failed-helper/delivery/cache/native-policy observations and renewed matching TLS inputs are required before a concrete new live proposal. No successor creation capability, native preflight, live approval, holder startup or policy change is added by this review.
+
+
+## Measured GitHub reads and next coordinator constraints
+
+Three actual reads through the unchanged `GithubReader` inspect the existing verification run, its attempt and jobs. They take **0.307, 0.313 and 0.375 seconds**, totaling 0.995 seconds. Reader-module bytes match verified source `22c3d48`; no job is dispatched and no holder context is claimed. [Read-only timing receipt](../evidence/aws-rebuild/writer-startup/github-reader-timing.json). This is one three-request sample including CLI startup and transport, not a latency bound. `GithubHoldingReader.collect` performs eight bracketed reads, including workflow reads not measured here. Repeated collections must be represented in the startup budget; this sample alone cannot forecast the complete interval.
+
+The next coordinator design must preserve the existing plan and these constraints. It is not implemented or approved by this checkpoint:
+
+- Keep the four-file root, complete nine-file child, partial eight-file successor and both claims unchanged. Hold their existing locks while validating ancestry; published reports alone cannot act as capabilities.
+- Use one separate canonical recovery directory and exclusive durable claim, derived from the original binding and retained partial-claim digest. No arbitrary retry suffix, claim reset, missing-file completion or retargeting is acceptable.
+- Bind root/child/partial hashes, both original claims, reviewed mount custody, failed helper/delivery lineage, verified source and exact image compatibility into the new scope. Empty local journals remain insufficient proof of remote credential absence.
+- Complete work that does not require a Running holder before configuration release. Keep fresh Running-holder, action, policy and credential/probe checks at their existing effect boundaries. Charge startup age from the actual native process start; never restart or enlarge the sixty-second budget.
+- Measure or explicitly bound the remaining SDK, Kubernetes, eight-read GitHub collection, port-forward and TLS paths together. Current local/three-request timings are inputs, not proof of a complete live budget.
+- Require fresh identity/tool/TLS and failed-job/helper/cache/policy observations before publishing a new exact live scope. That scope needs new explicit approval and must state any helper replacement, shared cache rollout and service-deny effects. It cannot inherit consumed approvals.
+
+No new coordinator, claim, holder, Secret, job, policy write, proof admission or teardown is performed by this design.
+
+
+## Full Python suite passed; CI time allowance corrected
+
+Hosted run 42730011738 for `e2edf4d` passes all **4,409 Python tests**, then reaches the verification job's twenty-minute maximum during Terraform checks. GitHub records cancellation; both image checks are skipped. The original Python report and artifact digest are retained. This is not full-source verification. [Exact incomplete-run receipt](../evidence/aws-rebuild/writer-startup/partial-successor-ci-timeout.json).
+
+The verification job allowance increases from twenty to thirty minutes so the expanded integration suite can finish Terraform and image checks. Parsed workflow comparison confirms this is the only workflow setting changed. All checks, permissions, publishing-identity condition and ordering remain the same. The native holder's sixty-second startup deadline is unchanged. The corrected workflow/source requires a new full run; the canceled history is not overwritten. No AWS or runtime changes occur.

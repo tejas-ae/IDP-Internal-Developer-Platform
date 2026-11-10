@@ -1,0 +1,30 @@
+{
+  "classification": "Actual read-only GitHub CLI reader timing against the existing verification run, not a holding session",
+  "run_id": 42730011738,
+  "observed_commit": "e2edf4df9d5636796bfad4dd2ea245c45ae76a6a",
+  "reader_inputs_from_verified_source": "22c3d48f2b3b76d20e8ef06dd5ef76cc7d681ef0",
+  "reader_module_sha256": "08942a4210bd91ac8d846ea2c0dac78d0bbfc4c03a3ae9b782e07576bb35d40c",
+  "reads": [
+    {
+      "kind": "latest_run",
+      "seconds": 0.3066059580014553
+    },
+    {
+      "kind": "attempt",
+      "seconds": 0.3130478330022015
+    },
+    {
+      "kind": "jobs",
+      "seconds": 0.37519041700215894
+    }
+  ],
+  "total_seconds": 0.9948442080058157,
+  "request_count": 3,
+  "response_cache": false,
+  "new_jobs_dispatched": 0,
+  "holder_context_verified": false,
+  "whole_startup_forecast": false,
+  "aws_api_calls": 0,
+  "native_changes": 0,
+  "success": true
+}

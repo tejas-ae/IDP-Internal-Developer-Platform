@@ -1,0 +1,22 @@
+{
+  "source_commit": "e2edf4df9d5636796bfad4dd2ea245c45ae76a6a",
+  "run_id": 42730011738,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/42730011738",
+  "conclusion": "cancelled",
+  "cause": "CI job exceeded its 20-minute maximum execution time",
+  "artifact_digest": "sha256:57ab62b92dcc496f5ab7d0c3ffbc6824972a02570fe9a703699e95de8cee77ae",
+  "retained_reports": [
+    "tests.xml"
+  ],
+  "python_counts": {
+    "tests": 4409,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "terraform_step": "canceled at CI job deadline",
+  "image_checks": "not run",
+  "full_source_verification": false,
+  "native_changes": 0,
+  "success": false
+}
