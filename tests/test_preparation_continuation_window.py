@@ -31,7 +31,9 @@ from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
 
 
-@pytest.fixture(params=["preparation-continuation-window.py", "unused-successor-window.py"])
+@pytest.fixture(
+    params=["preparation-continuation-window.py", "unused-successor-window.py", "startup-recovery-window.py"]
+)
 def window(tmp_path, monkeypatch, request):
     monkeypatch.setenv("IDP_WRITER_LEDGER", str(tmp_path / "ledger"))
     monkeypatch.setenv("IDP_RETAINED_RUNTIME", str(tmp_path / "runtime"))
@@ -327,10 +329,13 @@ def test_cache_readiness_uses_the_scoped_metadata_route_and_checks_original_agen
     if fault == "scope_hash":
         reviewed["scope_sha256"] = "f" * 64
     durable_save(m.CACHE / "review.json", reviewed)
-    previous = m.LEDGER / (
-        "writer-preparation-continuation-cache"
-        if m.CACHE.name == "writer-unused-successor-cache"
-        else "writer-fresh-source-cache"
+    previous = (
+        m.LEDGER
+        / {
+            "writer-preparation-continuation-cache": "writer-fresh-source-cache",
+            "writer-unused-successor-cache": "writer-preparation-continuation-cache",
+            "writer-startup-recovery-cache": "writer-unused-successor-cache",
+        }[m.CACHE.name]
     )
     previous.mkdir(mode=0o700)
     durable_save(previous / "execution.json", {"stages": {"restore": {"result": "verified"}}})
@@ -552,11 +557,81 @@ def test_native_operations_uses_diagnostic_wrapper(window, monkeypatch):
     assert (m.FOLDER / "startup-diagnostics.json").exists()
 
 
-@pytest.fixture
-def compatibility_window(tmp_path, monkeypatch):
+@pytest.fixture(params=["unused-successor-window.py", "startup-recovery-window.py"])
+def compatibility_window(tmp_path, monkeypatch, request):
     from types import SimpleNamespace
 
-    return window.__wrapped__(tmp_path, monkeypatch, SimpleNamespace(param="unused-successor-window.py"))
+    return window.__wrapped__(tmp_path, monkeypatch, SimpleNamespace(param=request.param))
+
+
+@pytest.fixture
+def startup_window(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    return window.__wrapped__(tmp_path, monkeypatch, SimpleNamespace(param="startup-recovery-window.py"))
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        None,
+        "scope",
+        "binding",
+        "successful",
+        "execution_scope",
+        "proof",
+        "removal",
+        "teardown",
+        "authenticated",
+        "result",
+    ],
+)
+def test_latest_retained_startup_stop_requires_original_failed_unproved_history(
+    startup_window, monkeypatch, fault
+):
+    m = startup_window
+    folder = m.LEDGER / "writer-unused-successor-window"
+    folder.mkdir(mode=0o700)
+    binding = {"original": "action"}
+    scope = {"binding": binding}
+    expected = checksum(scope)
+    monkeypatch.setattr(m, "RETAINED_STOP_SCOPE", expected)
+    review = {"scope": scope, "scope_sha256": expected}
+    execution = {
+        "scope_sha256": expected,
+        "state": "stopped_requires_review",
+        "proofs_admitted": 0,
+        "application_resource_deletions": 0,
+        "shared_teardown": False,
+    }
+    if fault == "scope":
+        review["scope_sha256"] = "f" * 64
+    elif fault == "binding":
+        binding = {"foreign": "action"}
+    elif fault == "successful":
+        execution["state"] = "verified"
+    elif fault == "execution_scope":
+        execution["scope_sha256"] = "f" * 64
+    elif fault == "proof":
+        execution["proofs_admitted"] = 1
+    elif fault == "removal":
+        execution["application_resource_deletions"] = 1
+    elif fault == "teardown":
+        execution["shared_teardown"] = True
+    elif fault in {"authenticated", "result"}:
+        durable_save(
+            folder / ("runner-authenticated.json" if fault == "authenticated" else "window-result.json"), {}
+        )
+    durable_save(folder / "window-review.json", review)
+    durable_save(folder / "window-execution.json", execution)
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    if fault:
+        with pytest.raises(AssertionError):
+            m.retained_startup_stop(binding)
+    else:
+        assert m.retained_startup_stop(binding) == review
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+    assert not tuple(m.FOLDER.iterdir())
 
 
 @pytest.mark.parametrize(

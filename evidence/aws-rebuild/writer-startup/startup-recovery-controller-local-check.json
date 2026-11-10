@@ -1,0 +1,76 @@
+{
+  "classification": "Local separately scoped startup-recovery controller checks and limited read-only preparation; no live window",
+  "inputs_sha256": {
+    "evidence/aws-rebuild/writer-startup/startup-recovery-window.py": "b649f9fd7d1508293aeb804c52a9a2c279f56f77b0bbfc529160306cef555ae9",
+    "tests/test_preparation_continuation_window.py": "03b18db24b5a990efc7b1ff77bbe3cb44bd84c65d862da95fa6eed70ddbeb7bc",
+    "tests/test_holder_creation_client.py": "69e5a79fc647468e66238ec35ace6b3cab7b66111f3fd8e84f314618c10b25db"
+  },
+  "python_counts": {
+    "tests": 220,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "f42b5509f0b427cfff91c0fbf179507020bbf7db6ab5e37f30d69fb96165f276",
+  "seconds": 76.503,
+  "isolated_source_imports_explicitly_selected": true,
+  "new_cases_since_configuration_release_source": 72,
+  "consumed_controller_sha256_unchanged": "8e09f06d9b0da8dcf2895b5bbda4b39545a68e8b648ab14272c0c2ae43629eca",
+  "unchanged_orchestration_ast": [
+    "execute_combined",
+    "exclusive_claim",
+    "cache_operation",
+    "wait_for_runner",
+    "verify_retained_compatibility",
+    "NativeOperations"
+  ],
+  "retained_holder_input_paths_unchanged": 49,
+  "checks": [
+    "third controller variant retains one-use approval, exclusive claim, failure stop and conditional cache restoration",
+    "compatibility guard reuses the exact existing retained-image checks",
+    "latest stopped helper/delivery history is bound into separate ancestry without reopening partial coordinator",
+    "real local HTTPS assembly/release with actual original write-adapter binding method tested only after Running",
+    "constructor failure sends no configuration; uncertain configuration send is retained",
+    "fresh native cache observation matches prior restored default generation eleven"
+  ],
+  "local_tls_preparation": {
+    "classification": "Separate local-only TLS renewal, original private attachment copy and tool-pin check",
+    "previous_connection_files_unchanged": 17,
+    "tool_pins_match": true,
+    "local_server_context_parses": true,
+    "native_preflight": false,
+    "listener_created": false,
+    "remote_writes": 0,
+    "writer_credentials_acquired": 0,
+    "success": true
+  },
+  "cache_preparation": {
+    "observed_at": "2026-11-10T23:52:50.040615+00:00",
+    "classification": "Actual read-only agent baseline and fresh unexecuted cache request preparation",
+    "same_original_addon_and_daemonset_identity": true,
+    "default_configuration_verified": true,
+    "active_and_ready": true,
+    "generation": 11,
+    "prior_restoration_matches": true,
+    "fresh_client_request_tokens": 2,
+    "sdk_requests_validated": 2,
+    "scope_sha256": "ed5e84d951d1b8b0621d654da72108072956818ed5b2541eaad26edc026942e4",
+    "controller_sha256": "29b7dc94ee7e9ae8948406050176da5e3b35469d5ea0de5d49348085add30493",
+    "approval_absent": true,
+    "execution_absent": true,
+    "aws_updates": 0,
+    "shared_teardown": false,
+    "success": true
+  },
+  "preliminary_test_stop_retained": "Initial test expected a file-existence exception; original diagnostics instead refused an in-memory second invocation first. Test corrected; no production no-replay guard changed.",
+  "lint": "passed",
+  "format": "passed",
+  "controller_native_preflight": false,
+  "retained_runtime_claims_created": 0,
+  "native_writes": 0,
+  "credential_samples": 0,
+  "approval_absent": true,
+  "execution_absent": true,
+  "live_execution_authorized": false,
+  "success": true
+}

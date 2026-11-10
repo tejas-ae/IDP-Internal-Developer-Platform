@@ -343,6 +343,87 @@ def test_reserved_secret_has_no_http_send_or_started_clock(handoff_case):
     assert all(value not in repr(s["handoff"]) for value in s["secret_body"]["data"].values())
 
 
+@pytest.mark.parametrize("fault", [None, "assembly", "uncertain_send"])
+def test_recovery_controller_prepares_before_release_and_binds_only_after_running(
+    secret_case, tmp_path, monkeypatch, fault
+):
+    from contextlib import ExitStack
+    from types import SimpleNamespace
+
+    from test_preparation_continuation_window import startup_window
+
+    from platform_core import writer_bootstrap
+    from platform_core.deletion_inventory import checksum
+
+    m = startup_window.__wrapped__(tmp_path, monkeypatch)
+    s = secret_case
+    gate = HolderReleaseGate(s["startup"])
+    from platform_core.writer_sources import OriginalWriterResources
+
+    resources = object.__new__(OriginalWriterResources)
+    resources.operator = None
+    resources.catalog = s["catalog"]
+    resources.identity = SimpleNamespace(selection=s["creation"].selection)
+    resources.binding = s["creation"].binding
+    resources.selected = {}
+    if fault == "uncertain_send":
+        s["creation_uncertain"] = True
+
+    if fault == "assembly":
+
+        def fail(*args, **kwargs):
+            raise RuntimeError("simulated-constructor-stop")
+
+        monkeypatch.setattr(writer_bootstrap, "EcrProbeJournal", fail)
+
+    with ExitStack() as stack:
+        client = stack.enter_context(
+            s["make"](catalog=s["catalog"], creation=s["creation"], startup=s["startup"], release=gate)
+        )
+        reader = PodStdioHoldingReader(
+            s["creation"].binding, s["startup"].selected, client, s["catalog"].guard, clock=s["catalog"].clock
+        )
+        sources = replace(s["secret_sources"], runner_holder=reader)
+        resources.bundle = sources
+        resources.publisher_api, resources.runner_api = sources.publisher_api, sources.runner_api
+        root = s["creation"].selection.root / ".local/cloud/writer-actions" / checksum(s["creation"].binding)
+        root.mkdir(parents=True, mode=0o700)
+        live = dict(
+            client=client,
+            catalog=s["catalog"],
+            selection=s["creation"].selection,
+            budget=s["startup"],
+            preparation=None,
+            stack=stack,
+        )
+
+        def verify(current):
+            for name in ("publisher_ready", "deployment_observed", "sources_prepared"):
+                m.startup_checkpoint(current, name)
+            return m.prepare_and_release_holder(current, sources, s["secret_body"])
+
+        if fault:
+            expected = RuntimeError if fault == "assembly" else Rejected
+            with pytest.raises(expected):
+                m.verify_with_diagnostics(live, m.FOLDER, verify)
+            assert len(secret_posts(s)) == (0 if fault == "assembly" else 1)
+            assert resources.operator is None
+        else:
+            operator = m.verify_with_diagnostics(live, m.FOLDER, verify)
+            assert len(secret_posts(s)) == 1
+            assert gate.state == "waiting" and s["startup"].state == "prepared"
+            with pytest.raises(Rejected, match="effects_not_started"):
+                resources.bind(operator)
+            assert resources.operator is None
+            s["release_gate"] = gate
+            running_handoff_pod(s)
+            resources.bind(operator)
+            assert resources.operator is operator
+        assert s["creation"]._read()["slots"]["secret"]["send_claimed"] is True
+        with pytest.raises(AssertionError):
+            m.verify_with_diagnostics(live, m.FOLDER, verify)
+
+
 def test_empty_operator_assembles_before_exact_secret_release(handoff_case):
     from datetime import timedelta
 
