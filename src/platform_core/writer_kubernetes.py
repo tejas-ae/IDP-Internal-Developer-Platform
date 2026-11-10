@@ -1,7 +1,8 @@
-"""Original operator HTTP client; fixed reads and non-persistent reviews only.
+"""Original operator HTTP client; fixed reads, reviews and journaled holder writes.
 
 Authentication tokens stay in memory. Holder TokenReviews additionally require
-the original current catalog action. This client creates no Pod, grant or role.
+the original current catalog action. No generic resource writes or permission
+grants are exposed.
 """
 
 import base64
@@ -186,6 +187,7 @@ class OriginalKubernetesClient(httpx.Client):
         self.creation_selection_scope = None
         self.creation_mutex = threading.Lock()
         self._pending_create = None
+        self._pending_secret_release = None
         self.image_update = self._original_image_update = image_update
         self.image_update_scope = None if image_update is None else image_update.scope
         self._pending_image_update = None
@@ -539,7 +541,16 @@ class OriginalKubernetesClient(httpx.Client):
                     self.authenticated and self._pending_create == (kind, checksum(value)),
                     "writer_kube_creation_dispatch_required",
                 )
-                self.creation.claim_send(kind, value)
+                if self._pending_secret_release is None:
+                    self.creation.claim_send(kind, value)
+                else:
+                    from platform_core.writer_secret_release import PreparedSecretRelease
+
+                    require(
+                        kind == "secret" and type(self._pending_secret_release) is PreparedSecretRelease,
+                        "writer_kube_original_prepared_release",
+                    )
+                    self._pending_secret_release._authorize(self, value)
             else:
                 self._catalog()
                 require(
@@ -811,6 +822,40 @@ class OriginalKubernetesClient(httpx.Client):
             raise
         finally:
             self._pending_create = None
+            self.creation_mutex.release()
+
+    def release_prepared_holder(self, handoff):
+        """Send the exact Secret once through its reserved in-memory handoff."""
+        from platform_core.writer_secret_release import PreparedSecretRelease
+
+        require(type(handoff) is PreparedSecretRelease, "writer_kube_original_prepared_release")
+        require(self.creation_mutex.acquire(blocking=False), "writer_kube_creation_busy")
+        try:
+            self._current()
+            handoff._before_send(self)
+            self._pending_holder()
+            self._absent_creation("secret")
+            self.release.start()
+            handoff._start_send(self)
+            body = deepcopy(handoff._body)
+            self._pending_create = "secret", checksum(body)
+            self._pending_secret_release = handoff
+            response = self.post(
+                self._creation_path("secret", collection=True), json=body, follow_redirects=False
+            )
+            require(response.status_code == 201, "writer_kube_creation_unacknowledged")
+            self.creation.acknowledge("secret", body, _json(response.content))
+            handoff._complete()
+            self._current()
+            return response
+        except BaseException:
+            self.poisoned = True
+            handoff._fail()
+            if self._original_startup is not None:
+                self._original_startup.fail()
+            raise
+        finally:
+            self._pending_create = self._pending_secret_release = None
             self.creation_mutex.release()
 
     def _image_update_observations(self):

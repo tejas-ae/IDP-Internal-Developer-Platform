@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from test_writer_exchange import certificates as runtime_certificates
 from test_writer_kubernetes import (
     ACCOUNT,
     ARN,
@@ -52,7 +53,7 @@ def saved_creating(creating):
 
 
 @pytest.fixture
-def secret_case(saved_creating, bootstrap_case, certificates):
+def secret_case(saved_creating, bootstrap_case, runtime_certificates):
     s = saved_creating
     b = bootstrap_case
     # The older attachment fixture uses the same temporary executable name.
@@ -121,10 +122,10 @@ def secret_case(saved_creating, bootstrap_case, certificates):
         "address": "127.0.0.1",
         "port": 5443,
         "server_name": "operator.test",
-        "certificate_sha256": "e" * 64,
+        "certificate_sha256": runtime_certificates["pin"],
     }
-    body = j.prepare_secret(sources, endpoint, certificates["ca"])
-    s.update(secret_body=body, secret_client=client, startup=budget)
+    body = j.prepare_secret(sources, endpoint, runtime_certificates["ca"])
+    s.update(secret_body=body, secret_client=client, startup=budget, secret_sources=sources)
     yield s
 
 
@@ -291,3 +292,406 @@ def test_expiry_after_secret_is_accepted_preserves_uncertainty_without_retry(sec
     slot = s["creation"]._read()["slots"]["secret"]
     assert slot["dispatched"] and slot["send_claimed"] and slot["acknowledged"] is None
     assert s["startup"].state == "failed" and s["secret_path"] in s["objects"]
+
+
+@pytest.fixture
+def handoff_case(secret_case):
+    from platform_core.writer_bootstrap import OriginalWriterOperator
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = secret_case
+    release = HolderReleaseGate(s["startup"])
+    with s["make"](
+        catalog=s["catalog"], creation=s["creation"], startup=s["startup"], release=release
+    ) as client:
+        selected = s["startup"].selected
+        runner = PodStdioHoldingReader(
+            s["creation"].binding, selected, client, s["catalog"].guard, clock=s["catalog"].clock
+        )
+        sources = replace(s["secret_sources"], runner_holder=runner)
+        handoff = PreparedSecretRelease(client, sources, s["secret_body"]).reserve()
+        operator = OriginalWriterOperator(
+            s["creation"].selection,
+            s["catalog"],
+            sources,
+            create=True,
+            startup=s["startup"],
+            pre_release=handoff,
+        )
+        from platform_core.deletion_inventory import checksum
+
+        directory = (
+            s["creation"].selection.root / ".local/cloud/writer-actions" / checksum(s["creation"].binding)
+        )
+        directory.mkdir(parents=True, mode=0o700)
+        s.update(handoff=handoff, prepared_operator=operator, prepared_client=client, release_gate=release)
+        yield s
+        operator.close()
+
+
+def secret_posts(s):
+    path = s["secret_path"].rsplit("/", 1)[0]
+    return [r for r in s["requests"] if r["method"] == "POST" and r["path"] == path]
+
+
+def test_reserved_secret_has_no_http_send_or_started_clock(handoff_case):
+    s = handoff_case
+    slot = s["creation"]._read()["slots"]["secret"]
+    assert slot["dispatched"] and slot["send_claimed"] and slot["acknowledged"] is None
+    assert not secret_posts(s)
+    assert s["startup"].state == s["release_gate"].state == "prepared"
+    assert all(value not in repr(s["handoff"]) for value in s["secret_body"]["data"].values())
+
+
+def test_empty_operator_assembles_before_exact_secret_release(handoff_case):
+    from datetime import timedelta
+
+    s = handoff_case
+    with s["prepared_operator"] as operator:
+        assert s["objects"][s["pod_path"]]["status"]["phase"] == "Pending"
+        assert s["startup"].state == "prepared" and not secret_posts(s)
+        with pytest.raises(Rejected, match="effects_not_started"):
+            operator.guard(operator.binding)
+        response = s["prepared_client"].release_prepared_holder(s["handoff"])
+        assert response.status_code == 201 and len(secret_posts(s)) == 1
+        assert s["startup"].state == "prepared" and s["release_gate"].state == "waiting"
+        with pytest.raises(Rejected, match="effects_not_started"):
+            operator.guard(operator.binding)
+        s["tick"] += 125
+        assert s["release_gate"].remaining() == 115
+        s["now"] += timedelta(seconds=3)
+        pod = s["objects"][s["pod_path"]]
+        pod["status"] = {
+            "phase": "Running",
+            "containerStatuses": [
+                {
+                    "name": "holder",
+                    "restartCount": 0,
+                    "state": {"running": {"startedAt": (s["now"] - timedelta(seconds=3)).isoformat()}},
+                }
+            ],
+        }
+        s["release_gate"].observe_running(pod)
+        assert s["startup"].remaining() == 57
+        operator.guard(operator.binding)
+        assert operator.acquisitions._load()["slots"] == {}
+        assert operator.remote.read()["requests"] == {}
+
+
+@pytest.mark.parametrize("route", ["ordinary", "early_handoff", "second_reservation"])
+def test_reserved_secret_cannot_use_another_send_route(handoff_case, route):
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = handoff_case
+    with pytest.raises(Rejected):
+        if route == "ordinary":
+            s["prepared_client"].create_holder("secret", s["secret_body"])
+        elif route == "early_handoff":
+            s["prepared_client"].release_prepared_holder(s["handoff"])
+        else:
+            PreparedSecretRelease(s["prepared_client"], s["handoff"].sources, s["secret_body"]).reserve()
+    assert not secret_posts(s)
+    assert s["creation"]._read()["slots"]["secret"]["send_claimed"] is True
+
+
+def test_uncertain_prepared_secret_response_never_resends(handoff_case):
+    s = handoff_case
+    s["creation_uncertain"] = True
+    with s["prepared_operator"]:
+        with pytest.raises(Rejected, match="unacknowledged"):
+            s["prepared_client"].release_prepared_holder(s["handoff"])
+        assert len(secret_posts(s)) == 1
+        with pytest.raises(Rejected):
+            s["prepared_client"].release_prepared_holder(s["handoff"])
+        assert len(secret_posts(s)) == 1
+        assert s["creation"]._read()["slots"]["secret"]["acknowledged"] is None
+
+
+@pytest.mark.parametrize("operation", ["publisher", "runner", "credential", "probe"])
+def test_prepared_operator_cannot_dispatch_effects(handoff_case, operation):
+    s = handoff_case
+    with s["prepared_operator"] as op:
+        with pytest.raises(Rejected, match="effects_not_started"):
+            if operation == "publisher":
+                op.publisher.install("identity")
+            elif operation == "runner":
+                op.runner.install()
+            elif operation == "credential":
+                op.acquisitions._current("runner")
+            else:
+                op.probes._context(
+                    "old", s["startup"], lambda: pytest.fail("No probe observation before release")
+                )
+        assert op.acquisitions._load()["slots"] == {}
+        assert op.remote.read()["requests"] == {}
+        assert op.publisher.journal["steps"] == {} and op.runner.journal["state"] == "prepared"
+        assert not secret_posts(s)
+
+
+@pytest.mark.parametrize("fault", ["body", "sources", "record", "pending", "secret_present", "client_closed"])
+def test_prepared_release_refuses_drift_before_any_secret_send(handoff_case, fault):
+    s = handoff_case
+    with s["prepared_operator"]:
+        if fault == "body":
+            s["handoff"]._body["data"]["ca.pem"] = "changed"
+        elif fault == "sources":
+            s["handoff"].sources.publisher_selected["role"]["id"] = "changed"
+        elif fault == "record":
+            s["creation"].pinned.digest = "f" * 64
+        elif fault == "pending":
+            s["objects"][s["pod_path"]]["status"]["phase"] = "Running"
+        elif fault == "client_closed":
+            s["prepared_client"].close()
+        else:
+            s["missing"].discard(s["secret_path"])
+            s["objects"][s["secret_path"]] = {"kind": "Secret"}
+        with pytest.raises(Rejected):
+            s["prepared_client"].release_prepared_holder(s["handoff"])
+        assert not secret_posts(s)
+        assert s["startup"].state == "failed"
+
+
+def test_preparation_is_constructor_thread_only(handoff_case, monkeypatch):
+    import threading
+
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    finish = PreparedSecretRelease._finish
+    results = []
+
+    def check(self, op):
+        def other_thread():
+            try:
+                op.publisher.read()
+            except Rejected as error:
+                results.append(str(error))
+
+        thread = threading.Thread(target=other_thread)
+        thread.start()
+        thread.join(3)
+        assert not thread.is_alive()
+        return finish(self, op)
+
+    monkeypatch.setattr(PreparedSecretRelease, "_finish", check)
+    with handoff_case["prepared_operator"]:
+        assert results == ["secret_release_constructor_only"]
+        assert not secret_posts(handoff_case)
+
+
+def test_failed_preparation_preserves_reserved_send_and_partial_history(handoff_case, monkeypatch):
+    from platform_core import writer_bootstrap
+
+    s = handoff_case
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("simulated-pre-release-assembly-stop")
+
+    monkeypatch.setattr(writer_bootstrap, "EcrProbeJournal", fail)
+    with pytest.raises(RuntimeError, match="pre-release-assembly-stop"):
+        with s["prepared_operator"]:
+            pass
+    assert not secret_posts(s)
+    assert s["creation"]._read()["slots"]["secret"]["send_claimed"] is True
+    assert s["startup"].state == "failed"
+    with pytest.raises(Rejected):
+        s["prepared_client"].release_prepared_holder(s["handoff"])
+
+
+def running_handoff_pod(s):
+    pod = s["objects"][s["pod_path"]]
+    pod["metadata"]["creationTimestamp"] = s["now"].isoformat()
+    image = pod["spec"]["containers"][0]["image"]
+    pod["status"] = {
+        "phase": "Running",
+        "conditions": [{"type": k, "status": "True"} for k in ["Ready", "Initialized", "ContainersReady"]],
+        "containerStatuses": [
+            {
+                "name": "holder",
+                "ready": True,
+                "started": True,
+                "restartCount": 0,
+                "containerID": "containerd://" + "a" * 64,
+                "imageID": image,
+                "state": {"running": {"startedAt": s["now"].isoformat()}},
+            }
+        ],
+    }
+    s["release_gate"].observe_running(pod)
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_pre_release_assembly_then_real_tls_tokenreview_uses_original_budget(
+    handoff_case, bootstrap_case, runtime_certificates, late
+):
+    import socket
+    import threading
+
+    from platform_core.writer_auth import TOKEN_REVIEW
+    from platform_core.writer_remote import HeldWriterAcquisitions
+    from platform_core.writer_runtime import HolderRuntime, OperatorHolderConnection
+
+    s = handoff_case
+    with s["prepared_operator"] as op:
+        s["prepared_client"].release_prepared_holder(s["handoff"])
+        running_handoff_pod(s)
+        c = op.sources.runner_holder.selected["context"]
+        now = int(s["catalog"].clock().timestamp())
+        claims = {
+            "iss": c["issuer"],
+            "aud": [op.verifier.audience],
+            "sub": "system:serviceaccount:" + c["namespace"] + ":terraform",
+            "iat": now,
+            "nbf": now,
+            "exp": now + 300,
+            "jti": "fixture-pre-release-token",
+            "kubernetes.io": {
+                "namespace": c["namespace"],
+                "serviceaccount": {"name": "terraform", "uid": c["service_account_uid"]},
+                "pod": {"name": c["pod_name"], "uid": c["pod_uid"]},
+            },
+        }
+        token = bootstrap_case["a"]["issuer"].sign(claims)
+        s["token_review_response"] = lambda request: {
+            "apiVersion": "authentication.k8s.io/v1",
+            "kind": "TokenReview",
+            "spec": request["spec"],
+            "status": {
+                "authenticated": True,
+                "audiences": [op.verifier.audience],
+                "user": {
+                    "username": claims["sub"],
+                    "uid": c["service_account_uid"],
+                    "groups": [
+                        "system:serviceaccounts",
+                        "system:serviceaccounts:" + c["namespace"],
+                        "system:authenticated",
+                    ],
+                    "extra": {
+                        "authentication.kubernetes.io/pod-name": [c["pod_name"]],
+                        "authentication.kubernetes.io/pod-uid": [c["pod_uid"]],
+                        "authentication.kubernetes.io/credential-id": ["JTI=" + claims["jti"]],
+                    },
+                },
+            },
+        }
+        held = HeldWriterAcquisitions(
+            op.binding,
+            op.verifier.scope,
+            "runner",
+            lambda *a: pytest.fail("Authentication cannot acquire a credential"),
+            clock=s["catalog"].clock,
+        )
+        host, client = socket.socketpair()
+        endpoint = {
+            "address": "127.0.0.1",
+            "port": 5443,
+            "server_name": "operator.test",
+            "certificate_sha256": runtime_certificates["pin"],
+        }
+        runtime = HolderRuntime(
+            held, endpoint, runtime_certificates["ca"], lambda audience: token, connected_socket=client
+        )
+        results, errors = [], []
+
+        def hold():
+            try:
+                results.append(runtime.run())
+            except Exception as error:
+                errors.append(type(error).__name__)
+
+        thread = threading.Thread(target=hold, daemon=True)
+        thread.start()
+        connection = OperatorHolderConnection(
+            op.remote, op.observations, "runner", host, runtime_certificates["server"](), startup=s["startup"]
+        )
+        try:
+            if late:
+                s["tick"] += 61
+                with pytest.raises(Rejected, match="open_unresolved_no_retry"):
+                    connection.open()
+                assert s["startup"].state == "failed"
+            else:
+                connection.open()
+                assert s["startup"].state == "completed"
+                connection.finish()
+            assert op.remote.read()["requests"] == {} and not held.held
+        finally:
+            connection.close()
+            client.close()
+            thread.join(3)
+        assert not thread.is_alive()
+        reviews = [r for r in s["requests"] if r["path"] == TOKEN_REVIEW]
+        assert len(reviews) == (0 if late else 1)
+        if not late:
+            assert not errors and results == [{"commands_completed": 0, "permission_denial_verified": False}]
+
+
+def test_prepared_acquisition_dispatch_still_reads_current_native_policy(handoff_case, monkeypatch):
+    s = handoff_case
+    with s["prepared_operator"] as op:
+        s["prepared_client"].release_prepared_holder(s["handoff"])
+        running_handoff_pod(s)
+
+        def changed():
+            raise Rejected("fixture_policy_changed")
+
+        monkeypatch.setattr(op.publisher, "read", changed)
+        with pytest.raises(Rejected, match="fixture_policy_changed"):
+            op.acquisitions._current("runner")
+        op.acquisitions._initialized = False
+        with pytest.raises(Rejected, match="initialization_finished"):
+            op.acquisitions._current("runner")
+        assert op.acquisitions._load()["slots"] == {}
+
+
+def test_pre_release_preparation_requires_fresh_native_policy(handoff_case, monkeypatch):
+    s = handoff_case
+    api = s["handoff"].sources.publisher_api
+    value = deepcopy(api.snapshot())
+    value["role"]["id"] = "AROA" + "Z" * 17
+    monkeypatch.setattr(api, "snapshot", lambda: value)
+    with pytest.raises(Rejected):
+        with s["prepared_operator"]:
+            pass
+    assert not secret_posts(s) and s["startup"].state == "failed"
+
+
+def test_saved_send_flags_cannot_reconstruct_the_in_memory_handoff(handoff_case):
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = handoff_case
+    other = PreparedSecretRelease(s["prepared_client"], s["handoff"].sources, s["secret_body"])
+    other._phase = "reserved"
+    with pytest.raises(Rejected, match="reservation_not_retained"):
+        other._current()
+    assert not secret_posts(s)
+
+
+def test_matching_handoff_metadata_cannot_use_another_handoffs_operator(handoff_case):
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = handoff_case
+    with s["prepared_operator"] as op:
+        other = PreparedSecretRelease(s["prepared_client"], s["handoff"].sources, s["secret_body"])
+        with pytest.raises(Rejected, match="original_operator"):
+            other._match(op)
+        assert not secret_posts(s)
+
+
+def test_prepared_release_expiry_after_remote_acceptance_stays_unresolved(handoff_case):
+    s = handoff_case
+
+    def expire(path):
+        if path == s["secret_path"].rsplit("/", 1)[0]:
+            s["tick"] += 241
+
+    s["after"] = expire
+    with s["prepared_operator"]:
+        with pytest.raises(Rejected):
+            s["prepared_client"].release_prepared_holder(s["handoff"])
+        assert s["secret_path"] in s["objects"]
+        assert len(secret_posts(s)) == 1 and s["startup"].state == "failed"
+        assert s["creation"]._read()["slots"]["secret"]["acknowledged"] is None
+        with pytest.raises(Rejected):
+            s["prepared_client"].release_prepared_holder(s["handoff"])
+        assert len(secret_posts(s)) == 1

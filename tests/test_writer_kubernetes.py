@@ -266,6 +266,8 @@ print(json.dumps({{'apiVersion':'client.authentication.k8s.io/v1','kind':'ExecCr
                     "spec": json.loads(body)["spec"],
                     "status": {"authenticated": False},
                 }
+                if state.get("token_review_response") is not None:
+                    result = state["token_review_response"](json.loads(body))
             elif self.command == "PATCH" and self.path == state.get("pod_path"):
                 update = state["image_update"]
                 retained = update._read(custody=True)

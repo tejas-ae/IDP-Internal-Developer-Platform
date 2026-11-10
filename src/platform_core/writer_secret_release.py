@@ -1,0 +1,307 @@
+"""One original Secret send after empty operator preparation, without retries.
+
+Reservation consumes the existing durable send slot before preparation. Only
+this in-memory object can hand it to its original client; saved flags cannot
+restore the capability. Construction and reservation do not send HTTP writes.
+"""
+
+import base64
+import os
+import stat
+import threading
+from copy import deepcopy
+
+from platform_core.deletion_inventory import checksum, require
+from platform_core.runner_contract import Rejected
+from platform_core.writer_acquisition import WriterAcquisitions
+from platform_core.writer_messages import _json
+from platform_core.writer_release import HolderReleaseGate
+
+
+class PreparedSecretRelease:
+    def __init__(self, client, sources, body, *, preparation=None):
+        from platform_core.writer_bootstrap import WriterBootstrapSources
+        from platform_core.writer_kubernetes import OriginalKubernetesClient
+        from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
+
+        require(
+            isinstance(client, OriginalKubernetesClient)
+            and client.authenticated is True
+            and not client.poisoned
+            and not client.is_closed
+            and isinstance(sources, WriterBootstrapSources)
+            and client.creation is not None
+            and isinstance(client.release, HolderReleaseGate)
+            and client.release.startup is client.startup
+            and client.release.state == client.startup.state == "prepared"
+            and sources.runner_holder.client is client
+            and sources.runner_holder.selected == client.startup.selected,
+            "secret_release_original_prepared_components",
+        )
+        creation = client.creation
+        if creation.replacement is None:
+            require(preparation is None, "secret_release_initial_preparation")
+        else:
+            require(
+                isinstance(preparation, OriginalPreparationContinuation)
+                and preparation.create is True
+                and creation.replacement.writer_preparation is preparation,
+                "secret_release_original_preparation",
+            )
+            preparation.match(creation.selection, creation.plan.catalog, creation.binding)
+        self.client, self.sources, self.preparation = client, sources, preparation
+        self.creation, self.startup, self.release = creation, client.startup, client.release
+        self._original = client, sources, preparation, creation, self.startup, self.release
+        self._body = deepcopy(body)
+        self.binding = deepcopy(creation.binding)
+        self.source_scope = sources.scope()
+        self.scope = self._scope = checksum(self._selection())
+        self._phase = "new"
+        self._record_pin = creation.pinned.digest
+        self._operator = self._acquisitions = self._thread = None
+        self._reservation = self._original_reservation = None
+        self._authorized = False
+        self._mutex = threading.RLock()
+        self._current()
+        data = self._body.get("data", {})
+        try:
+            profile = _json(base64.b64decode(data["profile.json"], validate=True))
+            ca = base64.b64decode(data["ca.pem"], validate=True).decode("ascii")
+        except ValueError, KeyError, TypeError, UnicodeError:
+            raise Rejected("secret_release_original_configuration") from None
+        require(
+            creation.active_plan().configuration(sources, profile["endpoint"], ca) == self._body,
+            "secret_release_original_configuration",
+        )
+
+    def __repr__(self):
+        return f"PreparedSecretRelease(phase={self._phase}, configuration_private=True)"
+
+    def _selection(self):
+        return {
+            "binding": self.binding,
+            "creation": self.creation.scope,
+            "sources": self.sources.scope(),
+            "selected": self.startup.selected,
+            "release": self.release.scope,
+            "preparation": None if self.preparation is None else self.preparation.scope,
+            "body_sha256": checksum(self._body),
+        }
+
+    def _current(self):
+        current = self.client, self.sources, self.preparation, self.creation, self.startup, self.release
+        require(
+            all(a is b for a, b in zip(current, self._original, strict=True))
+            and self._phase != "failed"
+            and self.scope == self._scope == checksum(self._selection())
+            and self.sources.scope() == self.source_scope
+            and self.client.creation is self.creation
+            and self.client.startup is self.startup
+            and self.client.release is self.release,
+            "secret_release_components_changed",
+        )
+        require(
+            self.client.authenticated is True and not self.client.poisoned and not self.client.is_closed,
+            "secret_release_client_unavailable",
+        )
+        require(
+            self._phase == "new"
+            or self._reservation is not None
+            and self._reservation is self._original_reservation,
+            "secret_release_reservation_not_retained",
+        )
+        self.startup.match(self.binding, self.creation.active_plan().selected)
+        record = self.creation._read()
+        require(self.creation.pinned.digest == self._record_pin, "secret_release_record_changed")
+        slot = record["slots"]["secret"]
+        require(
+            slot is not None and slot["body_sha256"] == checksum(self._body),
+            "secret_release_original_slot",
+        )
+        return slot
+
+    def _unprogressed(self):
+        if self.preparation is not None:
+            self.preparation.unprogressed()
+            return
+        root = self.creation.selection.root / ".local/cloud/writer-actions" / checksum(self.binding)
+        require(root.resolve() == root, "secret_release_original_directory")
+        if root.exists():
+            info = root.lstat()
+            require(
+                stat.S_ISDIR(info.st_mode)
+                and info.st_uid == os.getuid()
+                and stat.S_IMODE(info.st_mode) == 0o700
+                and not any(root.iterdir()),
+                "secret_release_operator_already_started",
+            )
+
+    def reserve(self):
+        with self._mutex:
+            require(self.client.creation_mutex.acquire(blocking=False), "secret_release_busy")
+            try:
+                slot = self._current()
+                require(
+                    self._phase == "new"
+                    and not slot["dispatched"]
+                    and not slot["send_claimed"]
+                    and slot["acknowledged"] is None
+                    and self.startup.state == self.release.state == "prepared",
+                    "secret_release_already_reserved",
+                )
+                self._unprogressed()
+                self.client._pending_holder()
+                self.client._absent_creation("secret")
+                self.creation.dispatch("secret", self._body)
+                self.creation.claim_send("secret", self._body)
+                self._record_pin = self.creation.pinned.digest
+                self._reservation = self._original_reservation = object()
+                self._phase = "reserved"
+                self._current()
+                return self
+            except BaseException:
+                self._fail()
+                raise
+            finally:
+                self.client.creation_mutex.release()
+
+    def _match(self, operator):
+        self._current()
+        require(
+            operator.sources is self.sources
+            and operator.selection is self.creation.selection
+            and operator.catalog is self.creation.plan.catalog
+            and operator.continuation is self.preparation
+            and operator.startup is self.startup
+            and operator.create is True
+            and operator.pre_release is self
+            and operator._original_pre_release is self
+            and (self._operator is None or self._operator is operator),
+            "secret_release_original_operator",
+        )
+
+    def _begin(self, operator):
+        with self._mutex:
+            self._match(operator)
+            require(self._phase == "reserved" and self._operator is None, "secret_release_preparation_used")
+            require(self.startup.state == self.release.state == "prepared", "secret_release_started_early")
+            self._unprogressed()
+            self.client._pending_holder()
+            self.client._absent_creation("secret")
+            self._operator, self._thread = operator, threading.get_ident()
+            self._phase = "assembling"
+
+    def _guard(self, operator):
+        self._match(operator)
+        if self._phase == "assembling":
+            require(
+                threading.get_ident() == self._thread
+                and operator._preparing
+                and self.startup.state == self.release.state == "prepared",
+                "secret_release_constructor_only",
+            )
+        else:
+            require(
+                self._phase == "released"
+                and not operator._preparing
+                and self.startup.state in {"active", "completed"},
+                "secret_release_effects_not_started",
+            )
+
+    def _register_acquisitions(self, acquisitions):
+        self._guard(self._operator)
+        require(self._acquisitions is None, "secret_release_acquisitions_already_bound")
+        self._acquisitions = acquisitions
+
+    def _initializing(self, acquisitions):
+        self._guard(self._operator)
+        require(
+            self._phase == "assembling" and self._acquisitions is acquisitions,
+            "secret_release_initialization_finished",
+        )
+
+    def _empty(self, operator):
+        self._match(operator)
+        operator._inventory(complete=True)
+        require(
+            operator.acquisitions is self._acquisitions
+            and not operator.acquisitions.held
+            and not operator.acquisitions.poisoned
+            and operator.acquisitions._load()["slots"] == {}
+            and operator.remote.read()["requests"] == {}
+            and operator.observations._load()["observations"] == {}
+            and operator.probes._load()["requests"] == {}
+            and operator.publisher.journal["steps"] == {}
+            and operator.runner.journal["state"] == "prepared",
+            "secret_release_operator_progressed",
+        )
+
+    def _finish(self, operator):
+        with self._mutex:
+            self._guard(operator)
+            self._empty(operator)
+            self.client._pending_holder()
+            self.client._absent_creation("secret")
+            self._phase = "ready"
+
+    def _before_send(self, client):
+        with self._mutex:
+            require(client is self.client and self._phase == "ready", "secret_release_not_ready")
+            require(self.startup.state == self.release.state == "prepared", "secret_release_started_early")
+            self._empty(self._operator)
+
+    def _start_send(self, client):
+        with self._mutex:
+            require(client is self.client and self._phase == "ready", "secret_release_already_sent")
+            self._current()
+            self._phase = "sending"
+
+    def _authorize(self, client, body):
+        with self._mutex:
+            slot = self._current()
+            require(
+                client is self.client
+                and self._phase == "sending"
+                and not self._authorized
+                and slot["dispatched"]
+                and slot["send_claimed"]
+                and slot["acknowledged"] is None
+                and body == self._body
+                and self.startup.state == "prepared"
+                and self.release.state == "waiting",
+                "secret_release_original_send_required",
+            )
+            self._authorized = True
+
+    def _complete(self):
+        with self._mutex:
+            require(self._phase == "sending" and self._authorized, "secret_release_send_unclaimed")
+            self._record_pin = self.creation.pinned.digest
+            require(self._current()["acknowledged"] is not None, "secret_release_unacknowledged")
+            self._phase = "released"
+
+    def _fail(self):
+        self._phase = "failed"
+        self.startup.fail()
+
+
+class _PreparedAcquisitions(WriterAcquisitions):
+    """Only empty constructor checks differ; dispatch uses the original checks."""
+
+    def __init__(self, release, *args, **kwargs):
+        self._release = release
+        self._initialized = False
+        release._register_acquisitions(self)
+        try:
+            super().__init__(*args, **kwargs)
+        finally:
+            self._initialized = True
+
+    def _current(self, kind):
+        if not self._initialized:
+            self._release._initializing(self)
+            self._components_current()
+            self.publisher.read()
+            self.runner.read()
+            return None
+        return super()._current(kind)

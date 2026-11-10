@@ -1575,3 +1575,6 @@ Implement a fixed-location startup successor with a separate exclusive claim, al
 
 
 Verify coordinator source `8200b68` fully: hosted run 42749592363 passes 4,433 Python, 49 Terraform and 28 container checks. Artifact/archive digests, all 438 inputs, four critical hashes and 858 selected cases match. Publish the receipt without initializing any real coordinator or changing the active runtime. The next startup work is a concrete one-use Secret-release handoff and gated pre-release assembly; native startup success and a new approved live scope remain outstanding.
+
+
+Reserve the original Secret send before the fresh coordinator claims its directory, then assemble an empty operator before releasing holder configuration. Bind the one-use capability to original in-memory components and exact private configuration; preserve the default creation gate and unknown-response no-resend behavior. Prepared-state effects refuse, and post-release dispatch retains fresh policy/holder checks. All 378 local regressions pass, including twenty-six new cases, real local HTTPS/TLS and a retained-ancestry composition check. All 49 retained holder-image inputs remain unchanged. Record exact inputs and test evidence; hosted verification and new controller integration remain required. No real runtime claim, native change, sample, proof admission or teardown occurs.

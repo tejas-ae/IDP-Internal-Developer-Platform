@@ -83,7 +83,9 @@ class OriginalWriterOperator:
     live API/transport installation remains separate from this composition seam.
     """
 
-    def __init__(self, selection, catalog, sources, *, create=False, startup=None, continuation=None):
+    def __init__(
+        self, selection, catalog, sources, *, create=False, startup=None, continuation=None, pre_release=None
+    ):
         require(
             isinstance(selection, RetainedWriterSelection)
             and isinstance(catalog, WriterOperatorCatalog)
@@ -112,11 +114,21 @@ class OriginalWriterOperator:
                 "writer_bootstrap_original_startup",
             )
             startup.match(catalog.binding, sources.runner_holder.selected)
+        self.pre_release = self._original_pre_release = pre_release
+        self._preparing = False
+        if pre_release is not None:
+            from platform_core.writer_secret_release import PreparedSecretRelease
+
+            require(type(pre_release) is PreparedSecretRelease, "writer_bootstrap_original_pre_release")
+            pre_release._match(self)
 
     def __repr__(self):
         return f"OriginalWriterOperator(open={self.fd is not None}, closed={self.closed})"
 
     def _selection(self):
+        require(self.pre_release is self._original_pre_release, "writer_bootstrap_pre_release_changed")
+        if self.pre_release is not None:
+            self.pre_release._match(self)
         require(self.continuation is self._original_continuation, "writer_bootstrap_continuation_changed")
         if self.continuation is not None:
             self.continuation.match_sources(self.selection, self.catalog, self.sources)
@@ -176,6 +188,8 @@ class OriginalWriterOperator:
             self._receipt.read()
 
     def guard(self, binding):
+        if self.pre_release is not None:
+            self.pre_release._guard(self)
         self._owned()
         require(binding == self.binding, "writer_bootstrap_original_binding")
         snapshot = self.catalog.guard(deepcopy(binding))
@@ -238,7 +252,10 @@ class OriginalWriterOperator:
         require(not self.used and not self.closed, "writer_bootstrap_already_used")
         self.used = True
         try:
-            if self.startup is not None:
+            if self.pre_release is not None:
+                self.pre_release._begin(self)
+                self._preparing = True
+            elif self.startup is not None:
                 self.startup.remaining()
             self._selection()
             observed = self.catalog.inspect()
@@ -330,7 +347,15 @@ class OriginalWriterOperator:
                 s.deployment_reader,
                 runner_holder=runner,
             )
-            self.acquisitions = WriterAcquisitions(
+            acquisition_type = WriterAcquisitions
+            acquisition_args = ()
+            if self.pre_release is not None:
+                from platform_core.writer_secret_release import _PreparedAcquisitions
+
+                acquisition_type = _PreparedAcquisitions
+                acquisition_args = (self.pre_release,)
+            self.acquisitions = acquisition_type(
+                *acquisition_args,
                 self.directory,
                 self.binding,
                 self.publisher,
@@ -358,8 +383,14 @@ class OriginalWriterOperator:
             )
             self._inventory(complete=True)
             self.guard(self.binding)
+            if self.pre_release is not None:
+                self.pre_release._finish(self)
+                self._preparing = False
             return self
         except BaseException:
+            self._preparing = False
+            if self.pre_release is not None:
+                self.pre_release._fail()
             if self._original_startup is not None:
                 self._original_startup.fail()
             self.close()

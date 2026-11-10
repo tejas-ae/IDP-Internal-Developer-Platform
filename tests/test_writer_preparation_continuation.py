@@ -11,6 +11,7 @@ from test_holder_creation import setup as creation_case
 from test_holder_replacement import failed_parent
 from test_writer_delivery import recovery_setup, setup
 from test_writer_pod import setup as pod_case
+from test_writer_probe_credentials import ORIGINAL_CLIENT
 from test_writer_resource_reads import (
     acquisition_case,
     attachment_case,
@@ -37,6 +38,7 @@ from platform_core.holder_creation import HolderCreationJournal, HolderReplaceme
 from platform_core.runner_contract import Rejected
 from platform_core.writer_acquisition import WriterAcquisitions
 from platform_core.writer_bootstrap import JOURNALS, LOCKS, OriginalWriterOperator
+from platform_core.writer_kubernetes import OriginalKubernetesClient
 from platform_core.writer_pod import RunnerHolderPod
 from platform_core.writer_preparation_continuation import RECEIPT, OriginalPreparationContinuation
 from platform_core.writer_resource_reads import ConnectedWriterResources
@@ -1314,3 +1316,115 @@ def test_startup_successor_delivery_scopes_require_exact_retained_ancestry(parti
                 delivery._historical_preparation_scope(values[which])
         else:
             delivery._historical_preparation_scope(values[which])
+
+
+def test_reserved_secret_handoff_preserves_recovery_creation_gate(
+    partial_successor, failed_parent, certificates
+):
+    import threading
+    from dataclasses import replace
+    from uuid import uuid4
+
+    import httpx
+    from test_writer_pod import endpoint
+
+    from platform_core.deletion_inventory import object_pin
+    from platform_core.writer_attach import PodStdioHoldingReader
+    from platform_core.writer_bootstrap import OriginalWriterOperator
+    from platform_core.writer_release import HolderReleaseGate
+    from platform_core.writer_secret_release import PreparedSecretRelease
+    from platform_core.writer_startup import HolderStartupBudget
+
+    prepared = partial_successor[0][0]
+    h = failed_parent
+    with startup_successor(partial_successor) as cap:
+        old_records = contents(partial_successor[1]), partial_successor[2].read_bytes()
+        review = HolderReplacementReview(
+            h["parent"], h["failed_pod"], h["acknowledged_secret"], writer_preparation=cap
+        )
+        plan = RunnerHolderPod(h["catalog"], h["parent"].plan.image)
+        child = HolderCreationJournal(h["selection"], plan, create=True, replacement=review)
+        child.directory.mkdir(parents=True, mode=0o700)
+        with child:
+            body = child.prepare_pod()
+            child.dispatch("pod", body)
+            child.claim_send("pod", body)
+            pod = deepcopy(h["pod"])
+            pod["metadata"].update(uid=str(uuid4()), resourceVersion="4")
+            child.acknowledge("pod", body, pod)
+            objects = h["s"]["objects"]
+            issuer = h["plan"].selected["context"]["issuer"]
+            selected = plan.select(
+                objects["namespace"],
+                objects["service_account"],
+                pod,
+                issuer,
+                reviewed_pod_pin=object_pin(pod, "Pod", plan.name, plan.namespace),
+            )
+            budget = HolderStartupBudget(cap.binding, selected, cap.catalog.guard, clock=cap.catalog.clock)
+            gate = HolderReleaseGate(budget)
+            # Native reads are simulated here; separate handoff tests exercise
+            # the actual HTTPS sender and TLS/TokenReview path.
+            client = object.__new__(OriginalKubernetesClient)
+            ORIGINAL_CLIENT.__init__(
+                client,
+                base_url="https://eks.invalid",
+                transport=httpx.MockTransport(
+                    lambda request: pytest.fail("No HTTP send in custody composition check")
+                ),
+            )
+            client.creation, client.startup, client.release = child, budget, gate
+            client.authenticated, client.poisoned = True, False
+            client.creation_mutex = threading.Lock()
+
+            def pending():
+                check = RunnerHolderPod(cap.catalog, plan.image)
+                assert (
+                    check.select(
+                        objects["namespace"],
+                        objects["service_account"],
+                        pod,
+                        issuer,
+                        reviewed_pod_pin=selected["pod"],
+                    )
+                    == selected
+                )
+
+            client._pending_holder = pending
+            client._absent_creation = lambda kind: (
+                pytest.fail("Only Secret absence is reviewed") if kind != "secret" else None
+            )
+            try:
+                reader = PodStdioHoldingReader(
+                    cap.binding, selected, client, cap.catalog.guard, clock=cap.catalog.clock
+                )
+                sources = replace(prepared[3], runner_holder=reader)
+                secret = child.prepare_secret(sources, endpoint(certificates), certificates["ca"])
+                handoff = PreparedSecretRelease(client, sources, secret, preparation=cap).reserve()
+                cap.directory.mkdir(parents=True, mode=0o700)
+                with OriginalWriterOperator(
+                    cap.selection,
+                    cap.catalog,
+                    sources,
+                    create=True,
+                    startup=budget,
+                    continuation=cap,
+                    pre_release=handoff,
+                ):
+                    with pytest.raises(Rejected, match="child_claimed"):
+                        child._creation_gate()
+                    handoff._before_send(client)
+                    gate.start()
+                    handoff._start_send(client)
+                    handoff._authorize(client, secret)
+                    returned = deepcopy(secret)
+                    returned["metadata"].update(uid=str(uuid4()), resourceVersion="5")
+                    child.acknowledge("secret", secret, returned)
+                    handoff._complete()
+                    assert gate.state == "waiting" and budget.state == "prepared"
+                    with pytest.raises(Rejected, match="child_claimed"):
+                        child._creation_gate()
+                assert cap.claim_path.exists()
+            finally:
+                ORIGINAL_CLIENT.close(client)
+        assert (contents(partial_successor[1]), partial_successor[2].read_bytes()) == old_records
