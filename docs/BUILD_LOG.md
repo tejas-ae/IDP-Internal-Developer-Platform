@@ -1611,3 +1611,6 @@ Verify ordering source `07e22f0`: run 43036428964 passes 4,611 Python tests, 49 
 
 
 Prepare read-only review for the actual Failed-helper state. Validate the separate acknowledged configuration journal against the original unresolved send, canonical custody scope, body digest and provided Pod/Secret snapshots without reconstructing a sender or changing either record. Check the complete nine-file unused coordinator under nine existing preparation locks; progress, drift, busy locks and changed claims refuse. All twenty-five targeted cases pass. Local intake verifies the original fifty records and pins fourteen more, preserving sixty-four files. The intake uses historical snapshots and performs no native or catalog request. A new coordinator/replacement controller and fresh native scope remain future work. No claim, retry, replacement, policy change or teardown occurs.
+
+
+Verify original-attachment composition source `072239e`: run 43061769480 passes 4,616 Python tests, 49 Terraform checks and 28 container checks. Exact reports/archive, 450 inputs, eighteen critical hashes and 148 selected regressions match. No native preflight, retry, image publication or teardown occurs.
