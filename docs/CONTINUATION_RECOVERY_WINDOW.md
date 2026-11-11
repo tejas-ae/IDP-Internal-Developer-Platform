@@ -373,3 +373,33 @@ The actual read-only launch stops during source compatibility comparison, before
 The corrected guard checks the original image workflow's complete bytes, both verified/current workflow blobs and all digest pins. It accepts exactly one existing `timeout-minutes: 20` line becoming `timeout-minutes: 30`, with every other byte identical, then delegates to the entire original runtime guard unchanged. Extra metadata, workflow commands, another job's limit, a different limit, duplicate old limits, source/head drift, unknown runtime inputs and runtime refusals still reject. The workflow itself is not changed by this correction. [Actual 49-input map check](../evidence/aws-rebuild/writer-startup/verification-allowance-compatibility-check.json) verifies 45 byte-identical inputs, three existing runtime differences and this one exact CI-only difference.
 
 All **232 local controller/HTTPS regressions pass**, including twelve new refusal/delegation cases. [Exact local receipt](../evidence/aws-rebuild/writer-startup/verification-allowance-local-check.json). The corrected source needs its own full verification before a fresh read-only launch. No live approval exists. Renewed TLS also passes a separate [strict local socket-pair handshake](../evidence/aws-rebuild/writer-startup/renewed-tls-local-check.json) with the exact certificate pin, hostname, TLS 1.3 and runtime ALPN; that creates no listener, purpose token or writer credential and is not live holder authentication.
+
+
+## Prepared startup-recovery window for review
+
+**Prepared; not approved or executed.** Service: `demo-team/release-75070aaa68ca`.
+
+- Verified source: `de6726cc688b3ffc993f7f468fe2b8664cb3affa`.
+- Exact scope SHA-256: `c70612c1ec4b84d2575bbcbca0fc986587883e52172a9e873fad952b1289a97b`.
+- Controller SHA-256: `4d92643c7b19d1757e28fb42a602132afb05b1d97875e698c1bd24e98f2b51ec`.
+
+Hosted [run 42932171568](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/42932171568) passes **4,543 Python / 49 Terraform mock / 28 container checks**. Exact artifact/archive collection matches all 440 inputs, eight critical hashes and 968 selected cases. [Corrected source receipt](../evidence/aws-rebuild/writer-startup/prepared-startup-provenance-source-verification.json).
+
+The actual read-only review passes. A second process uses the same verified controller with fresh reads to reconstruct the exact same scope. All six preparation locks, original four-file root, complete nine-file child, partial eight-file child and both retained claims match. All four historical holder-creation locks and five failed delivery ancestors are checked. Forty-two retained files and twenty-five catalog table snapshots stay unchanged. The same Failed helper/immutable Secret, installed policy, three existing access checks, renewed TLS/tool pins and default Active/Ready cache generation eleven match. Both conditional deletion dry-runs are non-persistent and preserve the originals. The future holder, coordinator/claim and delivery children, approvals and execution records remain absent. [Actual scope/readback receipt](../evidence/aws-rebuild/writer-startup/prepared-startup-native-review.json).
+
+The requested single window has these maximum effects:
+
+| Work | Bound |
+| --- | --- |
+| Replace the selected failed helper | Delete its old configuration Secret first, delete that failed Pod, create one same-image replacement and one configuration Secret |
+| Local recovery | Initialize one canonical coordinator and its separate durable claim; reserve the original Secret send once; assemble empty journals before release |
+| Private publisher connection | One private fetch secret, one holding workflow dispatch, one bootstrap object and four bounded S3 transport objects |
+| Credential cache | Disable and restore caching through two shared-agent updates/rollouts |
+| Service-only verification | Four credential samples, ECR baseline/denial probes including writes to this service's repository, read-only state probes, sixteen publisher-denial and two runner-state-denial results |
+| Service-only policies | Two role denies and one repository deny; no permission grants |
+| Timing | 240-second release wait, unchanged sixty-second authentication budget from actual process start, 900-second session bound |
+| Excluded effects | Zero SQL proof admissions, application-resource deletions or shared teardown |
+
+Fresh matching checks precede the exclusive one-use execution claim. The original retained histories stay intact. Configuration release follows empty assembly; after Running is observed, the original adapter binds, attachment/TLS authenticates, and the credential/policy probes run. Cache restoration remains conditional on the recorded update being verified and owned by this window. Independent outcome readback follows execution.
+
+The two agent rollouts may briefly interrupt new credential requests. The service-only denies block this service's new publishing and runner work. A failure can leave partial local/native state, an unready helper or a cache state requiring reconciliation. There is no automatic second attempt. Earlier one-use approvals are consumed; **this scope requires a new explicit owner approval**. Successful verification alone grants no catalog proof admission, application removal or final environment teardown.

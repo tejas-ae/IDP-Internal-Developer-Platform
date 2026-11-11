@@ -1,0 +1,81 @@
+{
+  "observed_at": "2026-11-11T01:00:43.035040+00:00",
+  "classification": "Prepared single startup-recovery window; actual read-only review plus fresh-process scope reconstruction using the same verified controller",
+  "source_commit": "de6726cc688b3ffc993f7f468fe2b8664cb3affa",
+  "source_inputs_verified": 440,
+  "scope_sha256": "c70612c1ec4b84d2575bbcbca0fc986587883e52172a9e873fad952b1289a97b",
+  "controller_sha256": "4d92643c7b19d1757e28fb42a602132afb05b1d97875e698c1bd24e98f2b51ec",
+  "independent_scope_matches": true,
+  "same_original_action_and_retained_image": true,
+  "all_six_preparation_locks_and_exact_four_nine_eight_file_ancestry_verified": true,
+  "all_four_historical_holder_creation_locks_held": true,
+  "failed_delivery_ancestors_verified": 5,
+  "same_failed_pod_and_immutable_secret_uid_version_and_definition": true,
+  "installed_policy_unchanged": true,
+  "existing_access_reviews_passed": 3,
+  "cache_generation": 11,
+  "cache_default_active_ready": true,
+  "tls_lifetime_and_tool_hashes_verified": true,
+  "original_history_files_unchanged": 42,
+  "catalog_tables_unchanged": 25,
+  "new_holder_and_operator_and_delivery_children_absent": true,
+  "operator_claim_absent": true,
+  "approval_and_execution_absent": true,
+  "source_adoption": false,
+  "new_jobs": 0,
+  "new_secrets": 0,
+  "cloud_resource_writes": 0,
+  "proofs_admitted": 0,
+  "application_resource_deletions": 0,
+  "shared_teardown": false,
+  "success": true,
+  "first_review_at": "2026-11-11T00:59:31.551367+00:00",
+  "nonpersistent_delete_dry_runs": [
+    {
+      "dryRun": [
+        "All"
+      ],
+      "kind": "secret",
+      "original_unchanged": true,
+      "status": 200
+    },
+    {
+      "dryRun": [
+        "All"
+      ],
+      "kind": "pod",
+      "original_unchanged": true,
+      "status": 200
+    }
+  ],
+  "service": "demo-team/release-75070aaa68ca",
+  "requested_maximum_bounds": {
+    "application_resource_deletions": 0,
+    "bootstrap_objects": 1,
+    "credential_agent_updates": 2,
+    "credential_samples": 4,
+    "empty_pre_release_assemblies": 1,
+    "failed_helper_pod_deletions": 1,
+    "github_fetch_secrets": 1,
+    "helper_pods": 1,
+    "helper_secret_deletions": 1,
+    "holder_secrets": 1,
+    "operator_child_initializations": 1,
+    "proof_admissions": 0,
+    "publisher_denial_results": 16,
+    "release_wait_seconds": 240,
+    "repository_policy_installs": 1,
+    "role_policy_installs": 2,
+    "runner_state_denial_results": 2,
+    "secret_send_reservations": 1,
+    "session_seconds": 900,
+    "shared_teardown": false,
+    "startup_seconds": 60,
+    "transport_objects": 4,
+    "workflow_dispatches": 1
+  },
+  "approved": false,
+  "executed": false,
+  "native_startup_verified": false,
+  "permission_grants_requested": 0
+}
