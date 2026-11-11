@@ -1,0 +1,24 @@
+{
+  "observed_at": "2026-11-11T00:02:10.403568+00:00",
+  "replacement_phase": "Failed",
+  "replacement_restarts": 0,
+  "local_acquisition_slots": 0,
+  "remote_acquisition_requests": 0,
+  "service_only_deny_policies_present": {
+    "publisher_identity": false,
+    "repository": false,
+    "runner": false
+  },
+  "cache_default_active_ready": true,
+  "cache_generation": 11,
+  "original_history_files_unchanged": 29,
+  "catalog_tables_unchanged": 25,
+  "classification": "Actual read-only drift check using previously verified reader source; no new-controller execution",
+  "reader_source_commit": "098de4ffa1a67f6b7285c3749332f38bc95cbd48",
+  "reader_source_inputs_verified": 434,
+  "new_coordinator_created": false,
+  "new_holder_started": false,
+  "native_writes": 0,
+  "live_verification": false,
+  "success": true
+}

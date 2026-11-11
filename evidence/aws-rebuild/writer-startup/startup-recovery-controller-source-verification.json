@@ -1,0 +1,34 @@
+{
+  "observed_at": "2026-11-11T00:23:22.233778+00:00",
+  "classification": "Exact-source hosted integrated startup recovery controller verification; no native execution or source cutover",
+  "source_commit": "6bedb8b3e897ab73b8924a9b949f847a2f4e1f25",
+  "run_id": 42927550673,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/42927550673",
+  "artifact_digest": "sha256:21285e40a0e1498b818c01f76bf2f701472e75b571891a8f8e1006a3ec40f5aa",
+  "source_archive_sha256": "32b0f46d6720b6699d1b390dfb39049dc6e025128876c382d82243820bf5e0b0",
+  "source_input_count": 440,
+  "critical_source_hashes": {
+    "src/platform_core/writer_secret_release.py": "c3d24e24fce167c909e2b935ecf0a9b08628f98541c580a9a2b571de7c77ef0f",
+    "src/platform_core/writer_bootstrap.py": "eb500e2dbc630ee5f042ebb870344c286aff6d29b75afcd0c403b3a4d065b59d",
+    "src/platform_core/writer_kubernetes.py": "db20fb38fda6ad0d7ee7b31da267e80999de4bac17c20094e9802277d297f951",
+    "tests/test_holder_creation_client.py": "69e5a79fc647468e66238ec35ace6b3cab7b66111f3fd8e84f314618c10b25db",
+    "tests/test_writer_kubernetes.py": "eb2b84f9324d2f684f6da48781ed4b681a1d7cccfa177f6e5bbdabffd7f28871",
+    "tests/test_writer_preparation_continuation.py": "27a10d508393f642cc00b1b25b6760f6fcef9258478842c584ef91e5778e0b95",
+    "evidence/aws-rebuild/writer-startup/startup-recovery-window.py": "b649f9fd7d1508293aeb804c52a9a2c279f56f77b0bbfc529160306cef555ae9",
+    "tests/test_preparation_continuation_window.py": "03b18db24b5a990efc7b1ff77bbe3cb44bd84c65d862da95fa6eed70ddbeb7bc"
+  },
+  "python_counts": {
+    "tests": 4531,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_regression_cases_included": 956,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "success": true
+}

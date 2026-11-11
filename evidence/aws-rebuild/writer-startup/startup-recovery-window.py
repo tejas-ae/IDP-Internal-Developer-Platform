@@ -100,8 +100,8 @@ def committed(commit, path):
 
 
 def source_proof(head):
-    proof, _ = _private_json(LEDGER / "startup-recovery-controller-source/verification.json")
-    inputs, _ = _private_json(LEDGER / "startup-recovery-controller-source/input-hashes.json")
+    proof, _ = _private_json(LEDGER / "startup-recovery-controller-corrected-source/verification.json")
+    inputs, _ = _private_json(LEDGER / "startup-recovery-controller-corrected-source/input-hashes.json")
     assert proof["success"] and len(inputs) == proof["source_input_count"]
     assert proof["python_counts"]["failures"] == proof["python_counts"]["errors"] == 0
     assert all(digest(CODE / name) == value for name, value in inputs.items())
@@ -145,6 +145,35 @@ def source_proof(head):
 
 
 def verify_retained_compatibility(image, changed, source_commit, head):
+    path = ".github/workflows/verify.yml"
+    if path not in changed:
+        return _verify_retained_runtime_compatibility(image, changed, source_commit, head)
+    delta = changed[path]
+    assert type(delta) is dict and set(delta) == {"image", "current"}
+    original = committed(image["source_commit"], path)
+    current = committed(source_commit, path)
+    assert hashlib.sha256(original).hexdigest() == image["input_checksums"][path] == delta["image"]
+    assert hashlib.sha256(current).hexdigest() == delta["current"]
+    assert current == committed(head, path)
+    before, after = b"    timeout-minutes: 20\n", b"    timeout-minutes: 30\n"
+    assert original.count(before) == 1 and current == original.replace(before, after, 1)
+    runtime_changes = {name: value for name, value in changed.items() if name != path}
+    runtime = _verify_retained_runtime_compatibility(image, runtime_changes, source_commit, head)
+    return {
+        "review": "existing-runtime-review-and-exact-verification-time-allowance",
+        "runtime_compatibility": runtime,
+        "verification_workflow": {
+            "path": path,
+            "image_sha256": delta["image"],
+            "operator_sha256": delta["current"],
+            "change": "only the existing twenty-minute verification allowance becomes thirty minutes",
+            "holder_runtime_changed": False,
+        },
+        "changed_inputs_sha256": checksum(changed),
+    }
+
+
+def _verify_retained_runtime_compatibility(image, changed, source_commit, head):
     prior = json.loads(
         committed(ACTIVE_SOURCE, "evidence/aws-rebuild/writer-startup/recovery-image-compatibility.json")
     )

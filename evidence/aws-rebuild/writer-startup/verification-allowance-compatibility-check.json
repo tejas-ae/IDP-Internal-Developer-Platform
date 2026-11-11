@@ -1,0 +1,31 @@
+{
+  "classification": "Actual retained 49-input map checked by the corrected local compatibility guard; no native preflight",
+  "controller_sha256": "4d92643c7b19d1757e28fb42a602132afb05b1d97875e698c1bd24e98f2b51ec",
+  "image_input_count": 49,
+  "unchanged_inputs": 45,
+  "existing_runtime_differences": 3,
+  "non_runtime_verification_workflow_differences": 1,
+  "complete_original_runtime_guard_ast_preserved": true,
+  "verification_workflow_exact_twenty_to_thirty_minute_change": true,
+  "result": {
+    "review": "existing-runtime-review-and-exact-verification-time-allowance",
+    "runtime_compatibility": {
+      "review": "exact-empty-probe-default-paths",
+      "review_sha256": "71f2ecaa3f7e4513e2e811c35d247a0185b317a87b64b9e945da7f7e19030f68",
+      "analysis_script_sha256": "dc92ad1d2173084426cdbc8255bf3e900f7ca516329315d9a4d9ea27bbebdb2d",
+      "changed_inputs_sha256": "9a69811c3b0a436e336dffc19f27eafd14f775e8a239ebfb792c5e211e687d0e"
+    },
+    "verification_workflow": {
+      "path": ".github/workflows/verify.yml",
+      "image_sha256": "a931d1aaee841fdc2e3697021e9aca104f18abb0e2bb5e474560d9a593a51b28",
+      "operator_sha256": "68e0749e8d9f2be85e6ca7e34824eb9a8c2dd52f63eb40d75e4eb6e5a610c131",
+      "change": "only the existing twenty-minute verification allowance becomes thirty minutes",
+      "holder_runtime_changed": false
+    },
+    "changed_inputs_sha256": "73c2e69afcfa408e3cdb289a520221444404907aef15e8f351dec2948a29674b"
+  },
+  "native_requests": 0,
+  "native_writes": 0,
+  "live_execution_authorized": false,
+  "success": true
+}

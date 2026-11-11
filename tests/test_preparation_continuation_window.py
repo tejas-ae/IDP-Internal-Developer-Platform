@@ -638,6 +638,88 @@ def test_latest_retained_startup_stop_requires_original_failed_unproved_history(
     "fault",
     [
         None,
+        "other_job",
+        "step",
+        "wrong_limit",
+        "duplicate_limit",
+        "old_digest",
+        "current_digest",
+        "head",
+        "source",
+        "extra_metadata",
+        "unknown_input",
+        "runtime_refused",
+    ],
+)
+def test_verification_allowance_is_exact_and_never_bypasses_runtime_review(
+    startup_window, monkeypatch, fault
+):
+    import hashlib
+
+    m = startup_window
+    path = ".github/workflows/verify.yml"
+    original = b"jobs:\n  checks:\n    timeout-minutes: 20\n    steps:\n      - run: make check\n  identity:\n    timeout-minutes: 5\n"
+    if fault == "duplicate_limit":
+        original += b"  other:\n    timeout-minutes: 20\n"
+    current = original.replace(b"timeout-minutes: 20", b"timeout-minutes: 30", 1)
+    if fault == "other_job":
+        current = current.replace(b"timeout-minutes: 5", b"timeout-minutes: 6")
+    elif fault == "step":
+        current += b"    steps:\n      - run: unreviewed-command\n"
+    elif fault == "wrong_limit":
+        current = current.replace(b"timeout-minutes: 30", b"timeout-minutes: 31")
+
+    def sha(value):
+        return hashlib.sha256(value).hexdigest()
+
+    image = {"source_commit": "image", "input_checksums": {path: sha(original)}}
+    runtime = {"original-runtime-module": {"image": "a" * 64, "current": "b" * 64}}
+    changed = deepcopy(runtime) | {path: {"image": sha(original), "current": sha(current)}}
+    if fault == "old_digest":
+        changed[path]["image"] = "f" * 64
+    elif fault == "current_digest":
+        changed[path]["current"] = "f" * 64
+    elif fault == "extra_metadata":
+        changed[path]["approved"] = True
+    elif fault == "unknown_input":
+        changed["unreviewed-runtime-module"] = {"image": "c" * 64, "current": "d" * 64}
+    calls = []
+
+    def committed(commit, selected):
+        assert selected == path and commit in {"image", "verified", "head"}
+        if commit == "image":
+            return original
+        if fault == "head" and commit == "head" or fault == "source" and commit == "verified":
+            return current + b"# changed after selection\n"
+        return current
+
+    def runtime_review(selected_image, selected_changes, source, head):
+        calls.append(deepcopy(selected_changes))
+        assert selected_image is image and selected_changes == runtime
+        assert source == "verified" and head == "head"
+        if fault == "runtime_refused":
+            raise Rejected("simulated_runtime_compatibility_refused")
+        return {"review": "original-runtime-review", "changed_inputs_sha256": checksum(runtime)}
+
+    monkeypatch.setattr(m, "committed", committed)
+    monkeypatch.setattr(m, "_verify_retained_runtime_compatibility", runtime_review)
+    if fault:
+        with pytest.raises((AssertionError, Rejected)):
+            m.verify_retained_compatibility(image, changed, "verified", "head")
+        assert bool(calls) == (fault in {"unknown_input", "runtime_refused"})
+    else:
+        result = m.verify_retained_compatibility(image, changed, "verified", "head")
+        assert calls == [runtime]
+        assert result["runtime_compatibility"]["review"] == "original-runtime-review"
+        assert result["verification_workflow"]["holder_runtime_changed"] is False
+        assert result["changed_inputs_sha256"] == checksum(changed)
+    assert not tuple(m.FOLDER.iterdir())
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        None,
         "changed_input",
         "extra_input",
         "false_review",

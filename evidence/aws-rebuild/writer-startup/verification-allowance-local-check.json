@@ -1,0 +1,31 @@
+{
+  "classification": "Local exact CI-time-allowance compatibility correction; original runtime guard preserved",
+  "inputs_sha256": {
+    "evidence/aws-rebuild/writer-startup/startup-recovery-window.py": "4d92643c7b19d1757e28fb42a602132afb05b1d97875e698c1bd24e98f2b51ec",
+    "tests/test_preparation_continuation_window.py": "ac94a99418936d6b6a60325f30f34edd46b001ffe7ea99bd2acd3ef7a7cc4a92"
+  },
+  "python_counts": {
+    "tests": 232,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "b44a7a0cf4b9f902fd9caa590e9de6f69c564a3c46cece42c96dd1e038ad9f3b",
+  "seconds": 74.755,
+  "isolated_source_imports_explicitly_selected": true,
+  "new_cases": 12,
+  "actual_retained_map_receipt_sha256": "de1cb56553f61be0433f9a347869eb7c6d0d55fa421f9f597152600039c552d4",
+  "original_complete_runtime_guard_ast_preserved": true,
+  "image_input_count": 49,
+  "unchanged_image_inputs": 45,
+  "existing_runtime_differences": 3,
+  "exact_non_runtime_workflow_difference": 1,
+  "ci_workflow_modified_by_this_correction": false,
+  "native_startup_seconds": 60,
+  "native_preflight": false,
+  "native_changes": 0,
+  "live_execution_authorized": false,
+  "lint": "passed",
+  "format": "passed",
+  "success": true
+}

@@ -1,0 +1,12 @@
+{
+  "classification": "Actual local socket-pair TLS check of renewed private material; no holder/token authentication",
+  "strict_client_ca_and_hostname_verified": true,
+  "original_certificate_pin_matches": true,
+  "runtime_alpn_and_tls13": true,
+  "local_bidirectional_exchange": true,
+  "listener_created": false,
+  "native_requests": 0,
+  "purpose_tokens_created": 0,
+  "writer_credentials_created": 0,
+  "success": true
+}

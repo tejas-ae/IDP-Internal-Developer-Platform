@@ -1,0 +1,13 @@
+{
+  "classification": "Read-only review stopped at retained-image provenance comparison before native cluster review",
+  "source_commit": "6bedb8b3e897ab73b8924a9b949f847a2f4e1f25",
+  "source_fully_verified": true,
+  "cause": "The image report also tracks verification workflow bytes; its previously reviewed twenty-to-thirty-minute CI allowance was absent from the three-module compatibility guard.",
+  "proposal_created": false,
+  "retained_history_files_unchanged": 42,
+  "operator_claim_created": false,
+  "native_cluster_requests": 0,
+  "holder_or_secret_or_job_created": false,
+  "policy_or_cache_updates": 0,
+  "live_execution": false
+}
