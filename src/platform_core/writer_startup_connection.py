@@ -155,3 +155,48 @@ class StartupHolderConnection(OperatorHolderConnection):
             raise Rejected("holder_runtime_open_unresolved_no_retry") from None
         finally:
             self.lock.release()
+
+
+def prepared_runner_connection(remote, journal, attachment, context, *, monotonic=None):
+    """Compose original components without sending a marker or opening TLS.
+
+    The caller must explicitly open the returned one-use connection and retain
+    the attachment context. No metadata loader can substitute for these objects.
+    """
+    from platform_core.writer_prepared_stream import PreparedHolderAttachment
+    from platform_core.writer_remote import RemoteWriterAcquisitions
+
+    require(
+        isinstance(remote, RemoteWriterAcquisitions)
+        and type(attachment) is PreparedHolderAttachment
+        and attachment.used
+        and not hasattr(attachment, "_startup_connection_claim")
+        and attachment.reader is remote.verifier.contexts.runner
+        and attachment.startup is attachment.reader.client.startup
+        and attachment.connection is not None
+        and type(attachment.stream) is PreparedOperatorStream
+        and attachment.stream.connection is attachment.connection
+        and attachment.stream.startup is attachment.startup
+        and not attachment.stream.started
+        and attachment.child.poll() is None
+        and not attachment.expired
+        and not attachment.stderr_error,
+        "startup_connection_original_attachment",
+    )
+    attachment._current()
+    attachment._startup_connection_claim = object()
+    try:
+        return StartupHolderConnection(
+            remote,
+            journal,
+            "runner",
+            attachment.connection,
+            context,
+            seconds=attachment.seconds,
+            startup=attachment.startup,
+            stream=attachment.stream,
+            monotonic=monotonic,
+        )
+    except BaseException:
+        attachment.startup.fail()
+        raise

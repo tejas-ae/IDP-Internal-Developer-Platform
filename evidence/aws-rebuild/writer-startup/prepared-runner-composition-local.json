@@ -1,0 +1,32 @@
+{
+  "observed_at": "2026-11-11T16:46:36.853886+00:00",
+  "classification": "Offline original attachment-to-startup-connection composition; native recovery is not activated",
+  "base_source_commit": "07e22f0cc8ab648beb54f0bca1b1546a38d078b4",
+  "inputs_sha256": {
+    "src/platform_core/writer_startup_connection.py": "b6c268c70f58d8e3a929c3d41f42ad924ffc069041fa03657ec0fca51f09ea85",
+    "tests/test_prepared_runner_integration.py": "202cce7ce3c38f1dc56e864ce31ff56e1d6c9cdc61ba9e502ae04bbb9c7163c7"
+  },
+  "reports": [
+    {
+      "file": "prepared-runner-final.xml",
+      "sha256": "8911d9896c2819db2c8c858f6bd8c4757a0ea44eb4d4497a368bc39a8218c767",
+      "counts": {
+        "tests": 148,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "actual_owned_child_binary_tls_and_purpose_authentication_passed": true,
+  "factory_sends_no_marker_and_does_not_authenticate": true,
+  "second_connection_for_same_attachment_refused": true,
+  "substituted_reader_metadata_expired_child_and_changed_configuration_refused": true,
+  "historical_files_unchanged": 50,
+  "latest_operator_files_unchanged": 9,
+  "active_runtime_inputs_unchanged": 418,
+  "cloud_changes": 0,
+  "live_retries": 0,
+  "shared_teardown": false,
+  "success": true
+}
