@@ -334,6 +334,70 @@ def secret_posts(s):
     return [r for r in s["requests"] if r["method"] == "POST" and r["path"] == path]
 
 
+@pytest.mark.parametrize("fault", [None, "role", "state", "policy", "stale", "association", "slow_guard"])
+def test_runner_refresh_uses_real_new_observations_and_preserves_configuration(
+    handoff_case, monkeypatch, fault
+):
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    sources = handoff_case["handoff"].sources
+    original = deepcopy(sources.runner_selected)
+    original["selected_at"] = (datetime.now(UTC) - timedelta(seconds=31)).isoformat()
+    current = deepcopy(sources.runner_api.snapshot())
+    state = deepcopy(sources.state_reader())
+    associations = deepcopy(sources.association_reader())
+    now = datetime.now(UTC).isoformat()
+    for observation in (current, state, associations):
+        observation.update(started_at=now, observed_at=now)
+    if fault == "role":
+        current["role"]["id"] = "changed"
+    elif fault == "state":
+        state["version_id"] = "changed"
+    elif fault == "policy":
+        current["runner_fence"] = {}
+    elif fault == "stale":
+        current["observed_at"] = original["selected_at"]
+    if fault == "association":
+        original["association"]["associationId"] += "x"
+    subject = object.__new__(PreparedSecretRelease)
+    subject._phase = "assembling"
+    checks = []
+
+    def guard(operator):
+        checks.append(operator)
+        if fault == "slow_guard" and len(checks) == 2:
+            from platform_core import runner_fence
+
+            monkeypatch.setattr(
+                runner_fence,
+                "datetime",
+                SimpleNamespace(now=lambda zone: datetime.fromisoformat(now) + timedelta(seconds=31)),
+            )
+
+    subject._guard = guard
+    subject.sources = replace(
+        sources,
+        runner_selected=original,
+        runner_api=SimpleNamespace(snapshot=lambda: deepcopy(current)),
+        state_reader=lambda: deepcopy(state),
+        association_reader=lambda: deepcopy(associations),
+    )
+    frozen = deepcopy(original)
+    scope = subject.sources.scope()
+    if fault:
+        with pytest.raises(Rejected):
+            subject._runner_selection("original-constructor")
+    else:
+        selected = subject._runner_selection("original-constructor")
+        assert selected["selected_at"] == now and selected["state_observation"] == state
+        assert checks == ["original-constructor", "original-constructor"]
+    assert original == frozen and subject.sources.scope() == scope
+    assert not secret_posts(handoff_case)
+
+
 def test_reserved_secret_has_no_http_send_or_started_clock(handoff_case):
     s = handoff_case
     slot = s["creation"]._read()["slots"]["secret"]

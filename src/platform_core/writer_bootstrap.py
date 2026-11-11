@@ -312,9 +312,12 @@ class OriginalWriterOperator:
                 lambda value: self._save("publisher-fence.json", value),
                 journal=self._journal("publisher-fence.json"),
             )
+            runner_selected = s.runner_selected
+            if self.pre_release is not None:
+                runner_selected = self.pre_release._runner_selection(self)
             self.runner = RunnerFence(
                 self.binding,
-                s.runner_selected,
+                runner_selected,
                 s.runner_api,
                 self.guard,
                 lambda value: self._save("runner-fence.json", value),

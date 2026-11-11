@@ -213,6 +213,45 @@ class PreparedSecretRelease:
         require(self._acquisitions is None, "secret_release_acquisitions_already_bound")
         self._acquisitions = acquisitions
 
+    def _runner_selection(self, operator):
+        """Refresh observations without changing the frozen configuration sources."""
+        from platform_core import runner_fence
+        from platform_core.runner_association import association_read, no_reuse
+        from platform_core.writer_preparation_continuation import _runner_identity
+
+        self._guard(operator)
+        require(self._phase == "assembling", "secret_release_constructor_only")
+        original = self.sources.runner_selected
+        current = self.sources.runner_api.snapshot()
+        state = self.sources.state_reader()
+        associations = self.sources.association_reader()
+        now = runner_fence.datetime.now(runner_fence.UTC)
+        for observation in (current, state, associations):
+            runner_fence._fresh_read(observation, now)
+        require(
+            current["role"] == original["role"]
+            and current["runner_fence"] is None
+            and set(state) == set(original["state_observation"])
+            and all(
+                state[k] == original["state_observation"][k]
+                for k in ("backend_sha256", "state_sha256", "version_id")
+            ),
+            "secret_release_runner_target_changed",
+        )
+        rows = association_read(associations, original["backend"]["allowed_account_ids"][0])
+        no_reuse(rows, original["association"])
+        selected = deepcopy(original)
+        selected["selected_at"] = current["observed_at"]
+        selected["state_observation"] = deepcopy(state)
+        require(
+            _runner_identity(selected) == _runner_identity(original), "secret_release_runner_identity_changed"
+        )
+        self._guard(operator)
+        now = runner_fence.datetime.now(runner_fence.UTC)
+        for observation in (current, state, associations):
+            runner_fence._fresh_read(observation, now)
+        return selected
+
     def _initializing(self, acquisitions):
         self._guard(self._operator)
         require(

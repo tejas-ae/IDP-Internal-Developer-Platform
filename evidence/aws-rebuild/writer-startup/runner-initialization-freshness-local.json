@@ -1,0 +1,41 @@
+{
+  "classification": "Local point-of-use runner observation refresh; no native recovery",
+  "inputs_sha256": {
+    "src/platform_core/writer_secret_release.py": "ad94570423d6354adc4b25e790a36eb6324f5cb7e4affa32422c595beb5ef0a1",
+    "src/platform_core/writer_bootstrap.py": "cc7d804fab19ab38fbe14855811c6b7c052ba875f3328d16c71a2b8646bfee09",
+    "tests/test_holder_creation_client.py": "8df62ee7a1c13b862810ce7402c115e5027cf276a484581039f3cf5ef95b292f"
+  },
+  "runs": [
+    {
+      "python_counts": {
+        "tests": 77,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit_sha256": "2184426f0e2c3c809febef0d7849a3d0d287cd886e6811b0fe9e24131b0e172c"
+    },
+    {
+      "python_counts": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit_sha256": "ca3b5b59c461680bc661467a17ef94dceb64f458c12645bfd5b95e28b7e251b9"
+    }
+  ],
+  "counts_overlap": true,
+  "broader_run_precedes_final_two_refusal_cases": true,
+  "new_cases": 7,
+  "frozen_sources_and_configuration_unchanged": true,
+  "actual_new_role_state_association_observations_required": true,
+  "original_thirty_second_constructor_limit_retained": true,
+  "default_bootstrap_path_unchanged": true,
+  "native_startup_seconds": 60,
+  "native_changes": 0,
+  "retained_attempt_changed": false,
+  "recovery_implemented": false,
+  "hosted_verification": "pending",
+  "success": true
+}
