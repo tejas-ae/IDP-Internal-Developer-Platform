@@ -1,0 +1,42 @@
+{
+  "observed_at": "2026-11-11T23:15:22.117332+00:00",
+  "classification": "Failed hosted correction and test-fixture-only timestamp correction; no native review",
+  "failed_run_id": 43111437133,
+  "failed_source": "16c1364967f732f7fa9f25d15922628fbd96dfc2",
+  "failed_artifact_digest": "sha256:a776848d44d5bed9b8979b43f4cb4853d0986a1d587497003fe518c48f6901f4",
+  "failed_run_counts": {
+    "tests": 4725,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "failed_test": "test_observed_recovery_claims_only_new_child_and_keeps_completed_prepared_history",
+  "reported_failure": "writer_operator_original_binding_required during retained-history cleanup",
+  "previous_passing_case_seconds": 21.283,
+  "failed_case_seconds": 30.012,
+  "diagnosis": "The fixture uses an advancing catalog clock but fixed simulated SQL observation timestamps. A controlled 31-second-old row reproduces stale rejection followed by the same missing-binding guard. This supports the fixture-age diagnosis; cleanup obscured the first CI error.",
+  "test_only_correction": "Date simulated SELECT/guard snapshots at read time only in the long completed-history fixture, like the actual clock_timestamp() queries. Preserve other explicit frozen-clock fixtures, business state, source guards and production deadlines.",
+  "local_python_counts": {
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "earlier_broader_attempt": "A global fixture refresh conflicted with the frozen-clock sender test. The final correction is restricted to completed-history cases and rechecks that sender integration.",
+  "regression": "Stale fake response refuses; following guard refuses; fresh simulated read restores the correct observation; changed business intent still refuses.",
+  "inputs_sha256": {
+    "tests/test_writer_preparation_continuation.py": "03b15d305a5ea06e9a969b2ce172f3ffe579c5b73a12c3e4861b425cbe6585ee"
+  },
+  "junit_sha256": "336baae3ef5bc2b8efd64e923d46860ed376e2774fe0c98507c468ffb64657ea",
+  "production_code_changed": false,
+  "production_time_limits_changed": false,
+  "retained_files_unchanged": 84,
+  "active_runtime_inputs_unchanged": 418,
+  "corrected_native_preflight_started": false,
+  "native_timing_review_completed": false,
+  "live_retry": false,
+  "cloud_resource_writes": 0,
+  "shared_teardown": false,
+  "fresh_full_hosted_verification": "pending",
+  "success": true
+}

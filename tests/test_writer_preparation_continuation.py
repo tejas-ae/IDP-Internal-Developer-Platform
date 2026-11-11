@@ -1842,8 +1842,25 @@ def test_prepared_recovery_delivery_accepts_only_exact_locked_ancestry(completed
 
 
 @pytest.fixture
-def completed_prepared_child(completed_unstarted_child, unstarted_partial):
+def completed_prepared_child(completed_unstarted_child, unstarted_partial, monkeypatch):
     prepared = unstarted_partial[0][0][0]
+    s = prepared[0]
+    catalog = s["b"]["catalog"]
+    original_fetchone = catalog.pool.fetchone
+    guard_snapshot = s["b"]["b"]["catalog"]
+
+    def fresh_catalog_row():
+        # Both real catalog queries use clock_timestamp() at read time. The
+        # retained-history fixture must not expire merely because CI is slow.
+        stamp = catalog.clock().isoformat()
+        row = original_fetchone()
+        row[0]["observed_at"] = stamp
+        guard_snapshot["observed_at"] = stamp
+        return row
+
+    monkeypatch.setattr(catalog.pool, "fetchone", fresh_catalog_row)
+    s["original_catalog_fetchone"] = original_fetchone
+    s["fresh_catalog_fetchone"] = fresh_catalog_row
     with prepared_recovery(completed_unstarted_child) as cap:
         cap.directory.mkdir(parents=True, mode=0o700)
         with make(prepared, cap):
@@ -1928,3 +1945,31 @@ def test_observed_delivery_allows_only_its_six_exact_preparation_scopes(complete
                 delivery._historical_preparation_scope("f" * 64)
         else:
             delivery._historical_preparation_scope(scopes[which])
+
+
+def test_history_fixture_uses_database_read_time_without_relaxing_freshness(
+    completed_prepared_child, unstarted_partial, monkeypatch
+):
+    from datetime import timedelta
+
+    from platform_core.delete_guard import validate_snapshot
+
+    s, _, resources, _, _, _ = unstarted_partial[0][0][0]
+    catalog = resources.catalog
+    binding = deepcopy(resources.binding)
+    stale = (catalog.clock() - timedelta(seconds=31)).isoformat()
+    catalog.pool.value["observed_at"] = stale
+    s["b"]["b"]["catalog"]["observed_at"] = stale
+    monkeypatch.setattr(catalog.pool, "fetchone", s["original_catalog_fetchone"])
+    with pytest.raises(Rejected, match="stale_observation"):
+        catalog.inspect()
+    with pytest.raises(Rejected, match="original_binding_required"):
+        catalog.guard(binding)
+    monkeypatch.setattr(catalog.pool, "fetchone", s["fresh_catalog_fetchone"])
+    assert catalog.inspect()["current_action_observed"]
+    snapshot = catalog.guard(binding)
+    assert validate_snapshot(binding, snapshot) == binding
+    assert snapshot["observed_at"] != stale and snapshot["binding"] == binding
+    catalog.pool.value["service"]["desired_state"] = "present"
+    with pytest.raises(Rejected):
+        catalog.guard(binding)
