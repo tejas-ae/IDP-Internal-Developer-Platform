@@ -1,0 +1,191 @@
+"""Offline one-use orchestration; no native operations are constructed here."""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+from test_preparation_continuation_window import Operations, args, execute, record
+
+
+@pytest.fixture
+def window(tmp_path, monkeypatch):
+    for key, name in [
+        ("IDP_WRITER_LEDGER", "ledger"),
+        ("IDP_RETAINED_RUNTIME", "runtime"),
+        ("IDP_VERIFIED_CODE", "code"),
+    ]:
+        monkeypatch.setenv(key, str(tmp_path / name))
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "evidence/aws-rebuild/writer-startup/prepared-recovery-window.py"
+    )
+    spec = importlib.util.spec_from_file_location("prepared_recovery_controller", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.FOLDER.mkdir(parents=True, mode=0o700)
+    return module
+
+
+def test_one_use_recovery_orders_replacement_before_preparation_and_restores_cache(window):
+    scope, approval, ops = args(window)
+    result = execute(window, scope, approval, ops)
+    assert ops.calls == [
+        "current",
+        "replace_helper",
+        "prepare_delivery",
+        "apply_cache",
+        "verify_writers",
+        "restore",
+    ]
+    assert (
+        result["state"] == "verified"
+        and result["proofs_admitted"] == result["application_resource_deletions"] == 0
+    )
+    assert result["shared_teardown"] is False
+    with pytest.raises(FileExistsError):
+        execute(window, scope, approval, ops)
+    assert ops.calls.count("replace_helper") == 1
+
+
+@pytest.mark.parametrize(
+    "failure", ["current", "replace_helper", "prepare_delivery", "apply_cache", "verify_writers"]
+)
+def test_each_failure_stops_remaining_effects_and_preserves_claim(window, failure):
+    scope, approval, ops = args(window, fail=failure)
+    with pytest.raises(RuntimeError, match="simulated-" + failure):
+        execute(window, scope, approval, ops)
+    order = ["current", "replace_helper", "prepare_delivery", "apply_cache", "verify_writers"]
+    assert ops.calls == order[: order.index(failure) + 1] + ([] if failure == "current" else ["restore"])
+    if failure != "current":
+        assert record(window)["state"] == "stopped_requires_review"
+        with pytest.raises(FileExistsError):
+            execute(window, scope, approval, Operations(scope))
+
+
+@pytest.mark.parametrize("fault", ["scope", "controller", "owner", "publication"])
+def test_scope_or_approval_drift_never_claims_execution(window, fault):
+    scope, approval, ops = args(window)
+    if fault == "scope":
+        scope["changed"] = True
+    elif fault == "controller":
+        approval["controller_sha256"] = "e" * 64
+    elif fault == "owner":
+        approval["explicit_owner_approval"] = False
+    else:
+        approval["published_scope_commit"] = "main"
+    with pytest.raises(AssertionError):
+        execute(window, scope, approval, ops)
+    assert not ops.calls and not (window.FOLDER / "window-execution.json").exists()
+
+
+def test_cache_restoration_failure_cannot_report_success(window):
+    scope, approval, ops = args(window, restore_fail=True)
+    with pytest.raises(RuntimeError, match="simulated-restore"):
+        execute(window, scope, approval, ops)
+    assert record(window)["state"] == "cache_restoration_requires_review"
+
+
+@pytest.mark.parametrize("failure", [False, True])
+def test_open_helper_uses_original_connection_factory_and_closes_owned_context(window, monkeypatch, failure):
+    from contextlib import ExitStack
+    from types import SimpleNamespace
+
+    calls = []
+
+    class Attachment:
+        def __enter__(self):
+            calls.append("attach")
+            return self
+
+        def __exit__(self, *args):
+            calls.append("detach")
+
+    class Connection:
+        def open(self):
+            calls.append("open")
+            if failure:
+                raise RuntimeError("simulated-authentication-stop")
+
+        def close(self):
+            calls.append("close")
+
+    op = SimpleNamespace(remote=object(), observations=object())
+    attachment = Attachment()
+    context = object()
+    connection = Connection()
+
+    def factory(remote, journal, owned, ssl_context):
+        assert (
+            remote is op.remote
+            and journal is op.observations
+            and owned is attachment
+            and ssl_context is context
+        )
+        calls.append("factory")
+        return connection
+
+    monkeypatch.setattr(window, "prepared_runner_connection", factory)
+    with ExitStack() as stack:
+        live = {"stack": stack, "prepared_attachment": attachment, "runner_tls_context": context}
+        if failure:
+            with pytest.raises(RuntimeError, match="authentication-stop"):
+                window.open_prepared_runner(live, op)
+        else:
+            assert window.open_prepared_runner(live, op) is connection
+        assert live["runner_connection"] is connection and calls == ["attach", "factory", "open"]
+    assert calls == ["attach", "factory", "open", "close", "detach"]
+
+
+@pytest.mark.parametrize("fault", [None, "record", "repin", "missing"])
+def test_published_manifest_pin_refuses_drift_even_when_new_hashes_match(
+    window, tmp_path, monkeypatch, fault
+):
+    from platform_core.deletion_inventory import checksum
+
+    history = {}
+    for i in range(64):
+        path = tmp_path / (str(i) + ".json")
+        path.write_text("retained-" + str(i))
+        history[str(path)] = window.digest(path)
+    monkeypatch.setattr(window, "RETAINED_HISTORY_MANIFEST_SHA256", checksum(history))
+    window.verify_retained_history(history)
+    name = next(iter(history))
+    if fault in {"record", "repin"}:
+        Path(name).write_text("changed")
+        if fault == "repin":
+            history[name] = window.digest(Path(name))
+    elif fault == "missing":
+        history.pop(name)
+    if fault:
+        with pytest.raises(AssertionError):
+            window.verify_retained_history(history)
+    else:
+        window.verify_retained_history(history)
+
+
+@pytest.mark.parametrize("extra_change", [False, True])
+def test_retained_image_exception_accepts_only_exact_ci_allowance_change(window, monkeypatch, extra_change):
+    import hashlib
+
+    path = ".github/workflows/verify.yml"
+    original = b"name: Verify platform\njobs:\n  checks:\n    timeout-minutes: 20\n"
+    current = original.replace(b"timeout-minutes: 20", b"timeout-minutes: 45")
+    if extra_change:
+        current += b"    permissions: write-all\n"
+    before, after = hashlib.sha256(original).hexdigest(), hashlib.sha256(current).hexdigest()
+    monkeypatch.setattr(window, "committed", lambda commit, name: original if commit == "image" else current)
+
+    def runtime(image, changes, source, head):
+        assert changes == {} and source == "source" and head == "head"
+        return {"unchanged": True}
+
+    monkeypatch.setattr(window, "_verify_retained_runtime_compatibility", runtime)
+    image = {"source_commit": "image", "input_checksums": {path: before}}
+    changes = {path: {"image": before, "current": after}}
+    if extra_change:
+        with pytest.raises(AssertionError):
+            window.verify_retained_compatibility(image, changes, "source", "head")
+    else:
+        report = window.verify_retained_compatibility(image, changes, "source", "head")
+        assert report["runtime_compatibility"] == {"unchanged": True}
+        assert report["verification_workflow"]["holder_runtime_changed"] is False

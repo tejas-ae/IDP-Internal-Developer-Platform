@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from test_prepared_recovery_controller import window as recovery_controller
 from test_unstarted_helper_window import controller
 from test_writer_exchange import certificates as runtime_certificates
 from test_writer_kubernetes import (
@@ -1274,3 +1275,108 @@ def test_successor_ack_review_rejects_changed_or_nonterminal_snapshots(acknowled
         times["startedAt"], times["finishedAt"] = times["finishedAt"], times["startedAt"]
     with pytest.raises(Rejected):
         review_failed_successor_holder(ack, pod, secret)
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_acknowledged_replacement_uses_separate_ack_and_original_creation_gate(
+    acknowledged_successor_review, existing
+):
+    from platform_core.deletion_inventory import require
+    from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
+    from platform_core.holder_creation import HolderCreationJournal
+    from platform_core.writer_pod import RunnerHolderPod
+    from platform_core.writer_prepared_recovery import PreparedStartupRecovery
+
+    s, pod, secret, args, cls = acknowledged_successor_review
+    ack = cls(s["creation"], **args)
+    # This test isolates the creation/ack adapter; the real nine-lock coordinator
+    # and exclusive claim are exercised by the preparation tests.
+    cap = object.__new__(PreparedStartupRecovery)
+    cap.create, cap.scope, cap.claimed = True, "a" * 64, False
+
+    def match(selection, catalog, binding):
+        assert (
+            selection is s["creation"].selection
+            and catalog is s["catalog"]
+            and binding == s["creation"].binding
+        )
+
+    def unprogressed():
+        require(not cap.claimed, "test_preparation_claimed")
+
+    cap.match, cap.unprogressed = match, unprogressed
+    review = AcknowledgedSuccessorReplacement(
+        ack, pod, secret, writer_preparation=cap, existing_only=existing
+    )
+    assert review.review["secret"] == ack.current()
+    assert s["creation"]._read()["slots"]["secret"]["acknowledged"] is None
+    plan = RunnerHolderPod(s["catalog"], s["creation"].plan.image)
+    if existing:
+        with pytest.raises(Rejected, match="existing_only"):
+            HolderCreationJournal(s["creation"].selection, plan, replacement=review, create=True)
+    else:
+        child = HolderCreationJournal(s["creation"].selection, plan, replacement=review, create=True)
+        child.directory.mkdir(parents=True, mode=0o700)
+        with child:
+            body = child.prepare_pod()
+            before = (child.directory / "creation.json").read_bytes()
+            cap.claimed = True
+            with pytest.raises(Rejected, match="test_preparation_claimed"):
+                child.dispatch("pod", body)
+            assert (child.directory / "creation.json").read_bytes() == before
+
+
+def test_recovery_controller_prepares_static_attachment_and_tls_before_secret_release(
+    secret_case, recovery_controller, monkeypatch
+):
+    from contextlib import ExitStack
+
+    from platform_core.deletion_inventory import checksum
+
+    s = secret_case
+    release = HolderReleaseGate(s["startup"])
+    marks = []
+    with s["make"](
+        catalog=s["catalog"], creation=s["creation"], startup=s["startup"], release=release
+    ) as client:
+        runner = PodStdioHoldingReader(
+            s["creation"].binding, s["startup"].selected, client, s["catalog"].guard, clock=s["catalog"].clock
+        )
+        sources = replace(s["secret_sources"], runner_holder=runner)
+
+        def attachment(reader, **options):
+            assert reader is runner and options["startup"] is s["startup"]
+            assert s["startup"].state == "prepared" and not secret_posts(s)
+            marks.append("attachment")
+            return object()
+
+        def context():
+            assert s["startup"].state == "prepared" and not secret_posts(s)
+            marks.append("tls_context")
+            return object()
+
+        monkeypatch.setattr(recovery_controller, "PreparedHolderAttachment", attachment)
+        monkeypatch.setattr(recovery_controller, "server_context", context)
+        directory = (
+            s["creation"].selection.root / ".local/cloud/writer-actions" / checksum(s["creation"].binding)
+        )
+        directory.mkdir(parents=True, mode=0o700)
+        with ExitStack() as stack:
+            live = dict(
+                client=client,
+                preparation=None,
+                stack=stack,
+                selection=s["creation"].selection,
+                catalog=s["catalog"],
+                budget=s["startup"],
+                tools={"kubectl": Path("/tmp/reviewed-kubectl"), "aws": Path("/tmp/reviewed-aws")},
+                installed={
+                    "kubectl_binary_sha256": "a" * 64,
+                    "aws_binary_sha256": "b" * 64,
+                    "attach_kubeconfig": "/tmp/reviewed-kubeconfig",
+                    "kubeconfig_sha256": "c" * 64,
+                },
+            )
+            op = recovery_controller.prepare_and_release_holder(live, sources, s["secret_body"])
+            assert marks == ["attachment", "tls_context"] and len(secret_posts(s)) == 1
+            assert op.acquisitions._load()["slots"] == {} and s["startup"].state == "prepared"

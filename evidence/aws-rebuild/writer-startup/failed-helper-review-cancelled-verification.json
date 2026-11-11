@@ -1,0 +1,19 @@
+{
+  "classification": "Prior read-only-review verification cancelled; not a successful full verification",
+  "source_commit": "267a2b8216928342c21b074c2d66ce3efd3896f3",
+  "run_id": 43065489978,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43065489978",
+  "conclusion": "cancelled",
+  "full_verification": false,
+  "cancellation_reason_established": true,
+  "next_source_includes_review_modules_and_separate_controller": true,
+  "live_retry_performed": false,
+  "shared_teardown": false,
+  "cancellation_reason": "GitHub annotation confirms maximum execution time exceeded",
+  "job_started_at": "2026-11-11T17:10:12Z",
+  "job_completed_at": "2026-11-11T17:40:27Z",
+  "ci_job_limit_minutes": 30,
+  "next_ci_job_limit_minutes": 45,
+  "native_startup_deadline_seconds_unchanged": 60,
+  "holder_handshake_deadline_seconds_unchanged": 30
+}

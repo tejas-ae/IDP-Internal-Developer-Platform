@@ -274,6 +274,12 @@ class RecoveredPublisherDelivery(PublisherDelivery):
 
         if type(preparation) is UnstartedPreparationSuccessor:
             expected.add(preparation.retained_preparation.retained_preparation.retained_preparation.scope)
+        from platform_core.writer_prepared_recovery import PreparedStartupRecovery
+
+        if type(preparation) is PreparedStartupRecovery:
+            ancestor = preparation.retained_preparation.retained_preparation
+            expected.add(ancestor.retained_preparation.scope)
+            expected.add(ancestor.retained_preparation.retained_preparation.scope)
         require(type(value) is str and value in expected, "publisher_recovery_historical_preparation_scope")
 
     def _unstarted_original(self, record, plan):

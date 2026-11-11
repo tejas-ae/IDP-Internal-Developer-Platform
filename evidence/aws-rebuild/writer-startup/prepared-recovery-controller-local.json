@@ -1,0 +1,70 @@
+{
+  "observed_at": "2026-11-11T18:18:09.007141+00:00",
+  "classification": "Offline separate prepared-startup recovery controller; no native review or execution",
+  "base_source_commit": "267a2b8216928342c21b074c2d66ce3efd3896f3",
+  "inputs_sha256": {
+    "src/platform_core/writer_prepared_recovery.py": "58a514c87146391f30666e772630c0af646c48bb2fd4c8894960f7afd1d377d7",
+    "src/platform_core/holder_acknowledged_replacement.py": "283b0c6e7bf601e1c310aeb3c5a3c7dd7880fb64902463a0fbe817bd54cdb400",
+    "src/platform_core/writer_delivery_recovery.py": "dd3e7e4529e01ddf4fcbf7f269a1694eeea082da16bf6dbf5ce5bd3808eb8d2e",
+    "src/platform_core/writer_successor_secret_review.py": "d04c367d03a3074b00f50ded41f21575717933f33b90b770ffd38dd3e2749316",
+    "src/platform_core/writer_completed_unstarted_review.py": "2c44058eb3a242559df1239e3077eec063fa17c82197185ccee4d82280d48289",
+    "tests/test_prepared_recovery_controller.py": "eb85af1bc913ebf9dbf472c14125cd38e535120d542b9a5c01cc93314d59e222",
+    "tests/test_holder_creation_client.py": "2620e963025ff85d79a78739eec853b556e2ecc932dcb07477fd60f7155d33a4",
+    "tests/test_writer_preparation_continuation.py": "f50b7a467c4721d1104f0a2005031c38ec001836d1803cad7a8521852c4db7c5",
+    "evidence/aws-rebuild/writer-startup/prepared-recovery-window.py": "88dfd41f28924889e86f552b584883cd54f17fc5c52e4029a7afa2ab72ebb7ec",
+    ".github/workflows/verify.yml": "dd2ffa3e305e0dc5d0495ebf8e4b9b5798be8265b277724bd02c025f605e7a00"
+  },
+  "broader_run_source_hashes": {
+    "src/platform_core/writer_prepared_recovery.py": "58a514c87146391f30666e772630c0af646c48bb2fd4c8894960f7afd1d377d7",
+    "src/platform_core/holder_acknowledged_replacement.py": "283b0c6e7bf601e1c310aeb3c5a3c7dd7880fb64902463a0fbe817bd54cdb400",
+    "src/platform_core/writer_delivery_recovery.py": "dd3e7e4529e01ddf4fcbf7f269a1694eeea082da16bf6dbf5ce5bd3808eb8d2e",
+    "tests/test_prepared_recovery_controller.py": "d272d8417951c08ad48c944d1a822b70f5a32d3d9b1d170d54c1326c47080f1c",
+    "tests/test_writer_preparation_continuation.py": "f50b7a467c4721d1104f0a2005031c38ec001836d1803cad7a8521852c4db7c5",
+    "tests/test_holder_creation_client.py": "2620e963025ff85d79a78739eec853b556e2ecc932dcb07477fd60f7155d33a4",
+    "evidence/aws-rebuild/writer-startup/prepared-recovery-window.py": "fbc562bd736bd68986cd97cac205f64df20e1f0f62e8320445f083fced4c7814"
+  },
+  "final_controller_source_hashes": {
+    "evidence/aws-rebuild/writer-startup/prepared-recovery-window.py": "88dfd41f28924889e86f552b584883cd54f17fc5c52e4029a7afa2ab72ebb7ec",
+    "tests/test_prepared_recovery_controller.py": "eb85af1bc913ebf9dbf472c14125cd38e535120d542b9a5c01cc93314d59e222",
+    ".github/workflows/verify.yml": "dd2ffa3e305e0dc5d0495ebf8e4b9b5798be8265b277724bd02c025f605e7a00"
+  },
+  "reports": [
+    {
+      "file": "prepared-recovery-final.xml",
+      "sha256": "b04bc686c583059787173ca6547c64398505458467fc0d28c69b43b0bf61409e",
+      "counts": {
+        "tests": 262,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "file": "prepared-recovery-controller-ci-final.xml",
+      "sha256": "e3a66d1740746ac870bab62ff1c7c2db006f173e70ec21e0cd1e42f3f1791a94",
+      "counts": {
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "distinct_targeted_cases_passed": 268,
+  "cases_overlapping_between_reports": 13,
+  "final_controller_checks_after_manifest_and_ci_allowance_refinement": 19,
+  "retained_file_manifest_sha256": "58f0fcca44f85c84b96d706d990bd52db7b4fc21f874a6f042d5aeffa96cbef7",
+  "retained_file_count_unchanged": 64,
+  "active_runtime_inputs_unchanged": 418,
+  "consumed_controllers_unchanged": true,
+  "actual_recovery_locations_absent": true,
+  "ci_job_limit_minutes": 45,
+  "native_startup_seconds_unchanged": 60,
+  "holder_handshake_seconds_unchanged": 30,
+  "runtime_claims_created": 0,
+  "cloud_changes": 0,
+  "live_retries": 0,
+  "live_approval": false,
+  "shared_teardown": false,
+  "success": true
+}

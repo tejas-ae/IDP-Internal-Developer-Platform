@@ -1787,3 +1787,55 @@ def test_completed_unstarted_review_refuses_drift_progress_or_busy_lock(complete
             ):
                 if fault == "after_yield":
                     (directory / "acquisitions.json").write_text("{}")
+
+
+def prepared_recovery(case, **kwargs):
+    from platform_core.writer_prepared_recovery import PreparedStartupRecovery
+
+    ancestry, _, claim, hashes = case
+    return PreparedStartupRecovery(
+        *ancestry,
+        completed_hashes=hashes,
+        completed_claim_hash=hashlib.sha256(claim.read_bytes()).hexdigest(),
+        **kwargs,
+    )
+
+
+def test_prepared_recovery_creates_one_new_coordinator_and_preserves_all_history(
+    completed_unstarted_child, unstarted_partial
+):
+    ancestry, old, claim, hashes = completed_unstarted_child
+    before, old_claim = contents(old), claim.read_bytes()
+    prepared = unstarted_partial[0][0][0]
+    with prepared_recovery(completed_unstarted_child) as cap:
+        assert cap.retained_preparation.scope == json.loads(old_claim)["receipt"]["scope_sha256"]
+        assert cap.directory != old and not cap.claim_path.exists()
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, cap) as op:
+            assert op.acquisitions._load()["slots"] == {} and op.probes._load()["requests"] == {}
+            assert cap.claim_path.exists()
+    assert contents(old) == before and claim.read_bytes() == old_claim
+    with pytest.raises(Rejected):
+        with prepared_recovery(completed_unstarted_child):
+            pass
+
+
+@pytest.mark.parametrize("which", ["current", "complete", "three", "eight", "nine", "foreign", "none"])
+def test_prepared_recovery_delivery_accepts_only_exact_locked_ancestry(completed_unstarted_child, which):
+    from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
+
+    with prepared_recovery(completed_unstarted_child) as cap:
+        scopes = [cap.scope]
+        ancestor = cap
+        for _ in range(4):
+            ancestor = ancestor.retained_preparation
+            scopes.append(ancestor.scope)
+        value = dict(zip(["current", "complete", "three", "eight", "nine"], scopes))
+        value.update(foreign="f" * 64, none=None)
+        delivery = object.__new__(RecoveredPublisherDelivery)
+        delivery.writer_preparation = cap
+        if which in {"foreign", "none"}:
+            with pytest.raises(Rejected):
+                delivery._historical_preparation_scope(value[which])
+        else:
+            delivery._historical_preparation_scope(value[which])
