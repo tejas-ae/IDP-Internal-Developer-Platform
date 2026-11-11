@@ -377,7 +377,7 @@ All **232 local controller/HTTPS regressions pass**, including twelve new refusa
 
 ## Prepared startup-recovery window for review
 
-**Prepared; not approved or executed.** Service: `demo-team/release-75070aaa68ca`.
+**Historical proposal: subsequently approved and consumed once; the actual stopped result is recorded below.** Service: `demo-team/release-75070aaa68ca`.
 
 - Verified source: `de6726cc688b3ffc993f7f468fe2b8664cb3affa`.
 - Exact scope SHA-256: `c70612c1ec4b84d2575bbcbca0fc986587883e52172a9e873fad952b1289a97b`.
@@ -403,3 +403,19 @@ The requested single window has these maximum effects:
 Fresh matching checks precede the exclusive one-use execution claim. The original retained histories stay intact. Configuration release follows empty assembly; after Running is observed, the original adapter binds, attachment/TLS authenticates, and the credential/policy probes run. Cache restoration remains conditional on the recorded update being verified and owned by this window. Independent outcome readback follows execution.
 
 The two agent rollouts may briefly interrupt new credential requests. The service-only denies block this service's new publishing and runner work. A failure can leave partial local/native state, an unready helper or a cache state requiring reconciliation. There is no automatic second attempt. Earlier one-use approvals are consumed; **this scope requires a new explicit owner approval**. Successful verification alone grants no catalog proof admission, application removal or final environment teardown.
+
+## Actual approved pre-release result
+
+The owner approves this exact scope once. Fresh checks match, the exclusive execution claim is consumed, and replacement of the selected failed helper, private holding-job delivery preparation and temporary credential-cache update complete. Empty operator assembly then stops in `RunnerFence.__init__`: the original runner `selected_at` observation is older than the unchanged thirty-second freshness limit. This is a preparation-freshness failure before holder authentication, not a sixty-second native process timeout. The original diagnostics are retained. [Timing evidence](../evidence/aws-rebuild/writer-startup/prepared-startup-window-timing.json).
+
+The new coordinator contains only `operator.lock`, `preparation.json` and `publisher-fence.json`, plus its separate retained claim. The publisher component has no fence steps. Runner-fence, acquisition, remote-acquisition and probe journals were never initialized. The exact configuration send was reserved, but has no acknowledgment. No missing journal is completed, no claim is reset and no send is replayed.
+
+The independent native readback, refreshed November 11, confirms the same replacement UID/definition is still Pending and passes the original never-started validator with zero restarts. The configuration Secret returns the exact Kubernetes NotFound response. The publisher profile was not published; its holding job ended in failure. All three service-deny policies remain absent. Both cache updates are recorded verified, and fresh AWS/Kubernetes reads confirm default Active/Ready configuration, the original DaemonSet spec and restored generation thirteen. The application remains present and reports Healthy/Synced. Forty-two older files, twenty-five catalog snapshots and all 418 active-runtime inputs match. [Actual outcome](../evidence/aws-rebuild/writer-startup/prepared-startup-window-outcome.json).
+
+Two preliminary read-only audit stops are preserved: the first parsed the publisher component envelope incorrectly; the second used a restricted delivery-reader route for general run metadata. Corrected reads complete without any live retry. These audit corrections change no runtime source or native resource.
+
+### Correction and recovery requirements
+
+The next implementation must collect authoritative runner observations close to their initialization boundary, after expensive preparation checks. Keep the thirty-second freshness check and sixty-second startup budget. Do not update timestamps on old data. Distinguish the frozen configuration/resource identity from freshly observed role, state-version and association facts; fresh reads must still prove the same original targets. Test cumulative preparation costs through reservation and constructor entry, including stale-data and changed-target refusals.
+
+Recovery also needs an explicit design for the exact three-file partial claim and reserved-but-unsent configuration. The existing terminal-helper replacement review requires a Failed process and an acknowledged immutable Secret; this Pending, never-started helper with an absent Secret does not satisfy that contract. Do not force it through that path, restore the lost in-memory handoff or complete old history. Any successor must preserve these records and bind its own reviewed one-use authority. No further live window is prepared or approved. SQL proof admission, application removal and shared teardown remain excluded.
