@@ -1130,3 +1130,147 @@ def test_new_delivery_rejects_metadata_in_place_of_concrete_custody():
 
     with pytest.raises(Rejected, match="concrete_custody"):
         UnstartedPublisherDelivery(unstarted_custody={"original_pod_never_started": True})
+
+
+@pytest.fixture
+def acknowledged_successor_review(successor_handoff):
+    from datetime import timedelta
+
+    from platform_core.writer_successor_secret_review import SuccessorSecretAcknowledgment
+
+    s = successor_handoff
+    with s["successor_operator"]:
+        s["prepared_client"].release_prepared_holder(s["successor_handoff"])
+        original = (s["creation"].directory / "creation.json").read_bytes()
+        pod = deepcopy(s["objects"][s["pod_path"]])
+        now = s["catalog"].clock()
+        pod["status"] = {
+            "phase": "Failed",
+            "containerStatuses": [
+                {
+                    "name": "holder",
+                    "restartCount": 0,
+                    "state": {
+                        "terminated": {
+                            "exitCode": 1,
+                            "reason": "Error",
+                            "startedAt": (now - timedelta(seconds=50)).isoformat(),
+                            "finishedAt": now.isoformat(),
+                        }
+                    },
+                }
+            ],
+        }
+        secret = deepcopy(s["objects"][s["secret_path"]])
+        arguments = dict(
+            parent_record_sha256=s["successor"].custody.expected_record_hash,
+            reservation_sha256=s["successor"].pinned.digest,
+            body_sha256=s["successor"].body_sha256,
+        )
+        before = len(s["requests"])
+        yield s, pod, secret, arguments, SuccessorSecretAcknowledgment
+        assert len(s["requests"]) == before
+        assert (s["creation"].directory / "creation.json").read_bytes() == original
+
+
+def test_successor_ack_review_preserves_both_journals_and_grants_no_sender(acknowledged_successor_review):
+    from platform_core.holder_creation import HolderReplacementReview
+    from platform_core.writer_successor_secret_review import review_failed_successor_holder
+
+    s, pod, secret, args, cls = acknowledged_successor_review
+    ack = cls(s["creation"], **args)
+    assert ack.current() == s["successor"]._read()["slots"]["secret"]["acknowledged"]
+    report = review_failed_successor_holder(ack, pod, secret)
+    assert report["provided_snapshots_match"] and report["failed_unrestarted_process"]
+    for key in [
+        "sender_restored",
+        "authenticated_native_read_performed",
+        "remote_credentials_absent_proven",
+        "retry_authorized",
+        "creation_authorized",
+        "deletion_authorized",
+    ]:
+        assert report[key] is False
+    assert not any(hasattr(ack, name) for name in ["reserve", "dispatch", "claim_send", "acknowledge"])
+    with pytest.raises(Rejected, match="acknowledged_parent_required"):
+        HolderReplacementReview(s["creation"], pod, secret, existing_only=True)
+    assert s["creation"]._read()["slots"]["secret"]["acknowledged"] is None
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "missing_ack",
+        "send_not_claimed",
+        "wrong_body",
+        "wrong_parent",
+        "wrong_scope",
+        "wrong_pod",
+        "schema_bool",
+        "authorization_flag",
+        "extra_file",
+        "hardlink",
+    ],
+)
+def test_successor_ack_review_rejects_invalid_record_even_with_matching_hash(
+    acknowledged_successor_review, fault
+):
+    import hashlib
+    import json
+    import os
+
+    s, _, _, args, cls = acknowledged_successor_review
+    path = s["successor"].directory / "reservation.json"
+    value = json.loads(path.read_text())
+    if fault == "missing_ack":
+        value["slots"]["secret"]["acknowledged"] = None
+    elif fault == "send_not_claimed":
+        value["slots"]["secret"]["send_claimed"] = False
+    elif fault == "wrong_body":
+        value["slots"]["secret"]["body_sha256"] = "f" * 64
+    elif fault == "wrong_parent":
+        value["selection"]["parent_record_sha256"] = "f" * 64
+    elif fault == "wrong_scope":
+        value["scope_sha256"] = "f" * 64
+    elif fault == "wrong_pod":
+        value["original_pod_uid"] = str(uuid4())
+    elif fault == "schema_bool":
+        value["schema"] = True
+    elif fault == "authorization_flag":
+        value["native_send_authorized"] = True
+    elif fault == "extra_file":
+        (path.parent / "unexpected.json").write_text("{}")
+    else:
+        os.link(path, path.parent.parent / "outside-hardlink")
+    path.write_text(json.dumps(value, sort_keys=True, separators=(",", ":")))
+    args["reservation_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    with pytest.raises(Rejected):
+        cls(s["creation"], **args)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["pod_uid", "secret_uid", "configuration", "running", "restart", "successful_exit", "reversed_time"],
+)
+def test_successor_ack_review_rejects_changed_or_nonterminal_snapshots(acknowledged_successor_review, fault):
+    from platform_core.writer_successor_secret_review import review_failed_successor_holder
+
+    s, pod, secret, args, cls = acknowledged_successor_review
+    ack = cls(s["creation"], **args)
+    if fault == "pod_uid":
+        pod["metadata"]["uid"] = str(uuid4())
+    elif fault == "secret_uid":
+        secret["metadata"]["uid"] = str(uuid4())
+    elif fault == "configuration":
+        secret["data"]["ca.pem"] = "changed"
+    elif fault == "running":
+        pod["status"]["phase"] = "Running"
+    elif fault == "restart":
+        pod["status"]["containerStatuses"][0]["restartCount"] = 1
+    elif fault == "successful_exit":
+        pod["status"]["containerStatuses"][0]["state"]["terminated"]["exitCode"] = 0
+    else:
+        times = pod["status"]["containerStatuses"][0]["state"]["terminated"]
+        times["startedAt"], times["finishedAt"] = times["finishedAt"], times["startedAt"]
+    with pytest.raises(Rejected):
+        review_failed_successor_holder(ack, pod, secret)

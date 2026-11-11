@@ -1,0 +1,42 @@
+{
+  "observed_at": "2026-11-11T17:02:54.710886+00:00",
+  "classification": "Offline read-only acknowledgment and complete-child custody reviews; no live recovery capability",
+  "base_source_commit": "072239ef41157085ba753209b32259f47c2e7863",
+  "inputs_sha256": {
+    "src/platform_core/writer_successor_secret_review.py": "d04c367d03a3074b00f50ded41f21575717933f33b90b770ffd38dd3e2749316",
+    "src/platform_core/writer_completed_unstarted_review.py": "2c44058eb3a242559df1239e3077eec063fa17c82197185ccee4d82280d48289",
+    "tests/test_holder_creation_client.py": "8d4ed1b2f18691c0ac6dae48fa6870f6102ec6d897de50af01b96859d4f9970b",
+    "tests/test_writer_preparation_continuation.py": "23a6023540f29b7c596be029ede2211ba6e5d31049beec72ef56eaa98691eca9"
+  },
+  "reports": [
+    {
+      "file": "successor-ack-review.xml",
+      "sha256": "766a4a6de7da6d40a57ef0239df72bba08b2d5c82566908a3db43bde248592c8",
+      "counts": {
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "file": "completed-unstarted-review.xml",
+      "sha256": "4a7f3a53b47dcd03dd4c8146ec6fb66ac34418602ffdec4ba6b7cf11dc204701",
+      "counts": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "targeted_cases_passed": 25,
+  "preparation_locks_verified": 9,
+  "original_send_mutated": false,
+  "sender_restored": false,
+  "runtime_claims_created": 0,
+  "cloud_changes": 0,
+  "live_retries": 0,
+  "shared_teardown": false,
+  "success": true
+}

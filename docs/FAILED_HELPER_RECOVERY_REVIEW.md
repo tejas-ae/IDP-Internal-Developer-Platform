@@ -1,0 +1,13 @@
+# Reviewing the Failed helper without rewriting its history
+
+The original creation record still has a reserved, unresolved configuration send. The successful successor send is acknowledged in its separate reservation journal. The Failed Pod and immutable Secret must be matched against that acknowledgment; the original slot must never be changed to make a legacy replacement gate accept it.
+
+`SuccessorSecretAcknowledgment` is a read-only view. Trusted code supplies the original creation-record digest, successor-record digest and expected configuration-body digest. It checks the canonical directory, private file identity, exact record schema, original Pod UID, body/scope binding and actual acknowledged Secret pin. It neither loads a sender nonce nor exposes reservation, dispatch, send or acknowledgment methods. The normal replacement gate still rejects the unresolved original slot.
+
+`review_failed_successor_holder` compares provided Pod/Secret snapshots to that pinned acknowledgment and the original Pod definition. It checks immutable configuration contents and a Failed, unrestarted, nonzero-exit process with valid termination times. It explicitly grants no creation, deletion or retry authority. Supplied snapshots are not represented as fresh authenticated native reads.
+
+`review_completed_unstarted_preparation` checks the retained complete nine-file coordinator and claim under all nine existing preparation locks, including its ancestors. It requires empty acquisition, observation and probe journals, unchanged publisher intent and a prepared runner fence with the same target identity. Unknown files, changed claims/files, busy locks, altered targets or progress refuse. It creates no missing file, repairs no partial history and cannot claim a new child.
+
+[All 25 targeted checks pass](../evidence/aws-rebuild/writer-startup/failed-helper-review-local.json). The [local byte intake](../evidence/aws-rebuild/writer-startup/failed-helper-review-intake.json) verifies the original fifty files and pins fourteen additional consumed-window records, for sixty-four retained files. The acknowledged configuration matches its recorded pre-send body digest and retained native Secret snapshot. The latest cache record says restoration was verified at generation fifteen; this is historical evidence, not a new native check.
+
+Next work must compose a distinct coordinator/replacement review and the prepared startup path, verify that source, then obtain fresh authenticated native observations and publish exact bounds. No new runtime claim, live retry, helper replacement, policy change or teardown is authorized or performed by this review work. Empty local journals do not prove that remote credentials never existed.

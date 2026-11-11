@@ -1716,3 +1716,74 @@ def test_retained_three_file_creation_integrates_with_new_sender(
             finally:
                 ORIGINAL_CLIENT.close(client)
                 ORIGINAL_CLIENT.close(reader)
+
+
+@pytest.fixture
+def completed_unstarted_child(unstarted_partial):
+    from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
+
+    prepared = unstarted_partial[0][0][0]
+    ancestry = unstarted_args(unstarted_partial)
+    with UnstartedPreparationSuccessor(*ancestry) as cap:
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, cap):
+            pass
+        directory, claim = cap.directory, cap.claim_path
+    hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir()}
+    return ancestry, directory, claim, hashes
+
+
+def test_completed_unstarted_review_holds_nine_locks_without_claiming_child(completed_unstarted_child):
+    from platform_core.writer_completed_unstarted_review import _locked_completed_unstarted
+
+    ancestry, directory, claim, hashes = completed_unstarted_child
+    before, old_claim = contents(directory), claim.read_bytes()
+    with _locked_completed_unstarted(
+        *ancestry, completed_hashes=hashes, completed_claim_hash=hashlib.sha256(old_claim).hexdigest()
+    ) as (view, report):
+        assert report["existing_preparation_locks"] == 9 and report["local_progress_absent"]
+        for field in [
+            "authenticated_native_read_performed",
+            "remote_credentials_absent_proven",
+            "retry_authorized",
+        ]:
+            assert report[field] is False
+        assert report["new_journals_created"] == 0
+        for action in [view.__enter__, view.claim_child, view.unprogressed]:
+            with pytest.raises(Rejected):
+                action()
+    assert contents(directory) == before and claim.read_bytes() == old_claim
+
+
+@pytest.mark.parametrize("fault", ["extra", "claim", "probe_progress", "probe_target", "busy", "after_yield"])
+def test_completed_unstarted_review_refuses_drift_progress_or_busy_lock(completed_unstarted_child, fault):
+    import fcntl
+    from contextlib import ExitStack
+
+    from platform_core.writer_completed_unstarted_review import review_completed_unstarted_preparation
+
+    ancestry, directory, claim, hashes = completed_unstarted_child
+    claim_hash = hashlib.sha256(claim.read_bytes()).hexdigest()
+    if fault == "extra":
+        (directory / "unexpected.json").write_text("{}")
+    elif fault == "claim":
+        claim_hash = "f" * 64
+    elif fault.startswith("probe_"):
+        path = directory / "publisher-probes.json"
+        value = json.loads(path.read_text())
+        if fault == "probe_progress":
+            value["requests"] = {"attempt": {}}
+        else:
+            value["target_sha256"] = "f" * 64
+        path.write_text(json.dumps(value))
+        hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    with ExitStack() as stack:
+        if fault == "busy":
+            handle = stack.enter_context((directory / "acquisitions.lock").open("rb"))
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(Rejected):
+            with review_completed_unstarted_preparation(
+                *ancestry, completed_hashes=hashes, completed_claim_hash=claim_hash
+            ):
+                if fault == "after_yield":
+                    (directory / "acquisitions.json").write_text("{}")
