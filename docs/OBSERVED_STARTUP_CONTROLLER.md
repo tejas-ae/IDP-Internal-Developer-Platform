@@ -1,0 +1,19 @@
+# Direct-observation recovery controller
+
+The startup-delay library correction passes [full hosted verification](../evidence/aws-rebuild/writer-startup/startup-delay-source-verification.json): 4,689 Python tests, 49 Terraform checks and 28 container checks, with all 456 source inputs matched. The separate controller introduced here is a new source revision and needs its own verification.
+
+## What changed
+
+The controller preserves all consumed attempts and prepares a separate successor. It opens the latest completed, unused nine-file coordinator as history under eleven existing preparation locks. Its separate canonical child is keyed by the retained prepared claim; no old claim or journal is reset. Existing scope, file identity, schema, empty-progress and nonblocking-lock checks remain. The source pins an eighty-four-file manifest, including the previous sixty-four files and the latest attempt's coordinator, claim, creation, delivery, cache and window records.
+
+Holder reconstruction preserves the unresolved original send and its separate acknowledgment, then the latest normally acknowledged creation. A future helper review must match the latest Failed Pod/Secret and exact retained preparation lineage. Delivery validation recognizes only six exact preparation scopes and preserves eight failed delivery parents. No native state has been freshly reviewed by this implementation.
+
+Before configuration release, the controller assembles the separate operator, static attachment and TLS context and binds original resources. A binding failure cannot release the configuration. After the one-use release, it enters the prepared attachment directly. That attachment observes the pinned Running Pod, charges the native start timestamp and retains both full identity/process checks around its child. There is no extra controller wait/complete collection before attachment. The existing prepared connection factory performs TLS/purpose authentication once, with bounded diagnostics and cleanup.
+
+The original 15-second request, 60-second startup, 30-second handshake, 240-second release wait and 900-second session bounds remain unchanged. The same-image helper and service-only policy boundaries remain; no new permission grant is introduced. Conditional cache restoration remains in the combined controller's finalization path.
+
+## Verification boundary
+
+[Local evidence](../evidence/aws-rebuild/writer-startup/observed-recovery-controller-local.json) records 386 passing targeted cases, a full collection of 4,724 cases and required lint/format checks passing for 367 files. The new source is tested only offline using isolated files, simulated catalog/cloud answers and a real local owned child/TLS path. Existing consumed controllers remain byte-identical. Runtime code, historical records and future actual recovery locations remain unchanged. No approval, execution claim, helper, configuration, GitHub job, policy change, native preflight, SQL proof admission or teardown is created.
+
+A fresh source verification, read-only native scope reconstruction and a concrete bounded proposal must precede any new live retry. The owner's explicit no-live-retry/no-teardown instruction remains in force. Historical connection and guard rejection causes remain unproven; local tests do not establish real cloud latency or live authentication success.

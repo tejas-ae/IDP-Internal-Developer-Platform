@@ -212,3 +212,46 @@ def test_direct_release_observation_refuses_drift_before_starting_attachment(
     assert not s["issuer"].requests and not s["driver"].held
     with pytest.raises(Rejected, match="already_used"):
         attachment.__enter__()
+
+
+def test_observed_recovery_controller_opens_real_child_without_extra_running_collection(
+    setup, certificates, tmp_path, context_case, monkeypatch
+):
+    import importlib.util
+    from contextlib import ExitStack
+    from types import SimpleNamespace
+
+    from platform_core.writer_release import HolderReleaseGate
+
+    for key in ["IDP_WRITER_LEDGER", "IDP_RETAINED_RUNTIME", "IDP_VERIFIED_CODE"]:
+        monkeypatch.setenv(key, str(tmp_path))
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "evidence/aws-rebuild/writer-startup/observed-recovery-window.py"
+    )
+    spec = importlib.util.spec_from_file_location("observed_startup_flow", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    milestones = []
+    monkeypatch.setattr(module, "startup_checkpoint", lambda live, name: milestones.append(name))
+    s = setup
+    reader = s["verifier"].contexts.runner
+    release = HolderReleaseGate(s["startup"]).start()
+    reader.client.release = release
+    attachment = attachment_for(s, certificates, tmp_path)
+    context_case["kube_calls"].clear()
+    with ExitStack() as stack:
+        live = {
+            "stack": stack,
+            "budget": s["startup"],
+            "release": release,
+            "prepared_attachment": attachment,
+            "runner_tls_context": certificates["server"](),
+        }
+        operator = SimpleNamespace(remote=s["remote_acquisition"], observations=s["journal"])
+        connection = module.open_prepared_runner(live, operator)
+        assert s["startup"].state == "completed" and connection.open_diagnostic["outcome"] == "complete"
+        assert milestones == ["runner_observed_running", "attachment_opened", "runner_authenticated"]
+        connection.finish()
+    assert not s["issuer"].requests and not s["driver"].held
+    assert not attachment.stderr_thread.is_alive()

@@ -1,0 +1,47 @@
+{
+  "observed_at": "2026-11-11T21:46:48.074816+00:00",
+  "classification": "Separate direct-observation recovery controller tested offline; no native review or execution",
+  "python_counts": {
+    "tests": 386,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "921e04f1d97726fe830ac8b72fa6cca13023904a95c438f89e3198923250afb8",
+  "inputs_sha256": {
+    "src/platform_core/writer_completed_prepared_review.py": "bb2287d38a98e41ff327a3adcea0668d42fef267ae59c718a9a4c153ff33fa4c",
+    "src/platform_core/writer_observed_recovery.py": "7d390b5cb42fd203d9bf4495aa1120c3ff33b4750743676e7167bdae970dc121",
+    "src/platform_core/writer_delivery_recovery.py": "39aaac06d8a631e067cc65bc38f14933b9b17affbc8ad65ef63853eb0d53f26b",
+    "tests/test_writer_preparation_continuation.py": "93de3e33b464009e2d4ab528ac16a59c0a1787d46ab8be5246e7124dfaf96863",
+    "tests/test_observed_recovery_controller.py": "5293abae0044f1c397aad25b8c1d7bc38c99aa88bdad30a4ee7f4dae16f6d119",
+    "tests/test_prepared_runner_integration.py": "39c817e37e4733e0f12c196a2f9d02091e0e8d7780a6ee24656a929cfb5b4a8a",
+    "evidence/aws-rebuild/writer-startup/observed-recovery-window.py": "82487e83831a8fd1f2f832119113c5c1b8354793b62154f1b9d9dd1a71335586"
+  },
+  "full_collection_count": 4724,
+  "required_source_checks": "ruff check and format on src/tests/scripts/migrations/templates passed; new controller separately passed",
+  "required_formatted_files": 367,
+  "actual_child_tls_controller_composition": "passed with simulated catalog/cloud answers",
+  "bind_failure_prevents_configuration_release": true,
+  "completed_prepared_parent_tests": "new separate claim preserves parent; drift, progress, changed claim, busy lock and after-entry change refuse",
+  "delivery_preparation_scope_tests": "six exact retained scopes accepted; foreign scope refuses",
+  "controller_one_use_and_restoration_refusals": "passed",
+  "pinned_retained_files_unchanged": 84,
+  "retained_manifest_sha256": "2b4a0705ef9060296b688eb3d7f7ac151c876afe78efddacf6a30809f88038cc",
+  "active_runtime_inputs_unchanged": 418,
+  "consumed_controllers_unchanged": {
+    "startup-recovery-window.py": "4d92643c7b19d1757e28fb42a602132afb05b1d97875e698c1bd24e98f2b51ec",
+    "unstarted-helper-window.py": "34414f91ec8ef5ce7bdee2e8c542925d47b2ae2c9c0fa55cb2fc6bf13d4106f5",
+    "prepared-recovery-window.py": "88dfd41f28924889e86f552b584883cd54f17fc5c52e4029a7afa2ab72ebb7ec"
+  },
+  "actual_successor_coordinator_and_claim_absent": true,
+  "actual_new_cache_and_window_locations_absent": true,
+  "native_preflight_performed": false,
+  "live_approval_created": false,
+  "live_retry_performed": false,
+  "cloud_resource_writes": 0,
+  "sql_proofs_admitted": 0,
+  "application_resource_deletions": 0,
+  "shared_teardown": false,
+  "full_hosted_verification": "pending",
+  "success": true
+}

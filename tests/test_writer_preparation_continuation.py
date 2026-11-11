@@ -1839,3 +1839,92 @@ def test_prepared_recovery_delivery_accepts_only_exact_locked_ancestry(completed
                 delivery._historical_preparation_scope(value[which])
         else:
             delivery._historical_preparation_scope(value[which])
+
+
+@pytest.fixture
+def completed_prepared_child(completed_unstarted_child, unstarted_partial):
+    prepared = unstarted_partial[0][0][0]
+    with prepared_recovery(completed_unstarted_child) as cap:
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, cap):
+            pass
+        directory, claim = cap.directory, cap.claim_path
+    hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir()}
+    return completed_unstarted_child, directory, claim, hashes
+
+
+def observed_recovery(case, **kwargs):
+    from platform_core.writer_observed_recovery import ObservedStartupRecovery
+
+    (ancestry, _, old_claim, old_hashes), _, claim, hashes = case
+    return ObservedStartupRecovery(
+        *ancestry,
+        completed_hashes=old_hashes,
+        completed_claim_hash=hashlib.sha256(old_claim.read_bytes()).hexdigest(),
+        prepared_hashes=hashes,
+        prepared_claim_hash=hashlib.sha256(claim.read_bytes()).hexdigest(),
+        **kwargs,
+    )
+
+
+def test_observed_recovery_claims_only_new_child_and_keeps_completed_prepared_history(
+    completed_prepared_child, unstarted_partial
+):
+    _, old, claim, hashes = completed_prepared_child
+    before, old_claim = contents(old), claim.read_bytes()
+    prepared = unstarted_partial[0][0][0]
+    with observed_recovery(completed_prepared_child) as cap:
+        assert cap.retained_preparation.scope == json.loads(old_claim)["receipt"]["scope_sha256"]
+        assert cap.directory != old and not cap.claim_path.exists()
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, cap) as op:
+            assert op.acquisitions._load()["slots"] == {} and op.probes._load()["requests"] == {}
+    assert contents(old) == before and claim.read_bytes() == old_claim
+    with pytest.raises(Rejected):
+        with observed_recovery(completed_prepared_child):
+            pass
+
+
+@pytest.mark.parametrize("fault", ["extra", "claim", "probe_progress", "busy", "after_yield"])
+def test_observed_recovery_refuses_changed_or_busy_prepared_parent(completed_prepared_child, fault):
+    import fcntl
+    from contextlib import ExitStack
+
+    _, directory, claim, hashes = completed_prepared_child
+    if fault == "extra":
+        (directory / "unexpected.json").write_text("{}")
+    elif fault == "claim":
+        claim.write_text("{}")
+    elif fault == "probe_progress":
+        path = directory / "publisher-probes.json"
+        value = json.loads(path.read_text())
+        value["requests"] = {"attempt": {}}
+        path.write_text(json.dumps(value))
+        hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    with ExitStack() as stack:
+        if fault == "busy":
+            handle = stack.enter_context((directory / "acquisitions.lock").open("rb"))
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(Rejected):
+            with observed_recovery(completed_prepared_child):
+                if fault == "after_yield":
+                    (directory / "acquisitions.json").write_text("{}")
+
+
+@pytest.mark.parametrize("which", [0, 1, 2, 3, 4, 5, "foreign"])
+def test_observed_delivery_allows_only_its_six_exact_preparation_scopes(completed_prepared_child, which):
+    from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
+
+    with observed_recovery(completed_prepared_child) as cap:
+        scopes = [cap.scope]
+        ancestor = cap
+        for _ in range(5):
+            ancestor = ancestor.retained_preparation
+            scopes.append(ancestor.scope)
+        delivery = object.__new__(RecoveredPublisherDelivery)
+        delivery.writer_preparation = cap
+        if which == "foreign":
+            with pytest.raises(Rejected):
+                delivery._historical_preparation_scope("f" * 64)
+        else:
+            delivery._historical_preparation_scope(scopes[which])
