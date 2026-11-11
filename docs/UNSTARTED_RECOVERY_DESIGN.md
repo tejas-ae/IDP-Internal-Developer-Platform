@@ -1,6 +1,6 @@
 # Recovery from unstarted preparation
 
-Status: [foundation source verification passes 4,564 Python / 49 Terraform / 28 container checks](../evidence/aws-rebuild/writer-startup/unstarted-recovery-foundation-source-verification.json). Custody, canonical coordinator, successor sender and controller integration are implemented. Exact-source hosted verification of the integrated changes and a fresh native scope review remain required. No live scope or approval exists.
+Status: [foundation source verification passes 4,564 Python / 49 Terraform / 28 container checks](../evidence/aws-rebuild/writer-startup/unstarted-recovery-foundation-source-verification.json). Custody, canonical coordinator, successor sender and controller integration are implemented. [Integrated exact-source verification passes 4,596 Python / 49 Terraform / 28 container checks](../evidence/aws-rebuild/writer-startup/unstarted-sender-controller-source-verification.json), with 446 archived inputs and 1,021 selected cases. Read-only native review and fresh-process scope reconstruction pass. A new [bounded live proposal](CONTINUATION_RECOVERY_WINDOW.md#unstarted-helper-window-prepared-for-review) is prepared; no approval or execution exists.
 
 The current helper is Pending, never started, with the required Secret absent. Its original creation record has a reserved, unacknowledged configuration send. The coordinator has three files and a separate consumed claim. The holding job failed without a published profile. Default cache restoration is verified at generation thirteen.
 
