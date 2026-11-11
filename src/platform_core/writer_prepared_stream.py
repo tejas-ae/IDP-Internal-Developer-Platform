@@ -8,6 +8,7 @@ import time
 
 from platform_core.deletion_inventory import require
 from platform_core.writer_attach import KubectlHolderAttachment
+from platform_core.writer_release import HolderReleaseGate
 from platform_core.writer_stdio import StdioSocket
 
 
@@ -75,11 +76,41 @@ class PreparedOperatorStream(StdioSocket):
 class PreparedHolderAttachment(KubectlHolderAttachment):
     """Keep both fresh Pod reads and defer only the framing marker, never checks."""
 
+    def _observe_release(self):
+        """Enter directly after Secret release; attachment owns both full reads.
+
+        Poll only the selected Pod here. The two complete namespace/account/Pod
+        observations remain on either side of the actual attachment child.
+        """
+        client = self.reader.client
+        release = getattr(client, "release", None)
+        require(
+            type(release) is HolderReleaseGate
+            and release.startup is self.startup
+            and client.startup is self.startup,
+            "prepared_attachment_original_release",
+        )
+        context = self.reader.selected["context"]
+        path = f"/api/v1/namespaces/{context['namespace']}/pods/{context['pod_name']}"
+        while True:
+            release.remaining()
+            # Reuse the reader's origin, HTTP method, object-pin and API checks.
+            pod = self.reader._read("pod", path)
+            phase = pod.get("status", {}).get("phase")
+            require(phase in {"Pending", "Running"}, "prepared_attachment_holder_exited")
+            if phase == "Running":
+                release.observe_running(pod)
+                return
+            time.sleep(min(0.5, release.remaining()))
+
     def __enter__(self):
         require(not self.used, "holder_attach_already_used")
         self.used = True
         try:
             require(self.startup is not None, "prepared_attachment_startup_required")
+            if self.startup.state == "prepared":
+                self._current()
+                self._observe_release()
             self.startup.remaining()
             self._current()
             self.reader.collect()

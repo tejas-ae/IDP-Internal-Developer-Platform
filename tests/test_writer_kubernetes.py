@@ -1305,3 +1305,89 @@ def test_failed_local_signing_never_falls_back_to_cli_or_sends_request(connectio
         assert calls(s) == [] and len(s["requests"]) == before
         assert client.poisoned
         assert "private-signing-detail" not in json.dumps(client.last_request_diagnostic)
+
+
+@pytest.mark.parametrize("legacy_fragment_checks", [False, True])
+def test_fragmented_response_does_not_multiply_expensive_authority_checks(
+    connection, monkeypatch, legacy_fragment_checks
+):
+    s = connection
+    with s["make"]() as client:
+        original = client._current
+        checks = []
+
+        def checked():
+            original()
+            checks.append(True)
+            s["now"] += timedelta(seconds=1)
+            s["tick"] += 1
+
+        monkeypatch.setattr(client, "_current", checked)
+
+        class Fragments(httpx.SyncByteStream):
+            def __iter__(self):
+                for _ in range(32):
+                    # Reproduce the old full guard per transport fragment.
+                    if legacy_fragment_checks:
+                        client._current()
+                    s["now"] += timedelta(seconds=0.01)
+                    s["tick"] += 0.01
+                    yield b"x"
+
+        def respond(_client, request, **kwargs):
+            return httpx.Response(200, request=request, stream=Fragments())
+
+        monkeypatch.setattr(httpx.Client, "send", respond)
+        path = next(iter(client.get_paths))
+        if legacy_fragment_checks:
+            with pytest.raises(Rejected, match="request_unavailable"):
+                client.get(path)
+            assert client.poisoned
+        else:
+            response = client.get(path)
+            assert response.content == b"x" * 32
+            # Route, token-before/after, pre-send and post-response checks.
+            assert len(checks) == 5
+            assert not client.poisoned
+            assert client.last_request_diagnostic["outcome"] == "complete"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["config", "wall_deadline", "monotonic_deadline", "clock_reversed", "clock_reversed_within_window"],
+)
+def test_fragment_budget_still_refuses_changed_inputs_and_expired_or_reversed_clocks(
+    connection, monkeypatch, fault
+):
+    s = connection
+    with s["make"]() as client:
+        responses = []
+
+        class Fragments(httpx.SyncByteStream):
+            def __iter__(self):
+                if fault == "clock_reversed_within_window":
+                    s["tick"] += 3
+                yield b"first"
+                if fault == "config":
+                    s["config"].write_text("changed during response")
+                elif fault == "wall_deadline":
+                    s["now"] += timedelta(seconds=16)
+                elif fault == "monotonic_deadline":
+                    s["tick"] += 16
+                else:
+                    s["tick"] -= 1
+                yield b"second"
+
+        def respond(_client, request, **kwargs):
+            response = httpx.Response(200, request=request, stream=Fragments())
+            responses.append(response)
+            return response
+
+        monkeypatch.setattr(httpx.Client, "send", respond)
+        with pytest.raises(Rejected, match="request_unavailable"):
+            client.get(next(iter(client.get_paths)))
+        assert client.poisoned and responses[0].is_closed
+        assert client.last_request_diagnostic["outcome"] == "failed"
+        with pytest.raises(Rejected):
+            client.get(next(iter(client.get_paths)))
+        assert len(responses) == 1

@@ -78,11 +78,22 @@ def attachment_for(s, certificates, tmp_path):
     )
 
 
-def test_original_attachment_factory_completes_real_child_tls_authentication(setup, certificates, tmp_path):
+@pytest.mark.parametrize("observe_release", [False, True])
+def test_original_attachment_factory_completes_real_child_tls_authentication(
+    setup, certificates, tmp_path, observe_release, context_case
+):
     s = setup
-    s["startup"].start()
+    if observe_release:
+        from platform_core.writer_release import HolderReleaseGate
+
+        reader = s["verifier"].contexts.runner
+        reader.client.release = HolderReleaseGate(s["startup"]).start()
+    else:
+        s["startup"].start()
     attachment = attachment_for(s, certificates, tmp_path)
+    context_case["kube_calls"].clear()
     with attachment:
+        assert len(context_case["kube_calls"]) == (13 if observe_release else 12)
         assert not attachment.stream.started
         connection = prepared_runner_connection(
             s["remote_acquisition"], s["journal"], attachment, certificates["server"]()
@@ -127,3 +138,77 @@ def test_factory_refuses_substituted_or_unavailable_attachment_before_marker(
                     s["remote_acquisition"], s["journal"], selected, certificates["server"]()
                 )
             assert not attachment.stream.started and attachment.stream.thread is None
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "missing_release",
+        "foreign_budget",
+        "uid",
+        "definition",
+        "restart",
+        "stale",
+        "failed",
+        "http_status",
+        "pending_expiry",
+        "changed_after_poll",
+    ],
+)
+def test_direct_release_observation_refuses_drift_before_starting_attachment(
+    setup, certificates, tmp_path, context_case, fault
+):
+    from copy import deepcopy
+    from datetime import timedelta
+    from uuid import uuid4
+
+    from platform_core.writer_release import HolderReleaseGate
+    from platform_core.writer_startup import HolderStartupBudget
+
+    s = setup
+    reader = s["verifier"].contexts.runner
+    release = HolderReleaseGate(s["startup"]).start()
+    reader.client.release = release
+    attachment = attachment_for(s, certificates, tmp_path)
+    pod = context_case["objects"]["pod"]
+    if fault == "missing_release":
+        del reader.client.release
+    elif fault == "foreign_budget":
+        other = HolderStartupBudget(reader.binding, reader.selected, reader.guard, clock=reader.clock)
+        reader.client.release = HolderReleaseGate(other).start()
+    elif fault == "uid":
+        pod["metadata"]["uid"] = str(uuid4())
+    elif fault == "definition":
+        pod["spec"]["containers"][0]["image"] = "foreign:latest"
+    elif fault == "restart":
+        pod["status"]["containerStatuses"][0]["restartCount"] = 1
+    elif fault == "stale":
+        pod["status"]["containerStatuses"][0]["state"]["running"]["startedAt"] = (
+            s["issuer"].clock() - timedelta(seconds=61)
+        ).isoformat()
+    elif fault == "failed":
+        pod["status"]["phase"] = "Failed"
+    elif fault == "http_status":
+        context_case["status"] = 403
+    elif fault == "pending_expiry":
+        pod["status"]["phase"] = "Pending"
+
+        def expire(key):
+            s["issuer"].now += timedelta(seconds=241)
+            s["ticks"]["startup"] += 241
+
+        context_case["kube_hook"] = expire
+    else:
+
+        def change_after_poll(key):
+            if key == "namespace":
+                context_case["objects"]["service_account"]["metadata"]["uid"] = str(uuid4())
+
+        context_case["kube_hook"] = change_after_poll
+    with pytest.raises(Rejected):
+        with attachment:
+            pytest.fail("An invalid original holder must never release an attachment child")
+    assert attachment.child is None and s["startup"].state == "failed"
+    assert not s["issuer"].requests and not s["driver"].held
+    with pytest.raises(Rejected, match="already_used"):
+        attachment.__enter__()

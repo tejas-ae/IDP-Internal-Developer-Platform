@@ -1,0 +1,57 @@
+{
+  "observed_at": "2026-11-11T19:46:25.709976+00:00",
+  "classification": "Offline startup-delay correction; simulated cloud/catalog and real local child/TLS only",
+  "python_counts": {
+    "tests": 373,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "inputs_sha256": {
+    "src/platform_core/writer_kubernetes.py": "4bc4ecd1edfca5da672224b776da6c0037337c4c1c8489e758ad5aba7741e4d9",
+    "src/platform_core/writer_prepared_stream.py": "a437d3a2f510a7fdef7266fe08132e703e59c5e8be550ebb48b0c8227aa681fa",
+    "tests/test_writer_kubernetes.py": "d041992eea9193df03c0ef6898f5e659fc1d35be35b8bcee0d522dc812a7a4f1",
+    "tests/test_prepared_runner_integration.py": "1caa808161b4a484c3e3deafdcf49bb13a8540faa2ef3bc9721c97d6017f5e1b"
+  },
+  "junit_sha256": "00e7b8e9793eb8a0dcfcb5f70ccb156221f4e45274ffea9f8c2c743850be3a52",
+  "required_source_checks": "ruff check and format on src/tests/scripts/migrations/templates passed in clean candidate",
+  "required_formatted_files": 364,
+  "fragmentation_regression": {
+    "simulated_guard_seconds": 1,
+    "response_fragments": 32,
+    "previous_per_fragment_check_model": "request deadline rejection",
+    "corrected_path": "response accepted after all 32 fragments",
+    "full_validation_calls_on_corrected_path": 5,
+    "scope": "One offline request with virtual guard cost, not a measured AWS performance claim"
+  },
+  "direct_release_flow": {
+    "previous_pre_authentication_kubernetes_reads": 19,
+    "corrected_pre_authentication_kubernetes_reads": 13,
+    "includes_both_complete_attachment_brackets": true,
+    "real_child_tls_and_signed_purpose_authentication": "passed",
+    "cloud_and_catalog_answers": "simulated"
+  },
+  "unchanged_bounds": {
+    "request_seconds": 15,
+    "startup_seconds": 60,
+    "handshake_seconds": 30,
+    "release_wait_seconds": 240,
+    "session_seconds": 900
+  },
+  "historical_files_unchanged": 64,
+  "active_runtime_inputs_unchanged": 418,
+  "consumed_controllers_unchanged": {
+    "startup-recovery-window.py": "4d92643c7b19d1757e28fb42a602132afb05b1d97875e698c1bd24e98f2b51ec",
+    "unstarted-helper-window.py": "34414f91ec8ef5ce7bdee2e8c542925d47b2ae2c9c0fa55cb2fc6bf13d4106f5",
+    "prepared-recovery-window.py": "88dfd41f28924889e86f552b584883cd54f17fc5c52e4029a7afa2ab72ebb7ec"
+  },
+  "live_retry_performed": false,
+  "native_preflight_performed": false,
+  "permission_grants": 0,
+  "cloud_resource_writes": 0,
+  "shared_teardown": false,
+  "full_hosted_verification": "pending",
+  "live_controller_adoption": "not performed; a new reviewed controller must enter the attachment directly rather than reuse the consumed wait/collect sequence",
+  "historical_guard_rejection_cause": "underlying guard reason remains unproven",
+  "success": true
+}

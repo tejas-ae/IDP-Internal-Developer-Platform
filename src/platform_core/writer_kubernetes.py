@@ -606,20 +606,30 @@ class OriginalKubernetesClient(httpx.Client):
             self._route(request)
             image_update = self.image_update if request.method == "PATCH" else None
             started, tick = self.clock(), self.monotonic()
+            last_wall, last_tick = started, tick
 
-            def budget():
-                self._current()
+            def budget(*, current=False):
+                nonlocal last_wall, last_tick
+                # Validate authority at request boundaries, not once per TLS
+                # fragment. Fragmentation must not multiply catalog/file reads.
+                if current:
+                    self._current()
+                wall, observed_tick = self.clock(), self.monotonic()
                 require(
-                    (self.clock() - started).total_seconds() <= 15 and self.monotonic() - tick <= 15,
+                    wall >= last_wall
+                    and observed_tick >= last_tick
+                    and 0 <= (wall - started).total_seconds() <= 15
+                    and 0 <= observed_tick - tick <= 15,
                     "writer_kube_request_deadline",
                 )
+                last_wall, last_tick = wall, observed_tick
                 if self.startup is not None:
                     self._limit(15)
 
             mark("operator_token")
             request.headers["Authorization"] = "Bearer " + self._token()
             mark("request_budget")
-            budget()
+            budget(current=True)
             remaining = min(15 - (self.clock() - started).total_seconds(), 15 - (self.monotonic() - tick))
             if self.startup is not None:
                 remaining = self._limit(remaining)
@@ -670,7 +680,7 @@ class OriginalKubernetesClient(httpx.Client):
             if image_update is not None:
                 image_update.record_response(response.status_code, raw)
             mark("final_budget")
-            budget()
+            budget(current=True)
             mark("complete")
             self._last_request_diagnostic = {
                 "outcome": "complete",
