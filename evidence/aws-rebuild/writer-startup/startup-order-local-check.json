@@ -1,0 +1,39 @@
+{
+  "observed_at": "2026-11-11T14:12:33.057025+00:00",
+  "classification": "Offline reproduced startup ordering failure and opt-in operator fix; historical root cause remains unproven",
+  "base_source_commit": "7593a32942b8417735492182a05c4fe105526c9f",
+  "inputs_sha256": {
+    "src/platform_core/writer_prepared_stream.py": "359e31e2ff43eb521eb1bf4ae3f32c873aec8fda00395ee056dea21a223f487e",
+    "src/platform_core/writer_startup_connection.py": "63edc4b27e1f7be70b635a857ceb0990829709802e6bde050d06a655fa394602",
+    "tests/test_prepared_startup_connection.py": "959e70d0096aa5f8654bd5c603cc9d412f1af59a4265dcc1753773a26f5d76b6",
+    "tests/test_writer_attach.py": "c158215099a8d091bdd8411d20911daf08a2b63eb1ff9c8afc0c8818452c3175"
+  },
+  "reports": [
+    {
+      "file": "startup-order-final.xml",
+      "sha256": "22f67a7c505ecb0c4bd8031c728cec631aedd0c745229b4926d8be81806d2bb9",
+      "counts": {
+        "tests": 143,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "slow_preflight_seconds": 31,
+  "eager_stream_real_tls_authentication": "fails before ready",
+  "prepared_stream_real_tls_authentication": "passes without increasing deadlines",
+  "original_holder_handshake_seconds": 30,
+  "native_startup_seconds": 60,
+  "pre_and_post_spawn_identity_checks_preserved": true,
+  "default_transport_changed": false,
+  "retained_holder_inputs_changed_by_fix": 0,
+  "retained_holder_input_count": 49,
+  "historical_files_unchanged": 50,
+  "latest_operator_files_unchanged": 9,
+  "active_runtime_inputs_unchanged": 418,
+  "native_retries": 0,
+  "cloud_changes": 0,
+  "shared_teardown": false,
+  "success": true
+}

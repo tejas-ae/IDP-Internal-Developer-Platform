@@ -521,3 +521,71 @@ def test_configuration_directory_projection_cannot_replace_regular_profile_files
     ]
     with pytest.raises(Rejected, match="purpose_mount"):
         setup["reader"]().collect()
+
+
+@pytest.mark.parametrize("fault", [None, "uid", "config"])
+def test_prepared_attachment_keeps_post_spawn_identity_and_file_checks(setup, monkeypatch, fault):
+    from platform_core.writer_prepared_stream import PreparedHolderAttachment
+    from platform_core.writer_startup import HolderStartupBudget
+
+    s = setup
+    import httpx
+    from test_writer_probe_credentials import ORIGINAL_CLIENT
+
+    from platform_core.deletion_inventory import object_pin
+
+    old = s["runner"]
+    selected = deepcopy(old.selected)
+    name = "writer-holder-" + old.binding["action_id"]
+    selected["context"]["pod_name"] = name
+    s["objects"]["pod"]["metadata"]["name"] = name
+    selected["pod"] = object_pin(s["objects"]["pod"], "Pod", name, selected["context"]["namespace"])
+    prefix = "/api/v1/namespaces/" + selected["context"]["namespace"]
+    routes = {
+        prefix: "namespace",
+        prefix + "/serviceaccounts/terraform": "service_account",
+        prefix + "/pods/" + name: "pod",
+    }
+
+    def handle(request):
+        assert request.method == "GET" and not request.url.query
+        key = routes[request.url.path]
+        s["kube_calls"].append(key)
+        s["kube_hook"](key)
+        return httpx.Response(200, json=deepcopy(s["objects"][key]))
+
+    client = ORIGINAL_CLIENT(base_url="https://eks.invalid", transport=httpx.MockTransport(handle))
+    reader = s["runner"] = attach.PodStdioHoldingReader(
+        old.binding, selected, client, old.guard, clock=old.clock
+    )
+    budget = HolderStartupBudget(reader.binding, reader.selected, reader.guard, clock=reader.clock).start()
+    reader.client.startup = budget
+    monkeypatch.setattr(attach, "KubectlHolderAttachment", PreparedHolderAttachment)
+    process = s["make"](startup=budget)
+    popen = attach.subprocess.Popen
+
+    def replaced(*args, **kwargs):
+        child = popen(*args, **kwargs)
+        if fault == "uid":
+            s["objects"]["pod"]["metadata"]["uid"] = "00000000-0000-4000-8000-000000000001"
+        elif fault == "config":
+            s["files"]["kubeconfig"].write_bytes(b"changed-after-spawn")
+        return child
+
+    monkeypatch.setattr(attach.subprocess, "Popen", replaced)
+    if fault:
+        with pytest.raises(Rejected):
+            process.__enter__()
+        assert process.child.poll() is not None and process.stream is None and budget.state == "failed"
+    else:
+        with process:
+            assert len(s["kube_calls"]) == 12 and process.stream.thread is None
+            assert not process.stream.started and budget.state == "active"
+            process.stream.start()
+            process.connection.settimeout(2)
+            process.connection.sendall(b"binary\x00test")
+            assert process.connection.recv(11) == b"binary\x00test"
+            with pytest.raises(Rejected, match="already_started"):
+                process.stream.start()
+        assert process.child.poll() is not None and not process.stderr_thread.is_alive()
+    client.close()
