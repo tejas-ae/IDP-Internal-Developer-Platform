@@ -1,0 +1,37 @@
+{
+  "observed_at": "2026-11-11T12:32:24.978366+00:00",
+  "classification": "Exact-source hosted unstarted recovery foundations; native sender/controller integration remains pending",
+  "source_commit": "03ce1fde2b18082d80ae8c5960414202f89b2967",
+  "run_id": 43017246039,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43017246039",
+  "artifact_digest": "sha256:8dcd7ab152be453c307aa067a0c42870cefccf4017a6383960a4342f234977c3",
+  "source_archive_sha256": "d01a62060dfe4268cc38c0e5603a7127fb34e9ed62e925ea1bfe24bc6f8c69bb",
+  "source_input_count": 443,
+  "critical_source_hashes": {
+    "src/platform_core/writer_secret_release.py": "ad94570423d6354adc4b25e790a36eb6324f5cb7e4affa32422c595beb5ef0a1",
+    "src/platform_core/writer_bootstrap.py": "cc7d804fab19ab38fbe14855811c6b7c052ba875f3328d16c71a2b8646bfee09",
+    "src/platform_core/writer_kubernetes.py": "db20fb38fda6ad0d7ee7b31da267e80999de4bac17c20094e9802277d297f951",
+    "tests/test_holder_creation_client.py": "d3eac575b63bb7bd27fa420d0a59474257f04905bf0179ea88272b7d8fffd0e1",
+    "tests/test_writer_kubernetes.py": "eb2b84f9324d2f684f6da48781ed4b681a1d7cccfa177f6e5bbdabffd7f28871",
+    "tests/test_writer_preparation_continuation.py": "eef2b096429da9f57dcdb9fde21393bb360a7338b026311d2d3e59fb41c12da7",
+    "evidence/aws-rebuild/writer-startup/startup-recovery-window.py": "4d92643c7b19d1757e28fb42a602132afb05b1d97875e698c1bd24e98f2b51ec",
+    "tests/test_preparation_continuation_window.py": "ac94a99418936d6b6a60325f30f34edd46b001ffe7ea99bd2acd3ef7a7cc4a92",
+    "src/platform_core/writer_unstarted_recovery.py": "629c709a65c685617ccf4364941d23c6324b3e679f176653875d3245d42b221b",
+    "src/platform_core/unstarted_pod_custody.py": "af5f38ec0086501a1bc77dca837b0c4acff3edcb9818aa8a44af76dfa4df9657",
+    "src/platform_core/unstarted_secret_reservation.py": "af8fb80171b414d2c86f7ccfb457e328f822070f0cefa90edb55ce92588a7b71"
+  },
+  "python_counts": {
+    "tests": 4564,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_regression_cases_included": 989,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "success": true
+}

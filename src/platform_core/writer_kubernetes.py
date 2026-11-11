@@ -844,7 +844,7 @@ class OriginalKubernetesClient(httpx.Client):
                 self._creation_path("secret", collection=True), json=body, follow_redirects=False
             )
             require(response.status_code == 201, "writer_kube_creation_unacknowledged")
-            self.creation.acknowledge("secret", body, _json(response.content))
+            handoff._acknowledge(body, _json(response.content))
             handoff._complete()
             self._current()
             return response

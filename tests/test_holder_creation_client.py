@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from test_unstarted_helper_window import controller
 from test_writer_exchange import certificates as runtime_certificates
 from test_writer_kubernetes import (
     ACCOUNT,
@@ -933,3 +934,199 @@ def test_uncertain_successor_reservation_sync_never_releases_another_attempt(han
         with pytest.raises(FileExistsError):
             UnstartedSecretReservation(custody, "2" * 64).reserve()
     assert not secret_posts(s)
+
+
+@pytest.fixture
+def successor_handoff(handoff_case):
+    from platform_core.deletion_inventory import checksum
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+    from platform_core.writer_bootstrap import OriginalWriterOperator
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = handoff_case
+    before = (s["creation"].directory / "creation.json").read_bytes()
+    with s["make"](catalog=s["catalog"], creation=s["creation"]) as reader:
+        custody = UnstartedPodCustody(s["creation"], reader, s["creation"].pinned.digest)
+        reservation = UnstartedSecretReservation(custody, checksum(s["secret_body"]))
+        reservation.reserve()
+        handoff = PreparedSecretRelease(
+            s["prepared_client"], s["handoff"].sources, s["secret_body"], successor=reservation
+        ).reserve()
+        operator = OriginalWriterOperator(
+            s["creation"].selection,
+            s["catalog"],
+            handoff.sources,
+            create=True,
+            startup=s["startup"],
+            pre_release=handoff,
+        )
+        s.update(successor=reservation, successor_handoff=handoff, successor_operator=operator)
+        yield s
+        operator.close()
+    assert (s["creation"].directory / "creation.json").read_bytes() == before
+
+
+def test_successor_handoff_sends_once_and_acknowledges_only_new_record(successor_handoff):
+    s = successor_handoff
+    with s["successor_operator"] as operator:
+        assert not secret_posts(s) and operator.acquisitions._load()["slots"] == {}
+        s["prepared_client"].release_prepared_holder(s["successor_handoff"])
+        assert len(secret_posts(s)) == 1
+        new = s["successor"]._read()["slots"]["secret"]
+        old = s["creation"]._read()["slots"]["secret"]
+        assert new["acknowledged"]["uid"] == s["objects"][s["secret_path"]]["metadata"]["uid"]
+        assert old["acknowledged"] is None and old["dispatched"] and old["send_claimed"]
+        assert s["successor"]._read()["native_send_authorized"] is False
+        with pytest.raises(Rejected):
+            s["prepared_client"].release_prepared_holder(s["successor_handoff"])
+        assert len(secret_posts(s)) == 1
+
+
+def test_successor_uncertain_response_consumes_only_new_attempt(successor_handoff):
+    s = successor_handoff
+    s["creation_uncertain"] = True
+    with s["successor_operator"]:
+        with pytest.raises(Rejected):
+            s["prepared_client"].release_prepared_holder(s["successor_handoff"])
+        assert len(secret_posts(s)) == 1
+        assert s["successor"]._read()["slots"]["secret"]["acknowledged"] is None
+        with pytest.raises(Rejected):
+            s["prepared_client"].release_prepared_holder(s["successor_handoff"])
+        assert len(secret_posts(s)) == 1
+
+
+def test_successor_record_cannot_rebind_another_handoff(successor_handoff):
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = successor_handoff
+    with pytest.raises(Rejected, match="original_handoff"):
+        PreparedSecretRelease(
+            s["prepared_client"], s["handoff"].sources, s["secret_body"], successor=s["successor"]
+        )
+    assert not secret_posts(s)
+
+
+def test_successor_saved_record_cannot_restore_nonce(successor_handoff):
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+
+    s = successor_handoff
+    other = UnstartedSecretReservation(s["successor"].custody, s["successor"].body_sha256)
+    other.used, other.pinned = True, s["successor"].pinned
+    with pytest.raises(Rejected, match="original_reservation_required"):
+        other._read()
+    assert not secret_posts(s)
+
+
+@pytest.mark.parametrize("fault", ["body", "custody", "record"])
+def test_successor_drift_before_send_never_posts(successor_handoff, fault):
+    s = successor_handoff
+    with s["successor_operator"]:
+        if fault == "body":
+            s["successor_handoff"]._body["data"]["ca.pem"] = "broken"
+        elif fault == "custody":
+            s["successor"].custody.expected_record_hash = "f" * 64
+        else:
+            path = s["successor"].directory / "reservation.json"
+            path.write_bytes(path.read_bytes() + b" ")
+        with pytest.raises(Rejected):
+            s["prepared_client"].release_prepared_holder(s["successor_handoff"])
+        assert not secret_posts(s)
+
+
+def test_controller_composes_original_client_and_successor_journal_once(handoff_case, controller):
+    from contextlib import ExitStack
+    from types import SimpleNamespace
+
+    from platform_core.deletion_inventory import checksum
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+
+    s = handoff_case
+    original = (s["creation"].directory / "creation.json").read_bytes()
+    with ExitStack() as stack:
+        reader = stack.enter_context(s["make"](catalog=s["catalog"], creation=s["creation"]))
+        custody = UnstartedPodCustody(s["creation"], reader, s["creation"].pinned.digest)
+        reservation_path = UnstartedSecretReservation(custody, checksum(s["secret_body"])).directory
+        live = dict(
+            client=s["prepared_client"],
+            preparation=None,
+            stack=stack,
+            selection=s["creation"].selection,
+            catalog=s["catalog"],
+            budget=s["startup"],
+            helper=SimpleNamespace(custody=custody),
+            scope={"secret_reservation_directory": str(reservation_path)},
+        )
+        operator = controller.prepare_and_release_holder(live, s["handoff"].sources, s["secret_body"])
+        assert operator.pre_release.successor is live["secret_reservation"]
+        assert operator.acquisitions._load()["slots"] == {} and len(secret_posts(s)) == 1
+        assert live["secret_reservation"]._read()["slots"]["secret"]["acknowledged"] is not None
+        assert (s["creation"].directory / "creation.json").read_bytes() == original
+
+
+def test_successor_uncertain_send_claim_sync_stays_consumed(handoff_case, monkeypatch):
+    from platform_core.deletion_inventory import checksum
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = handoff_case
+    with s["make"](catalog=s["catalog"], creation=s["creation"]) as reader:
+        reservation = UnstartedSecretReservation(
+            UnstartedPodCustody(s["creation"], reader, s["creation"].pinned.digest),
+            checksum(s["secret_body"]),
+        )
+        reservation.reserve()
+        handoff = PreparedSecretRelease(
+            s["prepared_client"], s["handoff"].sources, s["secret_body"], successor=reservation
+        )
+
+        def fail(record):
+            raise OSError("simulated-uncertain-claim-sync")
+
+        monkeypatch.setattr(reservation, "_save", fail)
+        with pytest.raises(OSError):
+            handoff.reserve()
+        with pytest.raises(Rejected):
+            handoff.reserve()
+        with pytest.raises(FileExistsError):
+            UnstartedSecretReservation(reservation.custody, reservation.body_sha256).reserve()
+    assert not secret_posts(s)
+
+
+@pytest.mark.parametrize("fault", [None, "running", "secret", "record"])
+def test_new_delivery_gate_requires_actual_unstarted_custody(handoff_case, fault):
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
+    from platform_core.writer_unstarted_delivery import UnstartedPublisherDelivery
+
+    s = handoff_case
+    creation = s["creation"]
+    before = (creation.directory / "creation.json").read_bytes()
+    with s["make"](catalog=s["catalog"], creation=creation) as reader:
+        custody = UnstartedPodCustody(creation, reader, creation.pinned.digest)
+        delivery = object.__new__(UnstartedPublisherDelivery)
+        delivery.custody, delivery.creation = custody, creation
+        record, plan = creation._read(), creation.active_plan()
+        assert not RecoveredPublisherDelivery._unstarted_original(delivery, record, plan)
+        if fault == "running":
+            s["objects"][s["pod_path"]]["status"]["phase"] = "Running"
+        elif fault == "secret":
+            s["missing"].discard(s["secret_path"])
+            s["objects"][s["secret_path"]] = {"kind": "Secret"}
+        elif fault == "record":
+            custody.expected_record_hash = "f" * 64
+        if fault:
+            with pytest.raises(Rejected):
+                delivery._unstarted_original(record, plan)
+        else:
+            assert delivery._unstarted_original(record, plan)
+    assert (creation.directory / "creation.json").read_bytes() == before and not secret_posts(s)
+
+
+def test_new_delivery_rejects_metadata_in_place_of_concrete_custody():
+    from platform_core.writer_unstarted_delivery import UnstartedPublisherDelivery
+
+    with pytest.raises(Rejected, match="concrete_custody"):
+        UnstartedPublisherDelivery(unstarted_custody={"original_pod_never_started": True})

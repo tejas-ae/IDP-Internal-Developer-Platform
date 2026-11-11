@@ -1528,3 +1528,191 @@ def test_unstarted_review_refuses_drift_and_progress(unstarted_partial, fault):
         with pytest.raises(Rejected):
             with review_unstarted_preparation(*args):
                 pass
+
+
+@pytest.mark.parametrize("which", ["current", "unstarted", "partial", "complete", "foreign", "none"])
+def test_unstarted_delivery_scopes_require_all_exact_locked_ancestors(unstarted_partial, which):
+    from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
+    from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
+
+    with UnstartedPreparationSuccessor(*unstarted_args(unstarted_partial)) as cap:
+        delivery = object.__new__(RecoveredPublisherDelivery)
+        delivery.writer_preparation = cap
+        values = {
+            "current": cap.scope,
+            "unstarted": cap.retained_preparation.scope,
+            "partial": cap.retained_preparation.retained_preparation.scope,
+            "complete": cap.retained_preparation.retained_preparation.retained_preparation.scope,
+            "foreign": "f" * 64,
+            "none": None,
+        }
+        if which in {"foreign", "none"}:
+            with pytest.raises(Rejected, match="historical_preparation_scope"):
+                delivery._historical_preparation_scope(values[which])
+        else:
+            delivery._historical_preparation_scope(values[which])
+
+
+def test_retained_three_file_creation_integrates_with_new_sender(
+    partial_successor, failed_parent, certificates, monkeypatch
+):
+    """Keep the real historical creation/preparation chain through a new send."""
+    import threading
+    from dataclasses import replace
+    from uuid import uuid4
+
+    import httpx
+    from test_writer_pod import endpoint
+
+    from platform_core.deletion_inventory import checksum, object_pin
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+    from platform_core.writer_attach import PodStdioHoldingReader
+    from platform_core.writer_release import HolderReleaseGate
+    from platform_core.writer_secret_release import PreparedSecretRelease
+    from platform_core.writer_startup import HolderStartupBudget
+    from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
+
+    prepared, h = partial_successor[0][0], failed_parent
+    objects = h["s"]["objects"]
+    plan = RunnerHolderPod(h["catalog"], h["parent"].plan.image)
+    pod = deepcopy(h["pod"])
+    pod["metadata"].update(uid=str(uuid4()), resourceVersion="4")
+    issuer = h["plan"].selected["context"]["issuer"]
+
+    def client_for(creation, budget=None, gate=None):
+        client = object.__new__(OriginalKubernetesClient)
+        ORIGINAL_CLIENT.__init__(
+            client,
+            base_url="https://eks.invalid",
+            transport=httpx.MockTransport(lambda request: pytest.fail("Native requests are simulated here")),
+        )
+        client.creation, client.startup, client.release = creation, budget, gate
+        client.catalog, client.clock = creation.plan.catalog, creation.plan.catalog.clock
+        client.authenticated, client.poisoned = True, False
+        client.creation_mutex = threading.Lock()
+
+        def pending():
+            check = RunnerHolderPod(client.catalog, plan.image)
+            assert (
+                check.select(
+                    objects["namespace"],
+                    objects["service_account"],
+                    pod,
+                    issuer,
+                    reviewed_pod_pin=plan.selected["pod"],
+                )
+                == plan.selected
+            )
+
+        client._pending_holder = pending
+        client._absent_creation = lambda kind: None if kind == "secret" else pytest.fail("Secret only")
+        return client
+
+    def sources_for(cap, client):
+        reader = PodStdioHoldingReader(
+            cap.binding, plan.selected, client, cap.catalog.guard, clock=cap.catalog.clock
+        )
+        return replace(prepared[3], runner_holder=reader)
+
+    with startup_successor(partial_successor) as old:
+        review = HolderReplacementReview(
+            h["parent"], h["failed_pod"], h["acknowledged_secret"], writer_preparation=old
+        )
+        creation = HolderCreationJournal(h["selection"], plan, create=True, replacement=review)
+        creation.directory.mkdir(parents=True, mode=0o700)
+        with creation:
+            body = creation.prepare_pod()
+            creation.dispatch("pod", body)
+            creation.claim_send("pod", body)
+            creation.acknowledge("pod", body, pod)
+            plan.select(
+                objects["namespace"],
+                objects["service_account"],
+                pod,
+                issuer,
+                reviewed_pod_pin=object_pin(pod, "Pod", plan.name, plan.namespace),
+            )
+            budget = HolderStartupBudget(
+                old.binding, plan.selected, old.catalog.guard, clock=old.catalog.clock
+            )
+            gate = HolderReleaseGate(budget)
+            client = client_for(creation, budget, gate)
+            try:
+                sources = sources_for(old, client)
+                secret = creation.prepare_secret(sources, endpoint(certificates), certificates["ca"])
+                handoff = PreparedSecretRelease(client, sources, secret, preparation=old).reserve()
+                old.directory.mkdir(parents=True, mode=0o700)
+
+                def stop(*args, **kwargs):
+                    raise RuntimeError("simulated-runner-initialization-stop")
+
+                with monkeypatch.context() as patch:
+                    patch.setattr(writer_bootstrap, "RunnerFence", stop)
+                    with pytest.raises(RuntimeError, match="initialization-stop"):
+                        with OriginalWriterOperator(
+                            old.selection,
+                            old.catalog,
+                            sources,
+                            create=True,
+                            startup=budget,
+                            continuation=old,
+                            pre_release=handoff,
+                        ):
+                            pass
+                partial = partial_successor, (old.directory, old.claim_path)
+                original = (creation.directory / "creation.json").read_bytes()
+                digest = creation.pinned.digest
+            finally:
+                ORIGINAL_CLIENT.close(client)
+
+    with UnstartedPreparationSuccessor(*unstarted_args(partial)) as cap:
+        review = HolderReplacementReview(
+            h["parent"],
+            h["failed_pod"],
+            h["acknowledged_secret"],
+            writer_preparation=cap.retained_preparation,
+            existing_only=True,
+        )
+        with HolderCreationJournal(h["selection"], plan, replacement=review) as creation:
+            reader = client_for(creation)
+            budget = HolderStartupBudget(
+                cap.binding, plan.selected, cap.catalog.guard, clock=cap.catalog.clock
+            )
+            gate = HolderReleaseGate(budget)
+            client = client_for(creation, budget, gate)
+            try:
+                custody = UnstartedPodCustody(creation, reader, digest)
+                sources = sources_for(cap, client)
+                secret = creation.active_plan().configuration(
+                    sources, endpoint(certificates), certificates["ca"]
+                )
+                reservation = UnstartedSecretReservation(custody, checksum(secret))
+                reservation.reserve()
+                handoff = PreparedSecretRelease(
+                    client, sources, secret, preparation=cap, successor=reservation
+                ).reserve()
+                cap.directory.mkdir(parents=True, mode=0o700)
+                with OriginalWriterOperator(
+                    cap.selection,
+                    cap.catalog,
+                    sources,
+                    create=True,
+                    startup=budget,
+                    continuation=cap,
+                    pre_release=handoff,
+                ):
+                    handoff._before_send(client)
+                    gate.start()
+                    handoff._start_send(client)
+                    handoff._authorize(client, secret)
+                    returned = deepcopy(secret)
+                    returned["metadata"].update(uid=str(uuid4()), resourceVersion="5")
+                    handoff._acknowledge(secret, returned)
+                    handoff._complete()
+                    assert reservation._read()["slots"]["secret"]["acknowledged"] is not None
+                    assert (creation.directory / "creation.json").read_bytes() == original
+                    assert creation._read()["slots"]["secret"]["acknowledged"] is None
+            finally:
+                ORIGINAL_CLIENT.close(client)
+                ORIGINAL_CLIENT.close(reader)

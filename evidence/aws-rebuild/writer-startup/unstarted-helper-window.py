@@ -1,0 +1,1505 @@
+"""Review or execute one explicitly approved unstarted-helper verification window.
+
+The original runtime stays untouched. Code and runtime data roots are explicit;
+all parent histories remain retained. Review makes no persistent cloud change.
+"""
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import math
+import os
+import re
+import shutil
+import ssl
+import stat
+import subprocess
+import sys
+import time
+from contextlib import ExitStack, contextmanager
+from copy import deepcopy
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import httpx
+import psycopg
+from psycopg_pool import ConnectionPool
+
+from platform_core.build_admission import GithubReader
+from platform_core.cloud_bootstrap import write_private
+from platform_core.config import Settings
+from platform_core.delete_guard import fresh
+from platform_core.deletion_inventory import checksum, object_pin
+from platform_core.ecr_write_probes import MEDIA
+from platform_core.holder_creation import HolderCreationJournal, HolderReplacementReview
+from platform_core.local_manifests import service_name
+from platform_core.publication_closure import PublicationRunReader
+from platform_core.publication_fence import durable_save, policies
+from platform_core.publisher_probe_handoff import OperatorPublisherProbes
+from platform_core.runner_drain import RunnerDrainReader
+from platform_core.runner_fence import runner_policy
+from platform_core.runner_state_probe import OperatorRunnerStateProbe, RunnerStateControl
+from platform_core.runner_state_sources import OriginalRunnerStateReader
+from platform_core.unstarted_pod_custody import UnstartedPodCustody
+from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+from platform_core.writer_attach import KubectlHolderAttachment, PodStdioHoldingReader
+from platform_core.writer_bootstrap import OriginalWriterOperator
+from platform_core.writer_connections import OriginalAwsReads, RetainedAwsIdentity
+from platform_core.writer_context import REPOSITORY, REPOSITORY_ID, GithubHoldingReader
+from platform_core.writer_delivery import PrivateGithubDelivery
+from platform_core.writer_installation import RetainedHolderInstallation
+from platform_core.writer_kubernetes import OriginalKubernetesClient
+from platform_core.writer_mailbox import MailboxPlan, S3MailboxSocket
+from platform_core.writer_mailbox_signing import prepare_mailboxes
+from platform_core.writer_mount_custody import ReviewedMountCustody
+from platform_core.writer_operator import RetainedWriterSelection, _private_json
+from platform_core.writer_pod import RunnerHolderPod
+from platform_core.writer_preparation_continuation import _runner_identity
+from platform_core.writer_readers import DeploymentWriterReader
+from platform_core.writer_release import HolderReleaseGate
+from platform_core.writer_resource_reads import ConnectedWriterResources, OriginalWriterReadPool
+from platform_core.writer_runtime import OperatorHolderConnection
+from platform_core.writer_secret_release import PreparedSecretRelease
+from platform_core.writer_startup import HolderStartupBudget
+from platform_core.writer_unstarted_delivery import UnstartedPublisherDelivery
+from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
+
+LEDGER = Path(os.environ["IDP_WRITER_LEDGER"])
+RUNTIME = Path(os.environ["IDP_RETAINED_RUNTIME"])
+CODE = Path(os.environ["IDP_VERIFIED_CODE"])
+FOLDER = LEDGER / "writer-unstarted-recovery-window"
+CACHE = LEDGER / "writer-unstarted-recovery-cache"
+CONNECTION = LEDGER / "writer-connection-preparation-5"
+HERE = Path(__file__).resolve()
+BASE_SOURCE = "cb1ff500de599f551095fcb5d7efc511a675ceba"
+ACTIVE_SOURCE = "5a3b232970836e5e68fef636afd8ecc026b98cd5"
+RETAINED_STOP_SCOPE = "e165048de28e08ce4cdc14701b2375d4228fad3a33e214ecd932968ed4c7751e"
+
+
+def stamp():
+    return datetime.now(UTC).isoformat()
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def read(name):
+    return _private_json(FOLDER / name)[0]
+
+
+def private_directory(path):
+    assert path.is_absolute() and path.resolve() == path
+    info = path.lstat()
+    assert stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
+    assert stat.S_IMODE(info.st_mode) == 0o700
+
+
+def committed(commit, path):
+    return subprocess.check_output(["git", "show", commit + ":" + path], cwd=LEDGER.parents[2])
+
+
+def source_proof(head):
+    proof, _ = _private_json(LEDGER / "unstarted-sender-controller-source/verification.json")
+    inputs, _ = _private_json(LEDGER / "unstarted-sender-controller-source/input-hashes.json")
+    assert proof["success"] and len(inputs) == proof["source_input_count"]
+    assert proof["python_counts"]["failures"] == proof["python_counts"]["errors"] == 0
+    assert all(digest(CODE / name) == value for name, value in inputs.items())
+    for name, module in tuple(sys.modules.items()):
+        if name.startswith("platform_core.") and getattr(module, "__file__", None):
+            path = Path(module.__file__).resolve()
+            assert path.is_relative_to(CODE), "operator_import_outside_verified_code"
+            relative = str(path.relative_to(CODE))
+            assert relative in inputs and digest(path) == inputs[relative]
+    assert all(hashlib.sha256(committed(head, name)).hexdigest() == value for name, value in inputs.items())
+    active, _ = _private_json(LEDGER / "creation-boundary-source/input-hashes.json")
+    assert len(active) == 418 and all(digest(RUNTIME / name) == value for name, value in active.items())
+    auxiliary = [
+        "evidence/aws-rebuild/writer-startup/unstarted-helper-window.py",
+        "evidence/aws-rebuild/writer-startup/replace-pending.py",
+    ]
+    for name in auxiliary:
+        expected = hashlib.sha256(committed(proof["source_commit"], name)).hexdigest()
+        assert digest(CODE / name) == expected == hashlib.sha256(committed(head, name)).hexdigest()
+    assert digest(HERE) == digest(CODE / auxiliary[0])
+    # The existing holder remains compatible; operator-only code is outside its closure.
+    publication, _ = _private_json(LEDGER / "holder-publication-proposal/proposal.json")
+    report_path = Path(publication["image_report"])
+    assert digest(report_path) == publication["image_report_sha256"]
+    image = json.loads(report_path.read_text())
+    changed = {
+        name: {"image": value, "current": digest(CODE / name)}
+        for name, value in image["input_checksums"].items()
+        if digest(CODE / name) != value
+    }
+    compatibility = verify_retained_compatibility(image, changed, proof["source_commit"], head)
+    return {
+        "source_commit": proof["source_commit"],
+        "source_inputs_sha256": checksum(inputs),
+        "source_input_count": len(inputs),
+        "source_archive_sha256": proof["source_archive_sha256"],
+        "runtime_source": ACTIVE_SOURCE,
+        "runtime_inputs_unchanged": len(active),
+        "retained_image_compatibility": compatibility,
+    }
+
+
+def verify_retained_compatibility(image, changed, source_commit, head):
+    path = ".github/workflows/verify.yml"
+    if path not in changed:
+        return _verify_retained_runtime_compatibility(image, changed, source_commit, head)
+    delta = changed[path]
+    assert type(delta) is dict and set(delta) == {"image", "current"}
+    original = committed(image["source_commit"], path)
+    current = committed(source_commit, path)
+    assert hashlib.sha256(original).hexdigest() == image["input_checksums"][path] == delta["image"]
+    assert hashlib.sha256(current).hexdigest() == delta["current"]
+    assert current == committed(head, path)
+    before, after = b"    timeout-minutes: 20\n", b"    timeout-minutes: 30\n"
+    assert original.count(before) == 1 and current == original.replace(before, after, 1)
+    runtime_changes = {name: value for name, value in changed.items() if name != path}
+    runtime = _verify_retained_runtime_compatibility(image, runtime_changes, source_commit, head)
+    return {
+        "review": "existing-runtime-review-and-exact-verification-time-allowance",
+        "runtime_compatibility": runtime,
+        "verification_workflow": {
+            "path": path,
+            "image_sha256": delta["image"],
+            "operator_sha256": delta["current"],
+            "change": "only the existing twenty-minute verification allowance becomes thirty minutes",
+            "holder_runtime_changed": False,
+        },
+        "changed_inputs_sha256": checksum(changed),
+    }
+
+
+def _verify_retained_runtime_compatibility(image, changed, source_commit, head):
+    prior = json.loads(
+        committed(ACTIVE_SOURCE, "evidence/aws-rebuild/writer-startup/recovery-image-compatibility.json")
+    )
+    assert prior["success"]
+    if changed == prior["changed_inputs"]:
+        assert set(changed) == {"src/platform_core/writer_startup.py"}
+        return {"review": "original-startup-exception", "changed_inputs_sha256": checksum(changed)}
+    path = "evidence/aws-rebuild/writer-startup/empty-probe-image-compatibility.json"
+    script = "evidence/aws-rebuild/writer-startup/empty-probe-image-compatibility.py"
+    raw = committed(source_commit, path)
+    reviewed = json.loads(raw)
+    assert raw == committed(head, path)
+    script_bytes = committed(source_commit, script)
+    assert script_bytes == committed(head, script)
+    assert hashlib.sha256(script_bytes).hexdigest() == reviewed["analysis_script_sha256"]
+    assert reviewed["success"] is True and reviewed["previous_startup_compatibility_unchanged"] is True
+    assert reviewed["image_source"] == image["source_commit"]
+    assert reviewed["image_input_count"] == len(image["input_checksums"]) == 49
+    assert type(reviewed["image_input_count"]) is int and type(reviewed["unchanged_inputs"]) is int
+    assert reviewed["unchanged_inputs"] == 46
+    assert changed == reviewed["changed_inputs"]
+    assert set(changed) == {
+        "src/platform_core/writer_startup.py",
+        "src/platform_core/writer_acquisition.py",
+        "src/platform_core/ecr_probe_journal.py",
+    }
+    assert (
+        changed["src/platform_core/writer_startup.py"]
+        == prior["changed_inputs"]["src/platform_core/writer_startup.py"]
+    )
+    assert reviewed["legacy_module_ast_identical_after_explicit_default_path_expansion"] == {
+        "src/platform_core/writer_acquisition.py": True,
+        "src/platform_core/ecr_probe_journal.py": True,
+    }
+    assert all(
+        value is True
+        for value in reviewed["legacy_module_ast_identical_after_explicit_default_path_expansion"].values()
+    )
+    assert set(reviewed["negative_mutations_refused"]) == {
+        "src/platform_core/writer_acquisition.py:import-change",
+        "src/platform_core/ecr_probe_journal.py:import-change",
+        "changed-native-policy-check",
+        "new-helper-definition-side-effect",
+        "changed-default-mode",
+        "changed-live-probe-context",
+    }
+    assert all(value is True for value in reviewed["negative_mutations_refused"].values())
+    assert (
+        reviewed["image_rebuilt_or_uploaded"] is False
+        and type(reviewed["native_changes"]) is int
+        and reviewed["native_changes"] == 0
+    )
+    return {
+        "review": "exact-empty-probe-default-paths",
+        "review_sha256": hashlib.sha256(raw).hexdigest(),
+        "analysis_script_sha256": reviewed["analysis_script_sha256"],
+        "changed_inputs_sha256": checksum(changed),
+    }
+
+
+def load_helper():
+    path = CODE / "evidence/aws-rebuild/writer-startup/replace-pending.py"
+    assert path.read_bytes() == committed(
+        BASE_SOURCE, "evidence/aws-rebuild/writer-startup/replace-pending.py"
+    )
+    spec = importlib.util.spec_from_file_location("retained_replacement_helpers", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def target_identity(value):
+    result = deepcopy(value)
+    result["runner"] = _runner_identity(result["runner"])
+    return result
+
+
+def collect_sources(live, publisher, runner, deployed, deployment, *, previous=None):
+    if previous is not None:
+        live["budget"].remaining()
+    resources = ConnectedWriterResources(
+        live["identity"],
+        live["catalog"],
+        live["tools"]["aws"],
+        live["installed"]["aws_binary_sha256"],
+        read_pool=live["read_pool"],
+    )
+    assert checksum(target_identity(resources.select())) == checksum(live["scope"]["resource_targets"])
+    sources = resources.sources(
+        publisher,
+        runner,
+        live["publications"],
+        RunnerDrainReader(live["client"]),
+        deployed,
+        deployment.collect,
+    )
+    if previous is not None:
+        assert checksum(sources.publisher_selected) == checksum(previous.publisher_selected)
+        assert checksum(_runner_identity(sources.runner_selected)) == checksum(
+            _runner_identity(previous.runner_selected)
+        )
+        assert checksum(sources.deployment_selection) == checksum(previous.deployment_selection)
+        for name in ("publisher_holder", "runner_holder"):
+            assert getattr(sources, name).selected == getattr(previous, name).selected
+        live["budget"].remaining()
+    fresh(sources.runner_selected["selected_at"], live["catalog"].clock())
+    fresh(sources.runner_selected["state_observation"]["started_at"], live["catalog"].clock())
+    fresh(sources.runner_selected["state_observation"]["observed_at"], live["catalog"].clock())
+    return resources, sources
+
+
+def retained_startup_stop(binding):
+    """The latest consumed attempt remains evidence, never execution authority."""
+    folder = LEDGER / "writer-unused-successor-window"
+    reviewed, _ = _private_json(folder / "window-review.json")
+    assert reviewed["scope_sha256"] == checksum(reviewed["scope"]) == RETAINED_STOP_SCOPE
+    assert reviewed["scope"]["binding"] == binding
+    execution, _ = _private_json(folder / "window-execution.json")
+    assert execution["state"] == "stopped_requires_review"
+    assert execution["scope_sha256"] == reviewed["scope_sha256"]
+    assert execution["proofs_admitted"] == execution["application_resource_deletions"] == 0
+    assert execution["shared_teardown"] is False
+    assert not (folder / "runner-authenticated.json").exists()
+    assert not (folder / "window-result.json").exists()
+    return reviewed
+
+
+def delivery_history(binding):
+    h = checksum(binding)
+    original = RUNTIME / ".local/cloud/writer-delivery" / h / "delivery.json"
+    first = RUNTIME / ".local/cloud/writer-delivery-recovery" / h / "delivery.json"
+    _, original_sha = _private_json(original)
+    _, first_sha = _private_json(first)
+    previous = RUNTIME / ".local/cloud/writer-delivery-continuations" / h / first_sha / "delivery.json"
+    _, latest_sha = _private_json(previous)
+    frozen = _private_json(LEDGER / "writer-fresh-source-window/window-review.json")[0]
+    assert frozen["scope"]["delivery_directory"] == str(previous.parent)
+    for directory in ("writer-live-window", "writer-successor-window", "writer-fresh-source-window"):
+        record, _ = _private_json(LEDGER / directory / "window-execution.json")
+        assert record["state"] == "stopped_requires_review"
+        assert not (LEDGER / directory / "runner-authenticated.json").exists()
+    consumed, _ = _private_json(LEDGER / "writer-preparation-continuation-window/window-review.json")
+    assert (
+        consumed["scope_sha256"]
+        == checksum(consumed["scope"])
+        == "fccf895f1cd23bb246f6cf34905f3096d685f2050b8250fc4ee7680aed56d804"
+    )
+    assert consumed["scope"]["binding"] == binding
+    previous = Path(consumed["scope"]["delivery_directory"]) / "delivery.json"
+    assert previous.parent == RUNTIME / ".local/cloud/writer-delivery-continuations" / h / latest_sha
+    record = _private_json(LEDGER / "writer-preparation-continuation-window/window-execution.json")[0]
+    assert record["state"] == "stopped_requires_review" and record["scope_sha256"] == consumed["scope_sha256"]
+    assert not (LEDGER / "writer-preparation-continuation-window/runner-authenticated.json").exists()
+    assert not (LEDGER / "writer-preparation-continuation-window/window-result.json").exists()
+    delivery, combined_sha = _private_json(previous)
+    assert "publish" not in delivery["steps"]
+    stopped = retained_startup_stop(binding)
+    previous = Path(stopped["scope"]["delivery_directory"]) / "delivery.json"
+    assert previous.parent == RUNTIME / ".local/cloud/writer-delivery-continuations" / h / combined_sha
+    delivery, partial_sha = _private_json(previous)
+    assert "publish" not in delivery["steps"]
+    consumed = _private_json(LEDGER / "writer-startup-recovery-window/window-review.json")[0]
+    assert (
+        consumed["scope_sha256"]
+        == checksum(consumed["scope"])
+        == "c70612c1ec4b84d2575bbcbca0fc986587883e52172a9e873fad952b1289a97b"
+    )
+    assert consumed["scope"]["binding"] == binding
+    execution = _private_json(LEDGER / "writer-startup-recovery-window/window-execution.json")[0]
+    assert (
+        execution["state"] == "stopped_requires_review"
+        and execution["scope_sha256"] == consumed["scope_sha256"]
+    )
+    previous = Path(consumed["scope"]["delivery_directory"]) / "delivery.json"
+    assert previous.parent == RUNTIME / ".local/cloud/writer-delivery-continuations" / h / partial_sha
+    delivery, latest_sha256 = _private_json(previous)
+    assert "publish" not in delivery["steps"]
+    assert delivery["steps"]["dispatch"]["response"]["workflow_run_id"] == 42939626816
+    return original_sha, (first_sha, latest_sha, combined_sha, partial_sha, latest_sha256)
+
+
+def make_delivery(live, *, create, creation=None):
+    return UnstartedPublisherDelivery(
+        live["selection"],
+        live["catalog"],
+        live["github"],
+        live["reads"].clients["s3"],
+        live["identity"].foundation["state_bucket_name"],
+        live["identity"].context["account_id"],
+        live["source"],
+        live["tls"]["endpoint"],
+        (CONNECTION / "tls/ca.pem").read_text(),
+        original_creation=creation or live["retained_creation"],
+        unstarted_custody=live["helper"].custody,
+        parent_sha256=live["scope"]["delivery_parent_sha256"],
+        recovery_chain=tuple(live["scope"]["delivery_recovery_chain"]),
+        writer_preparation=live["preparation"],
+        create=create,
+    )
+
+
+def cache_current(reads, native):
+    reviewed, _ = _private_json(CACHE / "review.json")
+    assert reviewed["scope_sha256"] == checksum(reviewed["scope"])
+    assert reviewed["controller_sha256"] == digest(CACHE / "cache-window.py")
+    parent_driver = committed(BASE_SOURCE, "evidence/aws-rebuild/writer-startup/fresh-source-cache-window.py")
+    assert (CACHE / "cache-window.py").read_bytes() == parent_driver.replace(
+        b'FOLDER = LEDGER / "writer-fresh-source-cache"',
+        b'FOLDER = LEDGER / "writer-unstarted-recovery-cache"',
+    )
+    prior = _private_json(LEDGER / "writer-startup-recovery-cache/execution.json")[0]
+    assert prior["stages"]["restore"]["result"] == "verified"
+    assert not (CACHE / "approval.json").exists() and not (CACHE / "execution.json").exists()
+    addon = reads.clients["eks"].describe_addon(
+        clusterName="idp-development", addonName="eks-pod-identity-agent"
+    )["addon"]
+    assert addon["status"] == "ACTIVE" and not addon.get("health", {}).get("issues")
+    assert json.loads(addon.get("configurationValues") or "{}") == {}
+    route = "/apis/apps/v1/namespaces/kube-system/daemonsets/eks-pod-identity-agent"
+    native.paths["credential_agent"] = route
+    ds = native.get(route)
+    scope = reviewed["scope"]
+    assert addon["addonArn"] == scope["addon_arn"] and addon["addonVersion"] == scope["addon_version"]
+    assert ds["metadata"]["uid"] == scope["daemonset_uid"] and ds["spec"] == scope["original_daemonset_spec"]
+    assert ds["metadata"]["generation"] == ds["status"]["observedGeneration"] == scope["original_generation"]
+    assert (
+        ds["status"]["desiredNumberScheduled"]
+        == ds["status"]["numberReady"]
+        == ds["status"]["numberAvailable"]
+        == ds["status"]["updatedNumberScheduled"]
+        == 1
+    )
+    return {
+        "scope_sha256": reviewed["scope_sha256"],
+        "controller_sha256": reviewed["controller_sha256"],
+        "generation": ds["metadata"]["generation"],
+    }
+
+
+def fixture(resources):
+    rows = resources._execute(
+        [
+            "ecr",
+            "describe-images",
+            "--registry-id",
+            resources.account,
+            "--repository-name",
+            resources.repository,
+        ]
+    )
+    assert not rows.get("nextToken")
+    candidates = sorted(
+        {
+            v["imageDigest"]
+            for v in rows["imageDetails"]
+            if v.get("imageManifestMediaType") in MEDIA
+            and v.get("artifactMediaType")
+            in {
+                None,
+                "application/vnd.oci.image.config.v1+json",
+                "application/vnd.docker.container.image.v1+json",
+            }
+        }
+    )
+    assert candidates and all(re.fullmatch("sha256:[a-f0-9]{64}", v) for v in candidates)
+    reply = resources._execute(
+        [
+            "ecr",
+            "batch-get-image",
+            "--registry-id",
+            resources.account,
+            "--repository-name",
+            resources.repository,
+            "--image-ids",
+            "imageDigest=" + candidates[0],
+        ]
+    )
+    assert not reply.get("failures") and len(reply["images"]) == 1
+    image = reply["images"][0]
+    assert image["registryId"] == resources.account and image["repositoryName"] == resources.repository
+    assert image["imageId"]["imageDigest"] == candidates[0] and image["imageManifestMediaType"] in MEDIA
+    assert hashlib.sha256(image["imageManifest"].encode()).hexdigest() == candidates[0].split(":")[1]
+    manifest = json.loads(image["imageManifest"])
+    assert type(manifest["schemaVersion"]) is int and manifest["schemaVersion"] == 2
+    assert 0 < len(manifest["layers"]) <= 128
+    assert all(
+        re.fullmatch("sha256:[a-f0-9]{64}", d["digest"]) and type(d["size"]) is int and d["size"] > 0
+        for d in [manifest["config"], *manifest["layers"]]
+    )
+    return {"digest": candidates[0], "media_type": image["imageManifestMediaType"]}
+
+
+def server_context():
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    context.maximum_version = ssl.TLSVersion.TLSv1_3
+    context.load_cert_chain(CONNECTION / "tls/server.pem", CONNECTION / "tls/server.key")
+    assert context.keylog_filename is None
+    return context
+
+
+def wait_for_job(catalog, reader, run_id, workflow_id, source):
+    deadline = time.monotonic() + 150
+    while time.monotonic() < deadline:
+        catalog.guard(catalog.binding)
+        run = reader.read(f"actions/runs/{run_id}")
+        assert run["head_sha"] == source and run["run_attempt"] == 1
+        assert run["status"] in {"queued", "in_progress"}, "holding_workflow_ended_before_ready"
+        jobs = reader.read(f"actions/runs/{run_id}/attempts/1/jobs?per_page=100&page=1")
+        assert jobs["total_count"] <= 1 and len(jobs["jobs"]) == jobs["total_count"]
+        if jobs["jobs"]:
+            job = jobs["jobs"][0]
+            holds = [v for v in job.get("steps", []) if v.get("name") == "Hold the original writer session"]
+            if holds and holds[0].get("status") == "in_progress":
+                holder = GithubHoldingReader(
+                    catalog.binding,
+                    {
+                        "context": {"source": source, "run_id": str(run_id), "attempt": "1"},
+                        "workflow_id": workflow_id,
+                        "job_id": job["id"],
+                    },
+                    reader,
+                    catalog.guard,
+                    clock=catalog.clock,
+                )
+                holder.collect()
+                return holder
+        time.sleep(2)
+    raise RuntimeError("holding_workflow_not_ready_no_redispatch")
+
+
+def wait_for_runner(live, runner):
+    release = live["release"]
+    while True:
+        release.remaining()
+        response = live["client"].get(
+            f"/api/v1/namespaces/{live['active'].namespace}/pods/{live['active'].name}"
+        )
+        assert response.status_code == 200
+        pod = response.json()
+        assert pod.get("status", {}).get("phase") in {"Pending", "Running"}, (
+            "holder_exited_before_authentication"
+        )
+        if pod["status"]["phase"] == "Running":
+            release.observe_running(pod)
+            runner.collect()
+            return
+        time.sleep(min(0.5, release.remaining()))
+
+
+STARTUP_MILESTONES = (
+    "publisher_ready",
+    "deployment_observed",
+    "sources_prepared",
+    "operator_assembled",
+    "secret_created",
+    "runner_observed_running",
+    "resources_bound",
+    "attachment_opened",
+    "runner_authenticated",
+)
+
+
+def startup_checkpoint(live, name):
+    trace = live.get("startup_diagnostics")
+    if trace is None:
+        return
+    assert name in STARTUP_MILESTONES
+    index = STARTUP_MILESTONES.index(name)
+    assert len(trace["checkpoints"]) == index
+    elapsed = time.perf_counter() - trace["started"]
+    assert math.isfinite(elapsed) and elapsed >= 0
+    assert not trace["checkpoints"] or elapsed >= trace["checkpoints"][-1]["elapsed_seconds"]
+    trace["checkpoints"].append({"milestone": name, "elapsed_seconds": elapsed})
+
+
+def safe_request_diagnostic(value):
+    # Validate before persistence even though the client currently emits only
+    # fixed labels. A future incompatible client must not leak arbitrary fields.
+    stages = {
+        "validation",
+        "operator_token",
+        "request_budget",
+        "http_headers",
+        "response_body",
+        "final_budget",
+        "complete",
+    }
+    categories = {"token_timeout", "http_timeout", "transport_error", "guard_rejected", "unexpected_error"}
+    assert type(value) is dict and value.get("outcome") in {"complete", "failed"}
+    expected = {"outcome", "stage", "checkpoints"}
+    if value["outcome"] == "failed":
+        expected.add("category")
+        assert value.get("category") in categories
+    assert set(value) == expected and value["stage"] in stages
+    assert type(value["checkpoints"]) is list and 1 <= len(value["checkpoints"]) <= 6
+    previous = 0
+    for item in value["checkpoints"]:
+        assert type(item) is dict and set(item) == {"stage", "elapsed_seconds"}
+        elapsed = item["elapsed_seconds"]
+        assert item["stage"] in stages and type(elapsed) in {int, float}
+        assert math.isfinite(elapsed) and elapsed >= previous
+        previous = elapsed
+    return deepcopy(value)
+
+
+def verify_with_diagnostics(live, folder, verify):
+    assert "startup_diagnostics" not in live
+    trace = {"started": time.perf_counter(), "checkpoints": []}
+    live["startup_diagnostics"] = trace
+    outcome = "stopped"
+    try:
+        result = verify(live)
+        outcome = "complete"
+        return result
+    finally:
+        report = {
+            "schema": 1,
+            "outcome": outcome,
+            "timing_origin": "verify_writers_entry_not_native_process_start",
+            "checkpoints": deepcopy(trace["checkpoints"]),
+            "last_request_is_not_necessarily_failure_cause": True,
+            "request_diagnostic_status": "unavailable",
+        }
+        try:
+            report["last_request"] = safe_request_diagnostic(live["client"].last_request_diagnostic)
+            report["request_diagnostic_status"] = "available"
+        except Exception:
+            # Neither an invalid diagnostic nor its exception text is persisted.
+            pass
+        durable_save(folder / "startup-diagnostics.json", report)
+
+
+def prepare_and_release_holder(live, sources, secret):
+    """Consume the original send before claiming the empty coordinator."""
+    reservation = UnstartedSecretReservation(live["helper"].custody, checksum(secret))
+    assert str(reservation.directory) == live["scope"]["secret_reservation_directory"]
+    reservation.reserve()
+    handoff = PreparedSecretRelease(
+        live["client"], sources, secret, preparation=live["preparation"], successor=reservation
+    ).reserve()
+    live["secret_reservation"] = reservation
+    operator = live["stack"].enter_context(
+        OriginalWriterOperator(
+            live["selection"],
+            live["catalog"],
+            sources,
+            create=True,
+            startup=live["budget"],
+            continuation=live["preparation"],
+            pre_release=handoff,
+        )
+    )
+    startup_checkpoint(live, "operator_assembled")
+    live["client"].release_prepared_holder(handoff)
+    startup_checkpoint(live, "secret_created")
+    return operator
+
+
+def verify_writers(live):
+    c, stack = live["catalog"], live["stack"]
+    scope, delivery = live["scope"], live["delivery"]
+    ca = (CONNECTION / "tls/ca.pem").read_text()
+    delivery.prepare_grant()
+    delivery.install_secret()
+    dispatched = delivery.dispatch()
+    reader = live["publications"].reader
+    publisher = wait_for_job(c, reader, dispatched["workflow_run_id"], scope["workflow_id"], live["source"])
+    startup_checkpoint(live, "publisher_ready")
+    runner = PodStdioHoldingReader(c.binding, live["active"].selected, live["client"], c.guard, clock=c.clock)
+    ownership = c.guard(c.binding)["execution"]["plan"]["ownership"]
+    name = service_name(c.binding["service_id"])
+    response = live["client"].get(f"/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/{name}")
+    assert response.status_code == 200
+    app = object_pin(response.json(), "Application", name, "argocd")
+    ref = "refs/heads/" + ownership["branch"]
+    git_env = {k: v for k, v in os.environ.items() if not k.startswith(("AWS_", "TF_", "GIT_"))}
+    git_env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null", GIT_TERMINAL_PROMPT="0")
+    result = subprocess.run(
+        [
+            "git",
+            "-c",
+            "credential.helper=",
+            "-c",
+            "credential.helper=!gh auth git-credential",
+            "ls-remote",
+            "--exit-code",
+            "--refs",
+            "https://github.com/" + REPOSITORY + ".git",
+            ref,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        env=git_env,
+    )
+    assert result.returncode == 0 and re.fullmatch("[a-f0-9]{40}\\t" + re.escape(ref) + "\\n", result.stdout)
+    deployed = {"branch": ownership["branch"], "head": result.stdout[:40], "application": app}
+    deployment = DeploymentWriterReader(c.binding, deployed, live["client"], c.guard)
+    deployment.collect()
+    startup_checkpoint(live, "deployment_observed")
+    # Git/deployment work belongs before the thirty-second resource observation.
+    resources, sources = collect_sources(live, publisher, runner, deployed, deployment)
+    secret = live["creation"].active_plan().configuration(sources, live["tls"]["endpoint"], ca)
+    durable_save(
+        FOLDER / "startup-profile-review.json",
+        {
+            "created_at": stamp(),
+            "secret_body_sha256": checksum(secret),
+            "selected": live["active"].selected,
+            "run_id": dispatched["workflow_run_id"],
+            "job_id": publisher.selected["job_id"],
+            "source": live["source"],
+            "scope_sha256": checksum(scope),
+        },
+    )
+    startup_checkpoint(live, "sources_prepared")
+    operator = prepare_and_release_holder(live, sources, secret)
+    del secret
+    wait_for_runner(live, runner)
+    startup_checkpoint(live, "runner_observed_running")
+    # Assembly is complete. The wait reads the actual Running process; original
+    # effect boundaries still read fresh policies, state and holder context.
+    resources.bind(operator)
+    startup_checkpoint(live, "resources_bound")
+    attachment = stack.enter_context(
+        KubectlHolderAttachment(
+            runner,
+            kubectl=live["tools"]["kubectl"],
+            kubectl_sha256=live["installed"]["kubectl_binary_sha256"],
+            aws=live["tools"]["aws"],
+            aws_sha256=live["installed"]["aws_binary_sha256"],
+            kubeconfig=Path(live["installed"]["attach_kubeconfig"]),
+            kubeconfig_sha256=live["installed"]["kubeconfig_sha256"],
+            startup=live["budget"],
+        )
+    )
+    startup_checkpoint(live, "attachment_opened")
+    runner_connection = OperatorHolderConnection(
+        operator.remote,
+        operator.observations,
+        "runner",
+        attachment.connection,
+        server_context(),
+        startup=live["budget"],
+    )
+    stack.callback(runner_connection.close)
+    runner_connection.open()
+    startup_checkpoint(live, "runner_authenticated")
+    durable_save(
+        FOLDER / "runner-authenticated.json",
+        {
+            "observed_at": stamp(),
+            "startup_state": live["budget"].state,
+            "selected": live["active"].selected,
+        },
+    )
+    pair = prepare_mailboxes(
+        c.binding,
+        resources.backend["bucket"],
+        resources.account,
+        operator.guard,
+        live["reads"].clients["s3"],
+        clock=c.clock,
+    )
+    delivery.publish(operator, pair.holder)
+    relay = stack.enter_context(
+        S3MailboxSocket(MailboxPlan(pair.operator, c.binding, "operator", clock=c.clock))
+    )
+    publisher_connection = OperatorHolderConnection(
+        operator.remote, operator.observations, "publisher", relay.connection, server_context()
+    )
+    stack.callback(publisher_connection.close)
+    publisher_connection.open()
+    publisher_connection.acquire("old")
+    runner_connection.acquire("old")
+    state = OperatorRunnerStateProbe(
+        runner_connection,
+        RunnerStateControl(operator.observations, OriginalRunnerStateReader(resources)),
+    )
+    state.baseline()
+    probes = OperatorPublisherProbes(publisher_connection, operator.probes)
+    probes.prepare_layer("baseline", stage_part=True, complete=True)
+    probes.prepare_manifest("baseline", scope["fixture_manifest_digest"])
+    probes.publish_baseline_manifest("baseline")
+    for barrier in ("identity", "repository"):
+        for sample in ("old", "later"):
+            prefix = barrier + "-" + sample
+            probes.prepare_layer(prefix + "-part")
+            probes.prepare_layer(prefix + "-complete", stage_part=True)
+            probes.prepare_manifest(prefix + "-manifest", scope["fixture_manifest_digest"])
+    assert operator.publisher.install("identity") is True
+    time.sleep(10)
+    publisher_connection.acquire("later")
+    for barrier in ("identity", "repository"):
+        if barrier == "repository":
+            assert operator.publisher.install("repository") is True
+            time.sleep(10)
+        for sample in ("old", "later"):
+            prefix = barrier + "-" + sample
+            for operation, suffix in (
+                ("InitiateLayerUpload", "begin"),
+                ("UploadLayerPart", "part"),
+                ("CompleteLayerUpload", "complete"),
+                ("PutImage", "manifest"),
+            ):
+                probes.deny(operation, prefix + "-" + suffix, sample=sample)
+    assert operator.runner.install() is True
+    time.sleep(10)
+    runner_connection.acquire("later")
+    state.deny("old")
+    state.deny("later")
+    for connection in (publisher_connection, runner_connection):
+        connection.observe("old")
+        connection.observe("later")
+    observation = operator.barriers.observe()
+    for connection in (publisher_connection, runner_connection):
+        connection.finish()
+    durable_save(
+        FOLDER / "window-result.json",
+        {
+            "observed_at": stamp(),
+            "scope_sha256": checksum(scope),
+            "barriers": observation,
+            "holding_run_id": dispatched["workflow_run_id"],
+            "acquisitions": operator.remote.read(),
+            "observations": operator.observations._load(),
+            "publisher_probes": operator.probes._load(),
+            "proofs_admitted": 0,
+            "resource_deletions": 0,
+            "shared_teardown": False,
+        },
+    )
+
+
+def prepare_helper(live, pin, native):
+    maintained = load_helper()
+
+    class ReviewedHelper(maintained.NativeReplacement):
+        def __init__(self):
+            self.ledger, self.output, self.stack = LEDGER, FOLDER, live["stack"]
+            self.selection, self.catalog, self.identity = live["selection"], live["catalog"], live["identity"]
+            self.reads, self.tools, self.pin = live["reads"], live["tools"], pin
+            self.client, self.approved_commit = native, None
+            self.plan = RunnerHolderPod(self.catalog, pin["image"])
+            routes = RetainedHolderInstallation(self.selection).paths()
+            self.paths = {
+                "namespace": routes["namespace"],
+                "account": routes["service_account"],
+                "policy": routes["policy"],
+                "binding": routes["binding"],
+                "pod": f"/api/v1/namespaces/{self.plan.namespace}/pods/{self.plan.name}",
+                "secret": f"/api/v1/namespaces/{self.plan.namespace}/secrets/{self.plan.secret_name}",
+            }
+            self.http = self.stack.enter_context(
+                httpx.Client(
+                    base_url=native.selected_base_url,
+                    transport=httpx.HTTPTransport(verify=native.tls, retries=0, trust_env=False),
+                    trust_env=False,
+                    follow_redirects=False,
+                    timeout=8,
+                )
+            )
+            self.originals = {key: self.get(path) for key, path in self.paths.items() if key != "secret"}
+            saved = _private_json(LEDGER / "holder-replacement-window-2/successor-selection.json")[0]
+            historical_pending = _private_json(LEDGER / "holder-replacement-window-2/successor-pod.json")[0]
+            assert (
+                self.plan.select(
+                    self.originals["namespace"],
+                    self.originals["account"],
+                    historical_pending,
+                    saved["selected"]["context"]["issuer"],
+                    reviewed_pod_pin=saved["selected"]["pod"],
+                )
+                == saved["selected"]
+            )
+            first = _private_json(LEDGER / "holder-installation-execution/approved-window/selection.json")[0]
+            old_pending = _private_json(
+                LEDGER / "holder-installation-execution/approved-window/response-024.json"
+            )[0]
+            root_plan = RunnerHolderPod(self.catalog, self.plan.image)
+            assert (
+                root_plan.select(
+                    self.originals["namespace"],
+                    self.originals["account"],
+                    old_pending,
+                    first["selected"]["context"]["issuer"],
+                    reviewed_pod_pin=first["selected"]["pod"],
+                )
+                == first["selected"]
+            )
+            root_creation = self.stack.enter_context(HolderCreationJournal(self.selection, root_plan))
+            old_failed = _private_json(LEDGER / "holder-replacement-window-2/original-pod.json")[0]
+            old_secret = _private_json(LEDGER / "holder-replacement-window-2/original-secret.json")[0]
+            custody = HolderReplacementReview(root_creation, old_failed, old_secret, existing_only=True)
+            old_scope = _private_json(LEDGER / "holder-replacement-window-2/proposal.json")[0]["scope"]
+            assert custody.review == old_scope["predecessor_review"]
+            self.parent = self.stack.enter_context(
+                HolderCreationJournal(self.selection, self.plan, replacement=custody)
+            )
+            assert str(self.parent.directory) == old_scope["canonical_child_directory"]
+            consumed_folder = LEDGER / "writer-preparation-continuation-window"
+            previous = _private_json(consumed_folder / "successor-selection.json")[0]
+            pending = _private_json(consumed_folder / "successor-pod.json")[0]
+            plan = RunnerHolderPod(self.catalog, self.plan.image)
+            assert (
+                plan.select(
+                    self.originals["namespace"],
+                    self.originals["account"],
+                    pending,
+                    previous["selected"]["context"]["issuer"],
+                    reviewed_pod_pin=previous["selected"]["pod"],
+                )
+                == previous["selected"]
+            )
+            historical = HolderReplacementReview(
+                self.parent,
+                _private_json(consumed_folder / "original-pod.json")[0],
+                _private_json(consumed_folder / "original-secret.json")[0],
+                writer_preparation=live[
+                    "preparation"
+                ].retained_preparation.retained_preparation.retained_preparation,
+                existing_only=True,
+            )
+            historical_scope = _private_json(consumed_folder / "window-review.json")[0]["scope"]["helper"]
+            assert historical.review == historical_scope["predecessor_review"]
+            self.parent = self.stack.enter_context(
+                HolderCreationJournal(self.selection, plan, replacement=historical)
+            )
+            assert str(self.parent.directory) == historical_scope["canonical_child_directory"]
+            consumed_folder = LEDGER / "writer-unused-successor-window"
+            stopped = retained_startup_stop(self.catalog.binding)
+            assert (
+                stopped["scope"]["preparation_scope_sha256"]
+                == live["preparation"].retained_preparation.retained_preparation.scope
+            )
+            previous = _private_json(consumed_folder / "successor-selection.json")[0]
+            pending = _private_json(consumed_folder / "successor-pod.json")[0]
+            plan = RunnerHolderPod(self.catalog, self.plan.image)
+            assert (
+                plan.select(
+                    self.originals["namespace"],
+                    self.originals["account"],
+                    pending,
+                    previous["selected"]["context"]["issuer"],
+                    reviewed_pod_pin=previous["selected"]["pod"],
+                )
+                == previous["selected"]
+            )
+            historical = HolderReplacementReview(
+                self.parent,
+                _private_json(consumed_folder / "original-pod.json")[0],
+                _private_json(consumed_folder / "original-secret.json")[0],
+                writer_preparation=live["preparation"].retained_preparation.retained_preparation,
+                existing_only=True,
+            )
+            historical_scope = stopped["scope"]["helper"]
+            assert historical.review == historical_scope["predecessor_review"]
+            self.parent = self.stack.enter_context(
+                HolderCreationJournal(self.selection, plan, replacement=historical)
+            )
+            assert str(self.parent.directory) == historical_scope["canonical_child_directory"]
+            consumed_folder = LEDGER / "writer-startup-recovery-window"
+            previous = _private_json(consumed_folder / "successor-selection.json")[0]
+            pending = _private_json(consumed_folder / "successor-pod.json")[0]
+            plan = RunnerHolderPod(self.catalog, self.plan.image)
+            assert (
+                plan.select(
+                    self.originals["namespace"],
+                    self.originals["account"],
+                    pending,
+                    previous["selected"]["context"]["issuer"],
+                    reviewed_pod_pin=previous["selected"]["pod"],
+                )
+                == previous["selected"]
+            )
+            historical = HolderReplacementReview(
+                self.parent,
+                _private_json(consumed_folder / "original-pod.json")[0],
+                _private_json(consumed_folder / "original-secret.json")[0],
+                writer_preparation=live["preparation"].retained_preparation,
+                existing_only=True,
+            )
+            historical_scope = _private_json(consumed_folder / "window-review.json")[0]["scope"]["helper"]
+            assert historical.review == historical_scope["predecessor_review"]
+            self.parent = self.stack.enter_context(
+                HolderCreationJournal(self.selection, plan, replacement=historical)
+            )
+            assert str(self.parent.directory) == historical_scope["canonical_child_directory"]
+            self.plan = plan
+            histories = _private_json(LEDGER / "unstarted-recovery-intake/history-hashes.json")[0]
+            assert len(histories) == 50 and all(
+                digest(Path(name)) == value for name, value in histories.items()
+            )
+            self.reader = self.stack.enter_context(
+                OriginalKubernetesClient(
+                    self.reads,
+                    self.tools["aws"],
+                    pin["aws_executable_sha256"],
+                    pin["kubeconfig_sha256"],
+                    catalog=self.catalog,
+                    creation=self.parent,
+                    local_signing=True,
+                )
+            )
+            self.custody = UnstartedPodCustody(
+                self.parent, self.reader, histories[str(self.parent.directory / "creation.json")]
+            )
+            self.custody.observe()
+            executed = _private_json(LEDGER / "holder-installation-execution/approved-window/state.json")[0]
+            policy = self.originals["policy"]
+            assert policy["metadata"]["uid"] == executed["policy_uid"]
+            assert (
+                policy["metadata"]["generation"]
+                == policy["status"]["observedGeneration"]
+                == executed["policy_generation"]
+            )
+            assert checksum(policy["spec"]) == pin["policy_spec_sha256"] and not policy["status"][
+                "typeChecking"
+            ].get("expressionWarnings")
+            installation = RetainedHolderInstallation(self.selection)
+            assert (
+                object_pin(self.originals["binding"], *installation.definitions()["binding"])
+                == pin["reviewed_current_pins"]["binding"]
+            )
+            self.node_path = "/api/v1/nodes/" + self.originals["pod"]["spec"]["nodeName"]
+            self.paths["node"] = self.node_path
+            self.originals["node"] = self.get(self.node_path)
+            self.ready_node(self.originals["node"])
+            self.scope = {
+                "binding": deepcopy(self.catalog.binding),
+                "creation_scope_sha256": self.parent.scope,
+                "creation_record_sha256": self.custody.expected_record_hash,
+                "original_selected": deepcopy(self.plan.selected),
+                "custody_scope_sha256": self.custody.scope,
+                "surrounding_pins": {
+                    kind: self.object_pin(kind, self.originals[kind])
+                    for kind in ("namespace", "account", "policy", "binding", "node")
+                },
+                "new_pods": 0,
+                "resource_deletions": 0,
+            }
+            self.guard()
+
+        def guard(self):
+            self.custody.observe()
+            for kind in ("namespace", "account", "policy", "binding", "node"):
+                value = self.get(self.paths[kind])
+                assert self.object_pin(kind, value) == self.object_pin(kind, self.originals[kind])
+                if kind == "node":
+                    self.ready_node(value)
+                if kind == "policy":
+                    assert value["status"]["observedGeneration"] == value["metadata"]["generation"]
+                    assert not value["status"]["typeChecking"].get("expressionWarnings")
+
+        def request(self, method, path, body=None):
+            assert method == "GET", "unstarted_helper_reader_only"
+            return super().request(method, path, body)
+
+    return maintained, ReviewedHelper()
+
+
+@contextmanager
+def original():
+    for path in (LEDGER, RUNTIME, CODE, FOLDER, CACHE):
+        private_directory(path)
+    assert RUNTIME != CODE and not any(
+        os.environ.get(k) for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN")
+    )
+    selection = RetainedWriterSelection(RUNTIME, preparation="initial")
+    identity = RetainedAwsIdentity(selection)
+    assert os.environ.get("AWS_PROFILE") == identity.context["profile"]
+    settings = replace(Settings.load(RUNTIME), database=selection.expected["database"])
+    tls = _private_json(CONNECTION / "tls-review.json")[0]
+    assert datetime.fromisoformat(tls["expires_at"]) > datetime.now(UTC) + timedelta(minutes=30)
+    assert digest(CONNECTION / "tls/ca.pem") == tls["ca_sha256"]
+    leaf = re.search(
+        "-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----",
+        (CONNECTION / "tls/server.pem").read_text(),
+        re.S,
+    )
+    assert (
+        leaf is not None
+        and hashlib.sha256(ssl.PEM_cert_to_DER_cert(leaf.group())).hexdigest()
+        == tls["endpoint"]["certificate_sha256"]
+    )
+    server_context()
+    installed = _private_json(CONNECTION / "attachment-inputs.json")[0]
+    pin = _private_json(LEDGER / "holder-installation-scope/proposal.json")[0]
+    tools = {name: Path(shutil.which(name)).resolve() for name in ("aws", "kubectl", "gh")}
+    preparation = _private_json(CONNECTION / "private-preparation.json")[0]
+    assert {k: digest(v) for k, v in tools.items()} == preparation["tool_sha256"]
+    assert (
+        digest(RUNTIME / ".local/cloud/kubeconfig")
+        == pin["kubeconfig_sha256"]
+        == installed["original_kubeconfig_sha256"]
+    )
+    assert digest(Path(installed["attach_kubeconfig"])) == installed["kubeconfig_sha256"]
+    github = PrivateGithubDelivery(tools["gh"], digest(tools["gh"]))
+    head = github.read("git/ref/heads/main")["object"]["sha"]
+    proof = source_proof(head)
+    workflow = json.loads(
+        github._run(
+            [
+                "api",
+                "--method",
+                "GET",
+                f"repos/{REPOSITORY}/actions/workflows/writer-probes.yml",
+                "--hostname",
+                "github.com",
+            ]
+        )
+    )
+    assert workflow["path"] == ".github/workflows/writer-probes.yml" and workflow["state"] == "active"
+    with ExitStack() as stack:
+        sql = stack.enter_context(
+            ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=2, timeout=5)
+        )
+        catalog = selection.catalog(sql, settings)
+        assert catalog.inspect()["current_action_observed"] and catalog.binding == pin["binding"]
+        read_pool = stack.enter_context(OriginalWriterReadPool(identity, catalog))
+        parent_resources = ConnectedWriterResources(
+            identity, catalog, tools["aws"], pin["aws_executable_sha256"], read_pool=read_pool
+        )
+        partial = _private_json(LEDGER / "fresh-source-partial-bootstrap/result.json")[0]
+        parent_hashes = {name: value["sha256"] for name, value in partial["files"].items()}
+        custody = _private_json(LEDGER / "combined-window-independent-readback/operator-files.json")[0]
+        child_hashes = {name: value["sha256"] for name, value in custody.items()}
+        old_claim = _private_json(LEDGER / "combined-window-independent-readback/operator-claim.json")[0]
+        claim_hash = hashlib.sha256(
+            json.dumps(old_claim, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        mount_review = None
+        mount_folder = LEDGER / "writer-mount-custody"
+        if (mount_folder / "review-pin.json").exists():
+            mount_pin = _private_json(mount_folder / "review-pin.json")[0]
+            assert set(mount_pin) == {"review_sha256"}
+            mount_review = ReviewedMountCustody(mount_folder / "review.json", mount_pin["review_sha256"])
+        stopped = retained_startup_stop(catalog.binding)
+        partial_custody = _private_json(
+            LEDGER / "mount-custody-window-independent-readback/operator-files.json"
+        )[0]
+        partial_hashes = {name: value["sha256"] for name, value in partial_custody.items()}
+        partial_claim = _private_json(
+            LEDGER / "mount-custody-window-independent-readback/operator-claim.json"
+        )[0]
+        partial_claim_hash = checksum(partial_claim)
+        consumed = _private_json(LEDGER / "writer-startup-recovery-window/window-review.json")[0]
+        histories = _private_json(LEDGER / "unstarted-recovery-intake/history-hashes.json")[0]
+        assert len(histories) == 50 and all(digest(Path(name)) == value for name, value in histories.items())
+        unstarted_directory = Path(consumed["scope"]["operator_child_directory"])
+        unstarted_hashes = {
+            name: histories[str(unstarted_directory / name)]
+            for name in ("operator.lock", "preparation.json", "publisher-fence.json")
+        }
+        unstarted_claim_hash = histories[consumed["scope"]["operator_claim_path"]]
+        continuation = stack.enter_context(
+            UnstartedPreparationSuccessor(
+                parent_resources,
+                parent_hashes,
+                child_hashes,
+                claim_hash,
+                partial_hashes,
+                partial_claim_hash,
+                unstarted_hashes,
+                unstarted_claim_hash,
+                mount_review=mount_review,
+            )
+        )
+        assert continuation.retained_preparation.scope == consumed["scope"]["preparation_scope_sha256"]
+        assert (
+            str(continuation.retained_preparation.directory) == consumed["scope"]["operator_child_directory"]
+        )
+        reads = OriginalAwsReads(identity, services=("sts", "eks", "s3"))
+        stack.callback(reads.close)
+        native = stack.enter_context(
+            OriginalKubernetesClient(
+                reads,
+                tools["aws"],
+                pin["aws_executable_sha256"],
+                pin["kubeconfig_sha256"],
+                catalog=catalog,
+                local_signing=True,
+            )
+        )
+        live = dict(
+            stack=stack,
+            settings=settings,
+            selection=selection,
+            identity=identity,
+            catalog=catalog,
+            read_pool=read_pool,
+            preparation=continuation,
+            reads=reads,
+            tools=tools,
+            installed=installed,
+            github=github,
+            source=head,
+            tls=tls,
+            publications=PublicationRunReader(GithubReader(REPOSITORY), str(REPOSITORY_ID)),
+        )
+        maintained, helper = prepare_helper(live, pin, native)
+        live.update(maintained=maintained, helper=helper, retained_creation=helper.parent, pin=pin)
+        parent_sha, chain = delivery_history(catalog.binding)
+        live["scope"] = {"delivery_parent_sha256": parent_sha, "delivery_recovery_chain": list(chain)}
+        ancestry = make_delivery(live, create=False).inspect_retained_parents()
+        assert len(ancestry["parents"]) == 6 and ancestry["creation_authorized"] is False
+        cache = cache_current(reads, helper)
+        # Git, certificates, custody and cache reads precede this new target selection.
+        targets = parent_resources.select()
+        selected_fixture = fixture(parent_resources)
+        continuation.unprogressed()
+        assert not continuation.directory.exists() and not continuation.directory.is_symlink()
+        assert not continuation.claim_path.exists() and not continuation.claim_path.is_symlink()
+        directory = (
+            RUNTIME / ".local/cloud/writer-delivery-continuations" / checksum(catalog.binding) / chain[-1]
+        )
+        assert not directory.exists() and not directory.is_symlink()
+        scope = {
+            "binding": deepcopy(catalog.binding),
+            "verified_code": proof,
+            "helper": helper.scope,
+            "secret_reservation_directory": str(
+                UnstartedSecretReservation(helper.custody, "0" * 64).directory
+            ),
+            "preparation_scope_sha256": continuation.scope,
+            "parent_hashes": parent_hashes,
+            "unstarted_hashes": unstarted_hashes,
+            "unstarted_claim_sha256": unstarted_claim_hash,
+            "unused_child_hashes": child_hashes,
+            "unused_child_claim_sha256": claim_hash,
+            "partial_successor_hashes": partial_hashes,
+            "partial_successor_claim_sha256": partial_claim_hash,
+            "retained_startup_stop_scope_sha256": stopped["scope_sha256"],
+            "parent_mount_custody_scope": None if mount_review is None else mount_review.scope,
+            "operator_child_directory": str(continuation.directory),
+            "operator_claim_path": str(continuation.claim_path),
+            "resource_targets": target_identity(targets),
+            "delivery_parent_sha256": parent_sha,
+            "delivery_recovery_chain": list(chain),
+            "delivery_directory": str(directory),
+            "failed_deliveries": ancestry["parents"],
+            "cache": cache,
+            "workflow_id": workflow["id"],
+            "tls": tls["endpoint"],
+            "ca_sha256": tls["ca_sha256"],
+            "tls_expires_at": tls["expires_at"],
+            "tool_sha256": {k: digest(v) for k, v in tools.items()},
+            "fixture_manifest_digest": selected_fixture["digest"],
+            "fixture_manifest_media_type": selected_fixture["media_type"],
+            "policies": policies(parent_resources.repository_arn) | {"runner": runner_policy()},
+            "bounds": {
+                "helper_secret_deletions": 0,
+                "failed_helper_pod_deletions": 0,
+                "helper_pods": 0,
+                "operator_child_initializations": 1,
+                "secret_send_reservations": 1,
+                "empty_pre_release_assemblies": 1,
+                "credential_agent_updates": 2,
+                "workflow_dispatches": 1,
+                "github_fetch_secrets": 1,
+                "holder_secrets": 1,
+                "bootstrap_objects": 1,
+                "transport_objects": 4,
+                "credential_samples": 4,
+                "role_policy_installs": 2,
+                "repository_policy_installs": 1,
+                "publisher_denial_results": 16,
+                "runner_state_denial_results": 2,
+                "startup_seconds": 60,
+                "release_wait_seconds": 240,
+                "session_seconds": 900,
+                "proof_admissions": 0,
+                "application_resource_deletions": 0,
+                "shared_teardown": False,
+            },
+        }
+        live["scope"] = scope
+        yield live
+
+
+def cache_operation(stage, expected):
+    assert stage in {"apply", "restore"}
+    assert (
+        digest(CACHE / "cache-window.py")
+        == expected
+        == _private_json(CACHE / "review.json")[0]["controller_sha256"]
+    )
+    # The frozen cache driver continues using its original, unchanged runtime.
+    env = {k: v for k, v in os.environ.items() if k in {"PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"}}
+    env.update(
+        PYTHONPATH=str(RUNTIME / "src") + os.pathsep + str(RUNTIME / "scripts"),
+        IDP_WRITER_LEDGER=str(LEDGER),
+        AWS_EC2_METADATA_DISABLED="true",
+        AWS_PROFILE="idp-new",
+    )
+    with (
+        (FOLDER / ("cache-" + stage + ".stdout")).open("xb") as out,
+        (FOLDER / ("cache-" + stage + ".stderr")).open("xb") as err,
+    ):
+        result = subprocess.run(
+            [sys.executable, str(CACHE / "cache-window.py"), stage],
+            env=env,
+            cwd=RUNTIME,
+            stdout=out,
+            stderr=err,
+            timeout=660,
+            close_fds=True,
+        )
+    assert result.returncode == 0, "cache_window_requires_reconciliation"
+
+
+class NativeOperations:
+    def __init__(self, live, published_scope_commit):
+        self.live, self.scope, self.published_scope_commit = (
+            live,
+            deepcopy(live["scope"]),
+            published_scope_commit,
+        )
+
+    def current(self):
+        assert self.live["scope"] == self.scope
+        self.live["preparation"].unprogressed()
+        self.live["helper"].guard()
+        assert not (CACHE / "approval.json").exists() and not (CACHE / "execution.json").exists()
+
+    def reuse_helper(self):
+        live = self.live
+        native = live["helper"]
+        native.guard()
+        live["creation"], live["active"] = native.parent, native.plan
+        budget = HolderStartupBudget(live["catalog"].binding, live["active"].selected, live["catalog"].guard)
+        release = HolderReleaseGate(budget, seconds=240)
+        client = live["stack"].enter_context(
+            OriginalKubernetesClient(
+                live["reads"],
+                live["tools"]["aws"],
+                live["pin"]["aws_executable_sha256"],
+                live["pin"]["kubeconfig_sha256"],
+                catalog=live["catalog"],
+                creation=live["creation"],
+                startup=budget,
+                release=release,
+                local_signing=True,
+            )
+        )
+        client._pending_holder()
+        client._absent_creation("secret")
+        live.update(budget=budget, release=release, client=client)
+
+    def prepare_delivery(self):
+        live = self.live
+        report = make_delivery(live, create=True, creation=live["creation"]).inspect_parents()
+        assert report["parents"] == self.scope["failed_deliveries"]
+        directory = Path(self.scope["delivery_directory"])
+        assert report["directory"] == directory and not directory.exists()
+        live["preparation"].unprogressed()
+        live["preparation"].directory.mkdir(parents=True, mode=0o700, exist_ok=False)
+        directory.mkdir(mode=0o700, exist_ok=False)
+        live["delivery"] = live["stack"].enter_context(
+            make_delivery(live, create=True, creation=live["creation"])
+        )
+
+    def apply_cache(self):
+        durable_save(
+            CACHE / "approval.json",
+            {
+                "scope_sha256": self.scope["cache"]["scope_sha256"],
+                "controller_sha256": self.scope["cache"]["controller_sha256"],
+                "approved_operations": ["apply", "restore"],
+                "explicit_owner_approval": True,
+            },
+        )
+        cache_operation("apply", self.scope["cache"]["controller_sha256"])
+
+    def verify_writers(self):
+        verify_with_diagnostics(self.live, FOLDER, verify_writers)
+
+    def restore_cache_if_owned(self):
+        path = CACHE / "execution.json"
+        if not path.exists():
+            return
+        record = _private_json(path)[0]
+        applied = record["stages"].get("apply")
+        restored = record["stages"].get("restore")
+        assert record["scope_sha256"] == self.scope["cache"]["scope_sha256"]
+        assert applied and applied.get("result") == "verified", "cache_application_uncertain_requires_review"
+        if restored is None:
+            cache_operation("restore", self.scope["cache"]["controller_sha256"])
+            restored = _private_json(path)[0]["stages"].get("restore")
+        assert restored and restored.get("result") == "verified", "cache_restoration_requires_review"
+
+
+def exclusive_claim(path, value):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    with os.fdopen(fd, "wb") as handle:
+        handle.write(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
+        handle.flush()
+        os.fsync(handle.fileno())
+    fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def execute_combined(folder, scope, approval, operations, controller_sha):
+    assert sys.flags.optimize == 0
+    private_directory(folder)
+    assert set(approval) == {
+        "scope_sha256",
+        "controller_sha256",
+        "published_scope_commit",
+        "explicit_owner_approval",
+    }
+    assert approval["scope_sha256"] == checksum(scope) and approval["controller_sha256"] == controller_sha
+    assert approval["explicit_owner_approval"] is True
+    assert isinstance(approval["published_scope_commit"], str) and re.fullmatch(
+        "[a-f0-9]{40}", approval["published_scope_commit"]
+    )
+    assert operations.scope == scope
+    operations.current()
+    state = {
+        "scope_sha256": checksum(scope),
+        "controller_sha256": controller_sha,
+        "started_at": stamp(),
+        "state": "claimed",
+        "proofs_admitted": 0,
+        "application_resource_deletions": 0,
+        "shared_teardown": False,
+    }
+    path = folder / "window-execution.json"
+    exclusive_claim(path, state)
+    try:
+        for name in ("reuse_helper", "prepare_delivery", "apply_cache", "verify_writers"):
+            state["stage"] = name
+            durable_save(path, state)
+            getattr(operations, name)()
+        state.update(state="writer_checks_verified", writer_checks_completed_at=stamp())
+        durable_save(path, state)
+    except BaseException:
+        state.update(state="stopped_requires_review", stopped_at=stamp())
+        durable_save(path, state)
+        raise
+    finally:
+        try:
+            operations.restore_cache_if_owned()
+        except BaseException:
+            state.update(state="cache_restoration_requires_review", stopped_at=stamp())
+            durable_save(path, state)
+            raise
+    state.update(state="verified", completed_at=stamp())
+    durable_save(path, state)
+    return state
+
+
+def catalog_rows(settings):
+    import aws_delete_prepare
+
+    with psycopg.connect(settings.conninfo("owner")) as connection:
+        connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        return aws_delete_prepare.catalog_rows(connection)
+
+
+def main():
+    assert sys.flags.optimize == 0
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("operation", choices=("review", "run"))
+    operation = parser.parse_args().operation
+    private_directory(FOLDER)
+    assert not (FOLDER / "window-execution.json").exists()
+    if operation == "review":
+        assert not (FOLDER / "window-review.json").exists() and not (FOLDER / "window-approval.json").exists()
+    with original() as live:
+        scope = deepcopy(live["scope"])
+        if operation == "review":
+            before = catalog_rows(live["settings"])
+            assert (
+                before == _private_json(LEDGER / "combined-window-independent-readback/catalog-after.json")[0]
+            )
+            live["helper"].guard()
+            assert catalog_rows(live["settings"]) == before
+            for kind, value in live["helper"].originals.items():
+                write_private(FOLDER / ("original-" + kind + ".json"), value)
+            durable_save(FOLDER / "catalog-before.json", before)
+            durable_save(
+                FOLDER / "window-review.json",
+                {
+                    "prepared_at": stamp(),
+                    "scope": scope,
+                    "scope_sha256": checksum(scope),
+                    "controller_sha256": digest(HERE),
+                    "actual_read_only_preflight": True,
+                    "native_deletion_requests": 0,
+                    "approved": False,
+                },
+            )
+            print(
+                json.dumps(
+                    {
+                        "review": "prepared",
+                        "scope_sha256": checksum(scope),
+                        "native_changes": 0,
+                        "approved": False,
+                    }
+                )
+            )
+            return
+        reviewed = read("window-review.json")
+        assert reviewed["scope"] == scope and reviewed["scope_sha256"] == checksum(scope)
+        assert reviewed["controller_sha256"] == digest(HERE)
+        approval = read("window-approval.json")
+        # The approved publication must contain these exact controller bytes.
+        assert hashlib.sha256(
+            committed(
+                approval["published_scope_commit"],
+                "evidence/aws-rebuild/writer-startup/unstarted-helper-window.py",
+            )
+        ).hexdigest() == digest(HERE)
+        execute_combined(
+            FOLDER, scope, approval, NativeOperations(live, approval["published_scope_commit"]), digest(HERE)
+        )
+
+
+if __name__ == "__main__":
+    main()

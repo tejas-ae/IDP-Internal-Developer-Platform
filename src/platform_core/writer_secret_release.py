@@ -19,7 +19,7 @@ from platform_core.writer_release import HolderReleaseGate
 
 
 class PreparedSecretRelease:
-    def __init__(self, client, sources, body, *, preparation=None):
+    def __init__(self, client, sources, body, *, preparation=None, successor=None):
         from platform_core.writer_bootstrap import WriterBootstrapSources
         from platform_core.writer_kubernetes import OriginalKubernetesClient
         from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
@@ -39,7 +39,28 @@ class PreparedSecretRelease:
             "secret_release_original_prepared_components",
         )
         creation = client.creation
-        if creation.replacement is None:
+        if successor is not None:
+            from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+            from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
+
+            require(
+                type(successor) is UnstartedSecretReservation and successor.custody.creation is creation,
+                "secret_release_original_successor",
+            )
+            successor._read()
+            require(
+                (creation.replacement is None and preparation is None)
+                or (
+                    creation.replacement is not None
+                    and type(preparation) is UnstartedPreparationSuccessor
+                    and preparation.create is True
+                    and preparation.retained_preparation is creation.replacement.writer_preparation
+                ),
+                "secret_release_successor_preparation",
+            )
+            if preparation is not None:
+                preparation.match(creation.selection, creation.plan.catalog, creation.binding)
+        elif creation.replacement is None:
             require(preparation is None, "secret_release_initial_preparation")
         else:
             require(
@@ -52,16 +73,19 @@ class PreparedSecretRelease:
         self.client, self.sources, self.preparation = client, sources, preparation
         self.creation, self.startup, self.release = creation, client.startup, client.release
         self._original = client, sources, preparation, creation, self.startup, self.release
+        self.successor = self._original_successor = successor
         self._body = deepcopy(body)
         self.binding = deepcopy(creation.binding)
         self.source_scope = sources.scope()
         self.scope = self._scope = checksum(self._selection())
         self._phase = "new"
-        self._record_pin = creation.pinned.digest
+        self._record_pin = self._journal().pinned.digest
         self._operator = self._acquisitions = self._thread = None
         self._reservation = self._original_reservation = None
         self._authorized = False
         self._mutex = threading.RLock()
+        if successor is not None:
+            successor.bind(self)
         self._current()
         data = self._body.get("data", {})
         try:
@@ -77,8 +101,11 @@ class PreparedSecretRelease:
     def __repr__(self):
         return f"PreparedSecretRelease(phase={self._phase}, configuration_private=True)"
 
+    def _journal(self):
+        return self.creation if self.successor is None else self.successor
+
     def _selection(self):
-        return {
+        value = {
             "binding": self.binding,
             "creation": self.creation.scope,
             "sources": self.sources.scope(),
@@ -87,11 +114,15 @@ class PreparedSecretRelease:
             "preparation": None if self.preparation is None else self.preparation.scope,
             "body_sha256": checksum(self._body),
         }
+        if self.successor is not None:
+            value["successor_reservation"] = self.successor.scope
+        return value
 
     def _current(self):
         current = self.client, self.sources, self.preparation, self.creation, self.startup, self.release
         require(
             all(a is b for a, b in zip(current, self._original, strict=True))
+            and self.successor is self._original_successor
             and self._phase != "failed"
             and self.scope == self._scope == checksum(self._selection())
             and self.sources.scope() == self.source_scope
@@ -111,8 +142,9 @@ class PreparedSecretRelease:
             "secret_release_reservation_not_retained",
         )
         self.startup.match(self.binding, self.creation.active_plan().selected)
-        record = self.creation._read()
-        require(self.creation.pinned.digest == self._record_pin, "secret_release_record_changed")
+        journal = self._journal()
+        record = journal._read()
+        require(journal.pinned.digest == self._record_pin, "secret_release_record_changed")
         slot = record["slots"]["secret"]
         require(
             slot is not None and slot["body_sha256"] == checksum(self._body),
@@ -152,9 +184,13 @@ class PreparedSecretRelease:
                 self._unprogressed()
                 self.client._pending_holder()
                 self.client._absent_creation("secret")
-                self.creation.dispatch("secret", self._body)
-                self.creation.claim_send("secret", self._body)
-                self._record_pin = self.creation.pinned.digest
+                if self.successor is None:
+                    self.creation.dispatch("secret", self._body)
+                    self.creation.claim_send("secret", self._body)
+                else:
+                    self.successor.dispatch(self, self._body)
+                    self.successor.claim_send(self, self._body)
+                self._record_pin = self._journal().pinned.digest
                 self._reservation = self._original_reservation = object()
                 self._phase = "reserved"
                 self._current()
@@ -312,10 +348,17 @@ class PreparedSecretRelease:
             )
             self._authorized = True
 
+    def _acknowledge(self, body, returned):
+        require(self._phase == "sending" and self._authorized, "secret_release_send_unclaimed")
+        if self.successor is None:
+            self.creation.acknowledge("secret", body, returned)
+        else:
+            self.successor.acknowledge(self, body, returned)
+
     def _complete(self):
         with self._mutex:
             require(self._phase == "sending" and self._authorized, "secret_release_send_unclaimed")
-            self._record_pin = self.creation.pinned.digest
+            self._record_pin = self._journal().pinned.digest
             require(self._current()["acknowledged"] is not None, "secret_release_unacknowledged")
             self._phase = "released"
 

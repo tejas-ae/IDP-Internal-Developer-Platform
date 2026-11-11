@@ -270,7 +270,14 @@ class RecoveredPublisherDelivery(PublisherDelivery):
 
         if isinstance(preparation, StartupPreparationSuccessor):
             expected.add(preparation.retained_preparation.retained_preparation.scope)
+        from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
+
+        if type(preparation) is UnstartedPreparationSuccessor:
+            expected.add(preparation.retained_preparation.retained_preparation.retained_preparation.scope)
         require(type(value) is str and value in expected, "publisher_recovery_historical_preparation_scope")
+
+    def _unstarted_original(self, record, plan):
+        return record["slots"]["secret"] is None
 
     def _prepare_parents(self):
         info = self.parent_directory.lstat()
@@ -328,7 +335,7 @@ class RecoveredPublisherDelivery(PublisherDelivery):
             record = self.creation._read()
             plan = self.creation.active_plan()
             require(
-                record["slots"]["secret"] is None
+                self._unstarted_original(record, plan)
                 and record["slots"]["pod"] is not None
                 and record["slots"]["pod"]["acknowledged"] is not None
                 and plan.selected is not None
