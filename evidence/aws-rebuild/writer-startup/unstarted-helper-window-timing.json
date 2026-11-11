@@ -1,0 +1,96 @@
+{
+  "observed_at": "2026-11-11T13:54:53.315568+00:00",
+  "classification": "Actual consumed window timing and local empty-journal readback; no retry",
+  "scope_sha256": "559d4def6a0e8b4a9c63fb10adadee2ff258cacb2d68f00ddd7a5aee20226fee",
+  "stop_code": "holder_runtime_open_unresolved_no_retry",
+  "stop_boundary": "OperatorHolderConnection.open after attachment construction and before runner authentication acknowledgment",
+  "underlying_exception_retained": false,
+  "root_cause_proven": false,
+  "last_completed_request_is_not_failure_cause_proof": true,
+  "trace": {
+    "checkpoints": [
+      {
+        "elapsed_seconds": 80.11591616700025,
+        "milestone": "publisher_ready"
+      },
+      {
+        "elapsed_seconds": 87.3182370420036,
+        "milestone": "deployment_observed"
+      },
+      {
+        "elapsed_seconds": 98.04534733400214,
+        "milestone": "sources_prepared"
+      },
+      {
+        "elapsed_seconds": 275.8311058340041,
+        "milestone": "operator_assembled"
+      },
+      {
+        "elapsed_seconds": 296.6727263339999,
+        "milestone": "secret_created"
+      },
+      {
+        "elapsed_seconds": 342.94143370900565,
+        "milestone": "runner_observed_running"
+      },
+      {
+        "elapsed_seconds": 346.56579091700405,
+        "milestone": "resources_bound"
+      },
+      {
+        "elapsed_seconds": 375.29064912500326,
+        "milestone": "attachment_opened"
+      }
+    ],
+    "last_request": {
+      "checkpoints": [
+        {
+          "elapsed_seconds": 0.3628805829939665,
+          "stage": "validation"
+        },
+        {
+          "elapsed_seconds": 1.0889658749947557,
+          "stage": "operator_token"
+        },
+        {
+          "elapsed_seconds": 1.457603165996261,
+          "stage": "request_budget"
+        },
+        {
+          "elapsed_seconds": 1.4851938329957193,
+          "stage": "http_headers"
+        },
+        {
+          "elapsed_seconds": 1.8517827079995186,
+          "stage": "response_body"
+        },
+        {
+          "elapsed_seconds": 2.220050457995967,
+          "stage": "final_budget"
+        }
+      ],
+      "outcome": "complete",
+      "stage": "complete"
+    },
+    "last_request_is_not_necessarily_failure_cause": true,
+    "outcome": "stopped",
+    "request_diagnostic_status": "available",
+    "schema": 1,
+    "timing_origin": "verify_writers_entry_not_native_process_start"
+  },
+  "assembly_before_secret_seconds": 177.786,
+  "secret_ack_to_running_observation_seconds": 46.269,
+  "resources_bound_to_attachment_open_seconds": 28.725,
+  "actual_native_container_seconds": 50.0,
+  "container_exit_code": 1,
+  "container_exit_reason": "Error",
+  "empty_journal_counts": {
+    "acquisitions.json": 0,
+    "remote-acquisitions.json": 0,
+    "holder-observations.json": 0,
+    "publisher-probes.json": 0
+  },
+  "publisher_fence_steps": 0,
+  "automatic_retry": false,
+  "shared_teardown": false
+}
