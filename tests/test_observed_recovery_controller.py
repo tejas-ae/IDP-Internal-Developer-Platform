@@ -271,3 +271,47 @@ def test_resource_binding_failure_cannot_release_holder_configuration(window, mo
             )
             assert calls.index("bind") < calls.index("release")
     assert calls[-1] == "close"
+
+
+def test_historical_helper_reconstruction_uses_the_retained_prepared_view(window):
+    """An extra coordinator layer must not shift earlier replacement reviews."""
+    import ast
+    import inspect
+
+    function = ast.parse(inspect.getsource(window.prepare_helper))
+    constructors = [
+        node
+        for node in ast.walk(function)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id in {"HolderReplacementReview", "AcknowledgedSuccessorReplacement"}
+    ]
+    inherited = []
+    fresh = []
+    for call in constructors:
+        values = [k.value for k in call.keywords if k.arg == "writer_preparation"]
+        if not values:
+            continue
+        keyword = values[0]
+        is_existing = any(
+            k.arg == "existing_only" and isinstance(k.value, ast.Constant) and k.value.value is True
+            for k in call.keywords
+        )
+        if is_existing:
+            inherited.append(ast.unparse(keyword))
+        else:
+            fresh.append(ast.unparse(keyword))
+    assert sorted(inherited) == sorted(
+        [
+            "preparation.retained_preparation.retained_preparation.retained_preparation.retained_preparation",
+            "preparation.retained_preparation.retained_preparation.retained_preparation",
+            "preparation.retained_preparation.retained_preparation",
+            "preparation",
+        ]
+    )
+    assert fresh == ["live['preparation']"]
+    assignment = function.body[0].body[1]
+    assert (
+        isinstance(assignment, ast.Assign)
+        and ast.unparse(assignment.value) == "live['preparation'].retained_preparation"
+    )

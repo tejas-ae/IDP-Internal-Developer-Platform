@@ -1,6 +1,6 @@
 # Direct-observation recovery controller
 
-The startup-delay library correction passes [full hosted verification](../evidence/aws-rebuild/writer-startup/startup-delay-source-verification.json): 4,689 Python tests, 49 Terraform checks and 28 container checks, with all 456 source inputs matched. The separate controller introduced here is a new source revision and needs its own verification.
+The startup-delay library correction passes [full hosted verification](../evidence/aws-rebuild/writer-startup/startup-delay-source-verification.json): 4,689 Python tests, 49 Terraform checks and 28 container checks, with all 456 source inputs matched. The separate controller now also passes [its own hosted verification](../evidence/aws-rebuild/writer-startup/observed-recovery-controller-source-verification.json): 4,724 Python tests, 49 Terraform checks and 28 container checks, with all 460 source inputs matched.
 
 ## What changed
 
@@ -17,3 +17,10 @@ The original 15-second request, 60-second startup, 30-second handshake, 240-seco
 [Local evidence](../evidence/aws-rebuild/writer-startup/observed-recovery-controller-local.json) records 386 passing targeted cases, a full collection of 4,724 cases and required lint/format checks passing for 367 files. The new source is tested only offline using isolated files, simulated catalog/cloud answers and a real local owned child/TLS path. Existing consumed controllers remain byte-identical. Runtime code, historical records and future actual recovery locations remain unchanged. No approval, execution claim, helper, configuration, GitHub job, policy change, native preflight, SQL proof admission or teardown is created.
 
 A fresh source verification, read-only native scope reconstruction and a concrete bounded proposal must precede any new live retry. The owner's explicit no-live-retry/no-teardown instruction remains in force. Historical connection and guard rejection causes remain unproven; local tests do not establish real cloud latency or live authentication success.
+
+
+## Read-only lineage stop and offline correction
+
+The first exact-source native preflight stopped at an earlier historical replacement comparison, before a scope, dry-runs or execution were created. Two formatter-wrapped references still started at the new successor, unlike the other historical references. Both now start at the retained prepared view; the fresh-child review alone keeps the new preparation. An added regression explicitly checks all four historical mappings and the distinct fresh mapping.
+
+[Correction evidence](../evidence/aws-rebuild/writer-startup/observed-lineage-local-verification.json): all 39 focused controller/TLS cases and required source checks pass. The earlier 4,724-case hosted proof stays preserved; the correction needs fresh verification in a separate proof directory. The failed review also stays preserved. Native timing review has not completed. Cache baseline was default Active/Ready generation seventeen with no updates. No live retry, helper/configuration/job creation, policy/cache mutation, SQL proof or teardown occurred.

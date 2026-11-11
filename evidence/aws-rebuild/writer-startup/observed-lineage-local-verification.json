@@ -1,0 +1,44 @@
+{
+  "observed_at": "2026-11-11T22:23:39.428759+00:00",
+  "classification": "Read-only preflight stop and offline historical-lineage correction; no live execution",
+  "previous_verified_source": "99fc31a79ac025fb207abb810ad4cac9d903ae5f",
+  "previous_hosted_counts": {
+    "python": 4724,
+    "terraform_mock": 49,
+    "containers": 28
+  },
+  "actual_read_only_preflight": "stopped before yielding native scope, dry-runs or execution",
+  "stop_location": "prepare_helper: earlier historical replacement review equality",
+  "diagnosis": "Two wrapped references selected the new successor rather than its retained prepared predecessor. Both must start at the retained view like the other historical references.",
+  "correction": "Use the retained prepared view for all four historical replacement preparation references; only the fresh child review uses the new preparation. Preserve earlier source proof and failed preflight, and use a separate proof directory for the correction.",
+  "inputs_sha256": {
+    "evidence/aws-rebuild/writer-startup/observed-recovery-window.py": "c63a2b32bd979579a2b94fd7f33509f1b27cba6e0b93712f77b3d30f0b0c3205",
+    "tests/test_observed_recovery_controller.py": "5c6b40004d44a69107bf00b15c3a998e20e3e9e58104cb9d5198696de33b743c"
+  },
+  "python_counts": {
+    "tests": 39,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "required_lint_and_format": "passed in isolated candidate",
+  "regression": "Checks all four historical preparation mappings separately from the fresh-child mapping",
+  "actual_native_cache_baseline": {
+    "default_active_ready": true,
+    "generation": 17,
+    "cache_updates": 0
+  },
+  "retained_files_unchanged": 84,
+  "active_runtime_inputs_unchanged": 418,
+  "native_scope_created": false,
+  "native_timing_review_completed": false,
+  "new_approval_or_execution": false,
+  "new_helper_or_secret": false,
+  "new_holding_job": false,
+  "policy_or_cache_mutations": 0,
+  "sql_proofs_admitted": 0,
+  "application_resource_deletions": 0,
+  "shared_teardown": false,
+  "full_hosted_verification_of_correction": "pending",
+  "success": true
+}

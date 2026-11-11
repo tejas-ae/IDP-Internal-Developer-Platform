@@ -111,8 +111,8 @@ def verify_retained_history(history):
 
 
 def source_proof(head):
-    proof, _ = _private_json(LEDGER / "observed-recovery-controller-source/verification.json")
-    inputs, _ = _private_json(LEDGER / "observed-recovery-controller-source/input-hashes.json")
+    proof, _ = _private_json(LEDGER / "observed-lineage-source/verification.json")
+    inputs, _ = _private_json(LEDGER / "observed-lineage-source/input-hashes.json")
     assert proof["success"] and len(inputs) == proof["source_input_count"]
     assert proof["python_counts"]["failures"] == proof["python_counts"]["errors"] == 0
     assert all(digest(CODE / name) == value for name, value in inputs.items())
@@ -899,9 +899,7 @@ def prepare_helper(live, pin, native):
                 self.parent,
                 _private_json(consumed_folder / "original-pod.json")[0],
                 _private_json(consumed_folder / "original-secret.json")[0],
-                writer_preparation=live[
-                    "preparation"
-                ].retained_preparation.retained_preparation.retained_preparation.retained_preparation,
+                writer_preparation=preparation.retained_preparation.retained_preparation.retained_preparation.retained_preparation,
                 existing_only=True,
             )
             historical_scope = _private_json(consumed_folder / "window-review.json")[0]["scope"]["helper"]
@@ -933,9 +931,7 @@ def prepare_helper(live, pin, native):
                 self.parent,
                 _private_json(consumed_folder / "original-pod.json")[0],
                 _private_json(consumed_folder / "original-secret.json")[0],
-                writer_preparation=live[
-                    "preparation"
-                ].retained_preparation.retained_preparation.retained_preparation,
+                writer_preparation=preparation.retained_preparation.retained_preparation.retained_preparation,
                 existing_only=True,
             )
             historical_scope = stopped["scope"]["helper"]
