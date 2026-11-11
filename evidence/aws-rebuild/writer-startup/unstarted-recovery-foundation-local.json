@@ -1,0 +1,51 @@
+{
+  "classification": "Local unstarted recovery custody, canonical coordinator and successor reservation metadata; native transport not integrated",
+  "inputs_sha256": {
+    "src/platform_core/writer_unstarted_recovery.py": "629c709a65c685617ccf4364941d23c6324b3e679f176653875d3245d42b221b",
+    "src/platform_core/unstarted_pod_custody.py": "af5f38ec0086501a1bc77dca837b0c4acff3edcb9818aa8a44af76dfa4df9657",
+    "src/platform_core/unstarted_secret_reservation.py": "af8fb80171b414d2c86f7ccfb457e328f822070f0cefa90edb55ce92588a7b71",
+    "tests/test_writer_preparation_continuation.py": "eef2b096429da9f57dcdb9fde21393bb360a7338b026311d2d3e59fb41c12da7",
+    "tests/test_holder_creation_client.py": "d3eac575b63bb7bd27fa420d0a59474257f04905bf0179ea88272b7d8fffd0e1"
+  },
+  "runs": [
+    {
+      "python_counts": {
+        "tests": 189,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit_sha256": "e46663ff151824892bd43c0596144bc0e0a4a5b1b213d6384cb9374af1671775",
+      "seconds": 400.597
+    },
+    {
+      "python_counts": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit_sha256": "1ade68df909b81b2dcf8cbeb12421582ebee6025449bed016a0589bd21314100",
+      "seconds": 37.588
+    }
+  ],
+  "counts_overlap": true,
+  "broader_run_precedes_three_reservation_cases": true,
+  "final_focused_run_covers_all_fourteen_new_cases": true,
+  "isolated_source_imports_explicitly_selected": true,
+  "ancestor_locks_held": 7,
+  "missing_old_files_remain_missing": true,
+  "original_creation_record_preserved": true,
+  "canonical_reservation_independent_of_new_body_hash": true,
+  "uncertain_sync_keeps_consumed_directory": true,
+  "local_https_used": true,
+  "cloud_services": "simulated",
+  "real_runtime_claims_created": 0,
+  "native_writes": 0,
+  "native_sender_integrated": false,
+  "new_controller_integrated": false,
+  "live_approval": false,
+  "lint": "passed",
+  "format": "passed",
+  "success": true
+}

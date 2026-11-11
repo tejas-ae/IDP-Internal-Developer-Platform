@@ -1428,3 +1428,103 @@ def test_reserved_secret_handoff_preserves_recovery_creation_gate(
             finally:
                 ORIGINAL_CLIENT.close(client)
         assert (contents(partial_successor[1]), partial_successor[2].read_bytes()) == old_records
+
+
+@pytest.fixture
+def unstarted_partial(partial_successor, monkeypatch):
+    prepared = partial_successor[0][0]
+
+    def stop(*args, **kwargs):
+        raise RuntimeError("simulated-runner-initialization-stop")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(writer_bootstrap, "RunnerFence", stop)
+        with startup_successor(partial_successor) as cap:
+            cap.directory.mkdir(parents=True, mode=0o700)
+            with pytest.raises(RuntimeError, match="runner-initialization-stop"):
+                with make(prepared, cap):
+                    pass
+            result = cap.directory, cap.claim_path
+    assert set(contents(result[0])) == {"operator.lock", "preparation.json", "publisher-fence.json"}
+    return partial_successor, result
+
+
+def unstarted_args(case):
+    partial, (directory, claim) = case
+    unused, older, older_claim = partial
+    prepared, child, child_claim = unused
+
+    def sha(p):
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+
+    return (
+        prepared[1],
+        prepared[5],
+        {p.name: sha(p) for p in child.iterdir()},
+        sha(child_claim),
+        {p.name: sha(p) for p in older.iterdir()},
+        sha(older_claim),
+        {p.name: sha(p) for p in directory.iterdir()},
+        sha(claim),
+    )
+
+
+def test_unstarted_custody_and_new_coordinator_preserve_missing_history(unstarted_partial):
+    from platform_core.writer_unstarted_recovery import (
+        UnstartedPreparationSuccessor,
+        review_unstarted_preparation,
+    )
+
+    partial, (directory, claim) = unstarted_partial
+    prepared = partial[0][0]
+    before, claimed = contents(directory), claim.read_bytes()
+    args = unstarted_args(unstarted_partial)
+    with review_unstarted_preparation(*args) as report:
+        assert report["existing_ancestor_locks"] == 7 and report["retry_authorized"] is False
+    with UnstartedPreparationSuccessor(*args) as cap:
+        old = cap.retained_preparation
+        assert old.scope == json.loads(claimed)["receipt"]["scope_sha256"]
+        for action in (old.__enter__, old.unprogressed, old.claim_child):
+            with pytest.raises(Rejected):
+                action()
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, cap) as op:
+            assert op.acquisitions._load()["slots"] == {}
+        assert contents(directory) == before and claim.read_bytes() == claimed
+    with pytest.raises(Rejected):
+        with UnstartedPreparationSuccessor(*args):
+            pass
+    assert not (directory / "acquisitions.lock").exists()
+
+
+@pytest.mark.parametrize("fault", ["extra", "publisher_progress", "claim", "busy", "changed_during_review"])
+def test_unstarted_review_refuses_drift_and_progress(unstarted_partial, fault):
+    import fcntl
+
+    from platform_core.writer_unstarted_recovery import review_unstarted_preparation
+
+    directory, claim = unstarted_partial[1]
+    if fault == "publisher_progress":
+        p = directory / "publisher-fence.json"
+        value = json.loads(p.read_bytes())
+        value["component"]["steps"] = {"identity": {"state": "intent"}}
+        p.write_text(json.dumps(value))
+    args = unstarted_args(unstarted_partial)
+    if fault == "extra":
+        (directory / "acquisitions.lock").touch(mode=0o600)
+    if fault == "claim":
+        claim.write_bytes(claim.read_bytes() + b" ")
+    if fault == "busy":
+        with (directory / "operator.lock").open("rb") as held:
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with pytest.raises(Rejected):
+                with review_unstarted_preparation(*args):
+                    pass
+    elif fault == "changed_during_review":
+        with pytest.raises(Rejected):
+            with review_unstarted_preparation(*args):
+                (directory / "publisher-fence.json").write_bytes(b"changed")
+    else:
+        with pytest.raises(Rejected):
+            with review_unstarted_preparation(*args):
+                pass

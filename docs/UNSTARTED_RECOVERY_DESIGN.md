@@ -1,6 +1,6 @@
 # Recovery from unstarted preparation
 
-Status: design only. No live scope or approval exists.
+Status: custody, canonical coordinator and reservation metadata implemented locally; native successor-send integration remains pending. No live scope or approval exists.
 
 The current helper is Pending, never started, with the required Secret absent. Its original creation record has a reserved, unacknowledged configuration send. The coordinator has three files and a separate consumed claim. The holding job failed without a published profile. Default cache restoration is verified at generation thirteen.
 
@@ -18,6 +18,12 @@ Future initialization must use actual fresh runner observations at their use bou
 
 ## Remaining work
 
-Implement and test the historical partial view, original-Pod custody review and separate successor sender/coordinator. Bind them into a new reviewed controller with fresh job/delivery/TLS/tool/cache inputs. Independently reconstruct its native scope, publish exact bounds, then seek explicit approval. The existing Failed-Pod replacement contract is not applicable to this unstarted state.
+The historical three-file view now validates exact hashes, claim, private-file identity, receipt ordering and empty publisher intent while holding all seven existing preparation locks. It preserves the absent acquisition lock/journals. A separate coordinator derives its path from the original binding and latest retained claim digest; its exclusive claim does not reopen or complete the old directory. Normal partial reopening remains unsupported.
+
+`UnstartedPodCustody` pins the open original creation record and authenticated reader, verifies the acknowledged Pod UID, unresolved reserved send, current never-started definition and exact native Secret absence. Its read interval is charged to the existing freshness limit. The returned report grants no retry authority and creates no resource.
+
+`UnstartedSecretReservation` creates a separate canonical record per original creation scope/record digest. Changing the proposed body cannot create another reservation path. It records the original Pod UID as provenance, not a new creation acknowledgment. Reuse and uncertain synchronization preserve the consumed directory. This metadata has no native transport API and cannot serve as a restored sender capability.
+
+Implement the live successor handoff and client authorization/acknowledgment path without touching the old slot. Bind the reservation to the exact configuration, original authenticated client and new coordinator, then compose fresh failed-delivery ancestry and a new reviewed controller. Verify it, independently reconstruct its native scope, publish exact bounds, then seek explicit approval. The existing Failed-Pod replacement contract remains inapplicable to this unstarted state.
 
 SQL proof admission, application removal and final shared teardown remain outside this design. The current runtime remains retained.

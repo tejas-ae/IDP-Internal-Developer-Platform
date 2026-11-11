@@ -840,3 +840,96 @@ def test_prepared_release_expiry_after_remote_acceptance_stays_unresolved(handof
         with pytest.raises(Rejected):
             s["prepared_client"].release_prepared_holder(s["handoff"])
         assert len(secret_posts(s)) == 1
+
+
+@pytest.mark.parametrize("fault", [None, "record", "running", "secret", "client"])
+def test_unstarted_pod_custody_is_read_only_and_refuses_drift(handoff_case, fault):
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+
+    s = handoff_case
+    creation = s["creation"]
+    before = (creation.directory / "creation.json").read_bytes()
+    with s["make"](catalog=s["catalog"], creation=creation) as client:
+        review = UnstartedPodCustody(creation, client, creation.pinned.digest)
+        if fault == "record":
+            review.expected_record_hash = "f" * 64
+        elif fault == "running":
+            s["objects"][s["pod_path"]]["status"]["phase"] = "Running"
+        elif fault == "secret":
+            s["missing"].discard(s["secret_path"])
+            s["objects"][s["secret_path"]] = {"kind": "Secret"}
+        elif fault == "client":
+            client.close()
+        if fault:
+            with pytest.raises(Rejected):
+                review.observe()
+        else:
+            result = review.observe()
+            assert result["original_pod_never_started"] and result["secret_absent"]
+            assert result["retry_authorized"] is result["sender_restored"] is False
+    assert (creation.directory / "creation.json").read_bytes() == before
+    assert not secret_posts(s)
+
+
+def test_successor_reservation_preserves_original_send_and_has_no_transport(handoff_case):
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+
+    s = handoff_case
+    creation = s["creation"]
+    before = (creation.directory / "creation.json").read_bytes()
+    with s["make"](catalog=s["catalog"], creation=creation) as client:
+        custody = UnstartedPodCustody(creation, client, creation.pinned.digest)
+        reservation = UnstartedSecretReservation(custody, "1" * 64)
+        record = reservation.reserve()
+        assert record["native_send_authorized"] is False
+        assert record["original_pod_uid"] == custody.selected["pod"]["uid"]
+        data = (reservation.directory / "reservation.json").read_bytes()
+        with pytest.raises(Rejected):
+            reservation.reserve()
+        with pytest.raises(FileExistsError):
+            UnstartedSecretReservation(custody, "2" * 64).reserve()
+        assert (reservation.directory / "reservation.json").read_bytes() == data
+    assert (creation.directory / "creation.json").read_bytes() == before and not secret_posts(s)
+
+
+def test_successor_reservation_refuses_secret_presence_before_local_creation(handoff_case):
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+
+    s = handoff_case
+    with s["make"](catalog=s["catalog"], creation=s["creation"]) as client:
+        custody = UnstartedPodCustody(s["creation"], client, s["creation"].pinned.digest)
+        reservation = UnstartedSecretReservation(custody, "1" * 64)
+        s["missing"].discard(s["secret_path"])
+        s["objects"][s["secret_path"]] = {"kind": "Secret"}
+        with pytest.raises(Rejected):
+            reservation.reserve()
+        assert not reservation.directory.exists()
+    assert not secret_posts(s)
+
+
+def test_uncertain_successor_reservation_sync_never_releases_another_attempt(handoff_case, monkeypatch):
+    import os
+
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+
+    s = handoff_case
+    with s["make"](catalog=s["catalog"], creation=s["creation"]) as client:
+        custody = UnstartedPodCustody(s["creation"], client, s["creation"].pinned.digest)
+        reservation = UnstartedSecretReservation(custody, "1" * 64)
+
+        def fail(fd):
+            raise OSError("simulated-uncertain-sync")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "fsync", fail)
+            with pytest.raises(OSError):
+                reservation.reserve()
+        assert reservation.directory.exists()
+        with pytest.raises(Rejected):
+            reservation.reserve()
+        with pytest.raises(FileExistsError):
+            UnstartedSecretReservation(custody, "2" * 64).reserve()
+    assert not secret_posts(s)
