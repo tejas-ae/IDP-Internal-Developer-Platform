@@ -74,3 +74,23 @@ The next offline correction makes parent validation explicit. The original conti
 All 176 retained-history cases pass, including fresh root checks on repeated calls, root-view substitution and changed ancestor claim rejection. Required lint and formatting checks pass. A local fixture-only comparison measures medians of 6.57 ms optimized, 19.03 ms with the earlier repeated-root checks restored, then 6.62 ms optimized again (five samples per group). [Local receipt](../evidence/aws-rebuild/writer-startup/root-custody-local-verification.json), [timing samples](../evidence/aws-rebuild/writer-startup/root-custody-validation-only.json). These are simulated-external-service results, not native timings or proof that the thirty-second deadline fits. Full hosted source verification remains required. The last completed native model remains 78.18 seconds. All 84 historical file hashes and 418 runtime inputs match. No live retry, native timing attempt, policy/cache change or teardown occurs during this correction.
 
 The combined Kubernetes/prepared-runner integration suite also passes all 113 cases, using real local loopback TLS/child processes with simulated external services. No cloud API or retained runtime is used by those tests.
+
+## Shared-root correction fully verified and measured
+
+[Exact-source verification](../evidence/aws-rebuild/writer-startup/root-custody-source-verification.json) for `fea4119` passes 4,736 Python tests, 49 Terraform checks and 28 container checks; all 460 source inputs match the archived reports. [Read-only native timing](../evidence/aws-rebuild/writer-startup/root-custody-readonly-timing.json) completes on that source and stops before scope preparation.
+
+| Measurement | Before shared-root correction | After shared-root correction |
+| --- | ---: | ---: |
+| Selection validation median | 1.366 s | 0.838 s |
+| Namespace GET | 6.780 s | 4.423 s |
+| Service-account GET | 6.287 s | 4.322 s |
+| Pod GET | 6.479 s | 4.314 s |
+| One six-GET context model | 39.092 s | 26.119 s |
+| Two twelve-GET authentication contexts | 78.185 s | 52.238 s |
+| Handshake limit | 30 s | 30 s |
+
+The modeled request cost improves about 33% from the previous measurement and about 48% from the original 100.695-second baseline. These are separate observations with possible network/load differences, not a controlled attribution of all improvement to the code. The model excludes TLS, TokenReview, future-child costs and variance; it remains above the fixed limit.
+
+All metadata reads return 200. The eight selected delivery ancestors match; all 84 history files and 25 catalog table snapshots are unchanged; 418 runtime source inputs also still match. The local startup budget stays prepared. No new scope, holder, holding job, configuration, policy/cache change, proof admission, removal or shared teardown occurs.
+
+Continue offline profiling of creation/selection ancestry before proposing another live window. A faster fixture result and passing source suite do not remove the remaining timing gap.

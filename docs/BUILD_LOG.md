@@ -1660,3 +1660,7 @@ TLS reaches the existing EKS endpoint after a VPN connection change. Preserve th
 ## Validate the shared root through retained custody
 
 Make parent validation an explicit continuation hook. Successors validate the existing ancestor chain and shared root once through custody before checking their own claim; root object substitution refuses. Remove the adjacent duplicate check before receipt construction. Every separate call remains fresh, with both oldest-inventory root brackets intact. All 176 history cases, 113 Kubernetes/TLS cases and source checks pass in a clean archive candidate. The fixture-only validation comparison improves from 19.03 ms to 6.57–6.62 ms; native timing remains unproven. All 84 historical files and 418 runtime inputs match. Full hosted verification follows. No live retry or teardown.
+
+## Verify shared-root correction and measure remaining cost
+
+Source fea4119 passes full hosted verification: 4,736/49/28 with 460 archived inputs matched. Read-only timing completes and stops before scope preparation. Selection validation is 0.838 seconds; all metadata GETs return 200 at 4.31–4.42 seconds each. The authentication model improves from 78.18 to 52.24 seconds, still above the fixed thirty-second limit before additional costs. Preserve all 84 history files and 25 catalog snapshots; 418 runtime inputs match. Continue optimizing offline; no live retry or teardown is ready or approved.

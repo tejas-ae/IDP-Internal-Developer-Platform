@@ -1,0 +1,36 @@
+{
+  "observed_at": "2026-11-12T05:02:26.382990+00:00",
+  "classification": "Exact-source hosted shared-root retained-custody correction; no live retry or teardown",
+  "source_commit": "fea4119bbd742089bcde918a7c6a8b475f826c74",
+  "run_id": 43155697201,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43155697201",
+  "artifact_digest": "sha256:7f6b0dfe4012110ebdb8e8e108279cb6ed0fcc01f4fc8dbe5f216e163bad7c0a",
+  "source_archive_sha256": "7e0bfff8e6a3fcfc5349a5501b51eb62594d07368e99d5fba72f834649eca121",
+  "source_input_count": 460,
+  "critical_source_hashes": {
+    "src/platform_core/writer_completed_prepared_review.py": "0817187d2b234fa4bb5a81e19553230e431315d7a13ad9891b0499baca74643b",
+    "src/platform_core/writer_observed_recovery.py": "7d390b5cb42fd203d9bf4495aa1120c3ff33b4750743676e7167bdae970dc121",
+    "src/platform_core/writer_delivery_recovery.py": "39aaac06d8a631e067cc65bc38f14933b9b17affbc8ad65ef63853eb0d53f26b",
+    "tests/test_writer_preparation_continuation.py": "a3ce6a858df4b93486b1b4c6f37890f300c2950177ea5b2c0e846915eadf315c",
+    "tests/test_observed_recovery_controller.py": "257d932b9575391db06477c4c4ab14d6e8bc584992bed011306c065abed632c6",
+    "tests/test_prepared_runner_integration.py": "39c817e37e4733e0f12c196a2f9d02091e0e8d7780a6ee24656a929cfb5b4a8a",
+    "evidence/aws-rebuild/writer-startup/observed-recovery-window.py": "4ba633097f10fe78ac311a5a4855b515051bb6b0fef2f7e42be5cd2c2c30ccf6",
+    "src/platform_core/writer_completed_unstarted_review.py": "eeebb4d55d54f15b231f1ca67234b4bde740e8ba5a95c7ac5eccec840c9eaa12",
+    "src/platform_core/writer_preparation_continuation.py": "81ed7de0a99d71652116b891762d73699e76fe5acef2b7e38af7c18f21b4151f",
+    "src/platform_core/writer_unused_successor.py": "ef8472a760bad05388ade5143d3b4f3a3b57fd9c4ad5d358913b7a2e14fea92d"
+  },
+  "python_counts": {
+    "tests": 4736,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_regression_cases_included": 222,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "success": true
+}
