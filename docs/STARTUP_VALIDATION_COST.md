@@ -28,3 +28,15 @@ The measured hot spot is retained-history validation: each request performs repe
 Profile the repeated recursive history walks and reuse validated immutable local history within bounded validation operations. Preserve file/lock/claim drift checks at authority boundaries, keep catalog/cloud observations fresh and retain the existing time limits. Then test the exact composition and repeat read-only timing before proposing another bounded live window. Increasing the timeout is not part of this correction.
 
 The local startup budget remained prepared during measurement. No holder process or holding job started; no configuration, cache/policy update, SQL proof or teardown occurred. All eighty-four retained file pins and twenty-five catalog table sets were unchanged during timing; 418 runtime inputs also still match. A fresh native scope remains unprepared, and no live retry approval exists.
+
+## Offline duplicate-walk correction
+
+The inventory correction now passes exact-source hosted verification: 4,733 Python tests, 49 Terraform checks and 28 container checks, with 460 archived inputs matched. [Receipt](../evidence/aws-rebuild/writer-startup/observed-inventory-source-verification.json).
+
+Two completed-history wrappers called their base ancestry validator and then an inventory callback which called that same validator again. Each now calls the base directly before callback installation, or the callback (which begins with the base check) afterward. No cross-call cache is introduced. File bytes, private permissions, inventory, held lock identities, claims and original ancestry checks remain.
+
+A single profiled retained-history test passes before and after: 44.23 seconds versus 29.84 seconds. Base continuation calls fall from 8,014 to 4,400. These measurements include fixture setup and profiler overhead; the after run overlapped another test process. They demonstrate removed duplicate work, not a reliable live latency estimate. The first regression batch had eleven passes and two fixture setup errors; an isolated rerun passes all five integrity cases plus the new traversal regression. The new test checks actual completed histories twice and requires a fresh base validation on each call. [Local evidence](../evidence/aws-rebuild/writer-startup/history-walk-local-verification.json).
+
+This optimization still needs full hosted verification and fresh read-only timing. The existing roughly 101-second model remains the last native timing evidence; no live-ready claim or new execution approval follows from the local improvement.
+
+The combined Kubernetes/prepared-runner transport suite passes all 113 cases with local loopback permission. An earlier standalone integration invocation exposed an import-order failure (16 passed); a combined restricted invocation could not bind local servers (17 passed, 96 setup errors). The authorized local rerun passes without a production-code or test change. No cloud API is exercised by this suite.

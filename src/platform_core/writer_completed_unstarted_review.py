@@ -27,9 +27,12 @@ class _HistoricalCompletedUnstarted(UnstartedPreparationSuccessor):
         raise Rejected("writer_completed_review_context_required")
 
     def current(self):
-        super().current()
         require(self._inventory_check is self._original_inventory_check, "writer_completed_custody_changed")
-        if self._inventory_check is not None:
+        if self._inventory_check is None:
+            super().current()
+        else:
+            # The installed inventory callback starts with the full base check.
+            # Run that ancestry walk once, then check every retained file/lock.
             self._inventory_check()
 
 

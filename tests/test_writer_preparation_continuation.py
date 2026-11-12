@@ -1973,3 +1973,33 @@ def test_history_fixture_uses_database_read_time_without_relaxing_freshness(
     catalog.pool.value["service"]["desired_state"] = "present"
     with pytest.raises(Rejected):
         catalog.guard(binding)
+
+
+def test_completed_history_checks_each_ancestry_once_per_validation(completed_prepared_child, monkeypatch):
+    from platform_core.writer_completed_unstarted_review import _HistoricalCompletedUnstarted
+    from platform_core.writer_prepared_recovery import PreparedStartupRecovery
+    from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
+
+    with observed_recovery(completed_prepared_child) as cap:
+        prepared = cap.retained_preparation
+        unstarted = prepared.retained_preparation
+        assert isinstance(unstarted, _HistoricalCompletedUnstarted)
+        for retained, base in (
+            (prepared, PreparedStartupRecovery),
+            (unstarted, UnstartedPreparationSuccessor),
+        ):
+            calls = []
+            original = base.current
+
+            def counted(self, original=original, retained=retained, calls=calls):
+                if self is retained:
+                    calls.append(self)
+                return original(self)
+
+            with monkeypatch.context() as patch:
+                patch.setattr(base, "current", counted)
+                retained.current()
+                assert len(calls) == 1
+                retained.current()
+                # No cross-call cache: every authority boundary revalidates.
+                assert len(calls) == 2

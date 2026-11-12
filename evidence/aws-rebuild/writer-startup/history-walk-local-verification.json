@@ -1,0 +1,34 @@
+{
+  "classification": "Offline removal of duplicate ancestry walks; not a live startup benchmark",
+  "base_source": "a6f62ed2e11c7dcce848ff59e2c52e15ea9d3b31",
+  "inputs_sha256": {
+    "src/platform_core/writer_completed_prepared_review.py": "0817187d2b234fa4bb5a81e19553230e431315d7a13ad9891b0499baca74643b",
+    "src/platform_core/writer_completed_unstarted_review.py": "eeebb4d55d54f15b231f1ca67234b4bde740e8ba5a95c7ac5eccec840c9eaa12",
+    "tests/test_writer_preparation_continuation.py": "84559542330e734f24af581ebce8b115ebd2192a10c5b258c8026a4bdcad77b1"
+  },
+  "profiled_same_test": {
+    "before_seconds": 44.23,
+    "after_seconds": 29.84,
+    "base_continuation_calls_before": 8014,
+    "base_continuation_calls_after": 4400,
+    "limitation": "Single profiler-instrumented local comparison; includes fixture setup. After run overlapped a regression process. Not a controlled repeated benchmark or live latency claim."
+  },
+  "initial_regressions": {
+    "passed": 11,
+    "setup_errors": 2,
+    "note": "Extra-file and probe-progress cases failed in fixture setup with missing-binding rejection while profiling overlapped; original cause not established."
+  },
+  "isolated_rerun": {
+    "passed": 6,
+    "errors": 0,
+    "cases": "Five observed-parent integrity cases and one real-history per-validation traversal regression"
+  },
+  "live_retry": false,
+  "teardown": false,
+  "hosted_verification_of_optimization": "pending",
+  "transport_regressions": {
+    "passed": 113,
+    "errors": 0,
+    "note": "Kubernetes and prepared runner integration together, with loopback server permission. Earlier isolated integration invocation had 16 passes and one import-order failure; combined restricted invocation had 17 passes and 96 loopback permission setup errors. All attempts retained locally."
+  }
+}

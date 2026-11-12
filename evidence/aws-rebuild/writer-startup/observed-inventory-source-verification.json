@@ -1,0 +1,33 @@
+{
+  "observed_at": "2026-11-12T00:52:58.307853+00:00",
+  "classification": "Exact-source hosted selected-delivery inventory correction; no live retry or teardown",
+  "source_commit": "a6f62ed2e11c7dcce848ff59e2c52e15ea9d3b31",
+  "run_id": 43125126500,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43125126500",
+  "artifact_digest": "sha256:73bda978ca1665ba768c67ef2782fc74035ae7fa8a6035da8dfea3429d29dd1e",
+  "source_archive_sha256": "6107053617926cf20b33cfefd22a34bb34d3b627cf50e5c879523108679475bb",
+  "source_input_count": 460,
+  "critical_source_hashes": {
+    "src/platform_core/writer_completed_prepared_review.py": "bb2287d38a98e41ff327a3adcea0668d42fef267ae59c718a9a4c153ff33fa4c",
+    "src/platform_core/writer_observed_recovery.py": "7d390b5cb42fd203d9bf4495aa1120c3ff33b4750743676e7167bdae970dc121",
+    "src/platform_core/writer_delivery_recovery.py": "39aaac06d8a631e067cc65bc38f14933b9b17affbc8ad65ef63853eb0d53f26b",
+    "tests/test_writer_preparation_continuation.py": "03b15d305a5ea06e9a969b2ce172f3ffe579c5b73a12c3e4861b425cbe6585ee",
+    "tests/test_observed_recovery_controller.py": "257d932b9575391db06477c4c4ab14d6e8bc584992bed011306c065abed632c6",
+    "tests/test_prepared_runner_integration.py": "39c817e37e4733e0f12c196a2f9d02091e0e8d7780a6ee24656a929cfb5b4a8a",
+    "evidence/aws-rebuild/writer-startup/observed-recovery-window.py": "4ba633097f10fe78ac311a5a4855b515051bb6b0fef2f7e42be5cd2c2c30ccf6"
+  },
+  "python_counts": {
+    "tests": 4733,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "targeted_regression_cases_included": 219,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "success": true
+}
