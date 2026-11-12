@@ -1648,3 +1648,7 @@ Run the corrected read-only native preflight after successful `bdd30c7` proof. I
 ## Remove duplicate completed-history validation
 
 Exact inventory source a6f62ed passes hosted verification (4,733/49/28). Two history wrappers now let their inventory callback perform the full ancestry check once, retaining all file/lock checks and fresh validation on every call. Six isolated custody/traversal cases and 113 local transport cases pass. The single profiled comparison improves from 44.23 to 29.84 seconds, but does not establish live startup timing. Earlier fixture/import-order/local-socket failures are retained in the local receipt. Full verification of this correction and fresh read-only timing remain pending. No live retry or teardown.
+
+## Verify duplicate-walk correction and diagnose connection stop
+
+Exact source f9f397e passes 4,734/49/28 with 460 inputs matched. The prepared metadata-only timing attempt stops before measurement. A separate one-shot operator diagnostic records an HTTP-header timeout and no response; AWS reports Active, TCP connects, but an independent cluster-CA TLS connection times out. Await network clarification without changing access rules. Preserve all attempt records and the 84 historical file hashes. No live retry, new execution scope or teardown.

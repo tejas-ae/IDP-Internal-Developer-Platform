@@ -1,0 +1,53 @@
+{
+  "source_commit": "f9f397ee9991bd26c6058ae83d1844c2278c50bd",
+  "classification": "Read-only optimized-source timing attempt stopped before measurement; separate connection diagnostic",
+  "timing_result_available": false,
+  "first_stop": "writer_kube_original_operator_authentication_unavailable",
+  "separate_diagnostic": {
+    "request": {
+      "outcome": "failed",
+      "stage": "http_headers",
+      "category": "http_timeout",
+      "checkpoints": [
+        {
+          "stage": "validation",
+          "elapsed_seconds": 0.023573875005240552
+        },
+        {
+          "stage": "operator_token",
+          "elapsed_seconds": 0.07170920800126623
+        },
+        {
+          "stage": "request_budget",
+          "elapsed_seconds": 0.09656508300395217
+        },
+        {
+          "stage": "http_headers",
+          "elapsed_seconds": 3.1109578750038054
+        }
+      ]
+    },
+    "responses": []
+  },
+  "retained_history": {
+    "authentication": "refused",
+    "history_files_unchanged": 84,
+    "scope_created": false,
+    "holder_started": false,
+    "configuration_changed": false,
+    "teardown": false,
+    "source_commit": "f9f397ee9991bd26c6058ae83d1844c2278c50bd"
+  },
+  "independent_endpoint_checks": {
+    "cluster_status": "ACTIVE",
+    "tcp_reachable": true,
+    "tls_handshake": "TimeoutError",
+    "tls_timeout_seconds": 4,
+    "proxy_environment_present": false,
+    "access_configuration_changed": false
+  },
+  "interpretation": "No HTTP authentication response was returned. Network/TLS path timed out; rejected credentials or a particular route cause are not established. Existing roughly 100.7-second model remains the last completed native timing.",
+  "live_retry": false,
+  "new_execution_scope": false,
+  "shared_teardown": false
+}
