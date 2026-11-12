@@ -111,8 +111,8 @@ def verify_retained_history(history):
 
 
 def source_proof(head):
-    proof, _ = _private_json(LEDGER / "observed-lineage-source/verification.json")
-    inputs, _ = _private_json(LEDGER / "observed-lineage-source/input-hashes.json")
+    proof, _ = _private_json(LEDGER / "observed-inventory-source/verification.json")
+    inputs, _ = _private_json(LEDGER / "observed-inventory-source/input-hashes.json")
     assert proof["success"] and len(inputs) == proof["source_input_count"]
     assert proof["python_counts"]["failures"] == proof["python_counts"]["errors"] == 0
     assert all(digest(CODE / name) == value for name, value in inputs.items())
@@ -397,6 +397,22 @@ def make_delivery(live, *, create, creation=None):
         writer_preparation=live["preparation"],
         create=create,
     )
+
+
+def verify_retained_delivery_history(report, parent_sha, chain):
+    """Match the actual inventory to the selected chain, without a second count."""
+    assert type(report) is dict and set(report) == {"parents", "creation_authorized"}
+    assert report["creation_authorized"] is False
+    assert type(chain) is tuple and 0 < len(chain) <= 8
+    assert type(report["parents"]) is list
+    assert all(
+        type(row) is dict
+        and set(row) == {"sha256", "run_id"}
+        and type(row["run_id"]) is int
+        and row["run_id"] > 0
+        for row in report["parents"]
+    )
+    assert [row["sha256"] for row in report["parents"]] == [parent_sha, *chain]
 
 
 def cache_current(reads, native):
@@ -1233,7 +1249,7 @@ def original():
         parent_sha, chain = delivery_history(catalog.binding)
         live["scope"] = {"delivery_parent_sha256": parent_sha, "delivery_recovery_chain": list(chain)}
         ancestry = make_delivery(live, create=False).inspect_retained_parents()
-        assert len(ancestry["parents"]) == 7 and ancestry["creation_authorized"] is False
+        verify_retained_delivery_history(ancestry, parent_sha, chain)
         cache = cache_current(reads, helper)
         # Git, certificates, custody and cache reads precede this new target selection.
         targets = parent_resources.select()

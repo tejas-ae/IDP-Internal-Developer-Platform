@@ -31,3 +31,15 @@ The first exact-source native preflight stopped at an earlier historical replace
 Correction run 43111437133 is failed, not verified: 4,725 tests ran with one failure in the retained-history claim test. The case had passed in the preceding source run in 21.283 seconds; this run failed at 30.012 seconds. Its fixture advances catalog time but returns static SQL timestamps. A controlled stale-row reproduction produces a stale observation followed by the same missing-binding guard during cleanup, supporting the fixture-age diagnosis; cleanup obscured the first CI exception.
 
 The fixture now returns current simulated database/guard observation timestamps, matching the real `clock_timestamp()` queries. It does not modify business rows or relax production freshness. All 16 final scoped history/sender cases pass, including stale refusal and changed-intent refusal. [Local evidence](../evidence/aws-rebuild/writer-startup/history-clock-local-verification.json). Production code and time limits stay unchanged. Fresh full hosted verification remains required before the corrected native preflight/timing review. Neither review has started, and no live retry or teardown occurred.
+
+
+## Corrected source verification
+
+Source `bdd30c7` now passes [its own complete hosted verification](../evidence/aws-rebuild/writer-startup/observed-lineage-source-verification.json): 4,726 Python tests, 49 Terraform checks and 28 container checks, with 460 source inputs matched. The failed run and local correction evidence stay preserved. A fresh read-only native scope/timing review is still required; source success grants no live retry or teardown.
+
+
+## Inventory stop and timing result
+
+The corrected native review passed its lineage checks, then stopped on a duplicated seven-parent assertion after reconstructing eight selected failed deliveries. The offline correction now checks the exact selected parent/recovery digest sequence and refuses creation authorization; all 46 focused tests pass. [Local inventory evidence](../evidence/aws-rebuild/writer-startup/observed-inventory-local-verification.json).
+
+A read-only timing diagnostic returned the actual eight-parent report unchanged and preserved the original source stop. Its first attempt stopped on an SDK transport read failure before measurement; one fresh read-only attempt completed. Existing-parent GETs take about 8.3–8.5 seconds, and the two authentication context collections model about 100.7 seconds against a thirty-second handshake limit. This is not an exact future-child benchmark, but it blocks proposing a live retry. [Full timing review](STARTUP_VALIDATION_COST.md). No assertion bypass, scope creation, helper/job start, mutation, proof admission or teardown occurred. Full source verification of the inventory correction and further offline performance work remain.

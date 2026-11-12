@@ -315,3 +315,35 @@ def test_historical_helper_reconstruction_uses_the_retained_prepared_view(window
         isinstance(assignment, ast.Assign)
         and ast.unparse(assignment.value) == "live['preparation'].retained_preparation"
     )
+
+
+@pytest.mark.parametrize("count", [7, 8, 9])
+@pytest.mark.parametrize("creation_authorized", [False, True])
+def test_delivery_inventory_matches_the_selected_eight_parents_without_mutation(
+    window, count, creation_authorized
+):
+    from copy import deepcopy
+
+    expected = [str(i) * 64 for i in range(1, 9)]
+    report = {
+        "parents": [{"sha256": str(i) * 64, "run_id": 100 + i} for i in range(1, count + 1)],
+        "creation_authorized": creation_authorized,
+    }
+    before = deepcopy(report)
+    if count == 8 and creation_authorized is False:
+        window.verify_retained_delivery_history(report, expected[0], tuple(expected[1:]))
+    else:
+        with pytest.raises(AssertionError):
+            window.verify_retained_delivery_history(report, expected[0], tuple(expected[1:]))
+    assert report == before
+
+
+def test_eight_parent_count_alone_cannot_accept_a_foreign_digest(window):
+    expected = [str(i) * 64 for i in range(1, 9)]
+    report = {
+        "parents": [{"sha256": v, "run_id": 100 + i} for i, v in enumerate(expected)],
+        "creation_authorized": False,
+    }
+    report["parents"][-1]["sha256"] = "f" * 64
+    with pytest.raises(AssertionError):
+        window.verify_retained_delivery_history(report, expected[0], tuple(expected[1:]))

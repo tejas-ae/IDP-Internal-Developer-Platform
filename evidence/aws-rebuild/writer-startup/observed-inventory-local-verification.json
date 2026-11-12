@@ -1,0 +1,39 @@
+{
+  "observed_at": "2026-11-12T00:07:48.875652+00:00",
+  "classification": "Read-only inventory stop and offline exact-chain correction; no live execution",
+  "native_verified_source": "bdd30c722b8d31b933c9fa37b7fe803f07be0f1a",
+  "native_preflight": "stopped on stale count assertion before scope creation",
+  "actual_delivery_parents": 8,
+  "old_assertion_expected": 7,
+  "diagnosis": "The controller reconstructed and validated eight selected failed deliveries, then compared against a duplicated seven-parent constant.",
+  "correction": "Require the exact parent digest followed by the selected recovery-chain digests and creation_authorized is False; remove the independent count. Use a new proof directory and preserve the earlier source and stopped review.",
+  "python_counts": {
+    "tests": 46,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "inputs_sha256": {
+    "evidence/aws-rebuild/writer-startup/observed-recovery-window.py": "4ba633097f10fe78ac311a5a4855b515051bb6b0fef2f7e42be5cd2c2c30ccf6",
+    "tests/test_observed_recovery_controller.py": "257d932b9575391db06477c4c4ab14d6e8bc584992bed011306c065abed632c6"
+  },
+  "junit_sha256": "cfcabd0e5785c70cad7f587f1ea9fbe35c68cb84f6b31a9727fe060ebeaaea0e",
+  "required_source_checks": "lint and format passed in isolated candidate, including controller",
+  "negative_cases": "missing/extra parents, creation authorization and foreign digest refuse; report stays unchanged",
+  "timing_diagnostic_attempts": {
+    "first": "SDK transport read failure before measurement; retained",
+    "second": "read-only timing completed; actual report returned unchanged and original count stop preserved"
+  },
+  "timing_review": "modeled authentication context GET work exceeds the unchanged 30-second handshake budget",
+  "live_ready": false,
+  "retained_files_unchanged": 84,
+  "catalog_tables_unchanged_during_timing": 25,
+  "active_runtime_inputs_unchanged": 418,
+  "native_scope_created": false,
+  "new_approval_or_execution": false,
+  "new_helper_or_job": false,
+  "cloud_resource_writes": 0,
+  "shared_teardown": false,
+  "full_hosted_verification_of_inventory_correction": "pending",
+  "success": true
+}

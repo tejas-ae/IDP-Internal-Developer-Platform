@@ -1,0 +1,72 @@
+{
+  "observed_at": "2026-11-12T00:04:01.553678+00:00",
+  "classification": "Actual read-only timing at a preserved preflight count stop; no assertion bypass or live process",
+  "source_commit": "bdd30c722b8d31b933c9fa37b7fe803f07be0f1a",
+  "delivery_parents_observed": 8,
+  "old_count_assertion_expected": 7,
+  "source_assertion_modified": false,
+  "source_assertion_bypassed": false,
+  "native_scope_created": false,
+  "custody_timings": {
+    "selection_scope_seconds": {
+      "samples": [
+        1.7337690830026986,
+        1.7170053330046358,
+        1.9843452089990024,
+        1.6935827910056105,
+        1.843495500012068
+      ],
+      "median": 1.7337690830026986,
+      "min": 1.6935827910056105,
+      "max": 1.9843452089990024
+    },
+    "catalog_guard_seconds": {
+      "samples": [
+        0.013437958012218587,
+        0.017780667010811158,
+        0.012232249995577149,
+        0.012695708006503992,
+        0.013009417001740076
+      ],
+      "median": 0.013009417001740076,
+      "min": 0.012232249995577149,
+      "max": 0.017780667010811158
+    }
+  },
+  "authenticated_existing_parent_gets": [
+    {
+      "kind": "namespace",
+      "seconds": 8.526377792004496,
+      "status": 200
+    },
+    {
+      "kind": "account",
+      "seconds": 8.391534666006919,
+      "status": 200
+    },
+    {
+      "kind": "pod",
+      "seconds": 8.255897041992284,
+      "status": 200
+    }
+  ],
+  "operator_client_setup_seconds": 17.126293624998652,
+  "request_timing_status": "complete",
+  "local_startup_budget_state": "prepared",
+  "future_child_not_created_or_benchmarked": true,
+  "retained_files_unchanged": 84,
+  "catalog_tables_unchanged": 25,
+  "new_claim_or_helper_created": false,
+  "new_holding_job": false,
+  "cloud_resource_writes": 0,
+  "sql_proof_admission": false,
+  "application_resource_deletion": false,
+  "shared_teardown": false,
+  "startup_seconds": 60,
+  "handshake_seconds": 30,
+  "modeled_one_context_six_gets_seconds": 50.3476190000074,
+  "modeled_two_authentication_contexts_twelve_gets_seconds": 100.6952380000148,
+  "modeled_contexts_exceed_handshake_budget": true,
+  "model_excludes": "TLS, TokenReview, other setup, future-child overhead and latency variance; this is not an exact future startup benchmark",
+  "original_count_stop_preserved": true
+}
