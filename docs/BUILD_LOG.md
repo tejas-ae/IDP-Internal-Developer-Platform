@@ -1652,3 +1652,7 @@ Exact inventory source a6f62ed passes hosted verification (4,733/49/28). Two his
 ## Verify duplicate-walk correction and diagnose connection stop
 
 Exact source f9f397e passes 4,734/49/28 with 460 inputs matched. The prepared metadata-only timing attempt stops before measurement. A separate one-shot operator diagnostic records an HTTP-header timeout and no response; AWS reports Active, TCP connects, but an independent cluster-CA TLS connection times out. Await network clarification without changing access rules. Preserve all attempt records and the 84 historical file hashes. No live retry, new execution scope or teardown.
+
+## Complete read-only timing after route recovery
+
+TLS reaches the existing EKS endpoint after a VPN connection change. Preserve the first restored-network diagnostic's wrapper type error, then complete a separately corrected metadata-only measurement on verified f9f397e. All three GETs return 200; eight delivery ancestors verify; 84 history files and 25 table snapshots remain unchanged. The authentication model improves from 100.70 to 78.18 seconds but exceeds the fixed 30-second limit. Continue optimizing offline. No execution scope, helper/job, access-rule or policy/cache change, proof or teardown.

@@ -48,3 +48,21 @@ Source `f9f397e` passes 4,734 Python tests, 49 Terraform checks and 28 container
 The fresh read-only timing diagnostic stops before measurement because the original operator client is unavailable. A separate single authentication diagnostic records `http_timeout` at `http_headers`, with no HTTP response. AWS reports the cluster Active; a TCP connection succeeds, but an independent TLS handshake using the cluster CA times out after four seconds. No proxy environment is set. This establishes a connection-path problem, without establishing rejected credentials or a particular network cause. [Sanitized stop](../evidence/aws-rebuild/writer-startup/history-walk-readonly-stop.json).
 
 The two new exact-source proof files are supplied to the unchanged source verifier through two explicitly redirected dependency paths; all archive/import/runtime checks remain active. The timing harness has an explicit stop before scope preparation, and the connection diagnostic stops immediately after the operator check. Both attempts are retained separately. No helper, Secret, holding job, policy/cache change, new execution scope or teardown occurs. Eighty-four historical file hashes remain unchanged. The earlier 100.7-second native model remains the latest completed measurement, and no live retry is ready or approved.
+
+## Completed native read-only timing after connection recovery
+
+TLS connectivity recovers after the owner changes the active VPN connection. At the successful check Dausos is disconnected, while a Surfshark WireGuard connection is still reported active; the existing endpoint accepts TLS 1.3 without an access-rule change. The first restored-network diagnostic stops because its own wrapper passes a list to the source verifier's tuple-only interface. The original controller already supplies a tuple. A separate diagnostic fixes only that harness input, retains the stopped attempt and completes. Production source remains `f9f397e`.
+
+| Measurement | Earlier source | Optimized source |
+| --- | ---: | ---: |
+| Selection validation median | 1.734 s | 1.366 s |
+| Namespace GET | 8.526 s | 6.780 s |
+| Service-account GET | 8.392 s | 6.287 s |
+| Pod GET | 8.256 s | 6.479 s |
+| Modeled six-GET context | 50.348 s | 39.092 s |
+| Modeled twelve-GET authentication contexts | 100.695 s | 78.185 s |
+| Handshake limit | 30 s | 30 s |
+
+[Full timing result](../evidence/aws-rebuild/writer-startup/history-walk-readonly-timing.json). The model improves about 22%, but still exceeds the limit before TLS/TokenReview and future-child costs. Network latency and machine load can differ between observations; this is no controlled attribution of the whole improvement to the source change. All metadata reads return 200, the eight selected delivery ancestors verify, the startup budget remains prepared, and all 84 history files plus 25 catalog table snapshots match before/after. No execution scope is prepared.
+
+Further offline work must reduce repeated ancestry walks substantially while preserving fresh catalog observations, file/lock/claim checks and request authority boundaries. No deadline increase or live retry follows from this result. The separate [local validation-only comparison](../evidence/aws-rebuild/writer-startup/history-walk-validation-only.json) remains a fixture result with simulated external services.

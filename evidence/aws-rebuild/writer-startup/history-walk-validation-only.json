@@ -1,0 +1,41 @@
+{
+  "classification": "Local simulated-external fixture; actual retained files; ancestry validation only",
+  "source": "f9f397ee9991bd26c6058ae83d1844c2278c50bd",
+  "measurements": [
+    {
+      "mode": "optimized",
+      "samples_seconds": [
+        0.022402958013117313,
+        0.01963774999603629,
+        0.019933958988985978,
+        0.020053500003996305,
+        0.01925287500489503
+      ],
+      "median_seconds": 0.019933958988985978
+    },
+    {
+      "mode": "duplicate",
+      "samples_seconds": [
+        0.03733033299795352,
+        0.0350134999898728,
+        0.03415745799429715,
+        0.034046291999402456,
+        0.033917374996235594
+      ],
+      "median_seconds": 0.03415745799429715
+    },
+    {
+      "mode": "optimized",
+      "samples_seconds": [
+        0.017046291002770886,
+        0.017108667001593858,
+        0.017094000009819865,
+        0.01743608299875632,
+        0.01697720900119748
+      ],
+      "median_seconds": 0.017094000009819865
+    }
+  ],
+  "live_timing": false,
+  "network_calls": false
+}
