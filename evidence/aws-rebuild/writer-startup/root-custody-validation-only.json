@@ -1,0 +1,39 @@
+{
+  "classification": "Actual local fixture files; external services simulated; validation only",
+  "measurements": [
+    {
+      "mode": "optimized",
+      "samples_seconds": [
+        0.006601791988941841,
+        0.00655641699268017,
+        0.006566166004631668,
+        0.006564124996657483,
+        0.0066037500073434785
+      ],
+      "median_seconds": 0.006566166004631668
+    },
+    {
+      "mode": "repeated_root",
+      "samples_seconds": [
+        0.01903854099509772,
+        0.018930791993625462,
+        0.019054125004913658,
+        0.01902912500372622,
+        0.018892792009864934
+      ],
+      "median_seconds": 0.01902912500372622
+    },
+    {
+      "mode": "optimized",
+      "samples_seconds": [
+        0.006662125000730157,
+        0.006640958003117703,
+        0.006622124987188727,
+        0.006603166999411769,
+        0.006602791007026099
+      ],
+      "median_seconds": 0.006622124987188727
+    }
+  ],
+  "native_timing": false
+}

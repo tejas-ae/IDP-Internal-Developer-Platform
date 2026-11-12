@@ -65,10 +65,18 @@ class UnusedPreparationSuccessor(OriginalPreparationContinuation):
             "writer_successor_mount_review_changed",
         )
         super().current()
+
+    def _parent_current(self):
         require(
             callable(self._custody_check) and self._custody_check is self._original_custody_check,
             "writer_successor_custody_not_open",
         )
+        require(
+            self._retained_preparation is not None and self._view is self._retained_preparation._view,
+            "writer_successor_root_view_changed",
+        )
+        # Retained custody checks the shared root and every ancestor before this
+        # successor's own claim is checked. No result survives this call.
         self._custody_check()
 
     @property

@@ -2003,3 +2003,44 @@ def test_completed_history_checks_each_ancestry_once_per_validation(completed_pr
                 retained.current()
                 # No cross-call cache: every authority boundary revalidates.
                 assert len(calls) == 2
+
+
+def test_successor_uses_retained_root_checks_without_cross_call_reuse(completed_prepared_child, monkeypatch):
+    with observed_recovery(completed_prepared_child) as cap:
+        view = cap._view
+        original = view._guard
+        calls = []
+
+        def guard():
+            calls.append(True)
+            return original()
+
+        monkeypatch.setattr(view, "_guard", guard)
+        cap.current()
+        # The oldest inventory brackets its child validation with fresh root
+        # checks. Successor layers must not add the same root check again.
+        assert len(calls) == 2
+        cap.current()
+        assert len(calls) == 4
+
+
+def test_successor_rejects_substituted_root_and_changed_ancestor_claim(completed_prepared_child):
+    from copy import copy
+
+    with observed_recovery(completed_prepared_child) as cap:
+        view = cap._view
+        try:
+            cap._view = copy(view)
+            with pytest.raises(Rejected, match="root_view_changed"):
+                cap.current()
+        finally:
+            cap._view = view
+        ancestor = cap.retained_preparation
+        original = deepcopy(ancestor._claim_value)
+        try:
+            ancestor._claim_value["directory_identity"][1] += 1
+            with pytest.raises(Rejected, match="claim_changed"):
+                cap.current()
+        finally:
+            ancestor._claim_value = original
+        cap.current()

@@ -1,0 +1,40 @@
+{
+  "classification": "Offline shared-root validation through retained custody; not native startup evidence",
+  "base_source": "b14945a",
+  "inputs_sha256": {
+    "src/platform_core/writer_preparation_continuation.py": "81ed7de0a99d71652116b891762d73699e76fe5acef2b7e38af7c18f21b4151f",
+    "src/platform_core/writer_unused_successor.py": "ef8472a760bad05388ade5143d3b4f3a3b57fd9c4ad5d358913b7a2e14fea92d",
+    "tests/test_writer_preparation_continuation.py": "a3ce6a858df4b93486b1b4c6f37890f300c2950177ea5b2c0e846915eadf315c"
+  },
+  "history_regressions": {
+    "passed": 176,
+    "failures": 0,
+    "errors": 0,
+    "junit_sha256": "540a60b52e37265b1e81ffe4fb03663dbe3a3cfe8bbc1f5aa2fe76414f2daddf"
+  },
+  "performance_probe": {
+    "passed": true,
+    "optimized_medians_seconds": [
+      0.006566166004631668,
+      0.006622124987188727
+    ],
+    "repeated_root_median_seconds": 0.01902912500372622,
+    "samples_per_group": 5,
+    "external_services": "simulated",
+    "native_timing": false
+  },
+  "source_checks": "ruff lint/format pass",
+  "retained_history_files_unchanged": 84,
+  "active_runtime_inputs_unchanged": 418,
+  "live_retry": false,
+  "teardown": false,
+  "hosted_verification": "pending",
+  "transport_regressions": {
+    "passed": 113,
+    "failures": 0,
+    "errors": 0,
+    "junit_sha256": "05d77cf22a5c8fe9f6b690a81119d7c4603547cf86295d316ce8a7503e3acf13",
+    "external_services": "simulated; real local loopback TLS and child processes"
+  },
+  "initial_setup_stop": "System Python 3.9 lacked tar extraction filter support; no test ran. Clean candidate preparation and all subsequent checks used project Python 3.14."
+}

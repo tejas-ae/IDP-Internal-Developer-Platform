@@ -1656,3 +1656,7 @@ Exact source f9f397e passes 4,734/49/28 with 460 inputs matched. The prepared me
 ## Complete read-only timing after route recovery
 
 TLS reaches the existing EKS endpoint after a VPN connection change. Preserve the first restored-network diagnostic's wrapper type error, then complete a separately corrected metadata-only measurement on verified f9f397e. All three GETs return 200; eight delivery ancestors verify; 84 history files and 25 table snapshots remain unchanged. The authentication model improves from 100.70 to 78.18 seconds but exceeds the fixed 30-second limit. Continue optimizing offline. No execution scope, helper/job, access-rule or policy/cache change, proof or teardown.
+
+## Validate the shared root through retained custody
+
+Make parent validation an explicit continuation hook. Successors validate the existing ancestor chain and shared root once through custody before checking their own claim; root object substitution refuses. Remove the adjacent duplicate check before receipt construction. Every separate call remains fresh, with both oldest-inventory root brackets intact. All 176 history cases, 113 Kubernetes/TLS cases and source checks pass in a clean archive candidate. The fixture-only validation comparison improves from 19.03 ms to 6.57–6.62 ms; native timing remains unproven. All 84 historical files and 418 runtime inputs match. Full hosted verification follows. No live retry or teardown.

@@ -132,7 +132,7 @@ class OriginalPreparationContinuation:
             and self._view.hashes == self.hashes,
             "writer_continuation_parent_changed",
         )
-        self._view.current()
+        self._parent_current()
         require(self._claim is self._original_claim, "writer_continuation_claim_changed")
         if self._claim is not None:
             require(
@@ -156,6 +156,9 @@ class OriginalPreparationContinuation:
                 not self.claim_path.exists() and not self.claim_path.is_symlink(),
                 "writer_continuation_child_claimed",
             )
+
+    def _parent_current(self):
+        self._view.current()
 
     def _child_directory(self):
         require(self.directory.resolve() == self.directory, "writer_continuation_child_directory")
@@ -202,7 +205,7 @@ class OriginalPreparationContinuation:
         }
 
     def validate_receipt(self, value):
-        self.current()
+        # receipt() performs the fresh current check before returning its fields.
         expected = self.receipt()
         require(
             isinstance(value, dict)
