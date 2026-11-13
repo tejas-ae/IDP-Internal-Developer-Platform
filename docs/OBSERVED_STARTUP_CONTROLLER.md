@@ -67,3 +67,15 @@ Full verification and native preflight of this integration remain pending. All 8
 The final controller rejects optimized Python through an explicit runtime branch before third-party imports and private configuration. Using an assertion to reject `-O` was insufficient because that same mode removes the assertion and the later approval checks. Tests launch the controller with both `-O` and `-OO` without private environment coordinates and require the fixed rejection before configuration or state creation. Only the unconsumed controller changes; historical controllers remain untouched.
 
 [Final local evidence](../evidence/aws-rebuild/writer-startup/verified-source-runtime-guard-local.json): all 71 controller/Git/local-TLS cases pass, including 25 selection/runtime cases. Full verification of the final bytes follows; an earlier in-progress source-only run is superseded rather than treated as coverage of the added guard. No native review or live operation runs during this correction.
+
+## Final source verified and native review prepared
+
+Source `36cd1df` passes [full hosted verification](../evidence/aws-rebuild/writer-startup/verified-source-final-source-verification.json): 4,782 Python tests, 49 Terraform checks and 28 container checks, matching 460 inputs and 25 source-selection/runtime cases. The superseded source-only run is cancelled, not passed.
+
+The actual controller review selects its canonical receipt directly with `IDP_VERIFIED_SOURCE`; no diagnostic dependency redirects are used. Both DeleteOptions `dryRun: [All]` admission checks return 200. Fresh reads preserve the original Pod/Secret identity, version and definition and show no deletion timestamp. The saved scope is unapproved.
+
+[A separate fresh-process reconstruction](../evidence/aws-rebuild/writer-startup/verified-source-final-native-preflight.json) uses the same verified controller, with additional explicit custody, lock, identity and absence assertions. It is not a separate implementation. All scope fields match; eleven preparation locks and six creation locks refuse competing descriptors; eight failed deliveries remain retained. Cache stays default Active/Ready generation seventeen; all 84 historical file hashes and 25 catalog snapshots match, and 418 runtime inputs remain unchanged. Future helper/coordinator/delivery/claim and approval/execution files remain absent.
+
+[Repeated read-only timing](../evidence/aws-rebuild/writer-startup/verified-source-final-readonly-timing.json) measures the existing-parent twelve-GET model at 12.338 seconds against thirty. It excludes TLS/TokenReview, other setup, future-child overhead and variance. Request/startup/handshake/release/session limits stay 15/60/30/240/900 seconds. Actual full startup and effective writer denial still need live verification.
+
+The [bounded proposal](OBSERVED_LIVE_VERIFICATION.md) names all allowed effects and failure boundaries. It grants no permission by itself; a new explicit owner approval is required before live execution. No helper start/replacement, holding job, configuration, cache/policy update, proof admission, application removal or shared teardown has run.

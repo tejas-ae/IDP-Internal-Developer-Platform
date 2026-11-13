@@ -1688,3 +1688,7 @@ Replace the unconsumed controller's fixed old proof directory with commit-keyed 
 ## Refuse optimized Python before controller configuration
 
 Final review finds that `assert sys.flags.optimize == 0` disappears under the very mode it should reject. Add an unconditional early runtime rejection and two subprocess refusal tests. All 71 controller/Git/local-TLS cases pass. Supersede the earlier source-selection verification run if still active; only the final source may be adopted. Historical controllers, private records and runtime remain untouched. No native preflight, live retry or teardown.
+
+## Verify canonical source selection and complete read-only preflight
+
+Final source 36cd1df passes 4,782/49/28 with 460 inputs and 25 source-selection/runtime cases matched. Actual review uses the canonical commit receipt without redirects; both non-persisting deletion admission checks return 200 and preserve originals. A fresh process reconstructs the same unapproved scope, verifies eleven preparation/six creation locks, eight failed histories, default cache generation seventeen, 84 file hashes and 25 catalog snapshots. Runtime 418 inputs match. Repeated existing-parent authentication model is 12.338 seconds against thirty; full startup remains unproven. Prepare the exact bounded proposal and require new explicit approval. No live execution, policy/cache change, proof or teardown occurs.

@@ -1,0 +1,55 @@
+{
+  "observed_at": "2026-11-13T13:10:17.495427+00:00",
+  "classification": "Fresh-process read-only prepared recovery scope reconstruction; no live approval or execution",
+  "source_commit": "36cd1dfa5f2f78be485c8647623889beac8ec25e",
+  "source_inputs_verified": 460,
+  "scope_sha256": "59bb8aee107573205c243ea9cd6dec096379bdfa2d8ede2ad19346e583f3b742",
+  "controller_sha256": "8ee8490233907eb045d5584583be41294a1271fed1351426773458d6a05eddcc",
+  "independent_scope_matches": true,
+  "same_original_action_and_retained_image": true,
+  "preparation_locks_independently_held": 11,
+  "historical_creation_locks_independently_held": 6,
+  "failed_delivery_ancestors_verified": 8,
+  "same_failed_pod_and_immutable_secret_uid_version_and_definition": true,
+  "latest_creation_secret_acknowledgment_verified": true,
+  "earlier_unresolved_send_and_separate_acknowledgment_preserved": true,
+  "original_slot_rewritten": false,
+  "access_reviews_passed": 3,
+  "cache_generation": 17,
+  "cache_default_active_ready": true,
+  "tls_lifetime_and_tool_hashes_verified": true,
+  "history_manifest_matches_source_pin": true,
+  "retained_history_files_unchanged": 84,
+  "catalog_tables_unchanged": 25,
+  "new_helper_coordinator_delivery_and_claim_absent": true,
+  "approval_and_execution_absent": true,
+  "conditional_deletion_dry_runs_preserved_originals": 2,
+  "new_jobs": 0,
+  "new_secrets": 0,
+  "cloud_resource_writes": 0,
+  "proofs_admitted": 0,
+  "application_resource_deletions": 0,
+  "shared_teardown": false,
+  "success": true,
+  "non_persisting_delete_dry_runs": [
+    {
+      "dryRun": [
+        "All"
+      ],
+      "kind": "secret",
+      "original_unchanged": true,
+      "status": 200
+    },
+    {
+      "dryRun": [
+        "All"
+      ],
+      "kind": "pod",
+      "original_unchanged": true,
+      "status": 200
+    }
+  ],
+  "scope_is_unapproved": true,
+  "active_runtime_inputs_unchanged": 418,
+  "fresh_process_uses_same_verified_controller": true
+}
