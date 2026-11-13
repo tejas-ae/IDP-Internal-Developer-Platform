@@ -347,3 +347,219 @@ def test_eight_parent_count_alone_cannot_accept_a_foreign_digest(window):
     report["parents"][-1]["sha256"] = "f" * 64
     with pytest.raises(AssertionError):
         window.verify_retained_delivery_history(report, expected[0], tuple(expected[1:]))
+
+
+@pytest.fixture
+def receipt_case(window, tmp_path, monkeypatch):
+    import hashlib
+    import json
+    import os
+    import subprocess
+
+    repository = tmp_path / "receipt-repository"
+    repository.mkdir()
+    environment = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
+    def git(*arguments):
+        return subprocess.check_output(
+            ["git", *arguments], cwd=repository, env=environment, stderr=subprocess.PIPE
+        )
+
+    git("init", "-q", "-b", "main", "--template=")
+    (repository / "src").mkdir()
+    (repository / "src/unit.py").write_bytes(b"value = 1\n")
+
+    def commit(*paths):
+        git("add", "--", *paths)
+        git(
+            "-c",
+            "user.name=Receipt fixture",
+            "-c",
+            "user.email=receipt@example.invalid",
+            "commit",
+            "--no-gpg-sign",
+            "-qm",
+            "Record fixture inputs",
+        )
+        return git("rev-parse", "HEAD").decode().strip()
+
+    (repository / "src/dependency.py").write_bytes(b"dependency = 1\n")
+    source = commit("src/unit.py", "src/dependency.py")
+    window.LEDGER = repository / ".local/accounts/idp-new"
+    parent = window.LEDGER / "verified-sources"
+    parent.mkdir(mode=0o700, parents=True)
+    folder = parent / source
+    folder.mkdir(mode=0o700)
+    inputs = {
+        name: hashlib.sha256((repository / name).read_bytes()).hexdigest()
+        for name in ("src/unit.py", "src/dependency.py")
+    }
+    archive = git("archive", "--format=tar.gz", source, "--", *inputs)
+    proof = {
+        "success": True,
+        "source_commit": source,
+        "source_input_count": 2,
+        "python_counts": {"tests": 1, "failures": 0, "errors": 0, "skipped": 0},
+        "source_archive_sha256": hashlib.sha256(archive).hexdigest(),
+    }
+
+    def save(name, value):
+        path = folder / name
+        path.write_bytes(value if isinstance(value, bytes) else json.dumps(value).encode())
+        path.chmod(0o600)
+
+    save("verification.json", proof)
+    save("input-hashes.json", inputs)
+    save("source.tar.gz", archive)
+    monkeypatch.setattr(window, "VERIFIED_SOURCE", source)
+    return dict(
+        repository=repository,
+        folder=folder,
+        source=source,
+        inputs=inputs,
+        proof=proof,
+        save=save,
+        commit=commit,
+    )
+
+
+def test_explicit_receipt_keeps_implementation_pinned_across_documentation_updates(
+    window, receipt_case, monkeypatch
+):
+    from types import SimpleNamespace
+
+    s = receipt_case
+    original = window.subprocess.check_output
+    commands = []
+
+    def checked(command, **kwargs):
+        commands.append(command)
+        return original(command, **kwargs)
+
+    monkeypatch.setattr(window, "subprocess", SimpleNamespace(check_output=checked))
+    proof, inputs, selection = window.selected_source_receipt()
+    before = {p.name: p.read_bytes() for p in s["folder"].iterdir()}
+    assert proof["source_commit"] == s["source"]
+    assert selection["directory"] == "verified-sources/" + s["source"]
+    window.committed_inputs(s["source"], inputs)
+    (s["repository"] / "README.md").write_text("Documentation only\n")
+    head = s["commit"]("README.md")
+    assert head != s["source"]
+    window.committed_inputs(head, inputs)
+    assert before == {p.name: p.read_bytes() for p in s["folder"].iterdir()}
+    (s["repository"] / "src/unit.py").write_text("value = 2\n")
+    changed = s["commit"]("src/unit.py")
+    with pytest.raises(AssertionError, match="inputs_changed"):
+        window.committed_inputs(changed, inputs)
+    assert len(commands) == 3
+    assert all(command[:3] == ["git", "--literal-pathspecs", "archive"] for command in commands)
+
+
+@pytest.mark.parametrize("selection", ["", "main", "../other", "A" * 40, "a" * 39])
+def test_receipt_selection_requires_an_explicit_commit_without_fallback(window, receipt_case, selection):
+    window.VERIFIED_SOURCE = selection
+    with pytest.raises(AssertionError, match="verified_source_commit_required"):
+        window.selected_source_receipt()
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "source",
+        "success",
+        "failures",
+        "skipped",
+        "archive",
+        "archive_link",
+        "folder_link",
+        "escape",
+        "absolute",
+        "noncanonical",
+        "hash",
+    ],
+)
+def test_explicit_receipt_refuses_changed_or_unverified_inputs(window, receipt_case, fault):
+    s = receipt_case
+    if fault == "source":
+        s["proof"]["source_commit"] = "f" * 40
+    elif fault == "success":
+        s["proof"]["success"] = False
+    elif fault in {"failures", "skipped"}:
+        s["proof"]["python_counts"][fault] = 1
+    elif fault == "archive":
+        archive = s["folder"] / "source.tar.gz"
+        archive.write_bytes(archive.read_bytes() + b"changed")
+    elif fault == "archive_link":
+        archive = s["folder"] / "source.tar.gz"
+        retained = s["folder"].parent / "retained.tar.gz"
+        archive.rename(retained)
+        archive.symlink_to(retained)
+    elif fault == "folder_link":
+        retained = s["folder"].with_name("retained")
+        s["folder"].rename(retained)
+        s["folder"].symlink_to(retained, target_is_directory=True)
+    elif fault in {"escape", "absolute", "noncanonical"}:
+        names = {"escape": "../unit.py", "absolute": "/tmp/unit.py", "noncanonical": "src//unit.py"}
+        selected = s["inputs"].pop("src/unit.py")
+        s["inputs"][names[fault]] = selected
+        s["save"]("input-hashes.json", s["inputs"])
+    else:
+        s["inputs"]["src/unit.py"] = "f" * 64
+        s["save"]("input-hashes.json", s["inputs"])
+    if fault in {"source", "success", "failures", "skipped"}:
+        s["save"]("verification.json", s["proof"])
+    with pytest.raises(AssertionError):
+        _, inputs, _ = window.selected_source_receipt()
+        window.committed_inputs(s["source"], inputs)
+
+
+def test_receipt_byte_changes_are_bound_even_if_json_values_match(window, receipt_case):
+    s = receipt_case
+    proof, inputs, first = window.selected_source_receipt()
+    path = s["folder"] / "verification.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    same_proof, same_inputs, second = window.selected_source_receipt()
+    assert (same_proof, same_inputs) == (proof, inputs)
+    assert first["verification_receipt_sha256"] != second["verification_receipt_sha256"]
+    assert window.checksum(first) != window.checksum(second)
+
+
+@pytest.mark.parametrize("fault", ["extra", "duplicate", "link", "missing"])
+def test_git_archive_validation_refuses_wrong_inventory_without_extracting(
+    window, receipt_case, monkeypatch, fault
+):
+    import io
+    import tarfile
+    from types import SimpleNamespace
+
+    s = receipt_case
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as archive:
+        if fault != "missing":
+            member = tarfile.TarInfo("foreign.py" if fault == "extra" else "src/unit.py")
+            content = b"value = 1\n"
+            if fault == "link":
+                member.type = tarfile.SYMTYPE
+                member.linkname = "/tmp/foreign.py"
+                archive.addfile(member)
+            else:
+                member.size = len(content)
+                archive.addfile(member, io.BytesIO(content))
+                if fault == "duplicate":
+                    archive.addfile(member, io.BytesIO(content))
+    monkeypatch.setattr(window, "subprocess", SimpleNamespace(check_output=lambda *a, **k: buffer.getvalue()))
+    with pytest.raises(AssertionError):
+        window.committed_inputs(s["source"], s["inputs"])
+
+
+def test_missing_selected_commit_never_uses_legacy_receipts(window, receipt_case):
+    s = receipt_case
+    legacy = window.LEDGER / "observed-inventory-source"
+    legacy.mkdir(mode=0o700)
+    for path in s["folder"].iterdir():
+        target = legacy / path.name
+        target.write_bytes(path.read_bytes())
+        target.chmod(0o600)
+    window.VERIFIED_SOURCE = "f" * 40
+    with pytest.raises(FileNotFoundError):
+        window.selected_source_receipt()

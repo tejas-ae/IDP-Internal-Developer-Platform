@@ -1,0 +1,30 @@
+{
+  "classification": "Offline explicit commit-bound source receipt selection and batched Git validation",
+  "base_source": "f992e3758306394e0b7d5e53e194b748b0d53eba",
+  "inputs_sha256": {
+    "evidence/aws-rebuild/writer-startup/observed-recovery-window.py": "107b136394c1e926eb5047c53884785aa84d69ce4001e2617c0dc2e64c3c4a08",
+    "tests/test_observed_recovery_controller.py": "74be516942a73af0b001fbb74fab0430fb2fae9ef81b19c9666da6ed14b9079f"
+  },
+  "focused_cases_passed": 69,
+  "new_receipt_cases": 23,
+  "junit_sha256": "fa5369fc4cbff2404b6d8633fbd88c99f68aa5d8692b4a3e581af18cb3c80bb9",
+  "local_Git_benchmark": {
+    "inputs": 460,
+    "per_file_median_seconds": 6.082978582999203,
+    "batch_median_seconds": 0.03558954100299161,
+    "samples_per_group": 3,
+    "git_processes_per_source_before": 460,
+    "git_processes_per_source_after": 1,
+    "cloud_calls": 0,
+    "database_calls": 0
+  },
+  "source_checks": "ruff lint/format pass",
+  "receipt_location": "verified-sources/<explicit 40-character IDP_VERIFIED_SOURCE>",
+  "historical_receipts_replaced": false,
+  "retained_history_files_unchanged": 84,
+  "active_runtime_inputs_unchanged": 418,
+  "new_native_preflight": false,
+  "hosted_verification": "pending",
+  "live_retry": false,
+  "teardown": false
+}

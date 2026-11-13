@@ -1,0 +1,31 @@
+{
+  "classification": "Local Git validation benchmark; existing verified 460-input implementation; no native review",
+  "verified_implementation_source": "5405b20160f4cf949a8956388c8325e2fa6881bf",
+  "documentation_head": "f992e3758306394e0b7d5e53e194b748b0d53eba",
+  "inputs": 460,
+  "samples_seconds": {
+    "per_file": [
+      5.965164041001117,
+      6.082978582999203,
+      6.14818804099923
+    ],
+    "batch": [
+      0.03481687500607222,
+      0.03558954100299161,
+      0.03646249999292195
+    ]
+  },
+  "median_seconds": {
+    "per_file": 6.082978582999203,
+    "batch": 0.03558954100299161
+  },
+  "git_processes_per_source": {
+    "per_file": 460,
+    "batch": 1
+  },
+  "database_calls": 0,
+  "cloud_calls": 0,
+  "native_scope_created": false,
+  "live_retry": false,
+  "teardown": false
+}

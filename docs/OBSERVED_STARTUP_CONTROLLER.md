@@ -43,3 +43,21 @@ Source `bdd30c7` now passes [its own complete hosted verification](../evidence/a
 The corrected native review passed its lineage checks, then stopped on a duplicated seven-parent assertion after reconstructing eight selected failed deliveries. The offline correction now checks the exact selected parent/recovery digest sequence and refuses creation authorization; all 46 focused tests pass. [Local inventory evidence](../evidence/aws-rebuild/writer-startup/observed-inventory-local-verification.json).
 
 A read-only timing diagnostic returned the actual eight-parent report unchanged and preserved the original source stop. Its first attempt stopped on an SDK transport read failure before measurement; one fresh read-only attempt completed. Existing-parent GETs take about 8.3–8.5 seconds, and the two authentication context collections model about 100.7 seconds against a thirty-second handshake limit. This is not an exact future-child benchmark, but it blocks proposing a live retry. [Full timing review](STARTUP_VALIDATION_COST.md). No assertion bypass, scope creation, helper/job start, mutation, proof admission or teardown occurred. Full source verification of the inventory correction and further offline performance work remain.
+
+## Explicit verified-source selection
+
+The unconsumed controller now requires an explicit forty-character lowercase commit in `IDP_VERIFIED_SOURCE`. It reads that source's receipts from `IDP_WRITER_LEDGER/verified-sources/<commit>/`. The selected folder and parent must be canonical private owner directories. Receipt source, successful test counts, input inventory and archive digest must match. There is no automatic latest discovery, branch-name selection or fallback to an older proof directory. Existing historical receipts are never replaced.
+
+The verifier binds both receipt-file and input-manifest byte digests into its returned source proof, so changing whitespace in a receipt also changes the reviewed scope. It hashes one literal Git archive for the selected implementation and another for current HEAD when different. Every selected input must match, and non-file, duplicate, missing or foreign archive members refuse. Documentation-only changes outside the selected implementation inputs can pass; changed implementation inputs cannot. Existing extracted-code, imported-module, retained-runtime, auxiliary-controller and holder-image checks remain.
+
+Operating sequence:
+
+1. Collect the successful source run into a new private `verified-sources/<commit>` directory, including reports, archive and checksums. Refuse an existing destination rather than overwrite it.
+2. Extract and check that exact source into a fresh verified-code directory; keep runtime/catalog/journals at their original retained root.
+3. Set `IDP_VERIFIED_SOURCE` to the receipt's full source commit, alongside the existing ledger, runtime and code coordinates. Missing selection or a missing matching directory stops.
+4. Run only the controller's `review` operation for native read-only preflight and non-persisting admission checks. Review grants no live execution authority.
+5. Independently reconcile the proposed scope and whole-startup timing before publishing an exact proposal. A future `run` still requires new explicit owner approval and its original one-use claim. No approval is supplied by this integration.
+
+[Offline evidence](../evidence/aws-rebuild/writer-startup/verified-source-selection-local.json) records 69 passing controller/Git/local-TLS cases, including 23 receipt-selection cases. Disposable Git histories test selected-source stability, documentation updates and implementation refusal. [A local Git-only benchmark](../evidence/aws-rebuild/writer-startup/verified-source-batch-cost.json) validates 460 existing verified inputs in about 0.036 seconds with one process, versus 6.083 seconds with 460 per-file processes (three samples each). This is static setup overhead; it does not change or remeasure the 13.116-second authentication model.
+
+Full verification and native preflight of this integration remain pending. All 84 retained file hashes and 418 runtime inputs match. No new scope, helper/job, cache/policy update, proof admission or teardown is created by the offline work. The unrelated edit to the consumed prepared controller remains untouched and excluded from clean testing/publication.

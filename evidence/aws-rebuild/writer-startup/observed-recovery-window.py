@@ -7,6 +7,7 @@ all parent histories remain retained. Review makes no persistent cloud change.
 import argparse
 import hashlib
 import importlib.util
+import io
 import json
 import math
 import os
@@ -16,12 +17,13 @@ import ssl
 import stat
 import subprocess
 import sys
+import tarfile
 import time
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import httpx
 import psycopg
@@ -71,6 +73,7 @@ from platform_core.writer_successor_secret_review import SuccessorSecretAcknowle
 LEDGER = Path(os.environ["IDP_WRITER_LEDGER"])
 RUNTIME = Path(os.environ["IDP_RETAINED_RUNTIME"])
 CODE = Path(os.environ["IDP_VERIFIED_CODE"])
+VERIFIED_SOURCE = os.environ.get("IDP_VERIFIED_SOURCE", "")
 FOLDER = LEDGER / "writer-observed-recovery-window"
 CACHE = LEDGER / "writer-observed-recovery-cache"
 CONNECTION = LEDGER / "writer-connection-preparation-5"
@@ -110,11 +113,78 @@ def verify_retained_history(history):
     assert all(digest(Path(name)) == value for name, value in history.items())
 
 
+def selected_source_receipt():
+    """Select one immutable receipt location, never discover or replace latest."""
+    assert re.fullmatch(r"[0-9a-f]{40}", VERIFIED_SOURCE), "verified_source_commit_required"
+    parent = LEDGER / "verified-sources"
+    folder = parent / VERIFIED_SOURCE
+    private_directory(parent)
+    private_directory(folder)
+    proof, proof_digest = _private_json(folder / "verification.json")
+    inputs, inputs_digest = _private_json(folder / "input-hashes.json")
+    assert proof["success"] is True and proof["source_commit"] == VERIFIED_SOURCE
+    assert type(inputs) is dict and inputs
+    assert type(proof["source_input_count"]) is int and len(inputs) == proof["source_input_count"]
+    counts = proof["python_counts"]
+    assert type(counts["tests"]) is int and counts["tests"] > 0
+    assert all(type(counts[k]) is int and counts[k] == 0 for k in ("failures", "errors", "skipped"))
+    validate_source_inputs(inputs)
+    archive = folder / "source.tar.gz"
+    info = archive.lstat()
+    assert (
+        archive.resolve() == archive
+        and stat.S_ISREG(info.st_mode)
+        and info.st_uid == os.getuid()
+        and info.st_nlink == 1
+        and stat.S_IMODE(info.st_mode) in {0o400, 0o600}
+        and 0 < info.st_size <= 32 * 1024 * 1024
+        and digest(archive) == proof["source_archive_sha256"]
+    )
+    return (
+        proof,
+        inputs,
+        {
+            "directory": str(folder.relative_to(LEDGER)),
+            "verification_receipt_sha256": proof_digest,
+            "input_manifest_sha256": inputs_digest,
+        },
+    )
+
+
+def validate_source_inputs(inputs):
+    assert type(inputs) is dict and inputs
+    for name, value in inputs.items():
+        assert type(name) is str and type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+        path = PurePosixPath(name)
+        assert name and not path.is_absolute() and str(path) == name and ".." not in path.parts
+
+
+def committed_inputs(commit, inputs):
+    """Hash one literal Git archive without extracting files or invoking hooks."""
+    assert re.fullmatch(r"[0-9a-f]{40}", commit)
+    validate_source_inputs(inputs)
+    raw = subprocess.check_output(
+        ["git", "--literal-pathspecs", "archive", "--format=tar", commit, "--", *sorted(inputs)],
+        cwd=LEDGER.parents[2],
+        timeout=30,
+    )
+    assert len(raw) <= 32 * 1024 * 1024
+    hashes = {}
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
+        for member in archive:
+            if member.isdir():
+                continue
+            assert member.isfile() and member.name in inputs and member.name not in hashes
+            assert 0 <= member.size <= 2 * 1024 * 1024
+            hashes[member.name] = hashlib.sha256(archive.extractfile(member).read()).hexdigest()
+    assert hashes == inputs, "verified_source_inputs_changed"
+
+
 def source_proof(head):
-    proof, _ = _private_json(LEDGER / "observed-inventory-source/verification.json")
-    inputs, _ = _private_json(LEDGER / "observed-inventory-source/input-hashes.json")
-    assert proof["success"] and len(inputs) == proof["source_input_count"]
-    assert proof["python_counts"]["failures"] == proof["python_counts"]["errors"] == 0
+    proof, inputs, receipt_selection = selected_source_receipt()
+    committed_inputs(proof["source_commit"], inputs)
+    if head != proof["source_commit"]:
+        committed_inputs(head, inputs)
     assert all(digest(CODE / name) == value for name, value in inputs.items())
     for name, module in tuple(sys.modules.items()):
         if name.startswith("platform_core.") and getattr(module, "__file__", None):
@@ -122,7 +192,6 @@ def source_proof(head):
             assert path.is_relative_to(CODE), "operator_import_outside_verified_code"
             relative = str(path.relative_to(CODE))
             assert relative in inputs and digest(path) == inputs[relative]
-    assert all(hashlib.sha256(committed(head, name)).hexdigest() == value for name, value in inputs.items())
     active, _ = _private_json(LEDGER / "creation-boundary-source/input-hashes.json")
     assert len(active) == 418 and all(digest(RUNTIME / name) == value for name, value in active.items())
     auxiliary = [
@@ -146,6 +215,7 @@ def source_proof(head):
     compatibility = verify_retained_compatibility(image, changed, proof["source_commit"], head)
     return {
         "source_commit": proof["source_commit"],
+        "receipt_selection": receipt_selection,
         "source_inputs_sha256": checksum(inputs),
         "source_input_count": len(inputs),
         "source_archive_sha256": proof["source_archive_sha256"],
