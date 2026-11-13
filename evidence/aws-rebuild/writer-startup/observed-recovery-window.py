@@ -25,6 +25,9 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
 
+if sys.flags.optimize:
+    raise RuntimeError("observed_recovery_requires_assertion_checks")
+
 import httpx
 import psycopg
 from psycopg_pool import ConnectionPool

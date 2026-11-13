@@ -1,0 +1,22 @@
+{
+  "classification": "Final explicit-source controller refuses optimized interpreters before configuration",
+  "base_source": "29a3ceb3827920fda5fb9084dfe1eaa0ec0cc8e5",
+  "inputs_sha256": {
+    "evidence/aws-rebuild/writer-startup/observed-recovery-window.py": "8ee8490233907eb045d5584583be41294a1271fed1351426773458d6a05eddcc",
+    "tests/test_observed_recovery_controller.py": "f11d5d053a8b20dd2d7203077044ccde5c6f47fef25c3e11edc04638bb10cc92"
+  },
+  "focused_cases_passed": 71,
+  "source_selection_and_runtime_cases": 25,
+  "junit_sha256": "e2c357470b431b5de44cf7cfb00ed5f8affc63c44c63f548cebc99ecd8e3bbc1",
+  "optimized_modes_refused": [
+    "-O",
+    "-OO"
+  ],
+  "refusal_precedes_private_configuration": true,
+  "source_checks": "ruff lint/format pass",
+  "new_native_preflight": false,
+  "live_retry": false,
+  "teardown": false,
+  "historical_controllers_changed_by_this_correction": false,
+  "unrelated_existing_historical_controller_edit": "left untouched"
+}

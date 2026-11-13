@@ -1684,3 +1684,7 @@ Exact source 5405b20 passes full hosted verification: 4,757 Python tests, 49 Ter
 ## Select verified source explicitly and batch Git validation
 
 Replace the unconsumed controller's fixed old proof directory with commit-keyed immutable receipt selection. Bind receipt/manifest bytes and verify both selected implementation and current HEAD through literal Git archives. Preserve existing code/import/runtime/image checks and execution gates. All 69 controller/Git/local-TLS cases and source checks pass. Local validation of 460 inputs improves from 6.083 seconds to 0.036 seconds per source; this is setup work, not a new handshake measurement. Historical receipts, 84 history files and 418 runtime inputs remain unchanged. Full source verification and native preflight follow; no live retry or teardown.
+
+## Refuse optimized Python before controller configuration
+
+Final review finds that `assert sys.flags.optimize == 0` disappears under the very mode it should reject. Add an unconditional early runtime rejection and two subprocess refusal tests. All 71 controller/Git/local-TLS cases pass. Supersede the earlier source-selection verification run if still active; only the final source may be adopted. Historical controllers, private records and runtime remain untouched. No native preflight, live retry or teardown.

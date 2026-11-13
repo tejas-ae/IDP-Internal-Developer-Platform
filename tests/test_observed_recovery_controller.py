@@ -563,3 +563,24 @@ def test_missing_selected_commit_never_uses_legacy_receipts(window, receipt_case
     window.VERIFIED_SOURCE = "f" * 40
     with pytest.raises(FileNotFoundError):
         window.selected_source_receipt()
+
+
+@pytest.mark.parametrize("optimization", ["-O", "-OO"])
+def test_optimized_interpreter_refuses_before_controller_configuration(window, tmp_path, optimization):
+    import os
+    import subprocess
+    import sys
+
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("IDP_")}
+    before = {p for p in tmp_path.rglob("*")}
+    result = subprocess.run(
+        [sys.executable, optimization, str(window.HERE), "review"],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        timeout=15,
+    )
+    assert result.returncode != 0
+    assert b"observed_recovery_requires_assertion_checks" in result.stderr
+    assert b"IDP_WRITER_LEDGER" not in result.stderr
+    assert before == {p for p in tmp_path.rglob("*")}
