@@ -1038,3 +1038,95 @@ def test_continuation_busy_ancestor_releases_earlier_locks(continuation_setup):
     with (s["directory"] / "delivery.lock").open("r+b") as handle:
         fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     assert not list(s["next_directory"].iterdir()) and gh(s)["dispatches"] == 2
+
+
+@pytest.fixture
+def unissued_setup(continuation_setup):
+    from platform_core.writer_unissued_delivery import UnissuedPublisherDelivery
+
+    s = continuation_setup
+    with s["recovery"](create=True, recovery_chain=s["chain"]) as unused:
+        assert unused._read()["grant"] is None and unused._read()["steps"] == {}
+    unused_path = s["next_directory"] / "delivery.json"
+    raw = unused_path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    new_directory = (
+        s["creation"].selection.root
+        / ".local/cloud/writer-delivery-unissued-successors"
+        / checksum(s["creation"].binding)
+        / digest
+    )
+    new_directory.mkdir(parents=True, mode=0o700)
+
+    def make(**kw):
+        original = s["recovery"](recovery_chain=s["chain"])
+        return UnissuedPublisherDelivery(
+            original.selection,
+            original.catalog,
+            original.github,
+            original.s3,
+            original.scope["bucket"],
+            original.scope["owner"],
+            original.scope["source"],
+            original.scope["endpoint"],
+            original.scope["ca_pem"],
+            original_creation=original.creation,
+            parent_sha256=original.parent.digest,
+            recovery_chain=original.recovery_chain,
+            unissued_sha256=kw.pop("unissued_sha256", digest),
+            **kw,
+        )
+
+    s.update(unissued=make, unused_path=unused_path, unused_bytes=raw, unissued_directory=new_directory)
+    return s
+
+
+def test_unissued_branch_preserves_unused_attempt_without_a_phantom_run(unissued_setup):
+    s = unissued_setup
+    before = gh(s)
+    with s["unissued"](create=True) as child:
+        assert child.directory == s["unissued_directory"]
+        assert child._read()["nonce"] != json.loads(s["unused_bytes"])["nonce"]
+        assert (
+            child._read()["scope"]["unissued_parent_sha256"] == hashlib.sha256(s["unused_bytes"]).hexdigest()
+        )
+        ready(s, child)
+    assert s["unused_path"].read_bytes() == s["unused_bytes"]
+    assert gh(s)["secret_writes"] == before["secret_writes"] + 1
+    assert gh(s)["dispatches"] == before["dispatches"] + 1
+    with s["unissued"]() as child, pytest.raises(Rejected, match="no_resend"):
+        child.dispatch()
+
+
+@pytest.mark.parametrize("fault", ["grant", "secret", "dispatch", "binding", "parent"])
+def test_unissued_branch_refuses_any_prior_progress_or_foreign_binding(unissued_setup, fault):
+    s = unissued_setup
+    row = json.loads(s["unused_bytes"])
+    if fault == "grant":
+        row["grant"] = {"prepared": True}
+    elif fault in {"secret", "dispatch"}:
+        row["steps"][fault] = {"state": "dispatched", "request_sha256": "a" * 64}
+    elif fault == "binding":
+        row["binding"] = {"foreign": True}
+    else:
+        row["scope"]["recovery_parent_sha256"] = "f" * 64
+    durable_save(s["unused_path"], row)
+    digest = hashlib.sha256(s["unused_path"].read_bytes()).hexdigest()
+    before = gh(s)
+    with pytest.raises(Rejected, match="publisher_unissued_empty_attempt_required"):
+        with s["unissued"](create=True, unissued_sha256=digest):
+            pass
+    assert gh(s)["dispatches"] == before["dispatches"] and gh(s)["secret_writes"] == before["secret_writes"]
+
+
+def test_unissued_branch_holds_unused_journal_lock_and_refuses_byte_drift(unissued_setup):
+    import fcntl
+
+    s = unissued_setup
+    with s["unissued"](create=True) as child:
+        with (s["unused_path"].parent / "delivery.lock").open("r+b") as handle:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        s["unused_path"].write_bytes(s["unused_bytes"] + b"\n")
+        with pytest.raises(Rejected):
+            child.prepare_grant()

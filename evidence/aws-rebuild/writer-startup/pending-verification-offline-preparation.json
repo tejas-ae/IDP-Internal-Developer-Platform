@@ -1,0 +1,60 @@
+{
+  "classification": "Offline source preparation and retained-file candidate; no current native-readiness claim",
+  "local_reports": [
+    {
+      "report": "pending-verification-offline-tests.xml",
+      "sha256": "daac9c987d405eaeeb4f82be2615494bf8a6304e4e61fd1d52867675624e609e",
+      "tests": 128,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "report": "cache-update-final-guards.xml",
+      "sha256": "794d774260452ca5e7e52394e21ce8ba2962bbac7d074f56c30f6f86f52c0558",
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "distinct_local_cases": 132,
+  "overlapping_cases": 21,
+  "source_sha256": {
+    "src/platform_core/writer_connections.py": "4b9b193e199e7507ea81ea8f8cd8d64086f1e018cbaf2a4b60a6145991c751bb",
+    "src/platform_core/credential_cache_update.py": "afe243f2648e0bcd7eff25f580890392521e04e15fe6db92201d60fbf01e14a8",
+    "src/platform_core/writer_unissued_delivery.py": "247b8a7a036deaca6fe467ea34ef65916853f9ea9cf72699dcaa1cfbd7d028ac",
+    "evidence/aws-rebuild/writer-startup/bounded-cache-window.py": "76f62e777d1fa6a26ca0682b5d566074aca46d608b54c30275b0a2be901529b1",
+    "tests/test_credential_cache_update.py": "4ff802dd9eac9e1e3c0dcb9d99121089a97f926b7b9b2e649ec035e1b29682ac",
+    "tests/test_writer_delivery.py": "83052bbe24f92003fc3d26a4cc5b9b28b20d1663b57fdba3fd55b630c69cedff"
+  },
+  "candidate_receipt_sha256": "0d98537e09d7f375de32b32a62d83d053aa26e2a7bfda1e123c46e21151649d1",
+  "pinned_retained_files": 97,
+  "original_history_files_unchanged": 84,
+  "active_runtime_inputs_unchanged": 418,
+  "last_native_cache_generation": 19,
+  "helper_reuse_is_candidate_only": true,
+  "configuration_send_unprepared_in_retained_record": true,
+  "operator_directory_empty_and_claim_absent": true,
+  "unissued_delivery_grant_absent": true,
+  "unissued_delivery_steps_empty": true,
+  "unissued_delivery_preserved_in_separate_branch": true,
+  "ordinary_read_timeout_seconds": 5,
+  "dedicated_cache_response_timeout_seconds": 30,
+  "sdk_total_max_attempts": 1,
+  "image_inputs": 49,
+  "changed_files_inside_retained_image_inputs": [],
+  "new_holder_image_required_for_these_changes": false,
+  "full_hosted_verification": "pending",
+  "controller_integration": "pending",
+  "fresh_native_scope": "not performed",
+  "execution_authorized": false,
+  "cloud_calls": 0,
+  "live_catalog_queries": 0,
+  "holding_workflows_dispatched": 0,
+  "cache_updates": 0,
+  "service_policy_writes": 0,
+  "proof_admissions": 0,
+  "application_removals": 0,
+  "shared_teardown": false
+}

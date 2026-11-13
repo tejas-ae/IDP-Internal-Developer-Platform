@@ -139,6 +139,13 @@ class RetainedAwsIdentity:
         )
 
     def client(self, service):
+        return self._client(service, read_timeout=5)
+
+    def addon_update_client(self):
+        """Wait for one EKS update reply without changing ordinary read bounds."""
+        return self._client("eks", read_timeout=30)
+
+    def _client(self, service, *, read_timeout):
         require(service in ENDPOINTS, "writer_connection_fixed_service")
         quiet_http()
         require(
@@ -166,7 +173,7 @@ class RetainedAwsIdentity:
                 retries={"total_max_attempts": 1, "mode": "standard"},
                 proxies={},
                 connect_timeout=3,
-                read_timeout=5,
+                read_timeout=read_timeout,
                 request_checksum_calculation="when_required",
                 response_checksum_validation="when_required",
             ),
