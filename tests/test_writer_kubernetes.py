@@ -1308,11 +1308,12 @@ def test_failed_local_signing_never_falls_back_to_cli_or_sends_request(connectio
 
 
 @pytest.mark.parametrize("legacy_fragment_checks", [False, True])
+@pytest.mark.parametrize("local_signing", [False, True])
 def test_fragmented_response_does_not_multiply_expensive_authority_checks(
-    connection, monkeypatch, legacy_fragment_checks
+    connection, monkeypatch, legacy_fragment_checks, local_signing
 ):
     s = connection
-    with s["make"]() as client:
+    with s["make"](local_signing=local_signing) as client:
         original = client._current
         checks = []
 
@@ -1346,8 +1347,9 @@ def test_fragmented_response_does_not_multiply_expensive_authority_checks(
         else:
             response = client.get(path)
             assert response.content == b"x" * 32
-            # Route, token-before/after, pre-send and post-response checks.
-            assert len(checks) == 5
+            # Local GET: before preparation, before send, after response.
+            # CLI signing retains its own before/after checks as well.
+            assert len(checks) == (3 if local_signing else 5)
             assert not client.poisoned
             assert client.last_request_diagnostic["outcome"] == "complete"
 
@@ -1356,11 +1358,12 @@ def test_fragmented_response_does_not_multiply_expensive_authority_checks(
     "fault",
     ["config", "wall_deadline", "monotonic_deadline", "clock_reversed", "clock_reversed_within_window"],
 )
+@pytest.mark.parametrize("local_signing", [False, True])
 def test_fragment_budget_still_refuses_changed_inputs_and_expired_or_reversed_clocks(
-    connection, monkeypatch, fault
+    connection, monkeypatch, fault, local_signing
 ):
     s = connection
-    with s["make"]() as client:
+    with s["make"](local_signing=local_signing) as client:
         responses = []
 
         class Fragments(httpx.SyncByteStream):
@@ -1391,3 +1394,61 @@ def test_fragment_budget_still_refuses_changed_inputs_and_expired_or_reversed_cl
         with pytest.raises(Rejected):
             client.get(next(iter(client.get_paths)))
         assert len(responses) == 1
+
+
+@pytest.mark.parametrize(
+    "fault", ["config", "catalog", "transport", "wall", "tick", "clock_reverse", "signing_mode"]
+)
+def test_local_read_preparation_drift_refuses_before_http_send(connection, monkeypatch, fault):
+    s = connection
+    with s["make"](local_signing=True, catalog=s["catalog"]) as client:
+        before = len(s["requests"])
+        sign = kube.local_operator_credential
+
+        def changed(credentials):
+            token = sign(credentials)
+            if fault == "config":
+                s["config"].write_text("changed during local preparation")
+            elif fault == "catalog":
+                s["snapshot"]["binding"]["generation"] += 1
+            elif fault == "transport":
+                client.pool._retries = 1
+            elif fault == "wall":
+                s["now"] += timedelta(seconds=16)
+            elif fault == "tick":
+                s["tick"] += 16
+            elif fault == "signing_mode":
+                client.local_signing = False
+            else:
+                s["tick"] -= 1
+            return token
+
+        monkeypatch.setattr(kube, "local_operator_credential", changed)
+        with pytest.raises(Rejected, match="request_unavailable"):
+            client.get(next(iter(client.get_paths)))
+        assert client.poisoned and len(s["requests"]) == before
+        assert client.last_request_diagnostic["category"] == "guard_rejected"
+        assert calls(s) == []
+        with pytest.raises(Rejected):
+            client.get(next(iter(client.get_paths)))
+        assert len(s["requests"]) == before
+
+
+def test_local_gets_keep_fresh_request_brackets_and_post_keeps_token_brackets(connection, monkeypatch):
+    s = connection
+    with s["make"](local_signing=True) as client:
+        original, checks = client._current, []
+
+        def checked():
+            original()
+            checks.append(True)
+
+        monkeypatch.setattr(client, "_current", checked)
+        path = next(iter(client.get_paths))
+        assert client.get(path).status_code == 200
+        assert len(checks) == 3
+        assert client.get(path).status_code == 200
+        assert len(checks) == 6
+        assert client.post(kube.ACCESS, json=kube.ACCESS_BODY).status_code == 201
+        assert len(checks) == 11
+        assert client.authentication_calls == 4 and calls(s) == []

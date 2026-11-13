@@ -415,6 +415,12 @@ class OriginalKubernetesClient(httpx.Client):
 
     def _token(self):
         self._current()
+        token = self._operator_credential()
+        self._current()
+        return token
+
+    def _operator_credential(self):
+        """Construct private bytes inside the caller's authority brackets."""
         frozen = self.identity._credentials.get_frozen_credentials()
         self.authentication_calls += 1
         self._limit(10)
@@ -466,7 +472,6 @@ class OriginalKubernetesClient(httpx.Client):
         )
         signed = datetime.strptime(query["X-Amz-Date"], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
         require(-5 <= (self.clock() - signed).total_seconds() <= 15, "writer_kube_operator_token_time")
-        self._current()
         return token
 
     def _route(self, request):
@@ -627,7 +632,15 @@ class OriginalKubernetesClient(httpx.Client):
                     self._limit(15)
 
             mark("operator_token")
-            request.headers["Authorization"] = "Bearer " + self._token()
+            # GET preparation and local signing have no external effects. The
+            # initial check and pre-send budget bracket that work together;
+            # CLI signing and every non-GET route retain the token brackets.
+            token = (
+                self._operator_credential()
+                if request.method == "GET" and self.local_signing
+                else self._token()
+            )
+            request.headers["Authorization"] = "Bearer " + token
             mark("request_budget")
             budget(current=True)
             remaining = min(15 - (self.clock() - started).total_seconds(), 15 - (self.monotonic() - tick))

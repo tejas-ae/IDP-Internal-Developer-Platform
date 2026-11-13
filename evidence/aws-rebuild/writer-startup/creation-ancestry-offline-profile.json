@@ -1,0 +1,22 @@
+{
+  "generations": 6,
+  "samples_seconds": [
+    0.028454875005991198,
+    0.028304125007707626,
+    0.02831687500292901,
+    0.02833016599470284,
+    0.029369375013629906
+  ],
+  "median_seconds": 0.02833016599470284,
+  "external_services": "simulated",
+  "preparation_layers": 1,
+  "composed_full_live_lineage": false,
+  "profiled_single_call": {
+    "creation_reads": 6,
+    "replacement_review_checks": 5,
+    "catalog_guards": 17,
+    "private_json_reads": 304,
+    "plan_checks": 12
+  },
+  "limitations": "Real local fixture files and simulated external services. This fixture does not reproduce the complete live preparation lineage."
+}

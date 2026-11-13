@@ -1,0 +1,42 @@
+{
+  "classification": "Offline local-signing GET preparation bracketed by request checks",
+  "base_source": "df1ef01",
+  "inputs_sha256": {
+    "src/platform_core/writer_kubernetes.py": "2d75e77e7213d253f6b44125a3ed186e53baeaf440381e1cf369f1c72b0462eb",
+    "tests/test_writer_kubernetes.py": "2f6101ceb6c125d0cd761e2ec259c7a69c2473ed820bbbf5d176fc1328fc05c4"
+  },
+  "broader_transport_cases": 127,
+  "final_drift_cases": 7,
+  "distinct_cases_covered": 128,
+  "counts_overlap": true,
+  "reports_sha256": {
+    "local-read-brackets-tests.xml": "f423879c96c843b990db53ab38ad5f27d3519b4aa7ca65411a8baa00dbabb859",
+    "local-read-brackets-final-drift.xml": "5b47100c1f5f688f204f8ba8e90b3586cc5cd7b7287395bd04c4d54e75c51a22"
+  },
+  "full_authority_checks_per_request": {
+    "local_signing_GET": 3,
+    "CLI_signing_GET": 5,
+    "local_signing_POST": 5
+  },
+  "refused_before_http_on_local_preparation_change": [
+    "config",
+    "catalog",
+    "transport",
+    "wall",
+    "tick",
+    "clock_reverse",
+    "signing_mode"
+  ],
+  "source_checks": "ruff lint and formatting pass",
+  "native_timing_attempted": false,
+  "last_completed_native_authentication_model_seconds": 52.23750633595046,
+  "hosted_verification": "pending",
+  "live_retry": false,
+  "teardown": false,
+  "diagnostic_setup_stops_preserved": [
+    "completed preparation plus holder fixture clock mismatch",
+    "reordered fixtures changed original simulated Pod",
+    "second selection on one-use root plan"
+  ],
+  "unrelated_historical_controller_edit": "left untouched and excluded from clean candidate"
+}

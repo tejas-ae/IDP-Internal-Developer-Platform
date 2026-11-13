@@ -1664,3 +1664,7 @@ Make parent validation an explicit continuation hook. Successors validate the ex
 ## Verify shared-root correction and measure remaining cost
 
 Source fea4119 passes full hosted verification: 4,736/49/28 with 460 archived inputs matched. Read-only timing completes and stops before scope preparation. Selection validation is 0.838 seconds; all metadata GETs return 200 at 4.31–4.42 seconds each. The authentication model improves from 78.18 to 52.24 seconds, still above the fixed thirty-second limit before additional costs. Preserve all 84 history files and 25 catalog snapshots; 418 runtime inputs match. Continue optimizing offline; no live retry or teardown is ready or approved.
+
+## Group pure local read preparation inside request brackets
+
+Profile a six-generation creation fixture with simulated external services. Retain its earlier fixture setup stops. Keep full checks before preparation, before send and after response for GET plus local signing; preserve five checks for CLI and non-GET paths. All 128 distinct transport cases pass, including final seven-case pre-send drift rejection, repeated request freshness and POST guard counts. Required source checks pass; hosted verification follows. No new native timing, live retry or teardown. Leave the existing unrelated historical-controller edit untouched.

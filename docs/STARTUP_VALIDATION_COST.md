@@ -94,3 +94,19 @@ The modeled request cost improves about 33% from the previous measurement and ab
 All metadata reads return 200. The eight selected delivery ancestors match; all 84 history files and 25 catalog table snapshots are unchanged; 418 runtime source inputs also still match. The local startup budget stays prepared. No new scope, holder, holding job, configuration, policy/cache change, proof admission, removal or shared teardown occurs.
 
 Continue offline profiling of creation/selection ancestry before proposing another live window. A faster fixture result and passing source suite do not remove the remaining timing gap.
+
+## Bracket local read preparation at request boundaries
+
+A six-generation local creation fixture profiles one preparation layer with simulated external services: one selection check performs six creation reads, five replacement reviews, seventeen catalog guards and 304 private JSON reads. It is not the complete live lineage. [Profile summary](../evidence/aws-rebuild/writer-startup/creation-ancestry-offline-profile.json). Three earlier fixture-composition/one-use-selection stops remain retained privately.
+
+The next correction groups side-effect-free GET preparation and local signing inside the existing request brackets. Full validation happens before preparation, immediately before HTTP, and after the response. Local signing still validates credential shape, audience/signature scope, token timestamps and original startup limits. Each request generates fresh token bytes. No guard result or cloud response is cached. CLI signing and every non-GET route retain the original before/after token checks as well as request checks.
+
+| Request path | Full checks |
+| --- | ---: |
+| GET with local signing | 3 |
+| GET with CLI signing | 5 |
+| POST with local signing | 5 |
+
+[Local verification](../evidence/aws-rebuild/writer-startup/local-read-brackets-local-verification.json) covers 128 distinct cases: a broader 127-case Kubernetes/TLS run and seven final drift cases overlap. Configuration, catalog, transport, both clocks and signing-mode changes during preparation refuse before an HTTP send and poison the client. Response-time configuration/clock drift and expired or reversed clocks still refuse on both signing paths. Repeated GETs perform fresh brackets; POST keeps five checks. Required source checks pass.
+
+Full hosted verification remains pending. No new native timing is claimed; the last completed model remains 52.238 seconds against thirty. No live retry, holder/job, policy/cache change or teardown occurs. The unrelated working-tree edit to a historical controller is excluded from clean archive testing and publication.
