@@ -1,0 +1,55 @@
+{
+  "observed_at": "2026-11-13T21:40:00.654327+00:00",
+  "classification": "Independent read-only readback after an uncertain cache update response; no retry or reconciliation write",
+  "scope_sha256": "59bb8aee107573205c243ea9cd6dec096379bdfa2d8ede2ad19346e583f3b742",
+  "window_state": "cache_restoration_requires_review",
+  "stop_stage": "apply_cache",
+  "helper_replacement_verified": true,
+  "helper_phase": "Pending",
+  "helper_process_started": false,
+  "configuration_secret_absent": true,
+  "configuration_send_prepared": false,
+  "service_only_deny_policies_present": {
+    "publisher_identity": false,
+    "repository": false,
+    "runner": false
+  },
+  "cache_send_claimed_response_unknown": true,
+  "cache_addon_status": "ACTIVE",
+  "cache_configuration": {
+    "agent": {
+      "additionalArgs": {
+        "--max-cache-size": "0"
+      }
+    }
+  },
+  "cache_generation": 18,
+  "cache_observed_generation": 18,
+  "cache_ready": true,
+  "application_health": "Healthy",
+  "application_sync": "Synced",
+  "original_history_files_unchanged": 84,
+  "catalog_tables_unchanged": 25,
+  "sql_proofs_admitted": 0,
+  "application_resource_deletions": 0,
+  "shared_teardown": false,
+  "cloud_writes": 0,
+  "complete_live_verification": false,
+  "native_readback_succeeded": true,
+  "approved_publication": "e74e8793a0eff83b905a44cb6b05abf0fb6957d6",
+  "verified_source": "36cd1dfa5f2f78be485c8647623889beac8ec25e",
+  "one_use_approval_consumed": true,
+  "cache_update_matching_original_time_and_configuration_successful": true,
+  "cache_default_restoration_performed": false,
+  "workflow_dispatches": 0,
+  "credential_samples": 0,
+  "service_deny_policy_installs": 0,
+  "cloud_mutations_requested": {
+    "failed_helper_secret_delete": 1,
+    "failed_helper_pod_delete": 1,
+    "same_image_helper_pod_create": 1,
+    "cache_disable_update": 1
+  },
+  "original_unknown_response_preserved": true,
+  "restoration_review_only": true
+}

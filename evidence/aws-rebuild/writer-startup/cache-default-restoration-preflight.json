@@ -1,0 +1,23 @@
+{
+  "classification": "Native read-only preparation of one restoration-only action; not approved or executed",
+  "scope_sha256": "e3d9efb2c3213af1e759c165dca50a56c6f11dea8f763aadce9d3a9364b52b6a",
+  "controller_sha256": "a66941c785a00124f285790d61562e0517d61e4353a86a40df05736abc025f46",
+  "same_original_restore_request": true,
+  "source_inputs_verified": 460,
+  "original_apply_update_matched_and_successful": true,
+  "addon_active": true,
+  "native_agent_generation": 18,
+  "agent_ready": true,
+  "original_uncertain_journals_preserved": true,
+  "maximum_updates": 1,
+  "configuration_after_update": {},
+  "optimized_python_modes_refused": [
+    "-O",
+    "-OO"
+  ],
+  "cloud_writes": 0,
+  "writer_retry": false,
+  "permission_grants": 0,
+  "resource_deletions": 0,
+  "shared_teardown": false
+}

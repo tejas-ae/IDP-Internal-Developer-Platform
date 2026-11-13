@@ -1,6 +1,6 @@
 # Bounded live writer verification proposal
 
-Status: prepared for explicit owner approval; unapproved and unexecuted. This proposal is for `demo-team/release-75070aaa68ca`. Earlier one-use windows are consumed and do not authorize this window.
+Status: owner approved publication `e74e8793`; this one-use window is consumed and stopped during the cache-update stage. The historical preparation and scope remain below. No new live retry is approved. This proposal is for `demo-team/release-75070aaa68ca`. Earlier one-use windows are consumed and do not authorize this window.
 
 ## Exact binding
 
@@ -38,3 +38,13 @@ Fresh identity, image, ownership, history, catalog and scope checks must still p
 The two shared-agent rollouts may briefly interrupt new credential requests. The service-only deny policies intentionally block this service's publishing/infrastructure writers. A failed window may leave the helper unready/failed, private secret/transport/job records, a separately claimed coordinator or service-only policies for reviewed reconciliation. All earlier failed histories and the original uncertain send stay intact. No automatic retry or cleanup is authorized. Cache restoration runs conditionally when owned; a restoration failure stops for review.
 
 A successful window records credential/access checks only. It does not admit SQL removal proof, remove the application or tear down shared resources. Those remain separate decisions and work. This document and the read-only preflight are not owner approval.
+
+## Actual consumed result
+
+The exact approved controller passes fresh checks and claims the window once. It deletes only the reviewed failed helper Secret/Pod and creates the same-image successor, independently verified Pending and unstarted with its configuration Secret absent. The local delivery/preparation directories are prepared, but no coordinator inventory or configuration-send claim is initialized.
+
+The one cache-disable request times out awaiting the AWS response. Its original journal therefore retains `send_claimed` without a returned update ID or verified result. The controller stops at `apply_cache`; its conditional restoration correctly refuses to assume the unknown request failed or succeeded. No workflow dispatch, fetch secret, bootstrap/transport object, credential sample, probe or service-only deny is reached.
+
+Independent readback finds the add-on Active and agent Ready at generation eighteen with caching disabled. A separate read-only lookup identifies one successful update in the original request interval whose configuration matches the request. The first lookup failed locally because the read-pool object does not implement a context manager; it made no update request. Its corrected read-only lookup succeeds, and both diagnostics remain private. The application is Healthy/Synced, all three service denies are absent, all eighty-four historical files and twenty-five catalog table snapshots match. The helper remains Pending with no Secret. No SQL proof, application removal or shared teardown occurs. [Actual result](../evidence/aws-rebuild/writer-startup/observed-window-cache-timeout-result.json).
+
+The old response and stopped-window records remain unchanged. A [restoration-only proposal](CACHE_DEFAULT_RESTORATION.md) prepares the remaining default-cache action separately; it does not restart this verification window or recycle its approval.
