@@ -1,0 +1,38 @@
+{
+  "classification": "Offline acknowledgment-owned parent validation; no new sender or authority",
+  "base_source": "f6c6ce5",
+  "inputs_sha256": {
+    "src/platform_core/holder_creation.py": "44030ae44d761b996c712e54499130b23fa651aec736035c9e9f50df8a8542fe",
+    "src/platform_core/holder_acknowledged_replacement.py": "b6c922bd76d9730dc93793bc38e434a67eae7fd18e8903f17a7ad3f015dc622f",
+    "src/platform_core/writer_successor_secret_review.py": "d7e2404e9df92d086cffca8f63a99f146084c8e785d57fe66c49275e775fd617",
+    "tests/test_holder_creation.py": "53b2f513a529239ab73931346d46d1dee890f301ae8ab2bdd6104245e1465afe",
+    "tests/test_holder_creation_client.py": "6d5aa2b5dde06e86fe58ad507c659f8ef05cedd38aa9d0bd2fbebc4ed1b87336"
+  },
+  "focused_regressions": {
+    "passed": 293,
+    "failures": 0,
+    "errors": 0,
+    "junit_sha256": "584c492443da14ea8479faeec3e7a6a01b0aeed5b57347a177f6489cefabfa00"
+  },
+  "isolated_cost_probe_passed": true,
+  "parent_reads_per_acknowledged_review": {
+    "single_call": 1,
+    "two_separate_calls": 2,
+    "scope": "original non-image-update fixture; existing image-update validation stays intact"
+  },
+  "local_cost_medians_seconds": {
+    "single_traversal": [
+      0.0029488750005839393,
+      0.0030038339900784194
+    ],
+    "two_redundant_reads_restored": 0.008539207992726006
+  },
+  "source_checks": "ruff lint and format pass",
+  "retained_history_files_unchanged": 84,
+  "active_runtime_inputs_unchanged": 418,
+  "retained_holder_image_inputs_changed": false,
+  "new_native_timing_attempted": false,
+  "hosted_verification": "pending",
+  "live_retry": false,
+  "teardown": false
+}

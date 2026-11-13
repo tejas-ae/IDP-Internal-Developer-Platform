@@ -286,3 +286,21 @@ def test_creation_ack_requires_only_the_exact_create_time_provider_labels(setup,
         with pytest.raises(Rejected, match="response_metadata"):
             journal.acknowledge("pod", body, returned)
         assert record(s)["slots"]["pod"]["acknowledged"] is None
+
+
+def test_record_and_plan_read_is_fresh_and_returns_no_mutation_capability(setup, monkeypatch):
+    s = setup
+    with s["creation"](create=True) as creation:
+        original, reads = creation._read, []
+
+        def checked():
+            reads.append(True)
+            return original()
+
+        monkeypatch.setattr(creation, "_read", checked)
+        record, plan = creation.read_selected_plan()
+        assert plan is s["plan"] and len(reads) == 1
+        record["slots"]["secret"] = {"invented": True}
+        fresh, same_plan = creation.read_selected_plan()
+        assert fresh["slots"]["secret"] is None and same_plan is plan and len(reads) == 2
+        assert creation.active_plan() is plan and len(reads) == 3

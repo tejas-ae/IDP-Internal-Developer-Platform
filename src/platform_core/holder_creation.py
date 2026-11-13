@@ -149,7 +149,7 @@ class HolderReplacementReview:
             self.parent is self._parent and self.scope == self._scope == checksum(self.review),
             "holder_replacement_review_changed",
         )
-        self.parent._read()
+        self._parent_current()
         require(
             self.parent.fd is not None
             and self.parent.pinned.digest == self.parent_sha256
@@ -158,6 +158,9 @@ class HolderReplacementReview:
             and self.depth == self.review["depth"],
             "holder_replacement_parent_changed",
         )
+
+    def _parent_current(self):
+        self.parent._read()
 
     def unprogressed(self):
         """Fence new creation work, without revoking reads after writer startup."""
@@ -497,7 +500,9 @@ class HolderCreationJournal:
 
     def selection_scope(self):
         """Restore retained configuration metadata, never infer a fresh Pod read."""
-        record = self._read()
+        return self._selection_scope_from_record(self._read())
+
+    def _selection_scope_from_record(self, record):
         secret = record["slots"]["secret"]
         proof = None if secret is None else secret.get("holder_update")
         if self._holder_selection is None and proof is not None:
@@ -519,9 +524,18 @@ class HolderCreationJournal:
         return self._holder_selection_scope
 
     def active_plan(self):
-        self.selection_scope()
+        return self.read_selected_plan()[1]
+
+    def read_selected_plan(self):
+        """Read current creation and its selected plan in one guarded traversal.
+
+        The returned record is a snapshot, never a claim or permission to send.
+        Every call rereads the original history under its existing locks.
+        """
+        record = self._read()
+        self._selection_scope_from_record(record)
         if self._holder_selection is not None:
-            return self._holder_selection.current()
+            return record, self._holder_selection.current()
         update = (
             self.selection.root / ".local/cloud/holder-image-updates" / checksum(self.binding) / "update.json"
         )
@@ -529,7 +543,7 @@ class HolderCreationJournal:
             not update.exists() and not update.is_symlink(),
             "holder_creation_verified_update_selection_required",
         )
-        return self.plan
+        return record, self.plan
 
     @_serialized
     def dispatch(self, kind, body):

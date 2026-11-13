@@ -1,0 +1,39 @@
+{
+  "classification": "Local fixture file timing; external services simulated; two removed traversals restored for comparison",
+  "measurements": [
+    {
+      "mode": "single_traversal",
+      "samples_seconds": [
+        0.0029512090113712475,
+        0.0029488750005839393,
+        0.0029490409942809492,
+        0.00293166701158043,
+        0.0029371250129770488
+      ],
+      "median_seconds": 0.0029488750005839393
+    },
+    {
+      "mode": "two_redundant_parent_reads",
+      "samples_seconds": [
+        0.008477875002427027,
+        0.008458457989036106,
+        0.008539207992726006,
+        0.008625208007288165,
+        0.008571291997213848
+      ],
+      "median_seconds": 0.008539207992726006
+    },
+    {
+      "mode": "single_traversal",
+      "samples_seconds": [
+        0.0029968750022817403,
+        0.0032117920054588467,
+        0.0029974999924888834,
+        0.0030038339900784194,
+        0.0030412500054808334
+      ],
+      "median_seconds": 0.0030038339900784194
+    }
+  ],
+  "native_timing": false
+}

@@ -1,0 +1,371 @@
+{
+  "source_commit": "78816c5e29e5e898a4ae88a0a56d5ba8d66065cf",
+  "classification": "Actual retained creation validation profiler; local files and read-only SQL; setup includes native identity/metadata reads",
+  "rows": [
+    {
+      "file": "holder_creation.py",
+      "function": "selection_scope",
+      "line": 498,
+      "primitive_calls": 1,
+      "total_calls": 2,
+      "own_seconds": 3.333e-06,
+      "cumulative_seconds": 1.0873659580000001
+    },
+    {
+      "file": "holder_creation.py",
+      "function": "_read",
+      "line": 378,
+      "primitive_calls": 1,
+      "total_calls": 16,
+      "own_seconds": 6.979000000000001e-05,
+      "cumulative_seconds": 1.0873635000000001
+    },
+    {
+      "file": "holder_creation.py",
+      "function": "_guard",
+      "line": 251,
+      "primitive_calls": 1,
+      "total_calls": 16,
+      "own_seconds": 0.000321747,
+      "cumulative_seconds": 1.087212042
+    },
+    {
+      "file": "holder_acknowledged_replacement.py",
+      "function": "current",
+      "line": 62,
+      "primitive_calls": 1,
+      "total_calls": 1,
+      "own_seconds": 1.2042000000000001e-05,
+      "cumulative_seconds": 1.052801083
+    },
+    {
+      "file": "holder_creation.py",
+      "function": "current",
+      "line": 134,
+      "primitive_calls": 3,
+      "total_calls": 13,
+      "own_seconds": 7.65e-05,
+      "cumulative_seconds": 0.9758079580000001
+    },
+    {
+      "file": "writer_operator.py",
+      "function": "guard",
+      "line": 390,
+      "primitive_calls": 49,
+      "total_calls": 49,
+      "own_seconds": 0.0010055300000000001,
+      "cumulative_seconds": 0.9033142890000001
+    },
+    {
+      "file": "writer_successor_secret_review.py",
+      "function": "current",
+      "line": 55,
+      "primitive_calls": 1,
+      "total_calls": 1,
+      "own_seconds": 2.1123e-05,
+      "cumulative_seconds": 0.682941625
+    },
+    {
+      "file": "writer_pod.py",
+      "function": "_current",
+      "line": 168,
+      "primitive_calls": 32,
+      "total_calls": 32,
+      "own_seconds": 0.000481832,
+      "cumulative_seconds": 0.586616833
+    },
+    {
+      "file": "writer_operator.py",
+      "function": "inspect",
+      "line": 249,
+      "primitive_calls": 98,
+      "total_calls": 98,
+      "own_seconds": 0.001643375,
+      "cumulative_seconds": 0.577956287
+    },
+    {
+      "file": "writer_operator.py",
+      "function": "_current",
+      "line": 245,
+      "primitive_calls": 245,
+      "total_calls": 245,
+      "own_seconds": 0.00031639200000000003,
+      "cumulative_seconds": 0.525446705
+    },
+    {
+      "file": "writer_operator.py",
+      "function": "check",
+      "line": 185,
+      "primitive_calls": 245,
+      "total_calls": 245,
+      "own_seconds": 0.0025176070000000003,
+      "cumulative_seconds": 0.522622174
+    },
+    {
+      "file": "writer_preparation_continuation.py",
+      "function": "match",
+      "line": 179,
+      "primitive_calls": 10,
+      "total_calls": 10,
+      "own_seconds": 3.3874e-05,
+      "cumulative_seconds": 0.48476991500000005
+    },
+    {
+      "file": "writer_preparation_continuation.py",
+      "function": "current",
+      "line": 126,
+      "primitive_calls": 10,
+      "total_calls": 30,
+      "own_seconds": 0.00023941600000000003,
+      "cumulative_seconds": 0.48413033400000005
+    },
+    {
+      "file": "writer_preparation_continuation.py",
+      "function": "_parent_current",
+      "line": 160,
+      "primitive_calls": 17,
+      "total_calls": 17,
+      "own_seconds": 1.0039e-05,
+      "cumulative_seconds": 0.41763078800000003
+    },
+    {
+      "file": "writer_preparation_review.py",
+      "function": "current",
+      "line": 28,
+      "primitive_calls": 17,
+      "total_calls": 17,
+      "own_seconds": 4.3832e-05,
+      "cumulative_seconds": 0.417620749
+    },
+    {
+      "file": "writer_preparation_review.py",
+      "function": "inventory",
+      "line": 75,
+      "primitive_calls": 17,
+      "total_calls": 17,
+      "own_seconds": 0.000805018,
+      "cumulative_seconds": 0.415910875
+    },
+    {
+      "file": "writer_resource_reads.py",
+      "function": "current",
+      "line": 363,
+      "primitive_calls": 17,
+      "total_calls": 17,
+      "own_seconds": 4.0665000000000005e-05,
+      "cumulative_seconds": 0.41063750200000004
+    },
+    {
+      "file": "writer_sources.py",
+      "function": "current",
+      "line": 106,
+      "primitive_calls": 17,
+      "total_calls": 17,
+      "own_seconds": 0.00012192400000000001,
+      "cumulative_seconds": 0.410314253
+    },
+    {
+      "file": "writer_unused_successor.py",
+      "function": "current",
+      "line": 62,
+      "primitive_calls": 7,
+      "total_calls": 13,
+      "own_seconds": 1.7954e-05,
+      "cumulative_seconds": 0.40230354
+    },
+    {
+      "file": "writer_unused_successor.py",
+      "function": "_parent_current",
+      "line": 69,
+      "primitive_calls": 7,
+      "total_calls": 13,
+      "own_seconds": 5.2577e-05,
+      "cumulative_seconds": 0.401273875
+    },
+    {
+      "file": "writer_partial_successor_review.py",
+      "function": "current",
+      "line": 121,
+      "primitive_calls": 7,
+      "total_calls": 7,
+      "own_seconds": 9.250000000000001e-06,
+      "cumulative_seconds": 0.39934041600000003
+    },
+    {
+      "file": "writer_partial_successor_review.py",
+      "function": "inventory",
+      "line": 198,
+      "primitive_calls": 7,
+      "total_calls": 7,
+      "own_seconds": 0.0006351750000000001,
+      "cumulative_seconds": 0.398345459
+    },
+    {
+      "file": "writer_unused_review.py",
+      "function": "inventory",
+      "line": 40,
+      "primitive_calls": 7,
+      "total_calls": 7,
+      "own_seconds": 0.000699677,
+      "cumulative_seconds": 0.39361579300000005
+    },
+    {
+      "file": "holder_creation.py",
+      "function": "active_plan",
+      "line": 521,
+      "primitive_calls": 1,
+      "total_calls": 1,
+      "own_seconds": 5.082000000000001e-06,
+      "cumulative_seconds": 0.32248866600000003
+    },
+    {
+      "file": "holder_creation.py",
+      "function": "_scope_value",
+      "line": 218,
+      "primitive_calls": 16,
+      "total_calls": 16,
+      "own_seconds": 2.4331e-05,
+      "cumulative_seconds": 0.29198971
+    },
+    {
+      "file": "writer_pod.py",
+      "function": "manifest",
+      "line": 186,
+      "primitive_calls": 16,
+      "total_calls": 16,
+      "own_seconds": 0.00015142400000000002,
+      "cumulative_seconds": 0.29137337700000004
+    },
+    {
+      "file": "writer_operator.py",
+      "function": "current",
+      "line": 164,
+      "primitive_calls": 523,
+      "total_calls": 523,
+      "own_seconds": 0.003224675,
+      "cumulative_seconds": 0.269418822
+    },
+    {
+      "file": "writer_operator.py",
+      "function": "_read",
+      "line": 110,
+      "primitive_calls": 523,
+      "total_calls": 523,
+      "own_seconds": 0.006885343,
+      "cumulative_seconds": 0.261655753
+    },
+    {
+      "file": "writer_startup_successor.py",
+      "function": "current",
+      "line": 62,
+      "primitive_calls": 4,
+      "total_calls": 6,
+      "own_seconds": 1.0085000000000001e-05,
+      "cumulative_seconds": 0.230563958
+    },
+    {
+      "file": "writer_unstarted_recovery.py",
+      "function": "inventory",
+      "line": 111,
+      "primitive_calls": 4,
+      "total_calls": 4,
+      "own_seconds": 0.000159449,
+      "cumulative_seconds": 0.229012876
+    },
+    {
+      "file": "delete_guard.py",
+      "function": "snapshot",
+      "line": 271,
+      "primitive_calls": 49,
+      "total_calls": 49,
+      "own_seconds": 0.001420969,
+      "cumulative_seconds": 0.21579562800000002
+    },
+    {
+      "file": "writer_operator.py",
+      "function": "_private_json",
+      "line": 59,
+      "primitive_calls": 1661,
+      "total_calls": 1661,
+      "own_seconds": 0.012913716,
+      "cumulative_seconds": 0.203716517
+    },
+    {
+      "file": "writer_preparation_continuation.py",
+      "function": "_complete_child",
+      "line": 285,
+      "primitive_calls": 7,
+      "total_calls": 7,
+      "own_seconds": 0.000162373,
+      "cumulative_seconds": 0.196274166
+    },
+    {
+      "file": "writer_preparation_continuation.py",
+      "function": "validate_receipt",
+      "line": 207,
+      "primitive_calls": 7,
+      "total_calls": 7,
+      "own_seconds": 4.8085000000000005e-05,
+      "cumulative_seconds": 0.19410000000000002
+    },
+    {
+      "file": "writer_preparation_continuation.py",
+      "function": "receipt",
+      "line": 195,
+      "primitive_calls": 7,
+      "total_calls": 7,
+      "own_seconds": 2.4622000000000002e-05,
+      "cumulative_seconds": 0.193859582
+    },
+    {
+      "file": "writer_attach.py",
+      "function": "read",
+      "line": 146,
+      "primitive_calls": 143,
+      "total_calls": 143,
+      "own_seconds": 0.0034001030000000002,
+      "cumulative_seconds": 0.105582623
+    },
+    {
+      "file": "writer_completed_prepared_review.py",
+      "function": "current",
+      "line": 29,
+      "primitive_calls": 1,
+      "total_calls": 1,
+      "own_seconds": 5.541e-06,
+      "cumulative_seconds": 0.054319458
+    },
+    {
+      "file": "writer_completed_prepared_review.py",
+      "function": "inventory",
+      "line": 77,
+      "primitive_calls": 1,
+      "total_calls": 1,
+      "own_seconds": 8.4048e-05,
+      "cumulative_seconds": 0.054313875000000005
+    },
+    {
+      "file": "writer_completed_unstarted_review.py",
+      "function": "current",
+      "line": 29,
+      "primitive_calls": 1,
+      "total_calls": 1,
+      "own_seconds": 4.583e-06,
+      "cumulative_seconds": 0.053582833
+    },
+    {
+      "file": "writer_completed_unstarted_review.py",
+      "function": "inventory",
+      "line": 68,
+      "primitive_calls": 1,
+      "total_calls": 1,
+      "own_seconds": 8.5604e-05,
+      "cumulative_seconds": 0.053578208
+    }
+  ],
+  "retained_files_unchanged": 84,
+  "catalog_tables_unchanged": 25,
+  "new_execution_scope": false,
+  "live_retry": false,
+  "teardown": false
+}

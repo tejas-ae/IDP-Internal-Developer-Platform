@@ -67,10 +67,9 @@ class SuccessorSecretAcknowledgment:
             == self._original,
             "successor_ack_components_changed",
         )
-        parent = self.creation._read()
+        parent, plan = self.creation.read_selected_plan()
         require(
-            self.creation.pinned.digest == self.parent_record_sha256
-            and self.creation.active_plan().selected == self.selected,
+            self.creation.pinned.digest == self.parent_record_sha256 and plan.selected == self.selected,
             "successor_ack_parent_changed",
         )
         old = parent["slots"]["secret"]

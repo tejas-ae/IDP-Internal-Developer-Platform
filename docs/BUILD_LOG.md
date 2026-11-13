@@ -1672,3 +1672,7 @@ Profile a six-generation creation fixture with simulated external services. Reta
 ## Verify request brackets and measure remaining validation cost
 
 Exact source 78816c5 passes full hosted verification: 4,751 Python, 49 Terraform and 28 container checks, matching 460 inputs and 22 request-bracket regression cases. Read-only timing completes with all metadata responses 200. The twelve-GET model improves from 52.24 to 33.07 seconds, still above the fixed thirty-second limit before other overhead. All 84 historical files and 25 table snapshots remain unchanged; 418 runtime inputs match. Continue creation/selection optimization offline. No new execution scope, live retry or teardown.
+
+## Delegate parent validation to acknowledgment custody
+
+Use an actual read-only profile to find 16 creation reads per selection validation; rule out selector-file parsing as a major cost. Delegate acknowledged replacement's parent hook to acknowledgment validation and return its fresh creation/plan pair from one read. Preserve normal replacement behavior, existing image-update checks, digest/lock/claim checks and original creation gates. All 293 focused cases, an isolated local cost comparison and source checks pass. Retained 84 files and 418 runtime inputs match; changed modules are outside the retained holder image. Hosted verification follows. No new sender, live retry or teardown.

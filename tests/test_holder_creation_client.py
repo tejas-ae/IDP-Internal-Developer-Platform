@@ -1279,7 +1279,7 @@ def test_successor_ack_review_rejects_changed_or_nonterminal_snapshots(acknowled
 
 @pytest.mark.parametrize("existing", [False, True])
 def test_acknowledged_replacement_uses_separate_ack_and_original_creation_gate(
-    acknowledged_successor_review, existing
+    acknowledged_successor_review, existing, monkeypatch
 ):
     from platform_core.deletion_inventory import require
     from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
@@ -1310,6 +1310,19 @@ def test_acknowledged_replacement_uses_separate_ack_and_original_creation_gate(
     )
     assert review.review["secret"] == ack.current()
     assert s["creation"]._read()["slots"]["secret"]["acknowledged"] is None
+    reads = []
+    original_read = s["creation"]._read
+
+    def checked_read():
+        reads.append(True)
+        return original_read()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(s["creation"], "_read", checked_read)
+        review.current()
+        assert len(reads) == 1
+        review.current()
+        assert len(reads) == 2
     plan = RunnerHolderPod(s["catalog"], s["creation"].plan.image)
     if existing:
         with pytest.raises(Rejected, match="existing_only"):
@@ -1380,3 +1393,30 @@ def test_recovery_controller_prepares_static_attachment_and_tls_before_secret_re
             op = recovery_controller.prepare_and_release_holder(live, sources, s["secret_body"])
             assert marks == ["attachment", "tls_context"] and len(secret_posts(s)) == 1
             assert op.acquisitions._load()["slots"] == {} and s["startup"].state == "prepared"
+
+
+@pytest.mark.parametrize("fault", ["ack_pointer", "ack_scope", "reservation_digest", "review_secret", "plan"])
+def test_acknowledged_replacement_delegation_still_refuses_custody_drift(
+    acknowledged_successor_review, fault
+):
+    from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
+    from platform_core.writer_prepared_recovery import PreparedStartupRecovery
+
+    s, pod, secret, args, cls = acknowledged_successor_review
+    ack = cls(s["creation"], **args)
+    cap = object.__new__(PreparedStartupRecovery)
+    cap.create, cap.scope = False, "a" * 64
+    cap.match = lambda selection, catalog, binding: None
+    review = AcknowledgedSuccessorReplacement(ack, pod, secret, writer_preparation=cap, existing_only=True)
+    if fault == "ack_pointer":
+        review.acknowledgment = object()
+    elif fault == "ack_scope":
+        ack.scope = "f" * 64
+    elif fault == "reservation_digest":
+        ack.pinned.digest = "f" * 64
+    elif fault == "review_secret":
+        review.review["secret"]["uid"] = str(uuid4())
+    else:
+        s["creation"].plan.selected["pod"]["uid"] = str(uuid4())
+    with pytest.raises(Rejected):
+        review.current()

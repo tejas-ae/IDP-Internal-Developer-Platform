@@ -59,8 +59,9 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
         if not existing_only:
             self.unprogressed()
 
-    def current(self):
-        super().current()
+    def _parent_current(self):
+        # The acknowledgment checks the original creation and selected plan,
+        # then its separate immutable response. It owns this parent traversal.
         require(
             self.acknowledgment is self._acknowledgment
             and self.acknowledgment.creation is self.parent
