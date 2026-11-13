@@ -1,6 +1,6 @@
 # Prepare the next verification with the pending helper
 
-Status: offline components and retained-file candidate prepared; full hosted source verification, controller integration and fresh native preflight remain required. This document is not a live approval or an executable native scope.
+Status: component source `7cfb9d2` passes full verification: 4,814 Python tests, 49 Terraform checks, 28 container checks and 464 matched source inputs. The separate pending-helper controller is now integrated offline; its own hosted verification and fresh native preflight remain required. This document is not a live approval or an executable native scope.
 
 ## What the retained state actually contains
 
@@ -30,4 +30,14 @@ Both changes are operator-side and outside all forty-nine retained holder-image 
 6. Complete source/resource binding before configuration release. Keep the existing 15/60/30/240/900-second request/startup/handshake/release/session limits and charge native process start honestly. Collect four samples, sixteen publisher denials and two read-only runner-state denials with only three service-specific denies.
 7. Independently verify cache restoration and all effects. Preserve partial results on failure; no automatic replay. SQL proof admission, application removal and shared teardown remain excluded.
 
-The intended next scope has zero helper creates/deletes and zero existing-Secret deletions. This reduces setup work; it is not permission to skip fresh checks or evidence. Actual startup and effective writer denial remain unproven. Before requesting another live approval, finish controller integration, select a new exact successful source receipt and reconstruct a concrete current native scope. No live retry or teardown is authorized.
+The intended next scope has zero helper creates/deletes and zero existing-Secret deletions. This reduces setup work; it is not permission to skip fresh checks or evidence. Actual startup and effective writer denial remain unproven. Before requesting another live approval, verify the integrated controller against a new exact successful source receipt and reconstruct a concrete current native scope. No live retry or teardown is authorized.
+
+## Pending-helper controller integrated offline
+
+[The separate controller](../evidence/aws-rebuild/writer-startup/pending-helper-window.py) preserves the consumed controllers. It reconstructs historical creation custody from explicitly archived observations, then independently selects the current acknowledged helper using fresh native observations when a future preflight is run. Historical Pod/Secret snapshots never substitute for that current observation. Its request adapter rejects DELETE and replacement operations; execution bounds require integer zero helper creates/deletes and zero existing-Secret deletions before a claim.
+
+Before any future effects it rechecks the exact ninety-seven-file intake, directory identities/inventories, consumed window and separate default restoration. It reuses the empty coordinator without deleting or recreating it, rejects an existing claim, and uses `UnissuedPublisherDelivery` for a distinct fresh path. The unused journal's absent grant/empty steps and original failed-job ancestry remain checked. The new cache subprocess imports verified code while reading the unchanged retained runtime, explicitly selects its fresh window, drops inherited credential variables and has a 720-second outer bound for the thirty-second response wait, rollout polling and final reads.
+
+The original resource-binding-before-release and actual attachment/TLS composition remain. All 66 focused cases pass: 23 new controller cases, 25 cache cases and 18 local prepared-attachment cases. They cover one-use ordering, every stage stop, exact approval binding, zero replacement bounds including boolean impostors, reuse-before-release, delivery binding, client closure, isolated cache environment, restoration failure and optimized-mode refusal. Actual file-only intake passes all ninety-seven pins without constructing native clients. [Local receipt](../evidence/aws-rebuild/writer-startup/pending-helper-controller-local.json).
+
+[Full component verification](../evidence/aws-rebuild/writer-startup/pending-verification-source-verification.json) covers source `7cfb9d2`, not this newer controller integration. A new successful exact-source receipt, fresh cache proposal and actual native preflight are still required. The native historical-reconstruction constructor and complete timed startup have not been exercised against AWS by this offline work. No scope is ready for a live approval yet; no approval is requested or reused.

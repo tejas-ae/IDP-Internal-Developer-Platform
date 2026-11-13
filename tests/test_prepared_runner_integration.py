@@ -214,8 +214,9 @@ def test_direct_release_observation_refuses_drift_before_starting_attachment(
         attachment.__enter__()
 
 
+@pytest.mark.parametrize("controller_file", ["observed-recovery-window.py", "pending-helper-window.py"])
 def test_observed_recovery_controller_opens_real_child_without_extra_running_collection(
-    setup, certificates, tmp_path, context_case, monkeypatch
+    setup, certificates, tmp_path, context_case, monkeypatch, controller_file
 ):
     import importlib.util
     from contextlib import ExitStack
@@ -225,10 +226,7 @@ def test_observed_recovery_controller_opens_real_child_without_extra_running_col
 
     for key in ["IDP_WRITER_LEDGER", "IDP_RETAINED_RUNTIME", "IDP_VERIFIED_CODE"]:
         monkeypatch.setenv(key, str(tmp_path))
-    path = (
-        Path(__file__).resolve().parents[1]
-        / "evidence/aws-rebuild/writer-startup/observed-recovery-window.py"
-    )
+    path = Path(__file__).resolve().parents[1] / "evidence/aws-rebuild/writer-startup" / controller_file
     spec = importlib.util.spec_from_file_location("observed_startup_flow", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

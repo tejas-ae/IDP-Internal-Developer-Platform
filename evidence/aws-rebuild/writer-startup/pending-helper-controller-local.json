@@ -1,0 +1,32 @@
+{
+  "classification": "Separate pending-helper controller integrated offline; no native scope or approval",
+  "tests": 66,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "new_controller_cases": 23,
+  "cache_cases": 25,
+  "local_prepared_attachment_cases": 18,
+  "actual_file_only_intake_verified": 97,
+  "report_sha256": "760739aff5e970fe00556d25f4eeb72df7f458ca3d02215ebc8603b8bcd7983d",
+  "source_sha256": {
+    "evidence/aws-rebuild/writer-startup/pending-helper-window.py": "54bfd7c412c131a07129034bc4fd6652fc9442ee93b98b46ed014988b5c16c3f",
+    "tests/test_pending_helper_window.py": "c54b54feddea274eb4d145aa31da705073f84e19c718bbd98b348293c8796800",
+    "tests/test_prepared_runner_integration.py": "0b0210706e74617fe35bcbba05a623f12c0fa3c7a7390dbff657750007f636ea"
+  },
+  "helper_creations": 0,
+  "helper_deletions": 0,
+  "existing_secret_deletions": 0,
+  "startup_deadlines_changed": false,
+  "new_driver_process_timeout_seconds": 720,
+  "source_checks": "passed",
+  "full_hosted_verification_of_this_controller": "pending",
+  "fresh_native_preflight": "not performed",
+  "native_clients_constructed_by_actual_intake": 0,
+  "cloud_changes": 0,
+  "live_catalog_queries": 0,
+  "live_retry": false,
+  "proof_admissions": 0,
+  "application_removals": 0,
+  "shared_teardown": false
+}
