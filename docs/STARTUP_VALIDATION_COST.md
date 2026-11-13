@@ -86,7 +86,7 @@ The combined Kubernetes/prepared-runner integration suite also passes all 113 ca
 | Service-account GET | 6.287 s | 4.322 s |
 | Pod GET | 6.479 s | 4.314 s |
 | One six-GET context model | 39.092 s | 26.119 s |
-| Two twelve-GET authentication contexts | 78.185 s | 52.238 s |
+| Two contexts, twelve GETs total | 78.185 s | 52.238 s |
 | Handshake limit | 30 s | 30 s |
 
 The modeled request cost improves about 33% from the previous measurement and about 48% from the original 100.695-second baseline. These are separate observations with possible network/load differences, not a controlled attribution of all improvement to the code. The model excludes TLS, TokenReview, future-child costs and variance; it remains above the fixed limit.
@@ -110,3 +110,21 @@ The next correction groups side-effect-free GET preparation and local signing in
 [Local verification](../evidence/aws-rebuild/writer-startup/local-read-brackets-local-verification.json) covers 128 distinct cases: a broader 127-case Kubernetes/TLS run and seven final drift cases overlap. Configuration, catalog, transport, both clocks and signing-mode changes during preparation refuse before an HTTP send and poison the client. Response-time configuration/clock drift and expired or reversed clocks still refuse on both signing paths. Repeated GETs perform fresh brackets; POST keeps five checks. Required source checks pass.
 
 Full hosted verification remains pending. No new native timing is claimed; the last completed model remains 52.238 seconds against thirty. No live retry, holder/job, policy/cache change or teardown occurs. The unrelated working-tree edit to a historical controller is excluded from clean archive testing and publication.
+
+## Local read brackets fully verified and measured
+
+[Exact-source verification](../evidence/aws-rebuild/writer-startup/local-read-brackets-source-verification.json) for `78816c5` passes 4,751 Python tests, 49 Terraform checks and 28 container checks. All 460 source inputs match, including 22 selected request-bracket cases. [Read-only native timing](../evidence/aws-rebuild/writer-startup/local-read-brackets-readonly-timing.json) completes against the existing helper.
+
+| Measurement | Prior source | Local read brackets |
+| --- | ---: | ---: |
+| Selection validation median | 0.838 s | 0.835 s |
+| Namespace GET | 4.423 s | 2.729 s |
+| Service-account GET | 4.322 s | 2.970 s |
+| Pod GET | 4.314 s | 2.569 s |
+| One context, six GETs | 26.119 s | 16.536 s |
+| Two contexts, twelve GETs total | 52.238 s | 33.073 s |
+| Handshake limit | 30 s | 30 s |
+
+The native model improves about 37% from the prior measurement, but remains above the fixed limit. It excludes TLS, TokenReview, future-child overhead and variance. Separate observations can differ in machine/network load, so do not treat this as a controlled attribution of all improvement to the code. One selection sample is 1.182 seconds, with the other four at 0.812–0.851 seconds; do not infer ample deadline margin from the median.
+
+Every metadata read returns 200. Eight delivery ancestors verify; all 84 history files and 25 catalog snapshots remain unchanged, and 418 runtime inputs match. The startup budget stays prepared and the diagnostic stops before scope preparation. No live retry, holder/job, configuration, policy/cache change, proof admission or teardown occurs. The next offline target is cost within full creation/selection validation; request brackets and the original timing limits remain in place.

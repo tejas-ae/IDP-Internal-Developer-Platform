@@ -1,0 +1,73 @@
+{
+  "observed_at": "2026-11-13T01:14:28.751019+00:00",
+  "classification": "Actual retained-helper read-only timing; explicit diagnostic stop before scope preparation",
+  "source_commit": "78816c5e29e5e898a4ae88a0a56d5ba8d66065cf",
+  "delivery_parents_observed": 8,
+  "selected_delivery_inventory_verified": true,
+  "proof_dependency_paths_redirected": 2,
+  "source_assertion_modified": false,
+  "source_assertion_bypassed": false,
+  "native_scope_created": false,
+  "custody_timings": {
+    "selection_scope_seconds": {
+      "samples": [
+        1.1816432079940569,
+        0.8349135000025854,
+        0.8505504160129931,
+        0.8116928340023151,
+        0.8233117080089869
+      ],
+      "median": 0.8349135000025854,
+      "min": 0.8116928340023151,
+      "max": 1.1816432079940569
+    },
+    "catalog_guard_seconds": {
+      "samples": [
+        0.013980749994516373,
+        0.012960915992152877,
+        0.013724000004003756,
+        0.013518792009563185,
+        0.013523749992600642
+      ],
+      "median": 0.013523749992600642,
+      "min": 0.012960915992152877,
+      "max": 0.013980749994516373
+    }
+  },
+  "authenticated_existing_parent_gets": [
+    {
+      "kind": "namespace",
+      "seconds": 2.7293404579977505,
+      "status": 200
+    },
+    {
+      "kind": "account",
+      "seconds": 2.970043417008128,
+      "status": 200
+    },
+    {
+      "kind": "pod",
+      "seconds": 2.5687911249988247,
+      "status": 200
+    }
+  ],
+  "operator_client_setup_seconds": 9.400328707997687,
+  "request_timing_status": "complete",
+  "local_startup_budget_state": "prepared",
+  "future_child_not_created_or_benchmarked": true,
+  "retained_files_unchanged": 84,
+  "catalog_tables_unchanged": 25,
+  "new_claim_or_helper_created": false,
+  "new_holding_job": false,
+  "cloud_resource_writes": 0,
+  "sql_proof_admission": false,
+  "application_resource_deletion": false,
+  "shared_teardown": false,
+  "startup_seconds": 60,
+  "handshake_seconds": 30,
+  "modeled_one_context_six_gets_seconds": 16.536350000009406,
+  "modeled_two_authentication_contexts_twelve_gets_seconds": 33.07270000001881,
+  "modeled_contexts_exceed_handshake_budget": true,
+  "model_excludes": "TLS, TokenReview, other setup, future-child overhead and latency variance; this is not an exact future startup benchmark",
+  "diagnostic_stopped_before_scope": true
+}

@@ -1668,3 +1668,7 @@ Source fea4119 passes full hosted verification: 4,736/49/28 with 460 archived in
 ## Group pure local read preparation inside request brackets
 
 Profile a six-generation creation fixture with simulated external services. Retain its earlier fixture setup stops. Keep full checks before preparation, before send and after response for GET plus local signing; preserve five checks for CLI and non-GET paths. All 128 distinct transport cases pass, including final seven-case pre-send drift rejection, repeated request freshness and POST guard counts. Required source checks pass; hosted verification follows. No new native timing, live retry or teardown. Leave the existing unrelated historical-controller edit untouched.
+
+## Verify request brackets and measure remaining validation cost
+
+Exact source 78816c5 passes full hosted verification: 4,751 Python, 49 Terraform and 28 container checks, matching 460 inputs and 22 request-bracket regression cases. Read-only timing completes with all metadata responses 200. The twelve-GET model improves from 52.24 to 33.07 seconds, still above the fixed thirty-second limit before other overhead. All 84 historical files and 25 table snapshots remain unchanged; 418 runtime inputs match. Continue creation/selection optimization offline. No new execution scope, live retry or teardown.
