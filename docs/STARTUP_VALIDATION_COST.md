@@ -138,3 +138,24 @@ The duplication is concentrated in acknowledged replacement: the base review rea
 [Local verification](../evidence/aws-rebuild/writer-startup/ack-parent-read-local-verification.json) passes all 293 focused cases across creation, replacement, image selection, acknowledgment, Kubernetes and real local TLS/child integration. Tests require one parent read per review in the original non-image-update fixture, two reads for two separate calls, independent returned snapshots and rejection of changed acknowledgment pointers/scopes, reservation digests, review pins and selected plans. Existing no-resend/creation gates still pass. Required source checks pass.
 
 [Local timing](../evidence/aws-rebuild/writer-startup/ack-parent-read-cost.json) records medians of 2.95 ms optimized, 8.54 ms with the two redundant parent reads restored, then 3.00 ms optimized (five samples per group). External services and the preparation are simulated; this does not establish a native deadline. Full hosted verification and fresh native timing remain required. The last completed model remains 33.073 seconds against thirty before other costs. All 84 history files and 418 runtime inputs match, and none of the changed modules belongs to the retained holder image. No new sender, live retry, holder/job, policy/cache change, proof admission or teardown occurs. The unrelated historical-controller edit remains untouched.
+
+## Acknowledgment traversal fully verified; model below the limit
+
+[Exact-source verification](../evidence/aws-rebuild/writer-startup/ack-parent-read-source-verification.json) for `5405b20` passes 4,757 Python tests, 49 Terraform checks and 28 container checks. All 460 archived source inputs match, including eight acknowledgment regressions. [Read-only timing and separate call profile](../evidence/aws-rebuild/writer-startup/ack-parent-read-readonly-timing.json) complete on that source and stop before scope preparation.
+
+| Measurement | Before acknowledgment delegation | After acknowledgment delegation |
+| --- | ---: | ---: |
+| Selection validation median | 0.835 s | 0.311 s |
+| Namespace GET | 2.729 s | 1.092 s |
+| Service-account GET | 2.970 s | 1.095 s |
+| Pod GET | 2.569 s | 1.092 s |
+| One context, six GETs | 16.536 s | 6.558 s |
+| Two contexts, twelve GETs total | 33.073 s | 13.116 s |
+| Handshake limit | 30 s | 30 s |
+| Profiled creation reads in one selection validation | 16 | 6 |
+
+The separate instrumented call confirms that duplicate ancestry walks were removed. Instrumented timing is not mixed into the five ordinary selection samples, whose range is 0.310–0.315 seconds. Cumulative profile timings overlap. The native model improves about 60% from the prior observation; different load/network conditions can affect comparisons.
+
+The model is below thirty seconds, but excludes TLS, TokenReview, future-child overhead and variance. It does not prove a complete future handshake or the sixty-second native startup. All three metadata reads return 200; eight delivery ancestors verify; 84 historical file hashes and 25 catalog snapshots match before/after, and 418 runtime inputs still match. The budget remains prepared. No new scope, holder/job, policy/cache change, proof admission, removal or shared teardown occurs.
+
+The diagnostic supplies the new exact-source receipts through two explicit dependency-path redirects while retaining the original verifier. The unconsumed controller still names its older fixed proof directory. Integrate latest-source proof selection without replacing historical receipts, then complete full read-only preflight and whole-startup accounting before preparing a bounded live proposal. No live retry is approved by this result.
