@@ -1,6 +1,6 @@
 # Restore default credential caching
 
-Status: native preparation passed; not approved or executed. This addresses the cache change from the consumed `e74e8793` window, not a new writer verification attempt.
+Status: owner approved exact publication `b710070`; the one restoration update completed and independent native readback verifies default Active/Ready generation 19. This approval is consumed. This addresses the cache change from the consumed `e74e8793` window, not a new writer verification attempt.
 
 The approved disable request timed out locally but AWS applied it successfully. Independent native reads find the exact add-on Active and same agent Ready at generation 18, with only `--max-cache-size 0` added. Read-only update history identifies one successful update in the original request interval with the requested configuration. The original unknown-response journal and stopped controller record remain intact.
 
@@ -19,3 +19,11 @@ The original controller requires its own returned-and-verified acknowledgment be
 One shared-agent rollout can briefly interrupt new credential requests. A missing response remains a consumed send and stops for read-only reconciliation; do not replay. Preparation validates all 460 imported source inputs, the exact SDK request shape and native preconditions. The prepared source compiles and refuses both optimized Python modes. This is not a full product-suite rerun or live restoration result.
 
 No helper/Secret replacement, configuration release, GitHub job/secret, S3 delivery, writer credential/sample/probe/deny, permission grant, SQL proof admission, application removal or shared teardown is included. The writer verification window stays stopped.
+
+## Actual restoration result
+
+The owner explicitly approves restoration only. The published controller bytes and scope match; fresh native checks pass. One separate exclusive restoration claim and one SDK `UpdateAddon` call return an update ID. Read-only polling verifies success, then native inspection verifies default configuration, the original daemonset spec and Ready generation nineteen. A fresh-process readback independently confirms these postconditions.
+
+The original unacknowledged application journal and stopped-window journal are byte-identical; they are not rewritten as successful. The separate restoration receipt resolves the operational cache state. The application remains Healthy/Synced. The same helper is Pending/unstarted with its Secret absent; all three service denies remain absent. All eighty-four history files, twenty-five catalog table snapshots and 418 active runtime inputs match. No writer retry, job, transport, credential sample, permission grant, SQL proof, application removal or shared teardown occurs. [Actual independent result](../evidence/aws-rebuild/writer-startup/cache-default-restoration-result.json).
+
+No further live verification is authorized. Preserve the original stopped window and uncertain response, the completed restoration record and the pending helper.
