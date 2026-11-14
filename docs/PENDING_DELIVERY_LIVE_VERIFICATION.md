@@ -1,6 +1,6 @@
 # Corrected pending-helper verification proposal
 
-Status: owner approved exact publication `cb98a58`; its initial launcher stopped during read-only IAM preparation before an execution claim or cloud write. The live window remains unexecuted. No automatic re-entry is authorized. This new window targets `demo-team/release-75070aaa68ca`. The preceding approved window stopped at local preparation and is consumed. Its source, claims and execution record remain intact.
+Status: owner approved exact publication `cb98a58` and one preclaim continuation at `f3f86fd`. The original window is now claimed and consumed; it stopped at pre-release resource binding, and default cache restoration verified. No further replay is authorized. This new window targets `demo-team/release-75070aaa68ca`. The preceding approved window stopped at local preparation and is consumed. Its source, claims and execution record remain intact.
 
 ## Exact binding
 
@@ -49,4 +49,8 @@ No helper replacement, new image/repository, permission grant, SQL proof admissi
 
 The approved launcher passes local provenance checks, but native preparation stops during a publisher-role IAM read with `sdk_transport_read_failed`, before `execute_combined` creates its exclusive claim. The initial launcher intent, stderr and unsuccessful return remain retained. No cache/holder/job/policy operation occurs. A separate read-only audit later succeeds and verifies unchanged resources, all ninety-seven file pins and twenty-five catalog snapshots. The original transport root cause is not established.
 
-The window approval exists while its execution claim does not. This is distinct from a claimed window stopping after partial effects. Neither state permits silent replay under the published no-automatic-retry rule. [One proposed preclaim continuation](PENDING_PREFLIGHT_CONTINUATION.md) preserves the original approval and failed diagnostics and adds no second set of effects. It remains unapproved.
+At that initial stop, the window approval existed while its execution claim did not; the later claimed result below supersedes that checkpoint. This is distinct from a claimed window stopping after partial effects. Neither state permits silent replay under the published no-automatic-retry rule. [One proposed preclaim continuation](PENDING_PREFLIGHT_CONTINUATION.md) preserves the original approval and failed diagnostics and adds no second set of effects. It remains unapproved.
+
+## Claimed window result
+
+The separately approved preclaim continuation now claims and executes this window once. Actual effects include two cache rollouts, one private fetch secret/holding job, a distinct local delivery branch, the complete coordinator and a reserved configuration send. Resource binding stops before Secret delivery on `secret_release_effects_not_started`. Independent readback confirms default cache Ready generation twenty-one, Pending/unstarted helper/Secret absence, healthy application, absent denies and zero credential/probe records. The holding job is completed with failure. Preserve all claims, the reserved send and the original failed preflight. [Diagnosis, actual evidence and required offline correction](PRE_RELEASE_RESOURCE_BINDING.md). No further live retry or teardown is authorized.
