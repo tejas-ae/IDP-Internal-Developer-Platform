@@ -2044,3 +2044,152 @@ def test_successor_rejects_substituted_root_and_changed_ancestor_claim(completed
         finally:
             ancestor._claim_value = original
         cap.current()
+
+
+@pytest.fixture
+def completed_observed_child(completed_prepared_child, unstarted_partial):
+    prepared = unstarted_partial[0][0][0]
+    with observed_recovery(completed_prepared_child) as cap:
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, cap):
+            pass
+        directory, claim = cap.directory, cap.claim_path
+    hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.iterdir()}
+    return completed_prepared_child, directory, claim, hashes
+
+
+def observed_custody_args(case):
+    (
+        ((ancestry, _, completed_claim, completed_hashes), _, prepared_claim, prepared_hashes),
+        _,
+        claim,
+        hashes,
+    ) = case
+    return ancestry, {
+        "completed_hashes": completed_hashes,
+        "completed_claim_hash": hashlib.sha256(completed_claim.read_bytes()).hexdigest(),
+        "prepared_hashes": prepared_hashes,
+        "prepared_claim_hash": hashlib.sha256(prepared_claim.read_bytes()).hexdigest(),
+        "observed_hashes": hashes,
+        "observed_claim_hash": hashlib.sha256(claim.read_bytes()).hexdigest(),
+    }
+
+
+def test_completed_observed_review_is_read_only_and_holds_original_locks(completed_observed_child):
+    import fcntl
+
+    from platform_core.writer_completed_observed_review import review_completed_observed_preparation
+
+    _, directory, claim, hashes = completed_observed_child
+    before, original_claim = contents(directory), claim.read_bytes()
+    ancestry, options = observed_custody_args(completed_observed_child)
+    with review_completed_observed_preparation(*ancestry, **options) as report:
+        assert report["observed_hashes"] == hashes and report["existing_preparation_locks"] == 13
+        assert report["retry_authorized"] is report["remote_credentials_absent_proven"] is False
+        assert report["new_journals_created"] == 0
+        for name in LOCKS:
+            with (directory / name).open("rb") as handle:
+                with pytest.raises(BlockingIOError):
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    assert contents(directory) == before and claim.read_bytes() == original_claim
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "extra",
+        "claim",
+        "probe",
+        "acquisition",
+        "remote",
+        "observation",
+        "publisher",
+        "runner",
+        "busy",
+        "after_yield",
+        "same_bytes_replaced",
+    ],
+)
+def test_completed_observed_review_rejects_drift_and_progress(completed_observed_child, fault):
+    import fcntl
+    from contextlib import ExitStack
+
+    from platform_core.writer_completed_observed_review import review_completed_observed_preparation
+
+    _, directory, claim, hashes = completed_observed_child
+    ancestry, options = observed_custody_args(completed_observed_child)
+    if fault == "extra":
+        (directory / "unexpected.json").write_text("{}")
+    elif fault == "claim":
+        claim.write_text("{}")
+    elif fault in {"probe", "acquisition", "remote", "observation", "publisher", "runner"}:
+        name, key = {
+            "probe": ("publisher-probes.json", "requests"),
+            "acquisition": ("acquisitions.json", "slots"),
+            "remote": ("remote-acquisitions.json", "requests"),
+            "observation": ("holder-observations.json", "observations"),
+            "publisher": ("publisher-fence.json", "component"),
+            "runner": ("runner-fence.json", "state"),
+        }[fault]
+        path = directory / name
+        value = json.loads(path.read_text())
+        if fault == "publisher":
+            value[key]["steps"] = {"identity": {"state": "dispatched"}}
+        else:
+            value[key] = "dispatched" if fault == "runner" else {"attempt": {}}
+        path.write_text(json.dumps(value))
+        options["observed_hashes"][name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    with ExitStack() as stack:
+        if fault == "busy":
+            handle = stack.enter_context((directory / "acquisitions.lock").open("rb"))
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(Rejected):
+            with review_completed_observed_preparation(*ancestry, **options):
+                if fault == "after_yield":
+                    (directory / "acquisitions.json").write_text("{}")
+                elif fault == "same_bytes_replaced":
+                    path = directory / "publisher-probes.json"
+                    replacement = directory / "temporary.json"
+                    replacement.write_bytes(path.read_bytes())
+                    replacement.chmod(0o600)
+                    replacement.replace(path)
+
+
+def test_binding_successor_claims_only_new_child_and_preserves_parent(
+    completed_observed_child, unstarted_partial
+):
+    from platform_core.writer_binding_successor import BindingPreparationSuccessor
+
+    _, directory, claim, _ = completed_observed_child
+    before, original_claim = contents(directory), claim.read_bytes()
+    ancestry, options = observed_custody_args(completed_observed_child)
+    prepared = unstarted_partial[0][0][0]
+    with BindingPreparationSuccessor(*ancestry, **options) as cap:
+        assert cap.directory != directory and not cap.directory.exists() and not cap.claim_path.exists()
+        assert cap.retained_preparation.directory == directory
+        assert cap.directory.parent.name == "writer-binding-successors"
+        cap.directory.mkdir(parents=True, mode=0o700)
+        with make(prepared, cap) as operator:
+            assert set(contents(operator.directory)) == JOURNALS | LOCKS | {RECEIPT}
+            assert operator.acquisitions._load()["slots"] == {} and operator.probes._load()["requests"] == {}
+        child, child_claim = cap.directory, cap.claim_path
+    assert contents(directory) == before and claim.read_bytes() == original_claim
+    with pytest.raises(Rejected, match="child_claimed"):
+        with BindingPreparationSuccessor(*ancestry, **options):
+            pass
+    retained_child = contents(child)
+    with BindingPreparationSuccessor(*ancestry, create=False, **options) as existing:
+        assert existing.directory == child and existing.claim_path == child_claim
+        with pytest.raises(Rejected, match="existing_only"):
+            existing.unprogressed()
+    assert contents(child) == retained_child
+
+
+def test_binding_successor_refuses_changed_inputs_and_rechecks_ancestry(completed_observed_child):
+    from platform_core.writer_binding_successor import BindingPreparationSuccessor
+
+    ancestry, options = observed_custody_args(completed_observed_child)
+    with BindingPreparationSuccessor(*ancestry, **options) as cap:
+        cap.observed_hashes["publisher-probes.json"] = "f" * 64
+        with pytest.raises(Rejected, match="scope_changed"):
+            cap.current()
