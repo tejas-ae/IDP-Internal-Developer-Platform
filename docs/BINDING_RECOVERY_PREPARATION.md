@@ -13,7 +13,7 @@ Tests use real private files, locks and operator construction with simulated ext
 
 ## Integration still required
 
-This is preparation infrastructure, not a ready live window. The pending-helper controller has not been switched to the new successor. It still needs explicit composition with a separately reserved configuration send and a fresh private delivery that preserves both the unused journal and its failed distinct branch. The existing strict Secret-release and delivery preparation-type checks remain unchanged and must not be bypassed. The old reserved send cannot be reconstructed from saved flags.
+The offline [controller, separate-send and failed-branch integration](BINDING_RECOVERY_INTEGRATION.md) is now implemented and locally tested in source `3eff3ee`. It adds only the exact concrete preparation type and predecessor relationship to the strict gates. The consumed pending-helper driver is not replayed or switched in place. A new reviewed live-window driver and current read-only scope remain to be prepared after exact-source verification; the old send cannot be reconstructed from saved flags.
 
 After integration and verification, a read-only scope must reconcile the original helper, absent Secret, default cache and service authority. Any live proposal must state the exact new effects and require fresh approval. No actual successor directory, claim, Secret reservation, workflow or cloud resource is created by this offline work. No retry, proof admission, removal or teardown is authorized.
 
@@ -21,4 +21,4 @@ After integration and verification, a read-only scope must reconcile the origina
 
 The earlier binding correction `1265d72` is fully verified: **4,852 Python tests, 49 Terraform checks and 28 container checks**, matching 466 inputs. [Exact-source evidence](../evidence/aws-rebuild/writer-startup/pre-release-resource-binding-source-verification.json).
 
-The newer preparation source has its own [normal CI run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43555031536). The earlier successful result does not verify these added components or authorize their use against retained runtime state.
+Preparation source `3b9d86d` now passes its own [normal CI run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43555031536): **4,866 Python tests, 49 Terraform checks and 28 container checks**, matching 468 inputs and all fourteen new regressions. [Exact-source evidence](../evidence/aws-rebuild/writer-startup/binding-successor-source-verification.json). This result does not verify the newer integrated source or authorize live execution.

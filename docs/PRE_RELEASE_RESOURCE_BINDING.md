@@ -28,6 +28,6 @@ All eighty-four earlier histories, twenty-five catalog snapshots and 418 runtime
 
 ## Remaining work
 
-1. Complete verification and controller/delivery/send integration for the separate [recovery preparation](BINDING_RECOVERY_PREPARATION.md). The binding correction itself has passed exact-source hosted verification.
-2. Design a separately claimed continuation for the complete but unacquired coordinator and reserved, unreleased configuration send. Existing claims and source/profile selections must remain unchanged; do not infer a reusable session from empty credential records.
-3. Complete a new read-only scope before requesting any further live authority. No replay, cleanup or teardown is authorized.
+1. Complete exact-source hosted verification for the newer [controller/delivery/send integration](BINDING_RECOVERY_INTEGRATION.md). Both the binding correction and separate preparation have passed their own earlier hosted verification.
+2. Prepare a new read-only intake and bounded driver using the separately claimed continuation and send, preserving the complete retained coordinator, original reserved send and failed delivery branch. Do not infer a reusable session from empty credential records or repin the consumed intake.
+3. Reconcile current native state and publish a concrete new scope before requesting any further live authority. No replay, cleanup or teardown is authorized.

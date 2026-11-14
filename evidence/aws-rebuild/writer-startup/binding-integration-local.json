@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "observed_at": "2026-11-14T04:39:37.317472+00:00",
+  "classification": "Offline binding controller, distinct failed-branch delivery and separately reserved send; native services simulated",
+  "source_commit": "3eff3ee636c3c1a239f744c66389e1ab3f981038",
+  "source_sha256": {
+    "src/platform_core/writer_binding_successor.py": "30eb95d8e0ccd036cb27a1e2623d8aadd6f35c7dce7b92dc61d5e59a788c9090",
+    "src/platform_core/writer_binding_delivery.py": "f664037640efd2a67481d7c45688f6231a014d5ce4bff8b6e987154d1249c679",
+    "src/platform_core/writer_binding_controller.py": "226ae1375686a40db6a6185f287dd03c78cb71735bbf0b895ea10bc5f07c1f7b",
+    "src/platform_core/writer_secret_release.py": "820ef399493025a3e1a2f1a2114b66d2522a8a4ee22233a38ebe496e3ef5f7bc",
+    "src/platform_core/writer_delivery_recovery.py": "e454115a6cd910109286b4f8202e852db7fc68c78da0027b9acdd6dde1cfa8af",
+    "tests/test_writer_preparation_continuation.py": "d0a5ca2b0606609e44e60a7a9cd8bf3fbbb2ddd0a420fee64efe4980927b31d7"
+  },
+  "distinct_passing_cases_verified": 28,
+  "new_cases": 17,
+  "existing_release_cases": 11,
+  "regression_runs": [
+    {
+      "report_sha256": "d181780be8b93f5b98ac8eeee6b9f9618986b0b38761dc5574d3bda0bdb584c0",
+      "counts": {
+        "tests": 28,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "report_sha256": "e1d7ad12018817c8b269b3a17ea0b7c770feb1369aa8c26d5420883190fcb540",
+      "counts": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "report_sha256": "297c9b50c596bc70930821fe8601d840f77797bfdf0efb0c0f1df2a196f873ca",
+      "counts": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "resolved_test_expectation": "The reused workflow reply is retained as returned/unvalidated; external refusal is sanitized to unresolved_no_resend. Final one-case rerun passes. Production code did not change between runs.",
+  "all_other_test_and_fixture_code_unchanged": true,
+  "current_unresolved_regression_failures": 0,
+  "unchanged_effect_guards_and_deadlines": {
+    "OriginalWriterOperator.guard": true,
+    "PreparedSecretRelease._guard": true,
+    "src/platform_core/writer_startup.py": true,
+    "src/platform_core/writer_release.py": true,
+    "src/platform_core/writer_kubernetes.py": true
+  },
+  "ruff_check": "passed",
+  "ruff_format_checked_files": 375,
+  "retained_execution_files_checked_unchanged": 15,
+  "actual_aws_requests": 0,
+  "live_jobs_dispatched": 0,
+  "actual_successor_directory_created": false,
+  "actual_secret_reservation_created": false,
+  "original_send_restored": false,
+  "live_retry_performed": false,
+  "proof_admission": false,
+  "resource_deletions": 0,
+  "shared_teardown": false,
+  "live_window_driver_prepared": false,
+  "fresh_native_scope_performed": false,
+  "hosted_verification_status": "new source CI pending; not claimed as passed"
+}
