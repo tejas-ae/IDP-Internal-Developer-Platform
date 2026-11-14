@@ -249,6 +249,22 @@ class PreparedSecretRelease:
         require(self._acquisitions is None, "secret_release_acquisitions_already_bound")
         self._acquisitions = acquisitions
 
+    def _binding_guard(self, operator):
+        """Validate adapter attachment without granting an effectful guard."""
+        with self._mutex:
+            if self._phase != "ready":
+                require(self._phase == "released", "secret_release_binding_not_ready")
+                self._guard(operator)
+                return
+            self._match(operator)
+            require(
+                threading.get_ident() == self._thread
+                and not operator._preparing
+                and self.startup.state == self.release.state == "prepared",
+                "secret_release_binding_preparation_only",
+            )
+            self._empty(operator)
+
     def _runner_selection(self, operator):
         """Refresh observations without changing the frozen configuration sources."""
         from platform_core import runner_fence

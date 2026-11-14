@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from test_pending_helper_window import controller as pending_controller
 from test_prepared_recovery_controller import window as recovery_controller
 from test_unstarted_helper_window import controller
 from test_writer_exchange import certificates as runtime_certificates
@@ -523,6 +524,207 @@ def test_empty_operator_assembles_before_exact_secret_release(handoff_case):
         operator.guard(operator.binding)
         assert operator.acquisitions._load()["slots"] == {}
         assert operator.remote.read()["requests"] == {}
+
+
+@pytest.fixture
+def connected_preparation(secret_case, monkeypatch):
+    """Real binder/adapters/operator; only native snapshot responses are simulated."""
+    import hashlib
+    from contextlib import ExitStack
+
+    from platform_core.deletion_inventory import checksum
+    from platform_core.writer_connections import RetainedAwsIdentity
+    from platform_core.writer_resource_reads import ConnectedWriterResources, OriginalWriterReadPool
+
+    s = secret_case
+    selection, catalog = s["creation"].selection, s["catalog"]
+    original = s["secret_sources"]
+    with ExitStack() as stack:
+        identity = RetainedAwsIdentity(selection)
+        pool = stack.enter_context(OriginalWriterReadPool(identity, catalog))
+        tool = s["tool"]
+        resources = ConnectedWriterResources(
+            identity, catalog, tool, hashlib.sha256(tool.read_bytes()).hexdigest(), read_pool=pool
+        )
+        # Target selection is a fixture input; real adapters retain their write guards.
+        resources.selected = deepcopy(
+            {"publisher": original.publisher_selected, "runner": original.runner_selected}
+        )
+        resources.selected_sha256 = checksum(resources.selected)
+        monkeypatch.setattr(resources.publisher_api, "snapshot", original.publisher_api.snapshot)
+        monkeypatch.setattr(resources.runner_api, "snapshot", original.runner_api.snapshot)
+        monkeypatch.setattr(resources.state, "observation", original.state_reader)
+        monkeypatch.setattr(resources.associations, "collect", original.association_reader)
+        monkeypatch.setattr(
+            resources, "_execute", lambda *a, **kw: pytest.fail("Unexpected native resource dispatch")
+        )
+        gate = HolderReleaseGate(s["startup"])
+        client = stack.enter_context(
+            s["make"](catalog=catalog, creation=s["creation"], startup=s["startup"], release=gate)
+        )
+        runner = PodStdioHoldingReader(
+            catalog.binding, s["startup"].selected, client, catalog.guard, clock=catalog.clock
+        )
+        sources = resources.sources(
+            original.publisher_holder,
+            runner,
+            original.publications,
+            original.jobs,
+            original.deployment_selection,
+            original.deployment_reader,
+        )
+        directory = selection.root / ".local/cloud/writer-actions" / checksum(catalog.binding)
+        directory.mkdir(parents=True, mode=0o700)
+        s.update(
+            resources=resources,
+            prepared_client=client,
+            connected_sources=sources,
+            release_gate=gate,
+            connected_stack=stack,
+        )
+        yield s
+
+
+@pytest.fixture
+def connected_release(connected_preparation):
+    from platform_core.writer_bootstrap import OriginalWriterOperator
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = connected_preparation
+    handoff = PreparedSecretRelease(s["prepared_client"], s["connected_sources"], s["secret_body"]).reserve()
+    operator = s["connected_stack"].enter_context(
+        OriginalWriterOperator(
+            s["creation"].selection,
+            s["catalog"],
+            s["connected_sources"],
+            create=True,
+            startup=s["startup"],
+            pre_release=handoff,
+        )
+    )
+    s.update(handoff=handoff, prepared_operator=operator)
+    return s
+
+
+def test_connected_resources_bind_before_release_without_unlocking_effects(connected_release):
+    from platform_core.publication_fence import policies
+    from platform_core.runner_fence import runner_policy
+
+    s = connected_release
+    resources, operator = s["resources"], s["prepared_operator"]
+    before = {p.name: p.read_bytes() for p in operator.directory.iterdir()}
+    resources.bind(operator)
+    assert resources.operator is operator
+    assert {p.name: p.read_bytes() for p in operator.directory.iterdir()} == before
+    assert not secret_posts(s) and s["startup"].state == s["release_gate"].state == "prepared"
+    with pytest.raises(Rejected, match="effects_not_started"):
+        operator.guard(operator.binding)
+    with pytest.raises(Rejected, match="effects_not_started"):
+        operator.acquisitions._current("runner")
+    with pytest.raises(Rejected, match="effects_not_started"):
+        resources.publisher_api.put("identity", policies(resources.repository_arn)["identity"])
+    with pytest.raises(Rejected, match="effects_not_started"):
+        resources.publisher_api.put("repository", policies(resources.repository_arn)["repository"])
+    with pytest.raises(Rejected, match="effects_not_started"):
+        resources.runner_api.put(runner_policy())
+    assert {p.name: p.read_bytes() for p in operator.directory.iterdir()} == before
+    s["prepared_client"].release_prepared_holder(s["handoff"])
+    assert len(secret_posts(s)) == 1
+    with pytest.raises(Rejected, match="effects_not_started"):
+        operator.guard(operator.binding)
+    running_handoff_pod(s)
+    operator.guard(operator.binding)
+    assert resources.operator is operator
+    with pytest.raises(Rejected, match="original_operator"):
+        resources.bind(operator)
+    assert len(secret_posts(s)) == 1
+
+
+@pytest.mark.parametrize(
+    "fault", ["binding", "sources", "publisher_api", "runner_api", "closed", "record", "progress", "startup"]
+)
+def test_pre_release_binding_refuses_foreign_or_progressed_components(connected_release, fault):
+    s = connected_release
+    resources, operator = s["resources"], s["prepared_operator"]
+    if fault == "binding":
+        resources.binding = resources.binding | {"service_id": str(uuid4())}
+    elif fault == "sources":
+        resources.bundle = replace(resources.bundle)
+    elif fault == "publisher_api":
+        resources.publisher_api = object()
+    elif fault == "runner_api":
+        resources.runner_api = object()
+    elif fault == "closed":
+        operator.close()
+    elif fault == "record":
+        s["creation"].pinned.digest = "f" * 64
+    elif fault == "progress":
+        operator.publisher.journal["steps"]["identity"] = {"state": "dispatched"}
+    else:
+        s["startup"].fail()
+    with pytest.raises(Rejected):
+        resources.bind(operator)
+    assert resources.operator is None and not secret_posts(s)
+
+
+def test_pre_release_binding_refuses_another_thread(connected_release):
+    import threading
+
+    s = connected_release
+    errors = []
+
+    def bind():
+        try:
+            s["resources"].bind(s["prepared_operator"])
+        except BaseException as error:
+            errors.append(error)
+
+    thread = threading.Thread(target=bind)
+    thread.start()
+    thread.join(5)
+    assert not thread.is_alive() and len(errors) == 1
+    assert isinstance(errors[0], Rejected) and str(errors[0]) == "secret_release_binding_preparation_only"
+    assert s["resources"].operator is None and not secret_posts(s)
+
+
+def test_pending_controller_binds_real_resources_before_single_secret_send(
+    connected_preparation, pending_controller, monkeypatch
+):
+    s, m = connected_preparation, pending_controller
+    live = dict(
+        client=s["prepared_client"],
+        preparation=None,
+        stack=s["connected_stack"],
+        selection=s["creation"].selection,
+        catalog=s["catalog"],
+        budget=s["startup"],
+        resources=s["resources"],
+        tools={"kubectl": Path("/tmp/fixture-kubectl"), "aws": s["tool"]},
+        installed={
+            "kubectl_binary_sha256": "a" * 64,
+            "aws_binary_sha256": "b" * 64,
+            "attach_kubeconfig": "/tmp/fixture-kubeconfig",
+            "kubeconfig_sha256": "c" * 64,
+        },
+    )
+    monkeypatch.setattr(m, "PreparedHolderAttachment", lambda *a, **kw: object())
+    monkeypatch.setattr(m, "server_context", lambda: object())
+    observed = []
+
+    def observe(path):
+        if path == s["secret_path"].rsplit("/", 1)[0]:
+            op = s["resources"].operator
+            observed.append(op is not None and op.pre_release._phase == "sending")
+
+    s["after"] = observe
+    op = m.prepare_and_release_holder(live, s["connected_sources"], s["secret_body"])
+    assert s["resources"].operator is op and observed == [True] and len(secret_posts(s)) == 1
+    assert op.acquisitions._load()["slots"] == {} and s["startup"].state == "prepared"
+    with pytest.raises(Rejected, match="effects_not_started"):
+        op.guard(op.binding)
+    with pytest.raises(Rejected):
+        s["prepared_client"].release_prepared_holder(op.pre_release)
+    assert len(secret_posts(s)) == 1
 
 
 @pytest.mark.parametrize("route", ["ordinary", "early_handoff", "second_reservation"])

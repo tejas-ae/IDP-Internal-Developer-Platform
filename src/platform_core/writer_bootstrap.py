@@ -196,6 +196,18 @@ class OriginalWriterOperator:
         self._owned()
         return snapshot
 
+    def _guard_resource_binding(self, binding):
+        """Attach the exact resource adapters while an empty operator is ready."""
+        if self.pre_release is None:
+            return self.guard(binding)
+        self.pre_release._binding_guard(self)
+        self._owned()
+        require(binding == self.binding, "writer_bootstrap_original_binding")
+        snapshot = self.catalog.guard(deepcopy(binding))
+        self._owned()
+        self.pre_release._binding_guard(self)
+        return snapshot
+
     def _inventory(self, *, complete):
         self._owned()
         actual = {p.name for p in self.directory.iterdir()}

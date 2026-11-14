@@ -392,7 +392,7 @@ class OriginalWriterResources:
             and operator.runner.api is self.runner_api,
             "writer_sources_original_operator",
         )
-        operator.guard(deepcopy(self.binding))
+        operator._guard_resource_binding(deepcopy(self.binding))
         self.operator = operator
 
 
