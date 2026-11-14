@@ -36,6 +36,21 @@ class BindingPreparationSuccessor(ObservedStartupRecovery):
             "observed_claim_sha256": self.observed_claim_hash,
         }
 
+    def match_creation(self, creation):
+        """Bind the retained helper to this exact locked predecessor."""
+        from platform_core.holder_creation import HolderCreationJournal
+
+        self.current()
+        require(
+            isinstance(creation, HolderCreationJournal)
+            and self.create is True
+            and creation.fd is not None
+            and creation.replacement is not None
+            and creation.replacement.writer_preparation is self.retained_preparation,
+            "writer_binding_original_creation",
+        )
+        self.match(creation.selection, creation.plan.catalog, creation.binding)
+
     def __enter__(self):
         require(not self.used and not self.closed, "writer_continuation_already_used")
         self.used = True

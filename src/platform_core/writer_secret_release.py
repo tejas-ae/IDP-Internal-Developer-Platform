@@ -41,8 +41,11 @@ class PreparedSecretRelease:
         creation = client.creation
         if successor is not None:
             from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+            from platform_core.writer_binding_successor import BindingPreparationSuccessor
             from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
 
+            if type(preparation) is BindingPreparationSuccessor:
+                preparation.match_creation(creation)
             require(
                 type(successor) is UnstartedSecretReservation and successor.custody.creation is creation,
                 "secret_release_original_successor",
@@ -52,7 +55,7 @@ class PreparedSecretRelease:
                 (creation.replacement is None and preparation is None)
                 or (
                     creation.replacement is not None
-                    and type(preparation) is UnstartedPreparationSuccessor
+                    and type(preparation) in {UnstartedPreparationSuccessor, BindingPreparationSuccessor}
                     and preparation.create is True
                     and preparation.retained_preparation is creation.replacement.writer_preparation
                 ),

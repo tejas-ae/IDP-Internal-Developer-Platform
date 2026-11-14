@@ -2193,3 +2193,532 @@ def test_binding_successor_refuses_changed_inputs_and_rechecks_ancestry(complete
         cap.observed_hashes["publisher-probes.json"] = "f" * 64
         with pytest.raises(Rejected, match="scope_changed"):
             cap.current()
+
+
+@pytest.fixture
+def binding_failed_parent(completed_prepared_child, creation_case, certificates, monkeypatch):
+    # This fixture uses real read time, as its catalog query already does.
+    monkeypatch.setattr(creation_case["source"].publisher_holder, "clock", creation_case["catalog"].clock)
+    yield from failed_parent.__wrapped__(creation_case, certificates)
+
+
+@pytest.fixture
+def binding_integration(
+    completed_prepared_child, unstarted_partial, binding_failed_parent, setup, certificates, monkeypatch
+):
+    """Real journals/binder/release; native observations and POST are simulated."""
+    import ssl
+    import threading
+    from contextlib import ExitStack
+    from dataclasses import replace
+    from datetime import timedelta
+    from uuid import uuid4
+
+    import botocore.auth
+    import httpx
+    from test_writer_delivery import ready
+    from test_writer_pod import endpoint
+
+    from platform_core.deletion_inventory import object_pin
+    from platform_core.publication_fence import durable_save
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.writer_attach import PodStdioHoldingReader
+    from platform_core.writer_binding_delivery import BindingPublisherDelivery
+    from platform_core.writer_binding_successor import BindingPreparationSuccessor
+    from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
+    from platform_core.writer_release import HolderReleaseGate
+    from platform_core.writer_secret_release import PreparedSecretRelease
+    from platform_core.writer_startup import HolderStartupBudget
+    from platform_core.writer_unissued_delivery import UnissuedPublisherDelivery
+
+    prepared, h, d = unstarted_partial[0][0][0], binding_failed_parent, setup
+    objects = h["s"]["objects"]
+    plan = RunnerHolderPod(h["catalog"], h["parent"].plan.image)
+    pod = deepcopy(h["pod"])
+    pod["metadata"].update(uid=str(uuid4()), resourceVersion="4")
+    issuer = h["plan"].selected["context"]["issuer"]
+    state = {"posts": [], "present": False, "after_post": lambda: None}
+
+    def client_for(creation, budget=None, gate=None):
+        client = object.__new__(OriginalKubernetesClient)
+        ORIGINAL_CLIENT.__init__(
+            client,
+            base_url="https://eks.invalid",
+            transport=httpx.MockTransport(lambda r: pytest.fail("Unexpected transport")),
+        )
+        client.creation, client.startup, client.release = creation, budget, gate
+        client._original_startup, client._original_release = budget, gate
+        client.catalog, client.clock = creation.plan.catalog, creation.plan.catalog.clock
+        client.authenticated, client.poisoned = True, False
+        client.creation_mutex = threading.Lock()
+        client._current = lambda: None
+
+        def pending():
+            check = RunnerHolderPod(client.catalog, plan.image)
+            assert (
+                check.select(
+                    objects["namespace"],
+                    objects["service_account"],
+                    pod,
+                    issuer,
+                    reviewed_pod_pin=plan.selected["pod"],
+                )
+                == plan.selected
+            )
+
+        def absent(kind):
+            if kind != "secret" or state["present"]:
+                raise Rejected("fixture_secret_not_absent")
+
+        def post(path, *, json, **kwargs):
+            handoff = client._pending_secret_release
+            handoff._authorize(client, json)
+            assert state["resources"].operator is handoff._operator
+            assert budget.state == "prepared" and gate.state == "waiting"
+            state["posts"].append(path)
+            state["present"] = True
+            returned = deepcopy(json)
+            returned["metadata"].update(uid=str(uuid4()), resourceVersion="5")
+            state["after_post"]()
+            return httpx.Response(201, json=returned)
+
+        client._pending_holder, client._absent_creation, client.post = pending, absent, post
+        return client
+
+    def sources_for(cap, client, resources=None):
+        reader = PodStdioHoldingReader(
+            cap.binding, plan.selected, client, cap.catalog.guard, clock=cap.catalog.clock
+        )
+        original = prepared[3]
+        if resources is None:
+            return replace(original, runner_holder=reader)
+        return resources.sources(
+            original.publisher_holder,
+            reader,
+            original.publications,
+            original.jobs,
+            original.deployment_selection,
+            original.deployment_reader,
+        )
+
+    def expire(path):
+        row = json.loads(path.read_bytes())
+        old = d["b"]["catalog"].clock().replace(microsecond=0) - timedelta(seconds=1200)
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                botocore.auth,
+                "get_current_datetime",
+                lambda remove_tzinfo=True: old.replace(tzinfo=None) if remove_tzinfo else old,
+            )
+            url = d["sdk"].generate_presigned_url(
+                "get_object",
+                Params={
+                    "Bucket": row["scope"]["bucket"],
+                    "Key": f"holder-bootstrap/{checksum(row['binding'])}/{row['nonce']}/publisher.json",
+                    "ExpectedBucketOwner": row["scope"]["owner"],
+                },
+                ExpiresIn=600,
+                HttpMethod="GET",
+            )
+        row["grant"].update(
+            created_at=old.isoformat(), expires_at=(old + timedelta(seconds=600)).isoformat(), url=url
+        )
+        durable_save(path, row)
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    with observed_recovery(completed_prepared_child) as old:
+        review = HolderReplacementReview(
+            h["parent"], h["failed_pod"], h["acknowledged_secret"], writer_preparation=old
+        )
+        creation = HolderCreationJournal(h["selection"], plan, create=True, replacement=review)
+        creation.directory.mkdir(parents=True, mode=0o700)
+        with creation:
+            body = creation.prepare_pod()
+            creation.dispatch("pod", body)
+            creation.claim_send("pod", body)
+            creation.acknowledge("pod", body, pod)
+            plan.select(
+                objects["namespace"],
+                objects["service_account"],
+                pod,
+                issuer,
+                reviewed_pod_pin=object_pin(pod, "Pod", plan.name, plan.namespace),
+            )
+            with d["make"](create=True) as parent:
+                ready(d, parent)
+            parent_digest = expire(d["directory"] / "delivery.json")
+            args = (
+                creation.selection,
+                old.catalog,
+                d["github"],
+                d["sdk"],
+                "idp-state-abcdefghijklmnop",
+                "111122223333",
+                d["source"],
+                d["endpoint"],
+                certificates["ca"],
+            )
+            unused = RecoveredPublisherDelivery(
+                *args,
+                original_creation=creation,
+                parent_sha256=parent_digest,
+                writer_preparation=old,
+                create=True,
+            )
+            unused_dir = (
+                creation.selection.root / ".local/cloud/writer-delivery-recovery" / checksum(creation.binding)
+            )
+            unused_dir.mkdir(parents=True, mode=0o700)
+            with unused:
+                pass
+            unused_digest = hashlib.sha256((unused_dir / "delivery.json").read_bytes()).hexdigest()
+            branch_dir = (
+                creation.selection.root
+                / ".local/cloud/writer-delivery-unissued-successors"
+                / checksum(creation.binding)
+                / unused_digest
+            )
+            branch_dir.mkdir(parents=True, mode=0o700)
+            with UnissuedPublisherDelivery(
+                *args,
+                original_creation=creation,
+                parent_sha256=parent_digest,
+                writer_preparation=old,
+                unissued_sha256=unused_digest,
+                create=True,
+            ) as branch:
+                ready(d, branch)
+            branch_digest = expire(branch_dir / "delivery.json")
+            budget = HolderStartupBudget(
+                old.binding, plan.selected, old.catalog.guard, clock=old.catalog.clock
+            )
+            client = client_for(creation, budget, HolderReleaseGate(budget))
+            try:
+                sources = sources_for(old, client)
+                secret = creation.prepare_secret(sources, endpoint(certificates), certificates["ca"])
+                handoff = PreparedSecretRelease(client, sources, secret, preparation=old).reserve()
+                old.directory.mkdir(parents=True, mode=0o700)
+                with OriginalWriterOperator(
+                    old.selection,
+                    old.catalog,
+                    sources,
+                    create=True,
+                    startup=budget,
+                    continuation=old,
+                    pre_release=handoff,
+                ):
+                    pass
+                old_case = (
+                    completed_prepared_child,
+                    old.directory,
+                    old.claim_path,
+                    {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in old.directory.iterdir()},
+                )
+                original_creation = (creation.directory / "creation.json").read_bytes()
+                original_hash = creation.pinned.digest
+            finally:
+                ORIGINAL_CLIENT.close(client)
+    ancestry, options = observed_custody_args(old_case)
+    with ExitStack() as stack:
+        cap = stack.enter_context(BindingPreparationSuccessor(*ancestry, **options))
+        review = HolderReplacementReview(
+            h["parent"],
+            h["failed_pod"],
+            h["acknowledged_secret"],
+            writer_preparation=cap.retained_preparation,
+            existing_only=True,
+        )
+        creation = stack.enter_context(HolderCreationJournal(h["selection"], plan, replacement=review))
+        reader = client_for(creation)
+        stack.callback(ORIGINAL_CLIENT.close, reader)
+        custody = UnstartedPodCustody(creation, reader, original_hash)
+        budget = HolderStartupBudget(cap.binding, plan.selected, cap.catalog.guard, clock=cap.catalog.clock)
+        gate = HolderReleaseGate(budget)
+        client = client_for(creation, budget, gate)
+        stack.callback(ORIGINAL_CLIENT.close, client)
+        previous = prepared[2]
+        resources = ConnectedWriterResources(
+            previous.identity,
+            previous.catalog,
+            previous.tool.path,
+            previous.tool.digest,
+            read_pool=previous.read_pool,
+        )
+        resources.selected = deepcopy(previous.selected)
+        resources.selected_sha256 = checksum(resources.selected)
+        sources = sources_for(cap, client, resources)
+        secret = creation.active_plan().configuration(sources, endpoint(certificates), certificates["ca"])
+        state["resources"] = resources
+        cap.directory.mkdir(parents=True, mode=0o700)
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.minimum_version = tls.maximum_version = ssl.TLSVersion.TLSv1_3
+
+        def make_delivery(**kw):
+            return BindingPublisherDelivery(
+                *args,
+                original_creation=creation,
+                parent_sha256=parent_digest,
+                writer_preparation=cap,
+                unstarted_custody=custody,
+                unissued_sha256=kw.pop("unissued_sha256", unused_digest),
+                failed_branch_sha256=kw.pop("failed_branch_sha256", branch_digest),
+                **kw,
+            )
+
+        retained = {
+            p: p.read_bytes()
+            for p in [
+                old_case[2],
+                *(old_case[1] / n for n in old_case[3]),
+                unused_dir / "delivery.json",
+                branch_dir / "delivery.json",
+            ]
+        }
+        state.update(
+            stack=stack,
+            preparation=cap,
+            custody=custody,
+            client=client,
+            sources=sources,
+            configuration=secret,
+            tls=tls,
+            creation=creation,
+            old_creation=original_creation,
+            make_delivery=make_delivery,
+            setup=d,
+            unused_path=unused_dir / "delivery.json",
+            branch_path=branch_dir / "delivery.json",
+            expire=expire,
+            retained=retained,
+        )
+        yield state
+        assert (creation.directory / "creation.json").read_bytes() == original_creation
+
+
+def test_binding_controller_uses_separate_send_and_real_ready_state_binder(binding_integration, monkeypatch):
+    from platform_core import writer_binding_controller as controller
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+
+    s = binding_integration
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    with pytest.raises(Rejected, match="original_preparation"):
+        PreparedSecretRelease(s["client"], s["sources"], s["configuration"], preparation=s["preparation"])
+    with pytest.raises(Rejected, match="original_creation"):
+        s["preparation"].match_creation(s["creation"].replacement.parent)
+    monkeypatch.setattr(controller, "PreparedHolderAttachment", lambda *a, **kw: object())
+    directory = UnstartedSecretReservation(s["custody"], checksum(s["configuration"])).directory
+    result = controller.prepare_binding_holder(
+        stack=s["stack"],
+        client=s["client"],
+        custody=s["custody"],
+        preparation=s["preparation"],
+        resources=s["resources"],
+        sources=s["sources"],
+        configuration=s["configuration"],
+        expected_reservation_directory=directory,
+        attachment_options={},
+        tls_context=s["tls"],
+    )
+    assert len(s["posts"]) == 1 and s["resources"].operator is result.operator
+    assert result.operator.pre_release.successor is result.reservation
+    assert result.reservation._read()["slots"]["secret"]["acknowledged"] is not None
+    assert s["creation"]._read()["slots"]["secret"]["acknowledged"] is None
+    with pytest.raises(Rejected, match="effects_not_started"):
+        result.operator.guard(result.operator.binding)
+    assert all(p.read_bytes() == raw for p, raw in s["retained"].items())
+
+
+def run_binding_controller(s, monkeypatch):
+    from platform_core import writer_binding_controller as controller
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+
+    monkeypatch.setattr(controller, "PreparedHolderAttachment", lambda *a, **kw: object())
+    directory = UnstartedSecretReservation(s["custody"], checksum(s["configuration"])).directory
+    return controller.prepare_binding_holder(
+        stack=s["stack"],
+        client=s["client"],
+        custody=s["custody"],
+        preparation=s["preparation"],
+        resources=s["resources"],
+        sources=s["sources"],
+        configuration=s["configuration"],
+        expected_reservation_directory=directory,
+        attachment_options={},
+        tls_context=s["tls"],
+    )
+
+
+def test_binding_controller_lost_acknowledgment_never_resends(binding_integration, monkeypatch):
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+
+    s = binding_integration
+
+    def lost():
+        raise TimeoutError("simulated-accepted-request-with-lost-response")
+
+    s["after_post"] = lost
+    directory = UnstartedSecretReservation(s["custody"], checksum(s["configuration"])).directory
+    with pytest.raises(TimeoutError):
+        run_binding_controller(s, monkeypatch)
+    before = (directory / "reservation.json").read_bytes()
+    assert json.loads(before)["slots"]["secret"]["acknowledged"] is None
+    with pytest.raises(Rejected):
+        run_binding_controller(s, monkeypatch)
+    assert len(s["posts"]) == 1 and (directory / "reservation.json").read_bytes() == before
+    assert all(p.read_bytes() == raw for p, raw in s["retained"].items())
+
+
+@pytest.mark.parametrize("fault", ["path", "tls", "attachment"])
+def test_binding_controller_static_failure_does_not_consume_send(binding_integration, monkeypatch, fault):
+    import ssl
+
+    from platform_core import writer_binding_controller as controller
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+
+    s = binding_integration
+    directory = UnstartedSecretReservation(s["custody"], checksum(s["configuration"])).directory
+    monkeypatch.setattr(controller, "PreparedHolderAttachment", lambda *a, **kw: object())
+    tls, selected = s["tls"], directory
+    if fault == "path":
+        selected = directory.with_name("unreviewed")
+    elif fault == "tls":
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    else:
+
+        def fail(*args, **kwargs):
+            raise RuntimeError("simulated-static-attachment-failure")
+
+        monkeypatch.setattr(controller, "PreparedHolderAttachment", fail)
+    with pytest.raises((Rejected, RuntimeError)):
+        controller.prepare_binding_holder(
+            stack=s["stack"],
+            client=s["client"],
+            custody=s["custody"],
+            preparation=s["preparation"],
+            resources=s["resources"],
+            sources=s["sources"],
+            configuration=s["configuration"],
+            expected_reservation_directory=selected,
+            attachment_options={},
+            tls_context=tls,
+        )
+    assert not directory.exists() and not s["preparation"].claim_path.exists() and not s["posts"]
+    assert not list(s["preparation"].directory.iterdir())
+
+
+def test_binding_delivery_preserves_forks_and_dispatches_only_new_job(binding_integration):
+    import fcntl
+
+    from test_writer_delivery import gh, ready
+
+    s = binding_integration
+    report = s["make_delivery"](create=True).inspect_parents()
+    assert report["branch_ancestry"] == {
+        "unissued_sha256": hashlib.sha256(s["unused_path"].read_bytes()).hexdigest(),
+        "failed_branch_sha256": hashlib.sha256(s["branch_path"].read_bytes()).hexdigest(),
+        "failed_run_id": 124,
+    }
+    directory = report["directory"]
+    directory.mkdir(parents=True, mode=0o700)
+    before = gh(s["setup"])
+    with s["make_delivery"](create=True) as delivery:
+        scopes, ancestor = [], s["preparation"]
+        for i in range(7):
+            scopes.append(ancestor.scope)
+            delivery._historical_preparation_scope(ancestor.scope)
+            if i < 6:
+                ancestor = ancestor.retained_preparation
+        with pytest.raises(Rejected, match="historical_preparation_scope"):
+            delivery._historical_preparation_scope("f" * 64)
+        assert len(set(scopes)) == 7
+        for path in (s["unused_path"], s["branch_path"]):
+            with (path.parent / "delivery.lock").open("rb") as handle:
+                with pytest.raises(BlockingIOError):
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        ready(s["setup"], delivery)
+        assert delivery._read()["steps"]["dispatch"]["response"]["workflow_run_id"] == 125
+        nonce = delivery._read()["nonce"]
+        assert nonce not in {
+            json.loads(p.read_bytes())["nonce"] for p in (s["unused_path"], s["branch_path"])
+        }
+    assert gh(s["setup"])["secret_writes"] == before["secret_writes"] + 1
+    assert gh(s["setup"])["dispatches"] == before["dispatches"] + 1
+    assert all(p.read_bytes() == raw for p, raw in s["retained"].items())
+    with s["make_delivery"](create=False) as reopened:
+        with pytest.raises(Rejected, match="no_resend"):
+            reopened.dispatch()
+
+
+@pytest.mark.parametrize(
+    "fault", ["published", "uncertain", "binding", "preparation", "parent", "unused", "grant"]
+)
+def test_binding_delivery_rejects_rehashed_invalid_branch(binding_integration, fault):
+    from platform_core.publication_fence import durable_save
+
+    s = binding_integration
+    path = s["unused_path"] if fault == "unused" else s["branch_path"]
+    row = json.loads(path.read_bytes())
+    if fault == "published":
+        row["steps"]["publish"] = {"state": "checked"}
+    elif fault == "uncertain":
+        row["steps"]["dispatch"]["state"] = "dispatched"
+    elif fault == "binding":
+        row["binding"] = {"foreign": True}
+    elif fault == "preparation":
+        row["scope"]["writer_preparation_scope"] = "f" * 64
+    elif fault == "parent":
+        row["scope"]["unissued_parent_sha256"] = "f" * 64
+    elif fault == "unused":
+        row["grant"] = {"unexpected": True}
+    else:
+        row["grant"]["binding_sha256"] = "f" * 64
+    durable_save(path, row)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    kw = {"unissued_sha256" if fault == "unused" else "failed_branch_sha256": digest}
+    # A changed unused digest selects a different canonical fork; never adopt the old path.
+    with pytest.raises((Rejected, FileNotFoundError)):
+        s["make_delivery"](create=True, **kw).inspect_parents()
+
+
+@pytest.mark.parametrize("fault", ["success", "running", "attempt"])
+def test_binding_delivery_rejects_nonfailed_or_repeated_job(binding_integration, fault):
+    from test_writer_delivery import gh
+
+    s = binding_integration
+    value = gh(s["setup"])
+    if fault == "success":
+        value["prior_conclusion"] = "success"
+    elif fault == "running":
+        value["prior_status"] = "in_progress"
+    else:
+        value["prior_attempt"] = 2
+    s["setup"]["path"].write_text(json.dumps(value))
+    with pytest.raises(Rejected, match="run_not_failed"):
+        s["make_delivery"](create=True).inspect_parents()
+
+
+def test_binding_delivery_rejects_reused_branch_reply_without_retry(binding_integration):
+    from test_writer_delivery import gh, prepare
+
+    s = binding_integration
+    directory = s["make_delivery"](create=True).inspect_parents()["directory"]
+    directory.mkdir(parents=True, mode=0o700)
+    with s["make_delivery"](create=True) as delivery:
+        prepare(s["setup"], delivery)
+        delivery.install_secret()
+        value = gh(s["setup"])
+        before = value["dispatches"]
+        value["reply_id"] = 124
+        s["setup"]["path"].write_text(json.dumps(value))
+        with pytest.raises(Rejected, match="run_reply_reused"):
+            delivery._validate_run_id(124)
+        with pytest.raises(Rejected, match="unresolved_no_resend"):
+            delivery.dispatch()
+        record = (directory / "delivery.json").read_bytes()
+        assert json.loads(record)["steps"]["dispatch"]["state"] == "returned"
+        assert json.loads(record)["steps"]["dispatch"]["response"]["workflow_run_id"] == 124
+        with pytest.raises(Rejected, match="no_resend"):
+            delivery.dispatch()
+        assert gh(s["setup"])["dispatches"] == before + 1
+        assert (directory / "delivery.json").read_bytes() == record

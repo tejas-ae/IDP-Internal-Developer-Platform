@@ -287,6 +287,13 @@ class RecoveredPublisherDelivery(PublisherDelivery):
             for _ in range(5):
                 ancestor = ancestor.retained_preparation
                 expected.add(ancestor.scope)
+        from platform_core.writer_binding_successor import BindingPreparationSuccessor
+
+        if type(preparation) is BindingPreparationSuccessor:
+            ancestor = preparation
+            for _ in range(6):
+                ancestor = ancestor.retained_preparation
+                expected.add(ancestor.scope)
         require(type(value) is str and value in expected, "publisher_recovery_historical_preparation_scope")
 
     def _unstarted_original(self, record, plan):
