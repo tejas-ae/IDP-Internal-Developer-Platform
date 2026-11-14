@@ -1,6 +1,6 @@
 # Prepare the next verification with the pending helper
 
-Status: integrated source `31699a7` passes 4,838 Python tests, 49 Terraform checks and 28 container checks, matching 466 inputs. Actual native review and a fresh-process scope reconstruction pass without cloud changes. The exact live proposal is prepared and remains unapproved. This document is not a live approval or an executable native scope.
+Status: the exact `4b3c9ea` proposal was approved once and is consumed. Its attempt stops on missing local delivery-parent directories before cloud writes. Independent readback verifies unchanged helper/cache/application state. The correction passes 143 focused local cases; its own full hosted verification and a fresh native scope remain pending. This document is not a live approval or an executable native scope.
 
 ## What the retained state actually contains
 
@@ -47,3 +47,7 @@ The original resource-binding-before-release and actual attachment/TLS compositi
 The integrated source now passes [full verification](../evidence/aws-rebuild/writer-startup/pending-helper-source-verification.json). Actual read-only review succeeds. A separate process reconstructs the identical scope and explicitly checks eleven preparation locks, seven creation locks, the same pending helper, absent/unprepared configuration, default Ready cache generation nineteen, eight failed deliveries and the separate unused journal. Ninety-seven intake files, eighty-four earlier histories, twenty-five catalog snapshots and 418 runtime inputs match. No approval/execution claim or new delivery branch exists. This uses the same verified controller with additional checks, not a separate implementation.
 
 The actual selected-helper authentication model is 15.061 seconds against thirty. It excludes TLS/TokenReview, other setup and variance; actual timed startup and writer denial remain unproven. [Exact bounded proposal](PENDING_HELPER_LIVE_VERIFICATION.md). No helper/job starts, cache/policy write, proof admission, application removal or teardown occurs.
+
+## Local directory failure and correction
+
+[The consumed result](PENDING_HELPER_LIVE_VERIFICATION.md#actual-consumed-result) records the local missing-parent failure and zero cloud changes. The current repository version creates and validates only the canonical private parent directories, preserves an existing leaf, binds the consumed execution and selects separate next-window records. The frozen verified source and original records remain unchanged. All 143 focused cases pass; full verification and a new native scope remain required. No live retry is approved or performed.

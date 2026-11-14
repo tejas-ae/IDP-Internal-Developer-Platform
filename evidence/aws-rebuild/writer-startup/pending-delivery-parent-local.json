@@ -1,0 +1,29 @@
+{
+  "classification": "Offline correction after one consumed local-preparation failure; not a live retry",
+  "distinct_tests": 143,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "full_composition_report_sha256": "decb4d7f60591912d6bf94444417f87837e15e77e8e22373bcda1e684313e664",
+  "new_directory_regressions": 3,
+  "regression_uses_real_delivery_journal_and_locks": true,
+  "external_services_simulated": true,
+  "missing_parent_tree_exercised": true,
+  "insecure_existing_parent_refused": true,
+  "existing_leaf_preserved": true,
+  "canonical_parent_creation_mode": "0700",
+  "fresh_window": "writer-pending-helper-window-2",
+  "fresh_cache_window": "writer-pending-helper-cache-2",
+  "consumed_window_scope_bound": "d5c47f9e131bb746283eace548cac8bd33838d5de62b95e6c26eb94a7526f5fa",
+  "file_only_intake_unchanged": 97,
+  "source_sha256": {
+    "evidence/aws-rebuild/writer-startup/pending-helper-window.py": "a36705cacd1c8a3fd9e3b14b7c457ab73c2d58e7b17247f0e47699387d207bd8",
+    "tests/test_writer_delivery.py": "3f50cd3e2eab589bbfdd24a42757ca02beedcd7c1381d055fd37b1de7ffa43cd"
+  },
+  "frozen_consumed_code_and_records_unchanged": true,
+  "full_hosted_verification": "pending",
+  "fresh_native_scope": "not prepared",
+  "live_retry": false,
+  "cloud_writes": 0,
+  "shared_teardown": false
+}

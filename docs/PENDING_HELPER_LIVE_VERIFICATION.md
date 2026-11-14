@@ -1,6 +1,6 @@
 # Pending-helper live verification proposal
 
-Status: prepared for explicit owner approval; unapproved and unexecuted. This is one new window for `demo-team/release-75070aaa68ca`. Both previous one-use approvals are consumed.
+Status: owner approved exact publication `4b3c9ea`; this one-use window is consumed and stopped at local delivery preparation before any cloud writes. No further live retry is approved. This is one new window for `demo-team/release-75070aaa68ca`. Both previous one-use approvals are consumed.
 
 ## Exact binding
 
@@ -40,3 +40,13 @@ The request/startup/handshake/release/session bounds remain 15/60/30/240/900 sec
 The two agent rollouts may briefly interrupt new credential requests. The denies intentionally block this service's publishing/infrastructure work. A failed attempt may retain the helper/configuration, local claim/journals, private job/secret/transport and partial service denies. No automatic resend, retry or cleanup is authorized. An unknown cache application response remains unresolved; restoration runs only when this window has a verified application acknowledgment. A restoration failure stops for review.
 
 No permission grant, new helper/image/repository, SQL proof admission, application removal or shared teardown is included. Success records the writer checks only. Preserve every original failed or uncertain record. Neither these checks nor this document is owner approval.
+
+## Actual consumed result
+
+The approved controller reconstructs the scope, claims once and re-verifies the existing pending helper without modifying it. Delivery parent inspection succeeds. Creating the distinct local delivery leaf then raises `FileNotFoundError`: the new branch namespace and binding parent directories were absent, and the leaf creation did not request parent creation. This is an implementation defect in local preparation. Earlier composition tests mocked this stage or supplied an already-created parent tree, so they missed it.
+
+The controller stops at `prepare_delivery`. Cache application, workflow/fetch secret, helper configuration, coordinator claim/inventory, S3 delivery, credential samples and deny-policy installation are not reached. The independent native readback verifies the same Pending/unstarted helper with no configuration Secret, default Active/Ready cache generation nineteen, application Healthy/Synced and all three service denies absent. All ninety-seven intake files, eighty-four original histories and twenty-five catalog table snapshots match. No helper replacement, cloud write, proof admission, application removal or shared teardown occurs. [Actual result](../evidence/aws-rebuild/writer-startup/pending-helper-window-execution-result.json).
+
+An offline correction now creates only the two canonical missing ancestors, individually at mode 0700, and validates their owner/mode/canonical identity before creating an exclusive new leaf. An existing insecure parent refuses; an existing leaf is never adopted or cleared. A regression invokes the actual delivery component through the controller with its parent tree absent and with simulated services. All 143 focused cases pass, including three new directory regressions. The first isolated regression import failed because its HTTP mock was active before an HTTP subclass import; importing the class during collection fixes the fixture.
+
+The new repository version targets separate `writer-pending-helper-window-2` / `writer-pending-helper-cache-2` records and binds this stopped scope and execution hash. Frozen verified code, Git commits, receipts and the consumed execution remain untouched. Its full hosted verification and a fresh native scope are still required before another live approval can be requested. [Offline correction](../evidence/aws-rebuild/writer-startup/pending-delivery-parent-local.json). No replay is authorized.

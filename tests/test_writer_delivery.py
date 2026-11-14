@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import os
+import stat
 import sys
 from copy import deepcopy
 from datetime import timedelta
@@ -43,6 +44,7 @@ from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
 from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
 from platform_core.writer_exchange import _canonical
+from platform_core.writer_kubernetes import OriginalKubernetesClient
 from platform_core.writer_mailbox_signing import prepare_mailboxes
 from platform_core.writer_profile_fetch import NATIVE, HostedExecution, validate_payload
 
@@ -1130,3 +1132,71 @@ def test_unissued_branch_holds_unused_journal_lock_and_refuses_byte_drift(unissu
         s["unused_path"].write_bytes(s["unused_bytes"] + b"\n")
         with pytest.raises(Rejected):
             child.prepare_grant()
+
+
+@pytest.mark.parametrize("fault", [None, "insecure_namespace", "existing_leaf"])
+def test_pending_controller_prepares_real_delivery_under_missing_private_parents(
+    unissued_setup, tmp_path, monkeypatch, fault
+):
+    import importlib.util
+    from contextlib import ExitStack
+    from types import SimpleNamespace
+
+    s = unissued_setup
+    directory = s["unissued_directory"]
+    directory.rmdir()
+    directory.parent.rmdir()
+    directory.parent.parent.rmdir()
+    for key in ["IDP_WRITER_LEDGER", "IDP_RETAINED_RUNTIME", "IDP_VERIFIED_CODE"]:
+        monkeypatch.setenv(key, str(tmp_path))
+    source = (
+        Path(__file__).resolve().parents[1] / "evidence/aws-rebuild/writer-startup/pending-helper-window.py"
+    )
+    spec = importlib.util.spec_from_file_location("pending_delivery_directory_regression", source)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.RUNTIME = s["creation"].selection.root
+    report = s["unissued"](create=True).inspect_parents()
+    operator = tmp_path / "empty-reviewed-coordinator"
+    operator.mkdir(mode=0o700)
+    candidate = {"operator_directory": str(operator)}
+    monkeypatch.setattr(module, "retained_pending_inputs", lambda: candidate)
+
+    def make(live, *, create, creation=None):
+        assert create and creation is s["creation"]
+        return s["unissued"](create=True)
+
+    monkeypatch.setattr(module, "make_delivery", make)
+    if fault == "insecure_namespace":
+        directory.parent.parent.mkdir(mode=0o755)
+        directory.parent.parent.chmod(0o755)
+    elif fault == "existing_leaf":
+        directory.mkdir(parents=True, mode=0o700)
+        (directory / "keep-original.txt").write_text("original leaf is not reusable")
+    before = gh(s)
+    with ExitStack() as stack:
+        live = {
+            "scope": {"delivery_directory": str(directory), "failed_deliveries": report["parents"]},
+            "creation": s["creation"],
+            "pending_candidate": candidate,
+            "stack": stack,
+            "preparation": SimpleNamespace(directory=operator, unprogressed=lambda: None),
+        }
+        operations = module.NativeOperations(live, "a" * 40)
+        if fault:
+            with pytest.raises(AssertionError):
+                operations.prepare_delivery()
+            assert "delivery" not in live
+        else:
+            operations.prepare_delivery()
+            assert live["delivery"].directory == directory
+            assert live["delivery"]._read()["grant"] is None and live["delivery"]._read()["steps"] == {}
+            assert all(
+                stat.S_IMODE(p.stat().st_mode) == 0o700
+                for p in [directory.parent.parent, directory.parent, directory]
+            )
+    assert s["unused_path"].read_bytes() == s["unused_bytes"]
+    assert gh(s)["secret_writes"] == before["secret_writes"] and gh(s)["dispatches"] == before["dispatches"]
+    if fault == "existing_leaf":
+        assert (directory / "keep-original.txt").read_text() == "original leaf is not reusable"
+    assert not list(operator.iterdir())

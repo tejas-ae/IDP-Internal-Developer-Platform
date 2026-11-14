@@ -77,8 +77,8 @@ LEDGER = Path(os.environ["IDP_WRITER_LEDGER"])
 RUNTIME = Path(os.environ["IDP_RETAINED_RUNTIME"])
 CODE = Path(os.environ["IDP_VERIFIED_CODE"])
 VERIFIED_SOURCE = os.environ.get("IDP_VERIFIED_SOURCE", "")
-FOLDER = LEDGER / "writer-pending-helper-window"
-CACHE = LEDGER / "writer-pending-helper-cache"
+FOLDER = LEDGER / "writer-pending-helper-window-2"
+CACHE = LEDGER / "writer-pending-helper-cache-2"
 CONNECTION = LEDGER / "writer-connection-preparation-5"
 HERE = Path(__file__).resolve()
 BASE_SOURCE = "cb1ff500de599f551095fcb5d7efc511a675ceba"
@@ -485,6 +485,27 @@ def retained_pending_inputs():
     assert not Path(candidate["candidate_distinct_delivery_directory"]).exists()
     assert not Path(candidate["candidate_distinct_delivery_directory"]).is_symlink()
     return candidate
+
+
+def retained_pending_stop():
+    """Bind the consumed local-only failure without reopening its window."""
+    folder = LEDGER / "writer-pending-helper-window"
+    review, _ = _private_json(folder / "window-review.json")
+    state, digest_value = _private_json(folder / "window-execution.json")
+    assert (
+        review["scope_sha256"]
+        == checksum(review["scope"])
+        == ("d5c47f9e131bb746283eace548cac8bd33838d5de62b95e6c26eb94a7526f5fa")
+    )
+    assert state["scope_sha256"] == review["scope_sha256"]
+    assert state["state"] == "stopped_requires_review" and state["stage"] == "prepare_delivery"
+    assert state["proofs_admitted"] == state["application_resource_deletions"] == 0
+    assert state["shared_teardown"] is False
+    assert not (LEDGER / "writer-pending-helper-cache/execution.json").exists()
+    assert not (LEDGER / "writer-pending-helper-cache/approval.json").exists()
+    assert not (folder / "runner-authenticated.json").exists()
+    assert not (folder / "window-result.json").exists()
+    return {"scope_sha256": review["scope_sha256"], "execution_sha256": digest_value}
 
 
 def make_delivery(live, *, create, creation=None):
@@ -1281,6 +1302,7 @@ def original():
         os.environ.get(k) for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN")
     )
     pending_candidate = retained_pending_inputs()
+    pending_stop = retained_pending_stop()
     selection = RetainedWriterSelection(RUNTIME, preparation="initial")
     identity = RetainedAwsIdentity(selection)
     assert os.environ.get("AWS_PROFILE") == identity.context["profile"]
@@ -1438,6 +1460,7 @@ def original():
         directory = Path(pending_candidate["candidate_distinct_delivery_directory"])
         assert not directory.exists() and not directory.is_symlink()
         scope = {
+            "consumed_pending_window": pending_stop,
             "pending_candidate_sha256": "0d98537e09d7f375de32b32a62d83d053aa26e2a7bfda1e123c46e21151649d1",
             "unissued_delivery_record_sha256": pending_candidate["unissued_delivery_record_sha256"],
             "binding": deepcopy(catalog.binding),
@@ -1587,6 +1610,13 @@ class NativeOperations:
         live["preparation"].unprogressed()
         assert str(live["preparation"].directory) == live["pending_candidate"]["operator_directory"]
         assert not any(live["preparation"].directory.iterdir())
+        namespace = RUNTIME / ".local/cloud/writer-delivery-unissued-successors"
+        assert directory.parent.parent == namespace
+        # Create only the two canonical missing ancestors, with private modes.
+        # The leaf must still be new; never adopt or clear an existing journal.
+        for parent in (namespace, directory.parent):
+            parent.mkdir(mode=0o700, exist_ok=True)
+            private_directory(parent)
         directory.mkdir(mode=0o700, exist_ok=False)
         live["delivery"] = live["stack"].enter_context(
             make_delivery(live, create=True, creation=live["creation"])
