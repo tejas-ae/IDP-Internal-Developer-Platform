@@ -1,5 +1,17 @@
 # Pre-release resource binding stop
 
+## Offline correction
+
+[Source `1265d72`](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/commit/1265d7269ab57fa32b1be536f4faa9ce595c2235) separates resource attachment from effect authorization. `OriginalWriterResources.bind()` uses a dedicated operator check. Before release, it requires the same retained handoff/operator, the constructor's thread, completed preparation, prepared startup/release budgets, an intact lock and complete empty journals. It checks ownership and preparation again after the catalog read. Successful binding only attaches the adapters; their writes still use the unchanged ordinary effect guard.
+
+The new concrete regression first reproduced `secret_release_effects_not_started` against the old implementation. With the correction, the real connected resource binder, operator, local journals and pending-helper controller reach one configuration send through a temporary local HTTPS server. Target selections/native responses are simulated; attachment/TLS construction is substituted in the controller test. This is offline integration evidence, not live holder startup proof.
+
+Eleven focused regressions pass. They cover binding without changing coordinator bytes, all three policy-write paths and credential acquisition remaining blocked, one send only, binding/source/API drift, closed operators, changed reservation records, progressed journals, failed startup budgets and another thread. The ordinary effect guards, startup/release implementations and pending-helper controller remain unchanged. The broader clean-snapshot run passes **479 tests across seven related modules**, with zero failures, errors or skips; lint and formatting pass for 371 files. All fifteen retained execution-file hashes match. [Local verification evidence](../evidence/aws-rebuild/writer-startup/pre-release-resource-binding-local.json). [Normal source CI](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43552712723) is still running and is not claimed as passed.
+
+This source correction does not restore the consumed approval, reserved send or complete claimed coordinator. Those retained files remain unchanged. A separately reviewed recovery path for that partial state is still required before a new live proposal. No live retry, cache change, holder start, proof admission, removal or teardown is authorized by this fix.
+
+## Historical execution
+
 The exact `cb98a58` window and `f3f86fd` preclaim continuation are now consumed. The continuation passes fresh scope checks and claims the original window exactly once. Local delivery preparation succeeds; cache application verifies at generation twenty. One private fetch secret and holding job are acknowledged. Source/deployment collection and the complete nine-file coordinator assembly succeed, with a separately retained claim and a reserved configuration send.
 
 The process stops before configuration delivery with `secret_release_effects_not_started`. Verified source shows the mismatch: `PreparedSecretRelease._finish()` transitions from `assembling` to `ready`, after which the controller calls `ConnectedWriterResources.bind(operator)` before configuration release. That method calls the ordinary `operator.guard()`. The release guard accepts constructor-only work while assembling and effectful work after release, so it refuses the ready-but-not-released binding. The current composition crosses that boundary incorrectly.
@@ -14,9 +26,8 @@ The local creation journal retains its original reserved send (`dispatched/send_
 
 All eighty-four earlier histories, twenty-five catalog snapshots and 418 runtime inputs match. Ninety-six of the ninety-seven intake files match; the current creation record changed only for the authorized reservation. Earlier failed launcher bytes remain intact. No helper replacement/deletion, writer credential sample, service deny installation, SQL proof admission, application removal or shared teardown occurs. [Safe startup diagnostics](../evidence/aws-rebuild/writer-startup/pending-parent-window-startup-diagnostics.json).
 
-## Required offline work
+## Remaining work
 
-1. Reproduce the concrete ready-phase binding failure and correct that boundary without weakening the effect guard or deadlines.
-2. Verify the full binding/release sequence with real local files, coordinator journals and simulated external services; retain negative acquisition/write checks before release.
-3. Design a separately claimed continuation for the complete but unacquired coordinator and reserved, unreleased configuration send. Existing claims and source/profile selections must remain unchanged; do not infer a reusable session from empty credential records.
-4. Complete exact-source verification and a new read-only scope before requesting any further live authority. No replay, cleanup or teardown is authorized.
+1. Finish exact-source hosted verification for the offline correction; local regressions cannot replace the hosted report.
+2. Design a separately claimed continuation for the complete but unacquired coordinator and reserved, unreleased configuration send. Existing claims and source/profile selections must remain unchanged; do not infer a reusable session from empty credential records.
+3. Complete a new read-only scope before requesting any further live authority. No replay, cleanup or teardown is authorized.

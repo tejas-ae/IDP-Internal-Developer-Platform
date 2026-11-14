@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "observed_at": "2026-11-14T03:50:37.450699+00:00",
+  "classification": "Offline concrete resource-binding and release regressions; simulated external services",
+  "source_commit": "1265d7269ab57fa32b1be536f4faa9ce595c2235",
+  "baseline_commit": "d13a5aec43f6151310406b93dcabd1b2c4c4d075",
+  "python_version": "3.14.6",
+  "original_failure_reproduced": "secret_release_effects_not_started at the real resource binder",
+  "focused_regressions_passed": 11,
+  "related_python_counts": {
+    "tests": 479,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "related_modules": 7,
+  "junit_report_sha256": "87d84310ba0606d78250cfdf2bd92b6b9e17bd6723876c4b46b4c30fcc0b2945",
+  "ruff_check": "passed",
+  "ruff_format_checked_files": 371,
+  "source_sha256": {
+    "src/platform_core/writer_bootstrap.py": "30b0456d4cd9f6c07afc9743ccd7a8c7fdb99d381a017cded206747a46ca38ae",
+    "src/platform_core/writer_secret_release.py": "661f942a543b01753ca8930555a60984a9ea2dfbe4d45193334e3d45dde90f3a",
+    "src/platform_core/writer_sources.py": "847706b4cfc9b952d4d97c6f4c07f07efb5e1155e423f0c0ebcc4826960842c4",
+    "tests/test_holder_creation_client.py": "8641d96d7de65b3d9c3905a601064ed55eef6c7824f59e714d0927714226627a"
+  },
+  "unchanged_effect_guards_and_deadlines": {
+    "OriginalWriterOperator.guard": true,
+    "PreparedSecretRelease._guard": true,
+    "src/platform_core/writer_startup.py": true,
+    "src/platform_core/writer_release.py": true,
+    "evidence/aws-rebuild/writer-startup/pending-helper-window.py": true
+  },
+  "retained_execution_files_checked_unchanged": 15,
+  "actual_aws_requests": 0,
+  "live_writer_jobs": 0,
+  "live_retry_performed": false,
+  "sql_proof_admission": false,
+  "project_resource_deletions": 0,
+  "shared_teardown": false,
+  "hosted_verification_run": 43552712723,
+  "hosted_verification_status": "pending; separate result required",
+  "full_live_startup_proven": false,
+  "retained_attempt_replay_authorized": false
+}
