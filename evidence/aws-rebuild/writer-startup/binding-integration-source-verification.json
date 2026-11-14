@@ -1,0 +1,33 @@
+{
+  "observed_at": "2026-11-14T20:08:07.709333+00:00",
+  "classification": "Exact-source hosted separate release and forked-delivery integration; no live recovery or teardown",
+  "source_commit": "3eff3ee636c3c1a239f744c66389e1ab3f981038",
+  "run_id": 43557652753,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43557652753",
+  "artifact_digest": "sha256:5b5400048b627700c714c01852aec58024366d1cc7b3ed67c415ddfe08906bde",
+  "source_archive_sha256": "7426d7016a42f75dd0835061f750566c9640960da514b52ee0045b639bf8d43a",
+  "source_input_count": 470,
+  "python_counts": {
+    "tests": 4883,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "integration_regression_cases_included": 17,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "fresh_native_scope": "not performed",
+  "success": true,
+  "integration_source_sha256": {
+    "src/platform_core/writer_binding_successor.py": "30eb95d8e0ccd036cb27a1e2623d8aadd6f35c7dce7b92dc61d5e59a788c9090",
+    "src/platform_core/writer_binding_delivery.py": "f664037640efd2a67481d7c45688f6231a014d5ce4bff8b6e987154d1249c679",
+    "src/platform_core/writer_binding_controller.py": "226ae1375686a40db6a6185f287dd03c78cb71735bbf0b895ea10bc5f07c1f7b",
+    "src/platform_core/writer_secret_release.py": "820ef399493025a3e1a2f1a2114b66d2522a8a4ee22233a38ebe496e3ef5f7bc",
+    "src/platform_core/writer_delivery_recovery.py": "e454115a6cd910109286b4f8202e852db7fc68c78da0027b9acdd6dde1cfa8af",
+    "tests/test_writer_preparation_continuation.py": "d0a5ca2b0606609e44e60a7a9cd8bf3fbbb2ddd0a420fee64efe4980927b31d7"
+  }
+}

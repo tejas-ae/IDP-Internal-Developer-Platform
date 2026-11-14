@@ -1,0 +1,40 @@
+{
+  "observed_at": "2026-11-14T20:09:32.605101+00:00",
+  "classification": "Read-only retained-helper intake and locked target review; no live execution",
+  "verified_core_source": "3eff3ee636c3c1a239f744c66389e1ab3f981038",
+  "intake_files_unchanged": 116,
+  "historical_files_unchanged": 84,
+  "catalog_tables_unchanged": 25,
+  "preparation_locks": 13,
+  "native_targets_match": true,
+  "helper_phase": "Pending",
+  "helper_process_started": false,
+  "configuration_secret_absent": true,
+  "default_cache_active_ready": true,
+  "cache_generation": 21,
+  "application_health": "Healthy",
+  "application_sync": "Synced",
+  "service_only_denies_present": false,
+  "candidate_paths_absent": true,
+  "actual_successor_initialized": false,
+  "actual_send_reserved": false,
+  "new_jobs": 0,
+  "cloud_writes": 0,
+  "sql_proofs_admitted": 0,
+  "retry_authorized": false,
+  "teardown_authorized": false,
+  "catalog_guard_correction": {
+    "first_locked_review": "stopped: SELECT FOR UPDATE forbidden in a READ ONLY transaction; report preserved",
+    "second_locked_review": "passed after allowing required short row locks",
+    "actual_guard_probe": {
+      "classification": "Actual catalog guard and row-locking read with unchanged table snapshots",
+      "catalog_guard_passed": true,
+      "empty_row_locking_read_passed": true,
+      "catalog_tables_unchanged": 25,
+      "rows_mutated": 0,
+      "native_cloud_writes": 0,
+      "live_retry": false,
+      "teardown": false
+    }
+  }
+}

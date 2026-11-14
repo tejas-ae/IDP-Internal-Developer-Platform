@@ -1794,3 +1794,14 @@ New integrated source `3eff3ee` adds the explicit concrete preparation/creation 
 Twenty-eight distinct relevant cases have passing results: seventeen new cases and eleven existing release cases. The clean run passes twenty-seven; its reused-reply test expected the wrong sanitized error and durable state. The corrected one-case rerun passes with unchanged production code and unchanged other tests/fixtures. The prior failed reports remain retained. Lint/formatting pass for 375 files and all fifteen retained execution-file hashes match. [Local evidence](../evidence/aws-rebuild/writer-startup/binding-integration-local.json). [New source CI](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43557652753) is still running.
 
 This adds trusted composition without an execution CLI. A new current read-only intake and bounded driver still need preparation after source verification; old launchers/claims are not replayed. No actual new reservation or successor is initialized in retained runtime state, and no live retry, SQL proof, deletion or teardown occurs. [Scope and remaining work](BINDING_RECOVERY_INTEGRATION.md).
+
+
+## Review the retained helper and prepare a separate driver
+
+Date: November 14, 2026, UTC.
+
+Integrated source `3eff3ee` completes hosted verification: 4,883 Python tests, 49 Terraform checks and 28 container checks, with 470 exact source inputs. New actual read-only intake preserves 116 current file pins, 84 historical files and 25 catalog snapshots. A locked review holds 13 preparation locks and matches fresh resource targets. The same helper is Pending/unstarted without configuration; default cache generation 21 and Healthy/Synced application are unchanged.
+
+The separate driver preserves the complete coordinator, reserved send and both delivery forks. It requires its own explicit approval before execution. The first locked review revealed that a forced READ ONLY transaction prevented the existing catalog guard's required row locks. The failed report is retained. The correction allows those short locking reads while ordinary snapshots remain READ ONLY; actual guard and empty locking-read checks preserve all 25 table snapshots. All 112 offline regressions pass. Corrected source `285bb0c` is undergoing its own hosted verification, including the real PostgreSQL regression, before final native driver review.
+
+No actual successor, send reservation, job, cache/policy update, SQL proof, deletion or teardown occurs. [Scope and evidence](BINDING_HELPER_REVIEW.md).

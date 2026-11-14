@@ -1,0 +1,29 @@
+{
+  "classification": "Offline retained-helper driver checks and actual catalog guard probe; no live retry",
+  "source_commit": "285bb0c5f050649987de2eabe0355a70b33629cd",
+  "source_sha256": {
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "b970ead606ccb1f5f5d63706c87adf4d9afc5c0d216378896c83709ea9b81821",
+    "tests/test_binding_helper_window.py": "977de4b05f73aa2e1e751c301a9d485f950a432850263e700eac93fdbf45c92d"
+  },
+  "offline_counts": {
+    "tests": 112,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "actual_guard_probe": {
+    "classification": "Actual catalog guard and row-locking read with unchanged table snapshots",
+    "catalog_guard_passed": true,
+    "empty_row_locking_read_passed": true,
+    "catalog_tables_unchanged": 25,
+    "rows_mutated": 0,
+    "native_cloud_writes": 0,
+    "live_retry": false,
+    "teardown": false
+  },
+  "hosted_verification": "pending",
+  "actual_final_driver_review": "pending exact-source hosted verification",
+  "cloud_writes": 0,
+  "retry_authorized": false,
+  "teardown_authorized": false
+}
