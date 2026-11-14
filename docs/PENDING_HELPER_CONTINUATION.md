@@ -51,3 +51,9 @@ The actual selected-helper authentication model is 15.061 seconds against thirty
 ## Local directory failure and correction
 
 [The consumed result](PENDING_HELPER_LIVE_VERIFICATION.md#actual-consumed-result) records the local missing-parent failure and zero cloud changes. The current repository version creates and validates only the canonical private parent directories, preserves an existing leaf, binds the consumed execution and selects separate next-window records. The frozen verified source and original records remain unchanged. All 143 focused cases pass; full verification and a new native scope remain required. No live retry is approved or performed.
+
+## Corrected source and renewed read-only preparation
+
+Corrected source `6f03573` now passes 4,841 Python tests, 49 Terraform checks and 28 container checks, with all 466 inputs matched. Actual native review and fresh-process reconstruction match a new unapproved scope, which pins the preceding stopped window and its execution hash. Default cache remains Ready at generation nineteen; the same helper is unstarted with its configuration absent. All 97 intake files, 84 earlier histories and 25 catalog snapshots match; 418 runtime inputs remain unchanged.
+
+The actual selected-helper authentication model is 14.990 seconds against thirty, excluding TLS/TokenReview, other setup and variance. The two missing canonical parent directories have been prepared and validated locally at 0700 without creating a delivery leaf/journal or coordinator claim. No live attempt or cloud change occurs. [Corrected one-window proposal](PENDING_DELIVERY_LIVE_VERIFICATION.md). Fresh explicit approval remains required.

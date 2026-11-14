@@ -1,0 +1,13 @@
+{
+  "classification": "Offline creation of canonical non-authoritative parent directories only",
+  "local_parent_directories_created": 2,
+  "canonical_private_parents_ready": true,
+  "mode": "0700",
+  "owner_verified": true,
+  "delivery_leaf_and_journal_absent": true,
+  "coordinator_claim_absent": true,
+  "helper_or_cache_changes": 0,
+  "cloud_calls": 0,
+  "live_execution": false,
+  "scope_sha256": "00870efc61a4418728997b9b6458c4a4674d322e141fec48dea890f83c022279"
+}
