@@ -1,6 +1,6 @@
 # Corrected pending-helper verification proposal
 
-Status: prepared for one explicit owner approval; unapproved and unexecuted. This new window targets `demo-team/release-75070aaa68ca`. The preceding approved window stopped at local preparation and is consumed. Its source, claims and execution record remain intact.
+Status: owner approved exact publication `cb98a58`; its initial launcher stopped during read-only IAM preparation before an execution claim or cloud write. The live window remains unexecuted. No automatic re-entry is authorized. This new window targets `demo-team/release-75070aaa68ca`. The preceding approved window stopped at local preparation and is consumed. Its source, claims and execution record remain intact.
 
 ## Exact binding
 
@@ -44,3 +44,9 @@ Request/startup/handshake/release/session limits stay 15/60/30/240/900 seconds. 
 Agent rollouts may briefly interrupt new credential requests. The three denies intentionally block this service's publishing/infrastructure work. Failure may retain local claims/journals, helper configuration/process state, private job/secret/transport and partial deny policies. Unknown cache responses remain unresolved and are never resent; conditional default restoration requires this window's verified application acknowledgment. Any failure stops for review without automatic retry or cleanup.
 
 No helper replacement, new image/repository, permission grant, SQL proof admission, application removal or shared teardown is included. Success establishes writer checks only. Keep all preceding failed and uncertain records intact. These read-only results and this proposal are not execution approval.
+
+## Initial preflight transport stop
+
+The approved launcher passes local provenance checks, but native preparation stops during a publisher-role IAM read with `sdk_transport_read_failed`, before `execute_combined` creates its exclusive claim. The initial launcher intent, stderr and unsuccessful return remain retained. No cache/holder/job/policy operation occurs. A separate read-only audit later succeeds and verifies unchanged resources, all ninety-seven file pins and twenty-five catalog snapshots. The original transport root cause is not established.
+
+The window approval exists while its execution claim does not. This is distinct from a claimed window stopping after partial effects. Neither state permits silent replay under the published no-automatic-retry rule. [One proposed preclaim continuation](PENDING_PREFLIGHT_CONTINUATION.md) preserves the original approval and failed diagnostics and adds no second set of effects. It remains unapproved.
