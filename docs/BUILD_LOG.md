@@ -1805,3 +1805,12 @@ Integrated source `3eff3ee` completes hosted verification: 4,883 Python tests, 4
 The separate driver preserves the complete coordinator, reserved send and both delivery forks. It requires its own explicit approval before execution. The first locked review revealed that a forced READ ONLY transaction prevented the existing catalog guard's required row locks. The failed report is retained. The correction allows those short locking reads while ordinary snapshots remain READ ONLY; actual guard and empty locking-read checks preserve all 25 table snapshots. All 112 offline regressions pass. Corrected source `285bb0c` is undergoing its own hosted verification, including the real PostgreSQL regression, before final native driver review.
 
 No actual successor, send reservation, job, cache/policy update, SQL proof, deletion or teardown occurs. [Scope and evidence](BINDING_HELPER_REVIEW.md).
+
+
+## Preserve historical creation mode during final review
+
+Date: November 14, 2026, UTC.
+
+Driver `285bb0c` completes hosted verification: 4,919 Python tests, 49 Terraform checks and 28 container checks, matching 472 source inputs and all 36 driver cases. Its actual exact-source review stops at `writer_continuation_existing_only` while reopening a retained creation ancestor in default new-creation mode. The rejection and failed diagnostics are preserved; no final scope or execution authority is created.
+
+A separate native audit passes: same unstarted helper without configuration, default ready cache generation 21, Healthy/Synced application and absent service-only denies. All 116 file pins, 84 histories and 25 catalog snapshots are unchanged. Correction `53ca1b7` uses the existing history-only review contract. Its actual-journal regression preserves scope and parent bytes while refusing new creation; the corrected test and 112 existing offline checks pass. The regression's initial fixture lookup failure is retained. Corrected-source hosted verification is running before another final review. No live retry, policy/cache update, proof, removal or teardown occurs. [Stop, correction and audit evidence](BINDING_HELPER_REVIEW.md#actual-final-review-stop).

@@ -20,4 +20,14 @@ The first locked review stopped because its forced PostgreSQL READ ONLY mode rej
 
 The actual guard and an empty row-locking read now pass; all 25 catalog snapshots remain identical. **112 offline cases pass**, including driver and existing controller regressions. A separate real PostgreSQL regression is included in the driver's normal hosted verification. [Local evidence](../evidence/aws-rebuild/writer-startup/binding-helper-driver-local.json).
 
-The corrected driver source `285bb0c` has its own [verification run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43637790302), currently in progress. Retain and check that exact source before its final native `review` entry. No final driver scope is claimed yet. Do not run the consumed launcher, reuse its approval, reset its send slot or repin the old intake. A new live retry and any teardown still require explicit owner approval.
+Driver source `285bb0c` now passes **4,919 Python tests, 49 Terraform checks and 28 container checks**, matching 472 inputs and all 36 driver cases, including the real PostgreSQL row-lock regression. [Hosted proof](../evidence/aws-rebuild/writer-startup/binding-driver-source-verification.json).
+
+## Actual final-review stop
+
+The exact-source read-only driver entry ran and stopped in `HolderReplacementReview` with `writer_continuation_existing_only`. It was reopening the retained helper's historical predecessor, but the last reconstruction call used the default new-creation mode. The guard correctly refused that historical coordinator. No final window scope, approval or execution claim was created; the failed stdout/stderr and source archive are retained.
+
+Independent native readback confirms the same Pending/unstarted helper, configuration absent, default cache Active/Ready generation 21, application Healthy/Synced and service-only denies absent. All 116 file pins, 84 historical files and 25 catalog snapshots remain unchanged. No new successor/send reservation, holding job, cache/policy update, SQL proof, resource deletion or teardown occurred. [Actual stop and audit](../evidence/aws-rebuild/writer-startup/binding-helper-review-stop.json).
+
+Offline correction `53ca1b7` reopens this ancestor through the existing `existing_only=True` contract. It does not change ordinary creation guards or turn historical records into new execution authority. A regression using the real completed coordinator/creation fixture preserves its original scope and bytes while refusing new creation; it and the 112 existing offline checks pass. The regression's first run had an incorrect fixture dictionary lookup; the corrected fixture dependency passes, with the original failed run retained. The corrected source has [its own CI run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43651108283) in progress. Its exact-source read-only review remains pending that verification.
+
+Do not run the consumed launcher, reuse its approval, reset its send slot or repin the old intake. A new live retry and any teardown still require explicit owner approval.

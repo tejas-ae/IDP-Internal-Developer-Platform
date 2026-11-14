@@ -1,0 +1,29 @@
+{
+  "observed_at": "2026-11-14T22:57:08.662075+00:00",
+  "classification": "Exact-source hosted retained-helper driver with required catalog row locks; no live recovery or teardown",
+  "source_commit": "285bb0c5f050649987de2eabe0355a70b33629cd",
+  "run_id": 43637790302,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43637790302",
+  "artifact_digest": "sha256:15f0d6e0b4fa9546af039f12b458ebb57d08b2aecee9afa4cfb5db385f12d4e4",
+  "source_archive_sha256": "4252d3a1af7322cd0e26991f7548945a05269f34ea1cc52b455d693a5dbf3eb6",
+  "source_input_count": 472,
+  "python_counts": {
+    "tests": 4919,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "driver_regression_cases_included": 36,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "fresh_native_scope": "not performed",
+  "success": true,
+  "driver_source_sha256": {
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "b970ead606ccb1f5f5d63706c87adf4d9afc5c0d216378896c83709ea9b81821",
+    "tests/test_binding_helper_window.py": "977de4b05f73aa2e1e751c301a9d485f950a432850263e700eac93fdbf45c92d"
+  }
+}

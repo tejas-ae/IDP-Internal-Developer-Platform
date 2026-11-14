@@ -21,8 +21,8 @@
     "live_retry": false,
     "teardown": false
   },
-  "hosted_verification": "pending",
-  "actual_final_driver_review": "pending exact-source hosted verification",
+  "hosted_verification": "passed: 43637790302; 4919 Python, 49 Terraform, 28 container checks; 472 inputs",
+  "actual_final_driver_review": "stopped: writer_continuation_existing_only; see binding-helper-review-stop.json",
   "cloud_writes": 0,
   "retry_authorized": false,
   "teardown_authorized": false

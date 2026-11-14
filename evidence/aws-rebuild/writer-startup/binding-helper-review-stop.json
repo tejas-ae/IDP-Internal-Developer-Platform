@@ -1,0 +1,55 @@
+{
+  "observed_at": "2026-11-14T23:01:55.771385+00:00",
+  "classification": "Final read-only review stopped on a historical-new-creation mismatch; separate offline correction",
+  "review_source": "285bb0c5f050649987de2eabe0355a70b33629cd",
+  "verified_python_cases": 4919,
+  "verified_source_inputs": 472,
+  "review_exit_code": 1,
+  "stop_code": "writer_continuation_existing_only",
+  "stop_location": "HolderReplacementReview constructor while reopening retained creation ancestry",
+  "final_scope_prepared": false,
+  "failed_diagnostics_preserved": true,
+  "correction_source": "53ca1b7d62383bb68692e18ef7d292a65849434a",
+  "source_sha256": {
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "fb7bd262c0c374382722c7a4281d8d014737622e3404a2ba9c30a2761b9a9df1",
+    "tests/test_writer_preparation_continuation.py": "97e6c0605128610c1370927826ff03f74c582c040e41f0547bf9eb7757084d74"
+  },
+  "offline_regression_counts": {
+    "binding-historical-review-regression.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "binding-history-driver-regressions.xml": {
+      "tests": 112,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "correction_hosted_verification": "pending",
+  "native_post_stop_readback": {
+    "helper_phase": "Pending",
+    "helper_process_started": false,
+    "configuration_secret_absent": true,
+    "cache_generation": 21,
+    "cache_ready": true,
+    "application_health": "Healthy",
+    "application_sync": "Synced",
+    "intake_files_unchanged": 116,
+    "original_history_files_unchanged": 84,
+    "catalog_tables_unchanged": 25,
+    "cloud_writes": 0
+  },
+  "new_approval_created": false,
+  "execution_claim_created": false,
+  "successor_initialized": false,
+  "send_reserved": false,
+  "new_holding_jobs": 0,
+  "service_only_policy_installs": 0,
+  "sql_proofs_admitted": 0,
+  "resource_deletions": 0,
+  "live_retry_authorized": false,
+  "teardown_authorized": false
+}
