@@ -1,6 +1,6 @@
 # Prepare the next verification with the pending helper
 
-Status: component source `7cfb9d2` passes full verification: 4,814 Python tests, 49 Terraform checks, 28 container checks and 464 matched source inputs. The separate pending-helper controller is now integrated offline; its own hosted verification and fresh native preflight remain required. This document is not a live approval or an executable native scope.
+Status: integrated source `31699a7` passes 4,838 Python tests, 49 Terraform checks and 28 container checks, matching 466 inputs. Actual native review and a fresh-process scope reconstruction pass without cloud changes. The exact live proposal is prepared and remains unapproved. This document is not a live approval or an executable native scope.
 
 ## What the retained state actually contains
 
@@ -41,3 +41,9 @@ Before any future effects it rechecks the exact ninety-seven-file intake, direct
 The original resource-binding-before-release and actual attachment/TLS composition remain. All 66 focused cases pass: 23 new controller cases, 25 cache cases and 18 local prepared-attachment cases. They cover one-use ordering, every stage stop, exact approval binding, zero replacement bounds including boolean impostors, reuse-before-release, delivery binding, client closure, isolated cache environment, restoration failure and optimized-mode refusal. Actual file-only intake passes all ninety-seven pins without constructing native clients. [Local receipt](../evidence/aws-rebuild/writer-startup/pending-helper-controller-local.json).
 
 [Full component verification](../evidence/aws-rebuild/writer-startup/pending-verification-source-verification.json) covers source `7cfb9d2`, not this newer controller integration. A new successful exact-source receipt, fresh cache proposal and actual native preflight are still required. The native historical-reconstruction constructor and complete timed startup have not been exercised against AWS by this offline work. No scope is ready for a live approval yet; no approval is requested or reused.
+
+## Actual source verification and native review
+
+The integrated source now passes [full verification](../evidence/aws-rebuild/writer-startup/pending-helper-source-verification.json). Actual read-only review succeeds. A separate process reconstructs the identical scope and explicitly checks eleven preparation locks, seven creation locks, the same pending helper, absent/unprepared configuration, default Ready cache generation nineteen, eight failed deliveries and the separate unused journal. Ninety-seven intake files, eighty-four earlier histories, twenty-five catalog snapshots and 418 runtime inputs match. No approval/execution claim or new delivery branch exists. This uses the same verified controller with additional checks, not a separate implementation.
+
+The actual selected-helper authentication model is 15.061 seconds against thirty. It excludes TLS/TokenReview, other setup and variance; actual timed startup and writer denial remain unproven. [Exact bounded proposal](PENDING_HELPER_LIVE_VERIFICATION.md). No helper/job starts, cache/policy write, proof admission, application removal or teardown occurs.

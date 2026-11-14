@@ -1,0 +1,47 @@
+{
+  "classification": "Actual read-only existing-parent custody and authenticated GET timings; not an exact future startup benchmark",
+  "samples": {
+    "retained_selection_seconds": [
+      0.38562441599788144,
+      0.38416141699417494,
+      0.38359324997873046,
+      0.38319295801920816,
+      0.3815838750160765
+    ],
+    "catalog_guard_seconds": [
+      0.013295749988174066,
+      0.01291091600432992,
+      0.013205790979554877,
+      0.012514916976215318,
+      0.011444790987297893
+    ]
+  },
+  "existing_parent_gets": [
+    {
+      "kind": "namespace",
+      "seconds": 1.2687389590137172,
+      "status": 200
+    },
+    {
+      "kind": "account",
+      "seconds": 1.2482390830118675,
+      "status": 200
+    },
+    {
+      "kind": "pod",
+      "seconds": 1.248253041994758,
+      "status": 200
+    }
+  ],
+  "measurement_status": "complete",
+  "existing_parent_depth": 7,
+  "measured_helper_is_the_selected_reusable_helper": true,
+  "live_process_started": false,
+  "startup_deadline_seconds": 60,
+  "handshake_deadline_seconds": 30,
+  "local_startup_budget_state": "prepared",
+  "modeled_one_six_read_context_seconds": 7.530462168040685,
+  "modeled_two_authentication_contexts_seconds": 15.06092433608137,
+  "model_excludes": "TLS/token review, other setup, run-to-run latency variance",
+  "modeled_contexts_exceed_handshake_budget": false
+}
