@@ -1,0 +1,31 @@
+{
+  "observed_at": "2026-11-14T04:05:31.812672+00:00",
+  "classification": "Exact-source hosted pre-release resource binding verification; no live recovery or teardown",
+  "source_commit": "1265d7269ab57fa32b1be536f4faa9ce595c2235",
+  "run_id": 43552712723,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43552712723",
+  "artifact_digest": "sha256:d13eae308c87faed09642e632878315429a15e6317c2d79ebada1c4b5b4e5bb7",
+  "source_archive_sha256": "85730add518f4c1ce8db5f56d8bdea0c434697dbd4ee913cc4f5acf08668dce6",
+  "source_input_count": 466,
+  "python_counts": {
+    "tests": 4852,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "binding_regression_cases_included": 11,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "fresh_native_scope": "not performed",
+  "success": true,
+  "binding_source_sha256": {
+    "src/platform_core/writer_bootstrap.py": "30b0456d4cd9f6c07afc9743ccd7a8c7fdb99d381a017cded206747a46ca38ae",
+    "src/platform_core/writer_secret_release.py": "661f942a543b01753ca8930555a60984a9ea2dfbe4d45193334e3d45dde90f3a",
+    "src/platform_core/writer_sources.py": "847706b4cfc9b952d4d97c6f4c07f07efb5e1155e423f0c0ebcc4826960842c4",
+    "tests/test_holder_creation_client.py": "8641d96d7de65b3d9c3905a601064ed55eef6c7824f59e714d0927714226627a"
+  }
+}
