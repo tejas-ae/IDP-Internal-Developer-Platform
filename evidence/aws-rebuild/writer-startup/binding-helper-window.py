@@ -1328,6 +1328,12 @@ def reconstruct_helper(live, pin, native):
     return maintained, ReviewedHelper()
 
 
+def catalog_guard_pool(settings):
+    # Catalog guards take short row locks to validate one coherent action.
+    # PostgreSQL forbids those locks in a transaction declared READ ONLY.
+    return ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=2, timeout=5)
+
+
 @contextmanager
 def original():
     for path in (LEDGER, RUNTIME, CODE, FOLDER, CACHE):
@@ -1383,15 +1389,7 @@ def original():
     )
     assert workflow["path"] == ".github/workflows/writer-probes.yml" and workflow["state"] == "active"
     with ExitStack() as stack:
-        sql = stack.enter_context(
-            ConnectionPool(
-                settings.conninfo("owner"),
-                min_size=1,
-                max_size=2,
-                timeout=5,
-                kwargs={"options": "-c default_transaction_read_only=on"},
-            )
-        )
+        sql = stack.enter_context(catalog_guard_pool(settings))
         catalog = selection.catalog(sql, settings)
         assert catalog.inspect()["current_action_observed"] and catalog.binding == pin["binding"]
         read_pool = stack.enter_context(OriginalWriterReadPool(identity, catalog))

@@ -341,3 +341,16 @@ def test_complete_intake_checks_original_bytes_identity_scope_and_authority(cont
         before = {n: Path(n).read_bytes() for n in pins}
         assert m.retained_binding_inputs() == value
         assert {n: Path(n).read_bytes() for n in pins} == before
+
+
+@pytest.mark.integration
+def test_guard_connection_allows_row_locking_reads_without_changing_rows(controller, catalog_settings):
+    with controller.catalog_guard_pool(catalog_settings) as pool:
+        with pool.connection() as connection:
+            with connection.transaction():
+                before = connection.execute("SELECT count(*) FROM catalog.services").fetchone()[0]
+                assert (
+                    connection.execute("SELECT id FROM catalog.services WHERE false FOR UPDATE").fetchall()
+                    == []
+                )
+                assert connection.execute("SELECT count(*) FROM catalog.services").fetchone()[0] == before
