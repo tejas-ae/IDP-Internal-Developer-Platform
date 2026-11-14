@@ -989,6 +989,11 @@ def verify_writers(live):
     )
 
 
+def review_retained_holder(parent, pod, secret, preparation):
+    """Reopen creation ancestry without requesting new-creation authority."""
+    return HolderReplacementReview(parent, pod, secret, writer_preparation=preparation, existing_only=True)
+
+
 def reconstruct_helper(live, pin, native):
     maintained = load_helper()
     preparation = live["preparation"].retained_preparation
@@ -1196,11 +1201,11 @@ def reconstruct_helper(live, pin, native):
             self.plan = plan
             assert self.parent.replacement.writer_preparation is preparation
             assert live["preparation"].retained_preparation is preparation
-            self.review = HolderReplacementReview(
+            self.review = review_retained_holder(
                 self.parent,
                 self.originals["pod"],
                 self.originals["secret"],
-                writer_preparation=live["preparation"],
+                live["preparation"],
             )
             executed = _private_json(LEDGER / "holder-installation-execution/approved-window/state.json")[0]
             policy = self.originals["policy"]

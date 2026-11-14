@@ -2495,6 +2495,36 @@ def binding_integration(
         assert (creation.directory / "creation.json").read_bytes() == original_creation
 
 
+def test_driver_reopens_consumed_holder_ancestry_without_new_creation(
+    binding_integration, binding_failed_parent, monkeypatch
+):
+    import runpy
+    from pathlib import Path
+
+    s = binding_integration
+    original = s["creation"].replacement
+    parent, preparation = original.parent, original.writer_preparation
+    assert preparation.create is False
+    before = contents(parent.directory)
+    for key in ("IDP_WRITER_LEDGER", "IDP_RETAINED_RUNTIME", "IDP_VERIFIED_CODE"):
+        monkeypatch.setenv(key, str(parent.selection.root))
+    driver = runpy.run_path(
+        str(
+            Path(__file__).resolve().parents[1]
+            / "evidence/aws-rebuild/writer-startup/binding-helper-window.py"
+        )
+    )
+    h = binding_failed_parent
+    review = driver["review_retained_holder"](parent, h["failed_pod"], h["acknowledged_secret"], preparation)
+    assert review.review == original.review and review.scope == original.scope
+    review.current()
+    with pytest.raises(Rejected, match="existing_only"):
+        HolderCreationJournal(parent.selection, s["creation"].plan, replacement=review, create=True)
+    with pytest.raises(Rejected, match="existing_only"):
+        review.unprogressed()
+    assert contents(parent.directory) == before
+
+
 def test_binding_controller_uses_separate_send_and_real_ready_state_binder(binding_integration, monkeypatch):
     from platform_core import writer_binding_controller as controller
     from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
