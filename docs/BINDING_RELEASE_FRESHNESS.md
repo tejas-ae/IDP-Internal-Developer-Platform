@@ -14,10 +14,12 @@ A clean committed snapshot with only the three reviewed source/test edits passes
 
 The initial post-fix assertions instrumented a callback attribute after its bound method had been captured. Correcting instrumentation to observe the actual native-call seam preserved production code and produced the passing composition cases. A separate restricted run could not bind local loopback fixtures; the clean run with those fixtures enabled passes. All earlier reports remain retained.
 
-The new source has [normal hosted verification running](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43664872907). This correction has no live AWS timing result or successful end-to-end startup claim. The 30-second freshness guard and existing process, release and session bounds are unchanged.
+The source's [hosted run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43664872907) completed all 4,936 Python tests but ended cancelled during Terraform at the 45-minute job boundary; image checks were skipped. This is partial verification. The successor source has a 60-minute CI allowance and [a new run in progress](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43673224987). This correction has no live AWS timing result or successful end-to-end startup claim. The 30-second freshness guard and existing process, release and session bounds are unchanged.
 
 ## Retained state and remaining recovery
 
 All 116 original metadata/hash pins, eighteen partial-attempt file pins and 418 retained runtime source inputs remain unchanged. No live retry, new approval, cloud mutation, SQL proof admission, resource removal or teardown occurs.
 
 The consumed window, reserved-but-unsent record, empty operator directory and failed delivery branch are retained. The existing launcher cannot be replayed. A future attempt needs source verification and an explicitly reviewed recovery path for that partial history before a new concrete scope and owner approval.
+
+The separate [unsent-recovery planner](UNSENT_BINDING_RECOVERY.md) now holds the retained partial records and derives canonical successors offline. It grants no execution authority; reservation/delivery/controller integration and fresh native checks remain.

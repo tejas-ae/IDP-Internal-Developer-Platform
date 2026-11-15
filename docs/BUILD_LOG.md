@@ -1845,3 +1845,14 @@ Date: November 15, 2026, UTC.
 A regression reproduces the observed pre-release stale-observation rejection. Source `15d0ba3` takes real new role/policy, identity-state and association reads at configuration validation for the concrete binding successor. It requires unchanged authority and fresh ordered observations, builds a temporary validation view and compares the ordinarily rendered body with the exact frozen original. Original sources, timestamps and one-use send state are preserved; ordinary release behavior and all time bounds are unchanged.
 
 A clean committed snapshot with only three reviewed source/test edits passes 286 related regressions, including 23 freshness cases and sixteen added cases. Full composition passes with 31- and 90-second-old source snapshots; changed authority, stale rereads, late guard delay, wrong phase, lost replies and resend attempts remain rejected. Lint/formatting pass for 376 files. Initial control, instrumentation and restricted-loopback setup reports remain retained; final checks pass. Hosted source verification is running. All 116 original and eighteen partial-attempt metadata/hash pins and 418 runtime inputs match. No live retry, cloud mutation, proof, deletion or teardown occurs. [Evidence and remaining recovery](BINDING_RELEASE_FRESHNESS.md).
+
+
+## Preserve the unsent attempt and plan separate successors
+
+Date: November 15, 2026, UTC.
+
+Freshness CI completed 4,936 Python tests but ended cancelled during Terraform at the configured 45-minute boundary. Both container checks were skipped. The partial artifact and terminal cancellation message are retained without creating a full verification receipt. CI's allowance increases to 60 minutes; live runtime limits are unchanged.
+
+New source `f6522c5` adds read-only custody of the consumed window, unsent reservation, empty operator directory and failed binding-delivery branch. It validates full schemas, exact original identities and digests, restored-cache records, expired grant/TLS scope and first-attempt failed job metadata. Canonical successor reservation/delivery/window paths derive from parent digests and remain absent. Actual file-only review holds 136 files and three directory locks, preserving all 116 original and eighteen partial records plus both manifests. All 418 runtime inputs match.
+
+Three clean-snapshot regressions pass, including thirteen rehashed protocol faults and explicit locking, closed-review, existing-candidate, directory-progress and symlink checks. Lint/formatting pass for 377 files. New-source CI is running. The output is not execution-ready: separate reservation, delivery and controller integration plus fresh native checks still precede any new live scope/approval. No live retry, native write, proof, removal or teardown occurs. [Scope and evidence](UNSENT_BINDING_RECOVERY.md).

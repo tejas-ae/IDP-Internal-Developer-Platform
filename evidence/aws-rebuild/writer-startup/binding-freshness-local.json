@@ -83,6 +83,6 @@
   "sql_proofs_admitted": 0,
   "teardown": false,
   "additional_live_approval_created": false,
-  "hosted_verification": "pending",
+  "hosted_verification": "partial: 4936 Python tests passed; run43664872907 cancelled during Terraform; image checks skipped; no full source receipt",
   "future_native_recovery_scope": "not prepared; new partial-state custody and explicit approval still required"
 }
