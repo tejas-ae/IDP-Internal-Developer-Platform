@@ -51,7 +51,7 @@ from platform_core.runner_state_sources import OriginalRunnerStateReader
 from platform_core.unstarted_pod_custody import UnstartedPodCustody
 from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
 from platform_core.writer_attach import PodStdioHoldingReader
-from platform_core.writer_binding_controller import prepare_binding_holder
+from platform_core.writer_binding_controller import prepare_binding_delivery, prepare_binding_holder
 from platform_core.writer_binding_delivery import BindingPublisherDelivery
 from platform_core.writer_binding_successor import BindingPreparationSuccessor
 from platform_core.writer_connections import OriginalAwsReads, RetainedAwsIdentity
@@ -72,6 +72,8 @@ from platform_core.writer_runtime import OperatorHolderConnection
 from platform_core.writer_startup import HolderStartupBudget
 from platform_core.writer_startup_connection import StartupHolderConnection, prepared_runner_connection
 from platform_core.writer_successor_secret_review import SuccessorSecretAcknowledgment
+from platform_core.writer_unsent_binding import UnsentBindingRecovery
+from platform_core.writer_unsent_recovery import UnsentBindingRecoveryReview
 
 LEDGER = Path(os.environ["IDP_WRITER_LEDGER"])
 RUNTIME = Path(os.environ["IDP_RETAINED_RUNTIME"])
@@ -553,7 +555,9 @@ def retained_binding_stop():
 
 def make_delivery(live, *, create, creation=None):
     candidate = live["binding_candidate"]
-    return BindingPublisherDelivery(
+    factory = prepare_binding_delivery if "recovery" in live else BindingPublisherDelivery
+    options = {"recovery": live["recovery"]} if "recovery" in live else {}
+    return factory(
         live["selection"],
         live["catalog"],
         live["github"],
@@ -571,6 +575,7 @@ def make_delivery(live, *, create, creation=None):
         unstarted_custody=live["custody"],
         writer_preparation=live["preparation"],
         create=create,
+        **options,
     )
 
 
@@ -590,15 +595,16 @@ def verify_retained_delivery_history(report, parent_sha, chain):
     assert [row["sha256"] for row in report["parents"]] == [parent_sha, *chain]
 
 
-def cache_current(reads, native):
+def cache_current(reads, native, *, recover_unsent=False):
     reviewed, _ = _private_json(CACHE / "review.json")
     assert reviewed["scope_sha256"] == checksum(reviewed["scope"])
     assert reviewed["controller_sha256"] == digest(CACHE / "cache-window.py")
     assert (CACHE / "cache-window.py").read_bytes() == (
         CODE / "evidence/aws-rebuild/writer-startup/bounded-cache-window.py"
     ).read_bytes()
-    prior = _private_json(LEDGER / "writer-pending-helper-cache-2/execution.json")[0]["stages"]["restore"]
-    assert prior["result"] == "verified" and prior["generation"] == 21
+    previous = "writer-binding-helper-cache" if recover_unsent else "writer-pending-helper-cache-2"
+    prior = _private_json(LEDGER / previous / "execution.json")[0]["stages"]["restore"]
+    assert prior["result"] == "verified" and prior["generation"] == (23 if recover_unsent else 21)
     assert not (CACHE / "approval.json").exists() and not (CACHE / "execution.json").exists()
     addon = reads.clients["eks"].describe_addon(
         clusterName="idp-development", addonName="eks-pod-identity-agent"
@@ -823,6 +829,7 @@ def prepare_and_release_holder(live, sources, secret):
             "kubeconfig_sha256": live["installed"]["kubeconfig_sha256"],
         },
         tls_context=server_context(),
+        **({"recovery": live["recovery"]} if "recovery" in live else {}),
     )
     live["secret_reservation"] = result.reservation
     live["prepared_attachment"] = result.attachment
@@ -1346,7 +1353,7 @@ def catalog_guard_pool(settings):
 
 
 @contextmanager
-def original():
+def original(*, recover_unsent=False):
     for path in (LEDGER, RUNTIME, CODE, FOLDER, CACHE):
         private_directory(path)
     assert RUNTIME != CODE and not any(
@@ -1516,27 +1523,42 @@ def original():
             helper.parent, custody_reader, binding_candidate["current_creation_record_sha256"]
         )
         live["custody"].observe()
+        if recover_unsent:
+            manifest = LEDGER / "binding-helper-claimed-window-custody.json"
+            held = stack.enter_context(
+                UnsentBindingRecoveryReview(RUNTIME, LEDGER, digest(manifest), preparation=continuation)
+            )
+            live["recovery"] = UnsentBindingRecovery(held, continuation, live["custody"])
         parent_sha, chain = delivery_history(catalog.binding)
         live["scope"] = {"delivery_parent_sha256": parent_sha, "delivery_recovery_chain": list(chain)}
         ancestry = make_delivery(live, create=False).inspect_retained_parents()
         verify_retained_delivery_history(
-            {k: v for k, v in ancestry.items() if k != "branch_ancestry"}, parent_sha, chain
+            {k: v for k, v in ancestry.items() if k not in {"branch_ancestry", "unsent_binding_ancestry"}},
+            parent_sha,
+            chain,
         )
         assert (
             ancestry["branch_ancestry"]["failed_branch_sha256"] == binding_candidate["failed_branch_sha256"]
         )
-        cache = cache_current(reads, helper)
+        cache = cache_current(reads, helper, **({"recover_unsent": True} if recover_unsent else {}))
         # Git, certificates, custody and cache reads precede this new target selection.
         targets = parent_resources.select()
         selected_fixture = fixture(parent_resources)
         continuation.unprogressed()
-        assert not continuation.directory.exists() and not continuation.directory.is_symlink()
+        if recover_unsent:
+            assert continuation.directory.is_dir() and not any(continuation.directory.iterdir())
+        else:
+            assert not continuation.directory.exists() and not continuation.directory.is_symlink()
         assert not continuation.claim_path.exists() and not continuation.claim_path.is_symlink()
         directory = (
-            RUNTIME
-            / ".local/cloud/writer-binding-deliveries"
-            / checksum(catalog.binding)
-            / binding_candidate["failed_branch_sha256"]
+            Path(live["recovery"].plan["paths"]["delivery_successor_directory"])
+            if recover_unsent
+            else (
+                RUNTIME
+                / ".local/cloud/writer-binding-deliveries"
+                / checksum(catalog.binding)
+                / binding_candidate["failed_branch_sha256"]
+            )
         )
         assert not directory.exists() and not directory.is_symlink()
         scope = {
@@ -1584,6 +1606,19 @@ def original():
             "policies": policies(parent_resources.repository_arn) | {"runner": runner_policy()},
             "bounds": deepcopy(BOUNDS),
         }
+        if recover_unsent:
+            recovery = live["recovery"]
+            scope.update(
+                consumed_binding_window={
+                    "scope_sha256": recovery.review.review["scope_sha256"],
+                    "execution_sha256": digest(recovery.review.window / "window-execution.json"),
+                },
+                unsent_binding_recovery_scope=recovery.scope,
+                unsent_binding_plan=deepcopy(recovery.plan),
+                unsent_binding_ancestry=ancestry["unsent_binding_ancestry"],
+                secret_reservation_directory=recovery.plan["paths"]["secret_successor_directory"],
+                window_directory=recovery.plan["paths"]["window_directory"],
+            )
         live["scope"] = scope
         yield live
 

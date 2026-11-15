@@ -7,6 +7,7 @@ import os
 from copy import deepcopy
 
 import pytest
+from test_binding_helper_window import controller as window_controller
 from test_holder_creation import setup as creation_case
 from test_holder_replacement import failed_parent
 from test_writer_delivery import recovery_setup, setup
@@ -3210,6 +3211,7 @@ def unsent_binding_case(unsent_recovery_case, monkeypatch):
             review=review,
             release=release,
             make_delivery=make_delivery,
+            activate=activate,
             original_sources=original_sources,
             live_job=live_job,
             observed=observed,
@@ -3335,3 +3337,35 @@ def test_unsent_binding_reused_reply_is_returned_unchecked_and_never_resent(unse
             delivery.dispatch()
         assert (path / "delivery.json").read_bytes() == saved
         assert gh(t["s"]["setup"])["dispatches"] == before + 1
+
+
+def test_unsent_window_releases_through_the_original_controller(
+    unsent_binding_case, window_controller, monkeypatch
+):
+    t, m = unsent_binding_case, window_controller
+    t["activate"]()
+    s = t["s"]
+    checkpoints = []
+    monkeypatch.setattr(m, "server_context", lambda: s["tls"])
+    monkeypatch.setattr(m, "startup_checkpoint", lambda live, name: checkpoints.append(name))
+    live = dict(
+        stack=s["stack"],
+        client=s["client"],
+        custody=s["custody"],
+        preparation=s["preparation"],
+        resources=s["resources"],
+        recovery=t["recovery"],
+        scope={"secret_reservation_directory": t["recovery"].plan["paths"]["secret_successor_directory"]},
+        tools={"aws": m.HERE, "kubectl": m.HERE},
+        installed={
+            "kubectl_binary_sha256": "a" * 64,
+            "aws_binary_sha256": "b" * 64,
+            "attach_kubeconfig": str(m.HERE),
+            "kubeconfig_sha256": "c" * 64,
+        },
+    )
+    operator = m.prepare_and_release_holder(live, s["sources"], s["configuration"])
+    assert operator.continuation is s["preparation"]
+    assert live["secret_reservation"].recovery is t["recovery"]
+    assert live["secret_reservation"]._read()["slots"]["secret"]["acknowledged"] is not None
+    assert len(s["posts"]) == 1 and checkpoints == ["secret_created"]
