@@ -337,9 +337,23 @@ def secret_posts(s):
     return [r for r in s["requests"] if r["method"] == "POST" and r["path"] == path]
 
 
-@pytest.mark.parametrize("fault", [None, "role", "state", "policy", "stale", "association", "slow_guard"])
+@pytest.mark.parametrize(
+    "fault",
+    [
+        None,
+        "role",
+        "state",
+        "policy",
+        "stale",
+        "stale_state",
+        "stale_associations",
+        "association",
+        "slow_guard",
+    ],
+)
+@pytest.mark.parametrize("phase", ["assembly", "configuration"])
 def test_runner_refresh_uses_real_new_observations_and_preserves_configuration(
-    handoff_case, monkeypatch, fault
+    handoff_case, monkeypatch, fault, phase
 ):
     from datetime import UTC, datetime, timedelta
     from types import SimpleNamespace
@@ -363,10 +377,14 @@ def test_runner_refresh_uses_real_new_observations_and_preserves_configuration(
         current["runner_fence"] = {}
     elif fault == "stale":
         current["observed_at"] = original["selected_at"]
+    elif fault == "stale_state":
+        state.update(started_at=original["selected_at"], observed_at=original["selected_at"])
+    elif fault == "stale_associations":
+        associations.update(started_at=original["selected_at"], observed_at=original["selected_at"])
     if fault == "association":
         original["association"]["associationId"] += "x"
     subject = object.__new__(PreparedSecretRelease)
-    subject._phase = "assembling"
+    subject._phase = "assembling" if phase == "assembly" else "new"
     checks = []
 
     def guard(operator):
@@ -381,6 +399,13 @@ def test_runner_refresh_uses_real_new_observations_and_preserves_configuration(
             )
 
     subject._guard = guard
+    if phase == "configuration":
+        from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+        from platform_core.writer_binding_successor import BindingPreparationSuccessor
+
+        subject.preparation = object.__new__(BindingPreparationSuccessor)
+        subject.successor = object.__new__(UnstartedSecretReservation)
+        subject._current = lambda: guard("configuration-validation")
     subject.sources = replace(
         sources,
         runner_selected=original,
@@ -390,15 +415,38 @@ def test_runner_refresh_uses_real_new_observations_and_preserves_configuration(
     )
     frozen = deepcopy(original)
     scope = subject.sources.scope()
+
+    def selection():
+        if phase == "assembly":
+            return subject._runner_selection("original-constructor")
+        return subject._configuration_sources().runner_selected
+
     if fault:
         with pytest.raises(Rejected):
-            subject._runner_selection("original-constructor")
+            selection()
     else:
-        selected = subject._runner_selection("original-constructor")
+        selected = selection()
         assert selected["selected_at"] == now and selected["state_observation"] == state
-        assert checks == ["original-constructor", "original-constructor"]
+        expected = "original-constructor" if phase == "assembly" else "configuration-validation"
+        assert checks == [expected, expected]
     assert original == frozen and subject.sources.scope() == scope
     assert not secret_posts(handoff_case)
+
+
+@pytest.mark.parametrize("fault", ["ready", "released", "foreign_successor"])
+def test_configuration_refresh_cannot_run_after_reservation_or_with_foreign_successor(fault):
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+    from platform_core.writer_binding_successor import BindingPreparationSuccessor
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    subject = object.__new__(PreparedSecretRelease)
+    subject.preparation = object.__new__(BindingPreparationSuccessor)
+    subject.successor = object.__new__(UnstartedSecretReservation)
+    subject._phase = fault
+    if fault == "foreign_successor":
+        subject._phase, subject.successor = "new", object()
+    with pytest.raises(Rejected, match="configuration_refresh_phase"):
+        subject._configuration_sources()
 
 
 def test_reserved_secret_has_no_http_send_or_started_clock(handoff_case):

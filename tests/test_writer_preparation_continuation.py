@@ -2579,6 +2579,46 @@ def run_binding_controller(s, monkeypatch):
     )
 
 
+def age_binding_sources(s, seconds):
+    from datetime import timedelta
+
+    selected = s["sources"].runner_selected
+    stamp = (s["creation"].plan.catalog.clock() - timedelta(seconds=seconds)).isoformat()
+    selected["selected_at"] = stamp
+    selected["state_observation"]["started_at"] = stamp
+    selected["state_observation"]["observed_at"] = stamp
+    s["resources"].selected_sha256 = checksum(s["resources"].selected)
+
+
+@pytest.mark.parametrize("age", [31, 90])
+def test_binding_release_refreshes_after_preparation_delay_without_mutating_sources(
+    binding_integration, monkeypatch, age
+):
+    s = binding_integration
+    age_binding_sources(s, age)
+    before = deepcopy(s["sources"].runner_selected)
+    source_scope = s["sources"].scope()
+    reads = []
+    for name, obj, attribute in [
+        ("role", s["sources"].runner_api, "snapshot"),
+        ("state", s["resources"].state, "collect"),
+        ("associations", s["resources"].associations, "call"),
+    ]:
+        original = getattr(obj, attribute)
+
+        def observe(*args, _name=name, _original=original, **kwargs):
+            reads.append(_name)
+            return _original(*args, **kwargs)
+
+        monkeypatch.setattr(obj, attribute, observe)
+    result = run_binding_controller(s, monkeypatch)
+    assert s["sources"].runner_selected == before and s["sources"].scope() == source_scope
+    assert set(reads) == {"role", "state", "associations"}
+    assert len(s["posts"]) == 1 and result.operator.sources is s["sources"]
+    assert result.reservation._read()["slots"]["secret"]["acknowledged"] is not None
+    assert all(p.read_bytes() == raw for p, raw in s["retained"].items())
+
+
 def test_binding_controller_lost_acknowledgment_never_resends(binding_integration, monkeypatch):
     from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
 

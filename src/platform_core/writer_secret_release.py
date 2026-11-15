@@ -10,6 +10,7 @@ import os
 import stat
 import threading
 from copy import deepcopy
+from dataclasses import replace
 
 from platform_core.deletion_inventory import checksum, require
 from platform_core.runner_contract import Rejected
@@ -97,7 +98,8 @@ class PreparedSecretRelease:
         except ValueError, KeyError, TypeError, UnicodeError:
             raise Rejected("secret_release_original_configuration") from None
         require(
-            creation.active_plan().configuration(sources, profile["endpoint"], ca) == self._body,
+            creation.active_plan().configuration(self._configuration_sources(), profile["endpoint"], ca)
+            == self._body,
             "secret_release_original_configuration",
         )
 
@@ -270,12 +272,35 @@ class PreparedSecretRelease:
 
     def _runner_selection(self, operator):
         """Refresh observations without changing the frozen configuration sources."""
+
+        def current():
+            self._guard(operator)
+            require(self._phase == "assembling", "secret_release_constructor_only")
+
+        return self._read_runner_selection(current)
+
+    def _configuration_sources(self):
+        from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+        from platform_core.writer_binding_successor import BindingPreparationSuccessor
+
+        if type(self.preparation) is not BindingPreparationSuccessor:
+            return self.sources
+        require(
+            type(self.successor) is UnstartedSecretReservation and self._phase == "new",
+            "secret_release_configuration_refresh_phase",
+        )
+        # Custody, attachment and durable reservation may outlive a source read.
+        # Re-read unchanged native authority here; keep the original bundle and
+        # body frozen, and still use the ordinary configuration freshness checks.
+        selected = self._read_runner_selection(self._current)
+        return replace(self.sources, runner_selected=selected)
+
+    def _read_runner_selection(self, current_check):
         from platform_core import runner_fence
         from platform_core.runner_association import association_read, no_reuse
         from platform_core.writer_preparation_continuation import _runner_identity
 
-        self._guard(operator)
-        require(self._phase == "assembling", "secret_release_constructor_only")
+        current_check()
         original = self.sources.runner_selected
         current = self.sources.runner_api.snapshot()
         state = self.sources.state_reader()
@@ -301,7 +326,7 @@ class PreparedSecretRelease:
         require(
             _runner_identity(selected) == _runner_identity(original), "secret_release_runner_identity_changed"
         )
-        self._guard(operator)
+        current_check()
         now = runner_fence.datetime.now(runner_fence.UTC)
         for observation in (current, state, associations):
             runner_fence._fresh_read(observation, now)
