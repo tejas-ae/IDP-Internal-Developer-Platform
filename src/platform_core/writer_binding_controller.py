@@ -34,6 +34,7 @@ def prepare_binding_holder(
     expected_reservation_directory,
     attachment_options,
     tls_context,
+    recovery=None,
 ):
     """Bind adapters before one separately reserved send; retain every failure.
 
@@ -62,7 +63,16 @@ def prepare_binding_holder(
     preparation.match_sources(preparation.selection, preparation.catalog, sources)
     custody.observe()
     attachment = PreparedHolderAttachment(sources.runner_holder, startup=client.startup, **attachment_options)
-    reservation = UnstartedSecretReservation(custody, checksum(configuration))
+    if recovery is None:
+        reservation = UnstartedSecretReservation(custody, checksum(configuration))
+    else:
+        from platform_core.writer_unsent_binding import UnsentBindingRecovery, UnsentBindingSecretReservation
+
+        require(type(recovery) is UnsentBindingRecovery, "writer_binding_controller_recovery_type")
+        recovery.match(preparation, custody.creation)
+        require(recovery.custody is custody, "writer_binding_controller_recovery_custody")
+        recovery.match_sources(sources)
+        reservation = UnsentBindingSecretReservation(recovery, checksum(configuration))
     require(
         reservation.directory == expected_reservation_directory, "writer_binding_controller_reservation_path"
     )
@@ -84,3 +94,12 @@ def prepare_binding_holder(
     resources.bind(operator)
     client.release_prepared_holder(handoff)
     return BindingHolderPreparation(operator, attachment, tls_context, reservation)
+
+
+def prepare_binding_delivery(*args, recovery, **kwargs):
+    """Select the exact retained branch; this creates no journal or remote job."""
+    from platform_core.writer_unsent_binding import RecoveredBindingPublisherDelivery, UnsentBindingRecovery
+
+    require(type(recovery) is UnsentBindingRecovery, "writer_binding_controller_recovery_type")
+    recovery.current()
+    return RecoveredBindingPublisherDelivery(*args, recovery=recovery, **kwargs)

@@ -43,14 +43,19 @@ class PreparedSecretRelease:
         if successor is not None:
             from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
             from platform_core.writer_binding_successor import BindingPreparationSuccessor
+            from platform_core.writer_unsent_binding import UnsentBindingSecretReservation
             from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
 
             if type(preparation) is BindingPreparationSuccessor:
                 preparation.match_creation(creation)
             require(
-                type(successor) is UnstartedSecretReservation and successor.custody.creation is creation,
+                type(successor) in {UnstartedSecretReservation, UnsentBindingSecretReservation}
+                and successor.custody.creation is creation,
                 "secret_release_original_successor",
             )
+            if type(successor) is UnsentBindingSecretReservation:
+                successor.recovery.match(preparation, creation)
+                successor.recovery.match_sources(sources)
             successor._read()
             require(
                 (creation.replacement is None and preparation is None)
@@ -282,11 +287,13 @@ class PreparedSecretRelease:
     def _configuration_sources(self):
         from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
         from platform_core.writer_binding_successor import BindingPreparationSuccessor
+        from platform_core.writer_unsent_binding import UnsentBindingSecretReservation
 
         if type(self.preparation) is not BindingPreparationSuccessor:
             return self.sources
         require(
-            type(self.successor) is UnstartedSecretReservation and self._phase == "new",
+            type(self.successor) in {UnstartedSecretReservation, UnsentBindingSecretReservation}
+            and self._phase == "new",
             "secret_release_configuration_refresh_phase",
         )
         # Custody, attachment and durable reservation may outlive a source read.

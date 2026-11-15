@@ -354,3 +354,29 @@ def test_guard_connection_allows_row_locking_reads_without_changing_rows(control
                     == []
                 )
                 assert connection.execute("SELECT count(*) FROM catalog.services").fetchone()[0] == before
+
+
+@pytest.mark.parametrize("case", [45, 60, 120, "extra_change"])
+def test_verified_workflow_allowance_accepts_only_the_reviewed_timeout_change(controller, monkeypatch, case):
+    m = controller
+    path = ".github/workflows/verify.yml"
+    old = b"jobs:\n  checks:\n    timeout-minutes: 20\n    steps: unchanged\n"
+    minutes = 60 if case == "extra_change" else case
+    current = old.replace(b"timeout-minutes: 20", f"timeout-minutes: {minutes}".encode())
+    if case == "extra_change":
+        current = current.replace(b"steps: unchanged", b"steps: other")
+
+    def sha(raw):
+        return hashlib.sha256(raw).hexdigest()
+
+    image = {"source_commit": "a" * 40, "input_checksums": {path: sha(old)}}
+    changed = {path: {"image": sha(old), "current": sha(current)}}
+    monkeypatch.setattr(m, "committed", lambda source, name: old if source == "a" * 40 else current)
+    monkeypatch.setattr(m, "_verify_retained_runtime_compatibility", lambda *args: {"runtime": "unchanged"})
+    if case in {45, 60}:
+        result = m.verify_retained_compatibility(image, changed, "b" * 40, "c" * 40)
+        assert result["verification_workflow"]["verification_allowance_minutes"] == case
+        assert result["verification_workflow"]["holder_runtime_changed"] is False
+    else:
+        with pytest.raises(AssertionError):
+            m.verify_retained_compatibility(image, changed, "b" * 40, "c" * 40)

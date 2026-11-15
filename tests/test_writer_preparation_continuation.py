@@ -2857,7 +2857,7 @@ def unsent_recovery_case(binding_integration, tmp_path):
         preparation_scope_sha256=s["preparation"].scope,
         operator_child_directory=str(s["preparation"].directory),
         operator_claim_path=str(s["preparation"].claim_path),
-        workflow_id=77,
+        workflow_id=s["sources"].publisher_holder.selected["workflow_id"],
     )
     window = ledger / "writer-binding-helper-window"
     save(
@@ -2933,7 +2933,7 @@ def unsent_recovery_case(binding_integration, tmp_path):
             status="completed",
             conclusion="failure",
             head_sha=row["scope"]["source"],
-            workflow_id=77,
+            workflow_id=s["sources"].publisher_holder.selected["workflow_id"],
             path=".github/workflows/writer-probes.yml",
             event="workflow_dispatch",
             head_branch="main",
@@ -2971,7 +2971,9 @@ def unsent_recovery_case(binding_integration, tmp_path):
         files=files,
         save=save,
         repin=repin,
-        review=lambda: UnsentBindingRecoveryReview(root, ledger, pin(manifest)["sha256"]),
+        review=lambda preparation=None: UnsentBindingRecoveryReview(
+            root, ledger, pin(manifest)["sha256"], preparation=preparation
+        ),
     )
 
 
@@ -3060,3 +3062,276 @@ def test_unsent_recovery_refuses_progress_and_existing_candidate(unsent_recovery
         named.unlink()
         backup.rename(named)
         assert review.plan() == plan
+
+
+@pytest.fixture
+def unsent_binding_case(unsent_recovery_case, monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from test_writer_delivery import ready
+
+    from platform_core import writer_binding_controller as controller
+    from platform_core.publication_closure import PublicationRunReader
+    from platform_core.writer_context import GithubHoldingReader
+    from platform_core.writer_resource_reads import ConnectedWriterResources
+    from platform_core.writer_unsent_binding import UnsentBindingRecovery
+
+    case = unsent_recovery_case
+    s = case["s"]
+    # These descriptions are already exclusively locked by the original
+    # preparation/creation. The linked review must pin, not reacquire, them.
+    case["files"].extend(
+        [
+            s["creation"].directory / "creation.lock",
+            s["preparation"]._view.directory / "operator.lock",
+        ]
+    )
+    case["repin"]()
+    before = {p: p.read_bytes() for p in case["files"]}
+    with case["review"](s["preparation"]) as review:
+        recovery = UnsentBindingRecovery(review, s["preparation"], s["custody"])
+        original = s["make_delivery"](create=True)
+        args = (
+            original.selection,
+            original.catalog,
+            original.github,
+            original.s3,
+            original.scope["bucket"],
+            original.scope["owner"],
+            original.scope["source"],
+            original.scope["endpoint"],
+            original.scope["ca_pem"],
+        )
+        kwargs = dict(
+            original_creation=original.creation,
+            parent_sha256=original.parent.digest,
+            recovery_chain=original.recovery_chain,
+            writer_preparation=original.writer_preparation,
+            unstarted_custody=original.custody,
+            unissued_sha256=original.scope["unissued_parent_sha256"],
+            failed_branch_sha256=original.scope["failed_unissued_branch_sha256"],
+        )
+        observed = json.loads(
+            (case["ledger"] / "binding-helper-claimed-window-readback/current-holding-run.json").read_text()
+        )
+        live_job = deepcopy(observed)
+        original_run = original.github._run
+
+        def github_read(argv, *a, **kw):
+            if any(v.endswith("/actions/runs/" + str(observed["id"])) for v in argv):
+                return json.dumps(live_job).encode()
+            return original_run(argv, *a, **kw)
+
+        monkeypatch.setattr(original.github, "_run", github_read)
+        monkeypatch.setattr(controller, "PreparedHolderAttachment", lambda *a, **kw: object())
+        original_sources = s["sources"]
+
+        def make_delivery(**kw):
+            return controller.prepare_binding_delivery(*args, recovery=recovery, **kwargs, **kw)
+
+        def activate():
+            if recovery._delivery is not None:
+                return
+            path = Path(recovery.plan["paths"]["delivery_successor_directory"])
+            path.mkdir(parents=True, mode=0o700)
+            delivery = s["stack"].enter_context(make_delivery(create=True))
+            ready(s["setup"], delivery)
+            run_id = delivery._read()["steps"]["dispatch"]["response"]["workflow_run_id"]
+            previous = original_sources.publisher_holder
+            selected = deepcopy(previous.selected)
+            selected["context"] = {"source": delivery.scope["source"], "run_id": str(run_id), "attempt": "1"}
+            selected["job_id"] += 100
+
+            def holding_read(path):
+                if path.startswith("actions/workflows/publish.yml/"):
+                    return original_sources.publications.reader.read(path)
+                old_path = path.replace(
+                    "actions/runs/" + str(run_id), "actions/runs/" + previous.selected["context"]["run_id"]
+                )
+                value = deepcopy(previous.reader.read(old_path))
+                if "jobs?" in path:
+                    for job in value["jobs"]:
+                        job.update(id=selected["job_id"], run_id=run_id, head_sha=delivery.scope["source"])
+                elif path.startswith("actions/runs/"):
+                    value.update(id=run_id, head_sha=delivery.scope["source"])
+                return value
+
+            holder = GithubHoldingReader(
+                recovery.preparation.binding,
+                selected,
+                SimpleNamespace(repository=previous.reader.repository, read=holding_read),
+                previous.guard,
+                clock=previous.clock,
+            )
+            holder.collect()
+            previous_resources = s["resources"]
+            resources = ConnectedWriterResources(
+                previous_resources.identity,
+                previous_resources.catalog,
+                previous_resources.tool.path,
+                previous_resources.tool.digest,
+                read_pool=previous_resources.read_pool,
+            )
+            resources.select()
+            sources = resources.sources(
+                holder,
+                original_sources.runner_holder,
+                PublicationRunReader(holder.reader, original_sources.publications.repository_id),
+                original_sources.jobs,
+                original_sources.deployment_selection,
+                original_sources.deployment_reader,
+            )
+            s["resources"], s["sources"] = resources, sources
+            s["configuration"] = s["creation"].active_plan().configuration(sources, args[-2], args[-1])
+
+        def release(**overrides):
+            activate()
+            values = dict(
+                stack=s["stack"],
+                client=s["client"],
+                custody=s["custody"],
+                preparation=s["preparation"],
+                resources=s["resources"],
+                sources=s["sources"],
+                configuration=s["configuration"],
+                expected_reservation_directory=Path(recovery.plan["paths"]["secret_successor_directory"]),
+                attachment_options={},
+                tls_context=s["tls"],
+                recovery=recovery,
+            )
+            values.update(overrides)
+            return controller.prepare_binding_holder(**values)
+
+        yield dict(
+            case=case,
+            s=s,
+            recovery=recovery,
+            review=review,
+            release=release,
+            make_delivery=make_delivery,
+            original_sources=original_sources,
+            live_job=live_job,
+            observed=observed,
+        )
+        assert {p: p.read_bytes() for p in before} == before
+
+
+def test_unsent_binding_controller_uses_new_send_and_original_owned_initialization(unsent_binding_case):
+    from pathlib import Path
+
+    from platform_core.writer_unsent_binding import UnsentBindingSecretReservation
+
+    t = unsent_binding_case
+    s, recovery = t["s"], t["recovery"]
+    target = Path(recovery.plan["paths"]["secret_successor_directory"])
+    with pytest.raises(Rejected, match="active_delivery_required"):
+        recovery.match(s["preparation"], s["creation"])
+    with pytest.raises(Rejected, match="reservation_path"):
+        t["release"](expected_reservation_directory=target.with_name("other"))
+    assert not target.exists() and not s["posts"]
+    with pytest.raises(Rejected, match="publisher_context_changed"):
+        recovery.match_sources(t["original_sources"])
+    with pytest.raises(Rejected, match="recovery_type"):
+        t["release"](recovery={"scope": recovery.scope})
+    age_binding_sources(s, 90)
+    frozen = deepcopy(s["sources"].runner_selected)
+    result = t["release"]()
+    assert type(result.reservation) is UnsentBindingSecretReservation
+    assert result.reservation.directory == target and result.operator.continuation is s["preparation"]
+    assert result.operator.pre_release.successor is result.reservation
+    assert result.reservation._read()["slots"]["secret"]["acknowledged"] is not None
+    assert s["sources"].runner_selected == frozen and len(s["posts"]) == 1
+    assert s["preparation"].claim_path.exists()
+    with pytest.raises(Rejected, match="empty_operator_claim"):
+        t["review"].current()
+    with pytest.raises(Rejected, match="effects_not_started"):
+        result.operator.guard(result.operator.binding)
+    with pytest.raises((Rejected, FileExistsError)):
+        t["release"]()
+    assert len(s["posts"]) == 1
+
+
+def test_unsent_binding_uncertain_response_preserves_only_new_send(unsent_binding_case):
+    from pathlib import Path
+
+    t = unsent_binding_case
+    s = t["s"]
+
+    def lost():
+        raise TimeoutError("simulated-accepted-secret-with-lost-response")
+
+    s["after_post"] = lost
+    with pytest.raises(TimeoutError):
+        t["release"]()
+    path = Path(t["recovery"].plan["paths"]["secret_successor_directory"]) / "reservation.json"
+    before = path.read_bytes()
+    record = json.loads(before)
+    assert record["slots"]["secret"]["send_claimed"] is True
+    assert record["slots"]["secret"]["acknowledged"] is None
+    s["present"] = False
+    with pytest.raises((Rejected, FileExistsError)):
+        t["release"]()
+    assert path.read_bytes() == before and len(s["posts"]) == 1
+
+
+def test_unsent_binding_delivery_checks_current_failure_and_uses_distinct_job(unsent_binding_case):
+    from pathlib import Path
+
+    from test_writer_delivery import ready
+
+    t = unsent_binding_case
+    for field, value in [
+        ("conclusion", "success"),
+        ("run_attempt", 2),
+        ("head_sha", "f" * 40),
+        ("repository", {"id": 0}),
+    ]:
+        original = deepcopy(t["live_job"][field])
+        t["live_job"][field] = value
+        with pytest.raises(Rejected, match="parent_run_not_failed"):
+            t["make_delivery"](create=True).inspect_parents()
+        t["live_job"][field] = original
+    report = t["make_delivery"](create=True).inspect_parents()
+    path = Path(t["recovery"].plan["paths"]["delivery_successor_directory"])
+    assert report["directory"] == path
+    assert report["unsent_binding_ancestry"]["failed_binding_run_id"] == t["observed"]["id"]
+    path.mkdir(parents=True, mode=0o700)
+    with t["make_delivery"](create=True) as delivery:
+        ready(t["s"]["setup"], delivery)
+        row = delivery._read()
+        old = json.loads((Path(t["case"]["scope"]["delivery_directory"]) / "delivery.json").read_bytes())
+        assert row["nonce"] != old["nonce"]
+        assert row["steps"]["dispatch"]["response"]["workflow_run_id"] != t["observed"]["id"]
+    before = (path / "delivery.json").read_bytes()
+    with pytest.raises(Rejected):
+        with t["make_delivery"](create=True):
+            pytest.fail("A retained delivery cannot be dispatched again")
+    assert (path / "delivery.json").read_bytes() == before
+
+
+def test_unsent_binding_reused_reply_is_returned_unchecked_and_never_resent(unsent_binding_case):
+    from pathlib import Path
+
+    from test_writer_delivery import gh, prepare
+
+    t = unsent_binding_case
+    path = Path(t["recovery"].plan["paths"]["delivery_successor_directory"])
+    path.mkdir(parents=True, mode=0o700)
+    with t["make_delivery"](create=True) as delivery:
+        prepare(t["s"]["setup"], delivery)
+        delivery.install_secret()
+        row = gh(t["s"]["setup"])
+        before = row["dispatches"]
+        row["reply_id"] = t["observed"]["id"]
+        t["s"]["setup"]["path"].write_text(json.dumps(row))
+        with pytest.raises(Rejected, match="run_reply_reused"):
+            delivery._validate_run_id(t["observed"]["id"])
+        with pytest.raises(Rejected, match="unresolved_no_resend"):
+            delivery.dispatch()
+        saved = (path / "delivery.json").read_bytes()
+        assert json.loads(saved)["steps"]["dispatch"]["state"] == "returned"
+        with pytest.raises(Rejected, match="no_resend"):
+            delivery.dispatch()
+        assert (path / "delivery.json").read_bytes() == saved
+        assert gh(t["s"]["setup"])["dispatches"] == before + 1

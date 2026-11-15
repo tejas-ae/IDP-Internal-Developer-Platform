@@ -272,8 +272,13 @@ def verify_retained_compatibility(image, changed, source_commit, head):
     assert hashlib.sha256(original).hexdigest() == image["input_checksums"][path] == delta["image"]
     assert hashlib.sha256(current).hexdigest() == delta["current"]
     assert current == committed(head, path)
-    before, after = b"    timeout-minutes: 20\n", b"    timeout-minutes: 45\n"
-    assert original.count(before) == 1 and current == original.replace(before, after, 1)
+    before = b"    timeout-minutes: 20\n"
+    allowances = [
+        minutes
+        for minutes in (45, 60)
+        if current == original.replace(before, f"    timeout-minutes: {minutes}\n".encode(), 1)
+    ]
+    assert original.count(before) == 1 and len(allowances) == 1
     runtime_changes = {name: value for name, value in changed.items() if name != path}
     runtime = _verify_retained_runtime_compatibility(image, runtime_changes, source_commit, head)
     return {
@@ -283,7 +288,8 @@ def verify_retained_compatibility(image, changed, source_commit, head):
             "path": path,
             "image_sha256": delta["image"],
             "operator_sha256": delta["current"],
-            "change": "only the retained-image twenty-minute verification allowance becomes forty-five minutes",
+            "change": f"only timeout-minutes changes from 20 to {allowances[0]}",
+            "verification_allowance_minutes": allowances[0],
             "holder_runtime_changed": False,
         },
         "changed_inputs_sha256": checksum(changed),

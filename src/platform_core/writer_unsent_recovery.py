@@ -25,11 +25,19 @@ from platform_core.writer_profile_fetch import FetchGrant
 class UnsentBindingRecoveryReview:
     """Hold retained files/empty directories; return observations and paths only."""
 
-    def __init__(self, runtime, ledger, manifest_sha256, *, clock=lambda: datetime.now(UTC)):
+    def __init__(
+        self, runtime, ledger, manifest_sha256, *, clock=lambda: datetime.now(UTC), preparation=None
+    ):
+        from platform_core.writer_binding_successor import BindingPreparationSuccessor
+
         require(_hash(manifest_sha256), "unsent_recovery_manifest_hash")
+        if preparation is not None:
+            require(type(preparation) is BindingPreparationSuccessor, "unsent_recovery_protocol_owner")
+            preparation.current()
         self.runtime, self.ledger = Path(runtime), Path(ledger)
         self.digest, self.clock = manifest_sha256, clock
-        self._original = self.runtime, self.ledger, self.digest, clock
+        self.preparation = preparation
+        self._original = self.runtime, self.ledger, self.digest, clock, preparation
         self._fds, self._raw, self._pins, self._dirs = {}, {}, {}, {}
         self.used = self.closed = False
 
@@ -73,7 +81,16 @@ class UnsentBindingRecoveryReview:
         if path not in self._fds:
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
             self._fds[path] = fd
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # Existing protocol locks remain owned by the concrete preparation,
+            # creation journals and delivery readers. Keep their inode pins;
+            # opening a second exclusive description would deadlock the owner.
+            if self.preparation is None or path.name not in {
+                "operator.lock",
+                "acquisitions.lock",
+                "creation.lock",
+                "delivery.lock",
+            }:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         require(path not in self._pins or self._pins[path] == pin, "unsent_recovery_conflicting_pin")
         self._pins[path] = deepcopy(pin)
         self._read(path)
@@ -153,10 +170,13 @@ class UnsentBindingRecoveryReview:
             raise
 
     def current(self):
+        self._current()
+
+    def _current(self, owned_preparation=None):
         require(
             self.used
             and not self.closed
-            and (self.runtime, self.ledger, self.digest, self.clock) == self._original
+            and (self.runtime, self.ledger, self.digest, self.clock, self.preparation) == self._original
             and checksum({str(p): v for p, v in self._pins.items()}) == self._pin_scope,
             "unsent_recovery_components_changed",
         )
@@ -167,6 +187,14 @@ class UnsentBindingRecoveryReview:
         scope = review["scope"]
         require(review == self.review and scope == self.scope, "unsent_recovery_review_changed")
         binding = scope["binding"]
+        if self.preparation is not None:
+            self.preparation.current()
+            require(
+                self.preparation.selection.root == self.runtime
+                and self.preparation.scope == scope["preparation_scope_sha256"]
+                and self.preparation.binding == binding,
+                "unsent_recovery_protocol_owner",
+            )
         require(
             review["scope_sha256"] == checksum(scope) == self._manifest["scope_sha256"],
             "unsent_recovery_scope",
@@ -334,12 +362,39 @@ class UnsentBindingRecoveryReview:
                 "owner": info.st_uid,
             }
             == original_dir
-            and Path(scope["operator_claim_path"]) == operator.with_name(operator.name + ".claim.json")
-            and not Path(scope["operator_claim_path"]).exists()
-            and not Path(scope["operator_claim_path"]).is_symlink(),
+            and Path(scope["operator_claim_path"]) == operator.with_name(operator.name + ".claim.json"),
             "unsent_recovery_empty_operator_claim",
         )
-        self._directory(operator, set())
+        if owned_preparation is None:
+            require(
+                not Path(scope["operator_claim_path"]).exists()
+                and not Path(scope["operator_claim_path"]).is_symlink(),
+                "unsent_recovery_empty_operator_claim",
+            )
+            self._directory(operator, set())
+        else:
+            from platform_core.writer_completed_observed_review import FILES
+
+            require(
+                owned_preparation is self.preparation
+                and owned_preparation.create is True
+                and owned_preparation._claim is not None
+                and owned_preparation.directory == operator
+                and owned_preparation.claim_path == Path(scope["operator_claim_path"]),
+                "unsent_recovery_owned_initialization",
+            )
+            owned_preparation.current()
+            # The original protocol validates each new journal and its claim.
+            # Retain the old empty-directory identity, without relabeling the
+            # historical review as an execution capability.
+            original, fd, names = self._dirs[operator]
+            opened = os.fstat(fd)
+            require(
+                names == set()
+                and original == (opened.st_dev, opened.st_ino, stat.S_IMODE(opened.st_mode), opened.st_uid)
+                and set(p.name for p in operator.iterdir()) <= FILES,
+                "unsent_recovery_owned_inventory",
+            )
         self._directory(reservation_dir, {"reservation.json"})
         self._directory(delivery_dir, {"delivery.lock", "delivery.json"})
 
