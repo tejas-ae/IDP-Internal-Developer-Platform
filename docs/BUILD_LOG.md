@@ -1836,3 +1836,12 @@ The owner approves one bounded execution of scope `9154da39…07e378` from `9d34
 The separate send record is reserved but neither dispatched nor send-claimed; native sending remains unauthorized. The new operator directory stays empty without its claim. The existing helper never starts and no configuration Secret, credential samples, ECR baseline/denial tests, service denies, SQL proof, application removal or teardown occurs. The holding job ends with failure.
 
 The approved controller verifies default-cache restoration at generation 23. Independent native readback confirms the same Pending/unstarted helper, no configuration, default ready cache, Healthy/Synced application and absent denies. All 116 metadata/hash pins, 84 historical files, 25 catalog snapshots and 418 runtime inputs match. Eighteen new partial-state files are pinned separately; the one-use approval is consumed. Next work is offline timing/freshness preparation, preserving the new reservation and failed delivery history. [Actual result and evidence](BINDING_HELPER_REVIEW.md#actual-approved-attempt).
+
+
+## Refresh configuration validation after slow preparation
+
+Date: November 15, 2026, UTC.
+
+A regression reproduces the observed pre-release stale-observation rejection. Source `15d0ba3` takes real new role/policy, identity-state and association reads at configuration validation for the concrete binding successor. It requires unchanged authority and fresh ordered observations, builds a temporary validation view and compares the ordinarily rendered body with the exact frozen original. Original sources, timestamps and one-use send state are preserved; ordinary release behavior and all time bounds are unchanged.
+
+A clean committed snapshot with only three reviewed source/test edits passes 286 related regressions, including 23 freshness cases and sixteen added cases. Full composition passes with 31- and 90-second-old source snapshots; changed authority, stale rereads, late guard delay, wrong phase, lost replies and resend attempts remain rejected. Lint/formatting pass for 376 files. Initial control, instrumentation and restricted-loopback setup reports remain retained; final checks pass. Hosted source verification is running. All 116 original and eighteen partial-attempt metadata/hash pins and 418 runtime inputs match. No live retry, cloud mutation, proof, deletion or teardown occurs. [Evidence and remaining recovery](BINDING_RELEASE_FRESHNESS.md).

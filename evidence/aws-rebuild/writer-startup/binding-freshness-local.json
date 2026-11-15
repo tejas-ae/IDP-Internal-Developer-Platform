@@ -1,0 +1,88 @@
+{
+  "observed_at": "2026-11-15T01:50:14.589444+00:00",
+  "classification": "Offline freshness correction with clean-source real-journal regressions and simulated native responses; no live retry",
+  "source_commit": "15d0ba3f5f31f2ff06aff65c35c9b916ecd110d7",
+  "base_commit": "c02e52f6bded474b4c3262914886b331d3896a28",
+  "source_sha256": {
+    "src/platform_core/writer_secret_release.py": "8ce3c457ab55a4204df2336b70213c10a876e12f3949fc9c04e3b1cdf2bd8fc2",
+    "tests/test_holder_creation_client.py": "43e2929010d799a11d0102b44e5fea99afe45bc33d6f2d645ad16a9f13155272",
+    "tests/test_writer_preparation_continuation.py": "f14a4f465efe7e52141d4b760db4647fed10b57df8f82a78c6c02b98c4340ff3"
+  },
+  "clean_snapshot_excludes_unrelated_working_changes": true,
+  "regression_counts": {
+    "tests": 286,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "freshness_related_cases": 23,
+  "new_cases_added": 16,
+  "old_source_observation_ages_seconds": [
+    31,
+    90
+  ],
+  "original_failure_reproduced": "delete_guard_stale_observation before the correction",
+  "fresh_validation_reads": [
+    "runner role and policy",
+    "identity state and version",
+    "Pod association inventory"
+  ],
+  "original_source_bundle_and_configuration_preserved": true,
+  "refresh_scope": "exact BindingPreparationSuccessor and UnstartedSecretReservation in the new handoff phase",
+  "ordinary_release_behavior_preserved": true,
+  "freshness_limit_seconds_unchanged": 30,
+  "startup_release_and_session_limits_unchanged": true,
+  "lint": "passed",
+  "format_checked_files": 376,
+  "reports": {
+    "clean_regressions": {
+      "sha256": "76b25c2ac0eedd1239147006baeccc43a46d16ed981c7cacae9e3067598ce0f9",
+      "counts": {
+        "tests": 286,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "initial_reproduction": {
+      "sha256": "99b642ce5b9f0a2625358348280903fffc3757720fe6f8403ec43ae339b86747",
+      "counts": {
+        "tests": 1,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "initial_postfix_instrumentation": {
+      "sha256": "6eaa3df30693d112df6a8293e8864be6822e91d1604a1ccafd0f2f2b4cb9a963",
+      "counts": {
+        "tests": 2,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "restricted_loopback_setup": {
+      "sha256": "5dda6475aa4327ce77e7ba95f6a68f549f4fcecba6f9f5194224c6977dff17b7",
+      "counts": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 14,
+        "skipped": 0
+      }
+    }
+  },
+  "initial_postfix_note": "Two assertions instrumented an attribute whose bound callback was already captured; instrumentation moved to the actual native-call seam. Production code unchanged between these postfix runs.",
+  "restricted_setup_note": "Fourteen setup errors were local loopback bind restrictions, before test execution; the clean suite ran with loopback fixtures enabled.",
+  "original_retained_metadata_and_hash_pins_unchanged": 116,
+  "failed_attempt_metadata_and_hash_pins_unchanged": 18,
+  "retained_runtime_inputs_unchanged": 418,
+  "database_integration_excluded": true,
+  "aws_writes": 0,
+  "new_live_attempts": 0,
+  "sql_proofs_admitted": 0,
+  "teardown": false,
+  "additional_live_approval_created": false,
+  "hosted_verification": "pending",
+  "future_native_recovery_scope": "not prepared; new partial-state custody and explicit approval still required"
+}
