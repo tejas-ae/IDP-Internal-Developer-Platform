@@ -2792,3 +2792,271 @@ def test_binding_delivery_rejects_reused_branch_reply_without_retry(binding_inte
             delivery.dispatch()
         assert gh(s["setup"])["dispatches"] == before + 1
         assert (directory / "delivery.json").read_bytes() == record
+
+
+@pytest.fixture
+def unsent_recovery_case(binding_integration, tmp_path):
+    from pathlib import Path
+
+    from test_writer_delivery import ready
+
+    from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
+    from platform_core.writer_context import REPOSITORY_ID
+    from platform_core.writer_unsent_recovery import UnsentBindingRecoveryReview
+
+    s = binding_integration
+    root = s["creation"].selection.root
+    ledger = tmp_path / "recovery-ledger"
+    ledger.mkdir(mode=0o700)
+    reservation = UnstartedSecretReservation(s["custody"], checksum(s["configuration"]))
+    reservation.reserve()
+    directory = s["make_delivery"](create=True).inspect_parents()["directory"]
+    directory.mkdir(parents=True, mode=0o700)
+    with s["make_delivery"](create=True) as delivery:
+        ready(s["setup"], delivery)
+    s["expire"](directory / "delivery.json")
+    row = json.loads((directory / "delivery.json").read_bytes())
+
+    def pin(p):
+        i = p.stat()
+        return dict(
+            device=i.st_dev,
+            inode=i.st_ino,
+            size=i.st_size,
+            mode=i.st_mode & 0o777,
+            owner=i.st_uid,
+            sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
+        )
+
+    def save(p, value):
+        p.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        p.write_text(json.dumps(value))
+        p.chmod(0o600)
+
+    creation = s["creation"].directory / "creation.json"
+    intake = ledger / "binding-recovery-intake/files.json"
+    save(
+        intake,
+        {
+            "retained_files": {str(p): pin(p) for p in [creation, s["unused_path"], s["branch_path"]]},
+            "observed_operator_claim_sha256": s["preparation"].observed_claim_hash,
+        },
+    )
+    scope = dict(
+        binding=s["creation"].binding,
+        binding_candidate_sha256=pin(intake)["sha256"],
+        helper={
+            "creation_directory": str(creation.parent),
+            "creation_record_sha256": pin(creation)["sha256"],
+            "original_selected": s["creation"].active_plan().selected,
+        },
+        secret_reservation_directory=str(reservation.directory),
+        delivery_directory=str(directory),
+        failed_branch_sha256=pin(s["branch_path"])["sha256"],
+        unissued_delivery_record_sha256=pin(s["unused_path"])["sha256"],
+        preparation_scope_sha256=s["preparation"].scope,
+        operator_child_directory=str(s["preparation"].directory),
+        operator_claim_path=str(s["preparation"].claim_path),
+        workflow_id=77,
+    )
+    window = ledger / "writer-binding-helper-window"
+    save(
+        window / "window-review.json",
+        dict(scope=scope, scope_sha256=checksum(scope), controller_sha256="c" * 64),
+    )
+    save(
+        window / "window-approval.json",
+        dict(
+            scope_sha256=checksum(scope),
+            controller_sha256="c" * 64,
+            explicit_owner_approval=True,
+            published_scope_commit=row["scope"]["source"],
+        ),
+    )
+    save(
+        window / "window-execution.json",
+        dict(
+            scope_sha256=checksum(scope),
+            controller_sha256="c" * 64,
+            state="stopped_requires_review",
+            stage="verify_writers",
+            proofs_admitted=0,
+            application_resource_deletions=0,
+            shared_teardown=False,
+        ),
+    )
+    save(window / "startup-profile-review.json", {"secret_body_sha256": checksum(s["configuration"])})
+    cache = ledger / "writer-binding-helper-cache"
+    cache_scope = {
+        "original_configuration": "{}",
+        "original_generation": 21,
+        "restore": {"configurationValues": "{}"},
+    }
+    save(cache / "review.json", {"scope": cache_scope, "scope_sha256": checksum(cache_scope)})
+    save(
+        cache / "execution.json",
+        {
+            "scope_sha256": checksum(cache_scope),
+            "stages": {
+                "apply": {"result": "verified", "generation": 22},
+                "restore": {"result": "verified", "generation": 23},
+            },
+        },
+    )
+    audit = ledger / "binding-helper-claimed-window-readback"
+    save(
+        audit / "result.json",
+        dict(
+            scope_sha256=checksum(scope),
+            native_readback_succeeded=True,
+            helper_phase="Pending",
+            helper_process_started=False,
+            configuration_secret_absent=True,
+            cache_ready=True,
+            cache_generation=23,
+            application_health="Healthy",
+            application_sync="Synced",
+            service_only_deny_policies_present={
+                "runner": False,
+                "publisher_identity": False,
+                "repository": False,
+            },
+            credential_samples=0,
+            service_policy_installs=0,
+        ),
+    )
+    save(
+        audit / "current-holding-run.json",
+        dict(
+            id=row["steps"]["dispatch"]["response"]["workflow_run_id"],
+            run_attempt=1,
+            status="completed",
+            conclusion="failure",
+            head_sha=row["scope"]["source"],
+            workflow_id=77,
+            path=".github/workflows/writer-probes.yml",
+            event="workflow_dispatch",
+            head_branch="main",
+            repository={"id": REPOSITORY_ID},
+        ),
+    )
+    files = [p for p in ledger.rglob("*") if p.is_file() and p != intake]
+    files += [
+        reservation.directory / "reservation.json",
+        directory / "delivery.json",
+        directory / "delivery.lock",
+    ]
+    operator = s["preparation"].directory
+    i = operator.stat()
+    manifest = ledger / "binding-helper-claimed-window-custody.json"
+    value = dict(
+        scope_sha256=checksum(scope),
+        files={str(p): pin(p) for p in files},
+        empty_operator_directory=dict(
+            path=str(operator), device=i.st_dev, inode=i.st_ino, mode=i.st_mode & 0o777, owner=i.st_uid
+        ),
+    )
+    save(manifest, value)
+
+    def repin():
+        value["files"] = {str(p): pin(p) for p in files}
+        save(manifest, value)
+
+    return dict(
+        s=s,
+        ledger=ledger,
+        root=root,
+        manifest=manifest,
+        scope=scope,
+        files=files,
+        save=save,
+        repin=repin,
+        review=lambda: UnsentBindingRecoveryReview(root, ledger, pin(manifest)["sha256"]),
+    )
+
+
+def test_unsent_recovery_plan_holds_history_without_creating_successors(unsent_recovery_case):
+    from pathlib import Path
+
+    s = unsent_recovery_case
+    before = {p: p.read_bytes() for p in s["files"]}
+    with s["review"]() as review:
+        plan = review.plan()
+        assert plan["execution_ready"] is plan["retry_authorized"] is False
+        assert plan["fresh_native_observation"] is False and plan["native_writes"] == 0
+        assert len(set(plan["paths"].values())) == 3
+        assert all(not Path(p).exists() for p in plan["paths"].values())
+        with pytest.raises(BlockingIOError):
+            with s["review"]():
+                pytest.fail("A second reviewer cannot borrow locked custody")
+        assert review.plan() == plan
+    assert {p: p.read_bytes() for p in before} == before
+    with pytest.raises(Rejected):
+        review.plan()
+
+
+def test_unsent_recovery_rejects_rehashed_invalid_history(unsent_recovery_case):
+    from pathlib import Path
+
+    s = unsent_recovery_case
+    scope = s["scope"]
+    reservation = Path(scope["secret_reservation_directory"]) / "reservation.json"
+    delivery = Path(scope["delivery_directory"]) / "delivery.json"
+    job = s["ledger"] / "binding-helper-claimed-window-readback/current-holding-run.json"
+    cache = s["ledger"] / "writer-binding-helper-cache/execution.json"
+    cases = [
+        (reservation, lambda v: v.update(native_send_authorized=True)),
+        (reservation, lambda v: v["slots"]["secret"].update(dispatched=True)),
+        (reservation, lambda v: v["slots"]["secret"].update(send_claimed=True)),
+        (reservation, lambda v: v["slots"]["secret"].update(acknowledged={})),
+        (reservation, lambda v: v.update(schema=True)),
+        (reservation, lambda v: v["selection"].update(parent_record_sha256="f" * 64)),
+        (delivery, lambda v: v["steps"].update(publish={})),
+        (delivery, lambda v: v.update(schema=True)),
+        (delivery, lambda v: v["steps"]["secret"].update(request_sha256="invalid")),
+        (job, lambda v: v.update(conclusion="success")),
+        (job, lambda v: v.update(run_attempt=2)),
+        (job, lambda v: v.update(head_sha="f" * 40)),
+        (cache, lambda v: v["stages"]["restore"].update(result="returned")),
+    ]
+    for path, change in cases:
+        original = path.read_bytes()
+        value = json.loads(original)
+        change(value)
+        s["save"](path, value)
+        s["repin"]()
+        with pytest.raises(Rejected):
+            with s["review"]():
+                pytest.fail("Rehashing cannot legitimize progressed or mismatched history")
+        path.write_bytes(original)
+        s["repin"]()
+    with s["review"]() as review:
+        assert review.plan()["execution_ready"] is False
+
+
+def test_unsent_recovery_refuses_progress_and_existing_candidate(unsent_recovery_case):
+    from pathlib import Path
+
+    s = unsent_recovery_case
+    operator = Path(s["scope"]["operator_child_directory"])
+    with s["review"]() as review:
+        plan = review.plan()
+        candidate = Path(plan["paths"]["secret_successor_directory"])
+        candidate.mkdir(parents=True, mode=0o700)
+        with pytest.raises(Rejected, match="successor_exists"):
+            review.plan()
+        candidate.rmdir()
+        (operator / "unexpected").write_bytes(b"keep")
+        with pytest.raises(Rejected, match="directory_changed"):
+            review.current()
+        (operator / "unexpected").unlink()
+        assert review.plan() == plan
+        named = s["ledger"] / "writer-binding-helper-window/window-execution.json"
+        backup = named.with_suffix(".backup")
+        named.rename(backup)
+        named.symlink_to(backup)
+        with pytest.raises(Rejected, match="canonical_path"):
+            review.current()
+        named.unlink()
+        backup.rename(named)
+        assert review.plan() == plan
