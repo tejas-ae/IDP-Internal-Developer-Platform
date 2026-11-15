@@ -1814,3 +1814,14 @@ Date: November 14, 2026, UTC.
 Driver `285bb0c` completes hosted verification: 4,919 Python tests, 49 Terraform checks and 28 container checks, matching 472 source inputs and all 36 driver cases. Its actual exact-source review stops at `writer_continuation_existing_only` while reopening a retained creation ancestor in default new-creation mode. The rejection and failed diagnostics are preserved; no final scope or execution authority is created.
 
 A separate native audit passes: same unstarted helper without configuration, default ready cache generation 21, Healthy/Synced application and absent service-only denies. All 116 file pins, 84 histories and 25 catalog snapshots are unchanged. Correction `53ca1b7` uses the existing history-only review contract. Its actual-journal regression preserves scope and parent bytes while refusing new creation; the corrected test and 112 existing offline checks pass. The regression's initial fixture lookup failure is retained. Corrected-source hosted verification is running before another final review. No live retry, policy/cache update, proof, removal or teardown occurs. [Stop, correction and audit evidence](BINDING_HELPER_REVIEW.md#actual-final-review-stop).
+
+
+## Pass the corrected driver's final read-only review
+
+Date: November 15, 2026, UTC.
+
+Corrected source `53ca1b7` completes hosted verification: 4,920 Python tests, 49 Terraform checks and 28 container checks, matching all 472 inputs, 36 driver cases and the real historical-reopening regression. Its artifact digest, reports and literal source archive are retained independently. Publishing identity is skipped, with no registry upload or cloud resource creation.
+
+The final exact-source review passes and prepares unapproved scope `9154da39c03c3a49a29cc396fcd581279a6bb63c90cf327b18169a9cbc07e378`. The prior failed review and frozen code remain retained. Independent native audit confirms the original Pending/unstarted helper, absent configuration, default ready cache generation 21, Healthy/Synced application and absent service denies. All 116 metadata/hash pins, 84 histories, 25 catalog snapshots and 418 runtime inputs match. Candidate successor/send/delivery paths and approval/execution claims are absent.
+
+The exact bounded scope, effects and restoration limits are published for a separate explicit owner decision. No live retry, job, persistent cloud change, SQL proof, removal or teardown occurs. [Passed review and prepared scope](BINDING_HELPER_REVIEW.md#passed-final-read-only-review), [actual evidence](../evidence/aws-rebuild/writer-startup/binding-helper-final-read-only-review.json).
