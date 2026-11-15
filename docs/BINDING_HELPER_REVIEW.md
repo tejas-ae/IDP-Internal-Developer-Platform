@@ -1,8 +1,10 @@
 # Review the retained helper without starting it
 
+Latest actual result: the one explicitly approved attempt was consumed and stopped before configuration delivery on `delete_guard_stale_observation`. Default caching is restored and independently verified at generation 23; the same helper remains unstarted and the application is Healthy/Synced. No writer samples or service deny policies were produced. [Actual outcome](#actual-approved-attempt). No additional live retry or teardown is authorized.
+
 The integrated core `3eff3ee` passes **4,883 Python tests, 49 Terraform checks and 28 container checks**, matching all 470 selected source inputs. The exact archive, artifact digest and reports are retained separately. Publishing identity was skipped; verification made no registry upload or AWS resource creation. [Hosted proof](../evidence/aws-rebuild/writer-startup/binding-integration-source-verification.json).
 
-## Current native intake
+## Pre-execution native intake
 
 A new 116-file metadata/hash intake records the current state without changing the consumed 97-file intake. The original configuration reservation is retained, not reset. The actual read-only check confirms the same Pending, never-started helper with its configuration Secret absent; default credential caching Active/Ready at generation 21; the application Healthy/Synced; and all three service-only deny policies absent.
 
@@ -47,3 +49,16 @@ The rollouts may briefly interrupt new credential requests. Denies block this se
 Do not run the consumed launcher, reuse its approval, reset its send slot or repin the old intake. This review grants no execution authority. A new live retry and any teardown still require explicit owner approval.
 
 One approval covers one attempt. A guard failure or uncertain reply stops the window and preserves its records; there is no automatic re-entry. The stopping point is recorded writer-verification results and verified default-cache restoration, or a retained failure requiring review. SQL proof admission, application removal and final teardown remain separate decisions.
+
+
+## Actual approved attempt
+
+The owner approved exactly one execution of scope `9154da39c03c3a49a29cc396fcd581279a6bb63c90cf327b18169a9cbc07e378` from publication `9d34225`. Fresh native preflight matched the reviewed scope. The driver claimed that window once, prepared separate delivery records, verified cache disablement at generation 22, and created one private fetch secret and one first-attempt holding job. That job is now terminal failed.
+
+The attempt reached source/configuration preparation but stopped in `PreparedSecretRelease.__init__`: rendering the configuration again rejected `sources.runner_selected.selected_at` as stale under the unchanged 30-second guard. The profile-prepared checkpoint was 126.552 seconds after `verify_writers` entry; this measures setup, not native helper process age. The exact rejected observation age was not recorded. The last recorded HTTP request completed successfully and is not the failure cause.
+
+A new separate send-reservation record remains reserved, with native sending unauthorized, dispatched false, send-claimed false and acknowledgment absent. The new operator directory is retained empty with no operator claim. Configuration was not delivered and the existing helper never started. No runner authentication, credential samples, ECR baseline/denial tests, service-only deny installs or SQL proof admission occurred.
+
+The same controller verified default-cache restoration at generation 23. Independent native readback confirms the original Pending/unstarted helper with no configuration Secret, default Active/Ready cache, Healthy/Synced application, absent service-only denies and the completed failed holding job. All 116 retained metadata/hash pins, 84 historical files, 25 catalog snapshots and 418 runtime source inputs match. Eighteen current partial-state files are separately byte/identity pinned; original claims and send records remain untouched. No application removal or shared teardown occurred. [Actual outcome](../evidence/aws-rebuild/writer-startup/binding-helper-live-window-outcome.json), [timing](../evidence/aws-rebuild/writer-startup/binding-helper-live-window-timing.json).
+
+The next work is offline: reproduce the complete pre-release preparation delay and keep observations fresh at their actual use without weakening the guard. Preserve the new reserved record, empty directory, consumed window and failed delivery branch; do not reset or replay them. Any subsequent live retry needs a newly reviewed concrete scope and explicit owner approval.

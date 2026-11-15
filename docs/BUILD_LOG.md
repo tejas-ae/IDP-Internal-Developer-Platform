@@ -1825,3 +1825,14 @@ Corrected source `53ca1b7` completes hosted verification: 4,920 Python tests, 49
 The final exact-source review passes and prepares unapproved scope `9154da39c03c3a49a29cc396fcd581279a6bb63c90cf327b18169a9cbc07e378`. The prior failed review and frozen code remain retained. Independent native audit confirms the original Pending/unstarted helper, absent configuration, default ready cache generation 21, Healthy/Synced application and absent service denies. All 116 metadata/hash pins, 84 histories, 25 catalog snapshots and 418 runtime inputs match. Candidate successor/send/delivery paths and approval/execution claims are absent.
 
 The exact bounded scope, effects and restoration limits are published for a separate explicit owner decision. No live retry, job, persistent cloud change, SQL proof, removal or teardown occurs. [Passed review and prepared scope](BINDING_HELPER_REVIEW.md#passed-final-read-only-review), [actual evidence](../evidence/aws-rebuild/writer-startup/binding-helper-final-read-only-review.json).
+
+
+## Stop before stale configuration release and verify restoration
+
+Date: November 15, 2026, UTC.
+
+The owner approves one bounded execution of scope `9154da39…07e378` from `9d34225`. Fresh exact-source native preflight passes. The attempt claims the window once, prepares separate records, verifies cache disablement at generation 22 and creates one private fetch secret/holding job. Source preparation completes, then `PreparedSecretRelease.__init__` rejects the runner observation as stale under the unchanged 30-second guard while rendering configuration again. The exact rejected age was not persisted. Existing HTTP diagnostics report a completed last request, not a network failure.
+
+The separate send record is reserved but neither dispatched nor send-claimed; native sending remains unauthorized. The new operator directory stays empty without its claim. The existing helper never starts and no configuration Secret, credential samples, ECR baseline/denial tests, service denies, SQL proof, application removal or teardown occurs. The holding job ends with failure.
+
+The approved controller verifies default-cache restoration at generation 23. Independent native readback confirms the same Pending/unstarted helper, no configuration, default ready cache, Healthy/Synced application and absent denies. All 116 metadata/hash pins, 84 historical files, 25 catalog snapshots and 418 runtime inputs match. Eighteen new partial-state files are pinned separately; the one-use approval is consumed. Next work is offline timing/freshness preparation, preserving the new reservation and failed delivery history. [Actual result and evidence](BINDING_HELPER_REVIEW.md#actual-approved-attempt).
