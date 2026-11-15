@@ -1856,3 +1856,16 @@ Freshness CI completed 4,936 Python tests but ended cancelled during Terraform a
 New source `f6522c5` adds read-only custody of the consumed window, unsent reservation, empty operator directory and failed binding-delivery branch. It validates full schemas, exact original identities and digests, restored-cache records, expired grant/TLS scope and first-attempt failed job metadata. Canonical successor reservation/delivery/window paths derive from parent digests and remain absent. Actual file-only review holds 136 files and three directory locks, preserving all 116 original and eighteen partial records plus both manifests. All 418 runtime inputs match.
 
 Three clean-snapshot regressions pass, including thirteen rehashed protocol faults and explicit locking, closed-review, existing-candidate, directory-progress and symlink checks. Lint/formatting pass for 377 files. New-source CI is running. The output is not execution-ready: separate reservation, delivery and controller integration plus fresh native checks still precede any new live scope/approval. No live retry, native write, proof, removal or teardown occurs. [Scope and evidence](UNSENT_BINDING_RECOVERY.md).
+
+
+## Connect the separate reservation and failed delivery
+
+Date: November 15, 2026, UTC.
+
+Confirm source `f6522c5` passes full hosted verification: 4,939 Python tests, 49 Terraform mock checks and 28 container checks, matching 473 exact-source inputs. Retain the artifact digest, source archive and [verification receipt](../evidence/aws-rebuild/writer-startup/unsent-binding-recovery-source-verification.json). The earlier cancelled run remains cancelled.
+
+Source `70c7d49` adds the concrete recovery adapter, separate one-use configuration reservation and latest-failed-delivery successor to the controller. Sending requires an open original delivery lease, checked dispatch, matching new publisher context and a valid new grant. The first initialization of the retained empty operator directory requires its original preparation and handoff; old parents and consumed approval cannot be replayed. The pinned workflow check accepts only the reviewed CI allowance changes, preserving runtime limits.
+
+All 219 related clean-snapshot regressions pass, including four new integration cases and four exact compatibility cases. Lint/formatting pass for 378 files and the auxiliary driver source passes its check. Seven committed input hashes match the tested snapshot. Initial expectation and reader-fixture failures remain preserved; correcting the shared reader fixture leaves production identity checks strict. Unknown replies remain consumed without resend. A new file-only review confirms 116 original and eighteen partial-attempt pins under 136 file handles and three directory locks; all planned successors remain absent.
+
+[Integration CI is running](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43743861961); a full receipt is still pending. Next work is the bounded new driver and fresh read-only intake against verified code, followed by a concrete scope for explicit approval. No live retry, cloud mutation, proof admission, application removal or teardown occurs. [Controller flow](UNSENT_BINDING_INTEGRATION.md), [local evidence](../evidence/aws-rebuild/writer-startup/unsent-binding-integration-local.json).
