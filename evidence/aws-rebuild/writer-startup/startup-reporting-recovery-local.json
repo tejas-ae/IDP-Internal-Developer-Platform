@@ -1,0 +1,71 @@
+{
+  "observed_at": "2026-11-16T04:01:54.131724+00:00",
+  "classification": "Offline real-checkpoint correction and acknowledged-state recovery custody; no live retry",
+  "base_commit": "fdfc0ad682aece903069a785657cff24f64805ee",
+  "source_sha256": {
+    "src/platform_core/writer_binding_controller.py": "4652b6686d8198c6cdb21e17104d7370851c0b7dafba95bc99ab2edafcfa911c",
+    "src/platform_core/writer_acknowledged_recovery.py": "2b7fe5e4517f20821f92191fca600561b817c29246e6a4970a0aa8b0520512dd",
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "be754150cc70da3f5852830103354c8da8572c55f460c58ad85e2416b0e869ef",
+    "tests/test_binding_helper_window.py": "da2efba516950a9c18fc8179847e34d30906ca7a27823f17c27663f712f4ad94",
+    "tests/test_writer_preparation_continuation.py": "78d97be976a40429c91e18570fa1647a42590d72cebbdd0ea52e19b9a4e0492a"
+  },
+  "since_verified_source_sha256": {
+    "src/platform_core/writer_binding_controller.py": "4652b6686d8198c6cdb21e17104d7370851c0b7dafba95bc99ab2edafcfa911c",
+    "src/platform_core/writer_acknowledged_recovery.py": "2b7fe5e4517f20821f92191fca600561b817c29246e6a4970a0aa8b0520512dd",
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "be754150cc70da3f5852830103354c8da8572c55f460c58ad85e2416b0e869ef",
+    "tests/test_binding_helper_window.py": "da2efba516950a9c18fc8179847e34d30906ca7a27823f17c27663f712f4ad94",
+    "tests/test_writer_preparation_continuation.py": "78d97be976a40429c91e18570fa1647a42590d72cebbdd0ea52e19b9a4e0492a"
+  },
+  "previous_verified_source": "fb007b7d0392b172522ae837fee9b65cb7206999",
+  "clean_regression_counts": {
+    "tests": 142,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_callback_failure_cases": 2,
+  "new_recovery_cases": 3,
+  "rehashed_invalid_history_variants": 11,
+  "original_failure_reproduced_with_real_trace": true,
+  "real_trace_success_after_fix": true,
+  "historical_diagnostic_events_unchanged": true,
+  "test_report_sha256": "3050f1e2053fe3961be24a3372afeee02444388cf9ed59bd87ce7756ac385967",
+  "lint": "passed",
+  "format_checked_files": 380,
+  "auxiliary_driver_lint": "passed",
+  "auxiliary_driver_format": "passed",
+  "clean_snapshot_excludes_unrelated_working_changes": true,
+  "retained_file_only_review": {
+    "observed_at": "2026-11-16T03:59:06.496361+00:00",
+    "classification": "Offline locked recovery preparation after acknowledged configuration; no native calls",
+    "retained_file_handles": 169,
+    "retained_directory_locks": 3,
+    "original_pins_unchanged": 116,
+    "earlier_partial_pins_unchanged": 18,
+    "latest_partial_pins_unchanged": 28,
+    "runtime_inputs_unchanged": 418,
+    "candidate_paths_absent": true,
+    "historical_helper_phase": "Running",
+    "old_execution_adapter_refuses_new_review": true,
+    "manifest_sha256": "d461cf74663b711ba90f7d42fd3c03821284f5bf5420e2a8ff4ad9b3eae74f0a",
+    "fresh_native_observation": false,
+    "native_configuration_body_verified": false,
+    "execution_ready": false,
+    "new_journals_created": 0,
+    "live_retry": false,
+    "cloud_writes": 0,
+    "teardown": false,
+    "success": true
+  },
+  "intermediate_reports_retained": [
+    "Real trace reproduces the original assertion before the correction.",
+    "An intermediate fixture lacked the Pod manifest after the acknowledgment validator was tightened; the corrected fixture and final clean suite pass without relaxing the validator."
+  ],
+  "hosted_verification": "pending for corrected source",
+  "live_retry": false,
+  "native_calls": 0,
+  "cloud_writes": 0,
+  "teardown": false,
+  "success": true,
+  "source_commit": "6a0024bac8cbc96d20dcffa2146c6daf848a7c23"
+}
