@@ -829,6 +829,7 @@ def prepare_and_release_holder(live, sources, secret):
             "kubeconfig_sha256": live["installed"]["kubeconfig_sha256"],
         },
         tls_context=server_context(),
+        checkpoint=lambda name: startup_checkpoint(live, name),
         **({"recovery": live["recovery"]} if "recovery" in live else {}),
     )
     live["secret_reservation"] = result.reservation

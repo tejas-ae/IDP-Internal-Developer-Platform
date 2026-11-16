@@ -3342,13 +3342,14 @@ def test_unsent_binding_reused_reply_is_returned_unchecked_and_never_resent(unse
 def test_unsent_window_releases_through_the_original_controller(
     unsent_binding_case, window_controller, monkeypatch
 ):
+    import time
+
     t, m = unsent_binding_case, window_controller
     t["activate"]()
     s = t["s"]
-    checkpoints = []
     monkeypatch.setattr(m, "server_context", lambda: s["tls"])
-    monkeypatch.setattr(m, "startup_checkpoint", lambda live, name: checkpoints.append(name))
     live = dict(
+        startup_diagnostics={"started": time.perf_counter(), "checkpoints": []},
         stack=s["stack"],
         client=s["client"],
         custody=s["custody"],
@@ -3364,8 +3365,320 @@ def test_unsent_window_releases_through_the_original_controller(
             "kubeconfig_sha256": "c" * 64,
         },
     )
+    for name in ("publisher_ready", "deployment_observed", "sources_prepared"):
+        m.startup_checkpoint(live, name)
+    with pytest.raises(Rejected, match="controller_checkpoint"):
+        t["release"](checkpoint={})
     operator = m.prepare_and_release_holder(live, s["sources"], s["configuration"])
     assert operator.continuation is s["preparation"]
     assert live["secret_reservation"].recovery is t["recovery"]
     assert live["secret_reservation"]._read()["slots"]["secret"]["acknowledged"] is not None
-    assert len(s["posts"]) == 1 and checkpoints == ["secret_created"]
+    checkpoints = live["startup_diagnostics"]["checkpoints"]
+    assert len(s["posts"]) == 1
+    assert [v["milestone"] for v in checkpoints] == list(m.STARTUP_MILESTONES[:6])
+    assert [v["elapsed_seconds"] for v in checkpoints] == sorted(v["elapsed_seconds"] for v in checkpoints)
+
+
+@pytest.mark.parametrize("failed_event", ["operator_assembled", "resources_bound_before_release"])
+def test_reporting_failure_preserves_new_preparation_without_releasing_helper(
+    unsent_binding_case, window_controller, failed_event
+):
+    import time
+
+    t, m = unsent_binding_case, window_controller
+    t["activate"]()
+    s = t["s"]
+    live = {"startup_diagnostics": {"started": time.perf_counter(), "checkpoints": []}}
+    for name in m.STARTUP_MILESTONES[:3]:
+        m.startup_checkpoint(live, name)
+
+    def checkpoint(name):
+        assert not s["posts"]
+        assert (s["resources"].operator is not None) == (name == "resources_bound_before_release")
+        m.startup_checkpoint(live, name)
+        if name == failed_event:
+            raise RuntimeError("simulated-startup-reporting-failure")
+
+    with pytest.raises(RuntimeError, match="simulated-startup-reporting-failure"):
+        t["release"](checkpoint=checkpoint)
+    names = [v["milestone"] for v in live["startup_diagnostics"]["checkpoints"]]
+    assert names == list(m.STARTUP_MILESTONES[: m.STARTUP_MILESTONES.index(failed_event) + 1])
+    assert not s["posts"]
+    with pytest.raises((Rejected, FileExistsError)):
+        t["release"]()
+    assert not s["posts"]
+
+
+@pytest.fixture
+def acknowledged_recovery_case(unsent_binding_case):
+    from pathlib import Path
+
+    from platform_core.writer_acknowledged_recovery import AcknowledgedBindingRecoveryReview
+
+    t = unsent_binding_case
+    s, case = t["s"], t["case"]
+    result = t["release"]()
+    plan = deepcopy(t["recovery"].plan)
+    delivery = t["recovery"]._delivery
+    row = deepcopy(delivery._read())
+    scope = deepcopy(case["scope"])
+    scope["helper"]["new_pod_manifest"] = s["creation"].active_plan().manifest()
+    scope.update(
+        unsent_binding_plan=plan,
+        unsent_binding_recovery_scope=t["recovery"].scope,
+        secret_reservation_directory=str(result.reservation.directory),
+        delivery_directory=str(delivery.directory),
+        window_directory=plan["paths"]["window_directory"],
+        cache={"generation": 23, "scope_sha256": "c" * 64},
+        tls=row["scope"]["endpoint"],
+        ca_sha256=hashlib.sha256(row["scope"]["ca_pem"].encode()).hexdigest(),
+    )
+    ledger = case["ledger"]
+    key = checksum(
+        {k: plan[k] for k in ("consumed_scope_sha256", "reservation_sha256", "failed_delivery_sha256")}
+    )
+    reviewdir = ledger / ("writer-unsent-review-" + key)
+    window = Path(scope["window_directory"])
+    cache = ledger / ("writer-unsent-cache-" + key)
+    audit = ledger / "unsent-window-approved-independent-readback"
+    save = case["save"]
+    save(
+        reviewdir / "window-review.json",
+        dict(scope=scope, scope_sha256=checksum(scope), controller_sha256="d" * 64),
+    )
+    save(
+        reviewdir / "window-approval.json",
+        dict(
+            scope_sha256=checksum(scope),
+            controller_sha256="d" * 64,
+            published_scope_commit=row["scope"]["source"],
+            explicit_owner_approval=True,
+        ),
+    )
+    save(
+        window / "window-execution.json",
+        dict(
+            scope_sha256=checksum(scope),
+            controller_sha256="d" * 64,
+            state="stopped_requires_review",
+            stage="verify_writers",
+            proofs_admitted=0,
+            application_resource_deletions=0,
+            shared_teardown=False,
+        ),
+    )
+    save(window / "startup-profile-review.json", dict(secret_body_sha256=checksum(s["configuration"])))
+    save(
+        window / "startup-diagnostics.json",
+        dict(
+            outcome="stopped",
+            checkpoints=[
+                dict(milestone=n, elapsed_seconds=i)
+                for i, n in enumerate(["publisher_ready", "deployment_observed", "sources_prepared"])
+            ],
+        ),
+    )
+    save(
+        cache / "execution.json",
+        dict(
+            scope_sha256="c" * 64,
+            stages={
+                "apply": {"result": "verified", "generation": 24},
+                "restore": {"result": "verified", "generation": 25},
+            },
+        ),
+    )
+    save(
+        audit / "result.json",
+        dict(
+            scope_sha256=checksum(scope),
+            native_readback_succeeded=True,
+            original_helper_identity_verified=True,
+            configuration_secret_present=True,
+            helper_process_started=True,
+            runner_authenticated=False,
+            helper_phase="Running",
+            cache_generation=25,
+            cache_ready=True,
+            cache_default_configuration=True,
+            application_health="Healthy",
+            application_sync="Synced",
+            credential_samples=0,
+            policy_installs=0,
+            sql_proofs_admitted=0,
+            service_only_deny_policies_present={
+                "publisher_identity": False,
+                "repository": False,
+                "runner": False,
+            },
+        ),
+    )
+    ack = result.reservation._read()["slots"]["secret"]["acknowledged"]
+    save(
+        audit / "secret-native-metadata.json",
+        dict(status=200, metadata={k: ack[k] for k in ("name", "namespace", "uid")}),
+    )
+    old_run = deepcopy(t["observed"])
+    old_run.update(
+        id=row["steps"]["dispatch"]["response"]["workflow_run_id"], head_sha=row["scope"]["source"]
+    )
+    save(audit / "holding-run.json", old_run)
+    # Close all concrete transport/protocol owners before acquiring the new
+    # read-only custody. No sender or capability is recreated from the files.
+    t["review"].close()
+    s["stack"].close()
+    operator = s["preparation"].directory
+    parent = Path(json.loads((operator / "preparation.json").read_text())["parent"])
+    files = [
+        p
+        for folder in (
+            reviewdir,
+            window,
+            cache,
+            audit,
+            operator,
+            delivery.directory,
+            result.reservation.directory,
+        )
+        for p in folder.iterdir()
+        if p.is_file()
+    ]
+    files += [
+        s["preparation"].claim_path,
+        *(
+            parent / n
+            for n in ("operator.lock", "acquisitions.lock", "publisher-fence.json", "runner-fence.json")
+        ),
+    ]
+    manifest = ledger / "unsent-window-stopped-attempt-custody.json"
+
+    def pin(p):
+        i = p.stat()
+        return dict(
+            device=i.st_dev,
+            inode=i.st_ino,
+            size=i.st_size,
+            mode=i.st_mode & 0o777,
+            owner=i.st_uid,
+            sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
+        )
+
+    def repin():
+        save(manifest, dict(scope_sha256=checksum(scope), files={str(p): pin(p) for p in files}))
+
+    repin()
+    return dict(
+        root=case["root"],
+        ledger=ledger,
+        manifest=manifest,
+        files=files,
+        scope=scope,
+        operator=operator,
+        save=save,
+        repin=repin,
+        case=case,
+        audit=audit,
+        window=window,
+        cache=cache,
+        review=lambda: AcknowledgedBindingRecoveryReview(case["root"], ledger, pin(manifest)["sha256"]),
+    )
+
+
+def test_acknowledged_recovery_holds_complete_history_without_restoring_authority(acknowledged_recovery_case):
+    import fcntl
+    from pathlib import Path
+
+    t = acknowledged_recovery_case
+    before = {p: p.read_bytes() for p in t["files"]}
+    with t["review"]() as review:
+        plan = review.plan()
+        assert plan["coordinator"].startswith("complete") and plan["configuration"].startswith("acknowledged")
+        assert plan["historical_helper_phase"] == "Running"
+        assert not any(
+            plan[n]
+            for n in (
+                "execution_ready",
+                "retry_authorized",
+                "replacement_authorized",
+                "deletion_authorized",
+                "teardown_authorized",
+                "sender_restored",
+                "startup_deadline_restored",
+                "remote_credentials_absent_proven",
+                "native_configuration_body_verified",
+                "fresh_native_observation",
+            )
+        )
+        assert all(not Path(p).exists() for p in plan["paths"].values())
+        with (t["operator"] / "operator.lock").open("rb") as held:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(held.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        review.current()
+    with pytest.raises(Rejected, match="components_changed"):
+        review.current()
+    assert {p: p.read_bytes() for p in before} == before
+
+
+def test_acknowledged_recovery_rejects_rehashed_progress_and_broken_history(acknowledged_recovery_case):
+    from pathlib import Path
+
+    t = acknowledged_recovery_case
+    paths = {
+        "journal": t["operator"] / "acquisitions.json",
+        "claim": Path(t["scope"]["operator_claim_path"]),
+        "reservation": Path(t["scope"]["secret_reservation_directory"]) / "reservation.json",
+        "run": t["audit"] / "holding-run.json",
+        "audit": t["audit"] / "result.json",
+        "cache": t["cache"] / "execution.json",
+        "trace": t["window"] / "startup-diagnostics.json",
+    }
+    mutations = [
+        ("journal", lambda v: v["slots"].update(new={})),
+        ("claim", lambda v: v.update(directory_identity=[0, 0])),
+        ("reservation", lambda v: v["slots"]["secret"].update(acknowledged=None)),
+        ("reservation", lambda v: v["slots"]["secret"].update(send_claimed=False)),
+        ("reservation", lambda v: v["slots"]["secret"]["acknowledged"].update(uid="different")),
+        ("run", lambda v: v.update(conclusion="success")),
+        ("run", lambda v: v.update(run_attempt=2)),
+        ("audit", lambda v: v.update(helper_process_started=False)),
+        ("audit", lambda v: v.update(policy_installs=1)),
+        ("cache", lambda v: v["stages"]["restore"].update(result="returned")),
+        ("trace", lambda v: v["checkpoints"].append(dict(milestone="operator_assembled", elapsed_seconds=3))),
+    ]
+    for name, mutate in mutations:
+        path = paths[name]
+        before = path.read_bytes()
+        v = json.loads(before)
+        mutate(v)
+        t["save"](path, v)
+        t["repin"]()
+        try:
+            with pytest.raises((Rejected, TypeError, KeyError)):
+                with t["review"]():
+                    pytest.fail(
+                        "Rehashing cannot turn progressed or mismatched records into recovery authority"
+                    )
+        finally:
+            path.write_bytes(before)
+            t["repin"]()
+    with t["review"]() as review:
+        assert review.plan()["execution_ready"] is False
+
+
+def test_acknowledged_recovery_refuses_candidate_reuse_and_changed_inventory(acknowledged_recovery_case):
+    from pathlib import Path
+
+    t = acknowledged_recovery_case
+    with t["review"]() as review:
+        plan = review.plan()
+        candidate = Path(plan["paths"]["coordinator_review"])
+        candidate.mkdir(mode=0o700, parents=True)
+        with pytest.raises(Rejected, match="candidate_exists"):
+            review.plan()
+        candidate.rmdir()
+        unexpected = t["operator"] / "unexpected.json"
+        unexpected.write_text("{}")
+        with pytest.raises(Rejected, match="directory_changed"):
+            review.current()
+        unexpected.unlink()
+        assert review.plan() == plan

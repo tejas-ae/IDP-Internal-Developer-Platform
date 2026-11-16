@@ -154,6 +154,8 @@ def test_binding_release_delegates_to_separate_sender_without_touching_original_
         assert kw["expected_reservation_directory"] == Path(live["scope"]["secret_reservation_directory"])
         assert kw["tls_context"] is tls and kw["preparation"] is live["preparation"]
         called.append(kw)
+        kw["checkpoint"]("operator_assembled")
+        kw["checkpoint"]("resources_bound_before_release")
         return SimpleNamespace(
             operator=operator, reservation=reservation, attachment=attachment, tls_context=tls
         )
@@ -163,7 +165,7 @@ def test_binding_release_delegates_to_separate_sender_without_touching_original_
     monkeypatch.setattr(m, "startup_checkpoint", lambda live, name: called.append(name))
     assert m.prepare_and_release_holder(live, sources, body) is operator
     assert live["secret_reservation"] is reservation and live["prepared_attachment"] is attachment
-    assert called[-1] == "secret_created" and len(called) == 2
+    assert called[1:] == ["operator_assembled", "resources_bound_before_release", "secret_created"]
 
 
 @pytest.mark.parametrize(

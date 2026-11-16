@@ -35,6 +35,7 @@ def prepare_binding_holder(
     attachment_options,
     tls_context,
     recovery=None,
+    checkpoint=None,
 ):
     """Bind adapters before one separately reserved send; retain every failure.
 
@@ -59,6 +60,7 @@ def prepare_binding_holder(
         and tls_context.keylog_filename is None,
         "writer_binding_controller_original_components",
     )
+    require(checkpoint is None or callable(checkpoint), "writer_binding_controller_checkpoint")
     preparation.match_creation(custody.creation)
     preparation.match_sources(preparation.selection, preparation.catalog, sources)
     custody.observe()
@@ -91,7 +93,11 @@ def prepare_binding_holder(
             pre_release=handoff,
         )
     )
+    if checkpoint is not None:
+        checkpoint("operator_assembled")
     resources.bind(operator)
+    if checkpoint is not None:
+        checkpoint("resources_bound_before_release")
     client.release_prepared_holder(handoff)
     return BindingHolderPreparation(operator, attachment, tls_context, reservation)
 
