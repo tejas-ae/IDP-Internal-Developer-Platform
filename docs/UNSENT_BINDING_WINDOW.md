@@ -2,7 +2,7 @@
 
 The separate reservation/delivery integration is fully verified at `70c7d49`: **4,947 Python tests, 49 Terraform mock checks and 28 container checks**, matching 474 source inputs. Its [CI run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43743861961) and [exact-source receipt](../evidence/aws-rebuild/writer-startup/unsent-binding-integration-source-verification.json) are retained.
 
-Driver source [`fb007b7`](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/commit/fb007b7d0392b172522ae837fee9b65cb7206999) passes **137 related clean-source regressions**, including nineteen new driver cases and one concrete controller-release case. Lint/formatting pass for 379 files; both auxiliary drivers pass separate lint/format checks. The four committed input hashes match the tested snapshot. Its [own normal CI is running](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43769276151); there is no full driver-source receipt yet. Initial fixture and restricted-network test reports remain preserved. [Local evidence](../evidence/aws-rebuild/writer-startup/unsent-binding-window-local.json).
+Driver source [`fb007b7`](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/commit/fb007b7d0392b172522ae837fee9b65cb7206999) passes **137 related clean-source regressions**, including nineteen new driver cases and one concrete controller-release case. Lint/formatting pass for 379 files; both auxiliary drivers pass separate lint/format checks. The four committed input hashes match the tested snapshot. Its [own normal CI passes](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43769276151): **4,967 Python / 49 Terraform / 28 container checks**, matching 476 source inputs. The [exact-source receipt](../evidence/aws-rebuild/writer-startup/unsent-window-source-verification.json) retains the complete reports, artifact digest and source archive. Initial fixture and restricted-network test reports remain preserved. [Local evidence](../evidence/aws-rebuild/writer-startup/unsent-binding-window-local.json).
 
 ## Driver behavior
 
@@ -22,6 +22,16 @@ A separate file-only review holds 136 files and three directories, verifies all 
 
 The intake is evidence of what was observed at that time. It grants no execution authority. The new driver requires intake associated with its selected verified source and repeats the actual native checks before review and execution. Its own full source verification must finish before the final native driver review; the older integration receipt cannot verify the new driver.
 
-## Remaining work
+## Passed final read-only review
 
-Finish verification of the driver source, refresh the intake against that source, and run only its read-only review entry. Publish the exact resulting scope for an explicit owner decision. No live retry or teardown is currently authorized. Final portal screenshots and video remain deferred until the intended live checks finish.
+After full driver CI passes, a second fresh native intake uses that exact 476-input source archive. The verified driver's `review` entry then passes its complete source, helper, resource, delivery ancestry, cache and catalog checks. The scope is recorded outside the canonical execution directory with `approved: false` and `execution_claim_created: false`. All 136 retained file handles and three directory checks pass again; all candidate paths remain absent and the original operator is still empty/unclaimed. [Final read-only evidence](../evidence/aws-rebuild/writer-startup/unsent-binding-window-read-only-review.json).
+
+## Prepared scope for owner review
+
+Scope: `0fb6f2284ad9601299fca7dece35e1ddc4538cf1cfa9012d1d1cc930ef97dbe1`.
+
+This would permit exactly one bounded verification attempt for `demo-team/release-75070aaa68ca`: reuse the original helper, initialize its original empty coordinator through the reviewed preparation, create a separate configuration reservation/Secret and one private GitHub fetch-secret/holding job, use bounded private S3 delivery, collect four credential samples, perform service-only ECR baseline/denial and read-only state probes, and install/test three service-only deny policies. It also temporarily disables/restores shared credential caching through two rollouts. Rollouts may briefly interrupt new credential requests; the deny policies remain afterward and block that service's publishing/infrastructure work. Failure stops without automatic retry and may retain partial state; uncertain cache updates require separate review under the existing restoration rules.
+
+No helper replacement/deletion, permission grant, SQL proof admission, application removal or shared teardown is included. The old consumed scope and approval cannot be reused. Any execution must first receive a new explicit owner approval for this concrete scope, then repeat the verified driver's current checks and match the full review before one exclusive execution claim.
+
+Preparation and read-only review are complete. No live retry or teardown is authorized, and no approval/execution record has been created. Final portal screenshots and video remain deferred until the intended live checks finish.

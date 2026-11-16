@@ -25,4 +25,4 @@ The prior planner source has [passed full CI](https://github.com/tejas-ae/IDP-In
 
 ## Remaining work
 
-The [bounded window driver and fresh read-only intake](UNSENT_BINDING_WINDOW.md) are now prepared separately. Preserve the old consumed launcher, approval, reservation and failed job. Full driver-source verification, a fresh native driver review and a concrete explicit owner approval must precede any live retry. SQL proof admission, application removal and shared teardown remain outside this work. Portal captures remain deferred until final verification.
+The [bounded window driver and fresh read-only intake](UNSENT_BINDING_WINDOW.md) are prepared separately. Full driver-source verification and its source-matched native review now pass; a concrete scope is published unapproved. Preserve the old consumed launcher, approval, reservation and failed job. A new explicit owner approval must precede any live retry. SQL proof admission, application removal and shared teardown remain outside this work. Portal captures remain deferred until final verification.
