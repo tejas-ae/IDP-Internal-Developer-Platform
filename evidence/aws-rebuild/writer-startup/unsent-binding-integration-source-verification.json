@@ -1,0 +1,37 @@
+{
+  "observed_at": "2026-11-15T22:12:46.159532+00:00",
+  "classification": "Exact-source hosted separate reservation and failed-delivery controller integration; no live recovery or teardown",
+  "source_commit": "70c7d494b43f8f1faf12cfa2da27cd2c69a3f228",
+  "run_id": 43743861961,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43743861961",
+  "artifact_digest": "sha256:6073071696d802e73971187e0b58a675cb46a1a53b352a30df4785f28c3cec4a",
+  "source_archive_sha256": "a0543d0ee4a22cc0abfb1817940790c68fa075897462cec73d886df75cae16db",
+  "source_input_count": 474,
+  "python_counts": {
+    "tests": 4947,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "freshness_regression_cases_included": 23,
+  "recovery_regression_cases_included": 3,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "integration_regression_cases_included": 4,
+  "compatibility_regression_cases_included": 4,
+  "fresh_native_scope": "not performed",
+  "success": true,
+  "integration_source_sha256": {
+    "src/platform_core/writer_unsent_binding.py": "60d188e65a0d96a266b54133ff4db2ee19a0996bde532682a24ffb1e11158633",
+    "src/platform_core/writer_unsent_recovery.py": "c11a3b321497fed53a6aa5db0b2ba10ded83ee81de6a93457710676853e107f1",
+    "src/platform_core/writer_binding_controller.py": "efbbaae740ab5800461a13af90f6b3f522ab2b7e32e0c65734a57509ee161d4d",
+    "src/platform_core/writer_secret_release.py": "16dc02c99a7593a2731b6f05f8554fd126314cf8cf3df8e9e1766e3813d20370",
+    "tests/test_writer_preparation_continuation.py": "4f93eddd0d19a725fb92a338cf2ac84d7438b1396c5907087a1a7a02616981ba",
+    "tests/test_binding_helper_window.py": "6bd7778ee4617faaff077abda9d22be86d75528458bf52b8df02497abd4dd670",
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "3ee8838f589edc7525e03d17b86cf2959b4158235169f009aa94a12b1f342d9e"
+  }
+}

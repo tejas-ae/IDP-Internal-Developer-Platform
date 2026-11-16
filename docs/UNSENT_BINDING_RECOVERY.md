@@ -21,6 +21,6 @@ The prior freshness CI did **not** fully pass. It retained 4,936 passing Python 
 
 ## Remaining integration
 
-The planner is complete for file-only custody and path selection. The [offline controller integration](UNSENT_BINDING_INTEGRATION.md) now connects a separate one-use reservation, failed-delivery successor and exact workflow-allowance compatibility check. The default planner still creates no execution capability. A new bounded execution driver and fresh native checks must confirm the original helper/configuration, policies, resources and cache baseline before a concrete new scope is published for owner approval. Historical readback establishes ancestry; live writer exclusion still requires the actual credential tests.
+The planner is complete for file-only custody and path selection. The [offline controller integration](UNSENT_BINDING_INTEGRATION.md) connects a separate one-use reservation, failed-delivery successor and exact workflow-allowance compatibility check. The default planner still creates no execution capability. The [bounded driver and fresh intake](UNSENT_BINDING_WINDOW.md) are now prepared; its own source verification and fresh native driver review remain before a concrete new scope is published for owner approval. Historical readback establishes ancestry; live writer exclusion still requires the actual credential tests.
 
 No live retry, native mutation, proof admission, resource deletion or teardown occurs here. The consumed launcher and its approval cannot be replayed.

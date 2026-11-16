@@ -1,0 +1,49 @@
+{
+  "observed_at": "2026-11-15T22:25:30.432570+00:00",
+  "classification": "Offline bounded driver verification; no live retry",
+  "base_commit": "fb10cfa122cfa3cca043d973994616ffc3c08398",
+  "source_sha256": {
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "3258a58c1351c3d15cef61b2eca7711420d35a54c6561633cafd5e3684938ec4",
+    "evidence/aws-rebuild/writer-startup/unsent-binding-window.py": "a6a673875c1de0e1b5a9cb66c118c281d931ebf12928d54962e9b25ab266bbd6",
+    "tests/test_unsent_binding_window.py": "d88b08788bed505281c425fd6a8fc3976fdffe2d2925ac36132e8715ecd7242b",
+    "tests/test_writer_preparation_continuation.py": "f48fec93a1767deca3820652304649ac7d4ce3ee1ca067dd794256a52084b45c"
+  },
+  "since_verified_source_sha256": {
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "3258a58c1351c3d15cef61b2eca7711420d35a54c6561633cafd5e3684938ec4",
+    "evidence/aws-rebuild/writer-startup/unsent-binding-window.py": "a6a673875c1de0e1b5a9cb66c118c281d931ebf12928d54962e9b25ab266bbd6",
+    "tests/test_unsent_binding_window.py": "d88b08788bed505281c425fd6a8fc3976fdffe2d2925ac36132e8715ecd7242b",
+    "tests/test_writer_preparation_continuation.py": "f48fec93a1767deca3820652304649ac7d4ce3ee1ca067dd794256a52084b45c"
+  },
+  "previous_verified_source": "70c7d494b43f8f1faf12cfa2da27cd2c69a3f228",
+  "clean_regression_counts": {
+    "tests": 137,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_driver_cases": 19,
+  "concrete_controller_release_cases": 1,
+  "test_report_sha256": "a5fbf3887733ea52180beeeba105431626f1fa60e3c28c1f6f88f470c1dab399",
+  "lint": "passed",
+  "format_checked_files": 379,
+  "auxiliary_driver_lint": "passed",
+  "auxiliary_driver_format": "passed",
+  "clean_snapshot_excludes_unrelated_working_changes": true,
+  "simulated_services": [
+    "GitHub",
+    "Kubernetes",
+    "S3"
+  ],
+  "intermediate_reports_retained": [
+    "Fixture corrections for missing cloud parent and pre-existing historical directory; production guards unchanged.",
+    "Initial unrestricted test selection reached a database integration fixture blocked by local networking restrictions; final local selection excludes integration tests."
+  ],
+  "source_input_count_expected": 476,
+  "hosted_verification": "pending for bounded driver source",
+  "full_new_driver_native_review": false,
+  "live_retry": false,
+  "cloud_writes": 0,
+  "teardown": false,
+  "success": true,
+  "source_commit": "fb007b7d0392b172522ae837fee9b65cb7206999"
+}
