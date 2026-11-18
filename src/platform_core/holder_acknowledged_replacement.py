@@ -12,8 +12,11 @@ from platform_core.writer_successor_secret_review import (
 
 class AcknowledgedSuccessorReplacement(HolderReplacementReview):
     def __init__(self, acknowledgment, pod, secret, *, writer_preparation, existing_only=False):
+        from platform_core.writer_binding_recovery import BindingSecretAcknowledgment
+
         require(
-            type(acknowledgment) is SuccessorSecretAcknowledgment
+            type(acknowledgment) in {SuccessorSecretAcknowledgment, BindingSecretAcknowledgment}
+            and (type(acknowledgment) is SuccessorSecretAcknowledgment or existing_only is True)
             and type(existing_only) is bool
             and isinstance(writer_preparation, OriginalPreparationContinuation)
             and (

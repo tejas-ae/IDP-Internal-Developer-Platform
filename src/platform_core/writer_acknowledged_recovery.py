@@ -6,6 +6,7 @@ session or permission to replace, resume or remove the retained helper.
 
 import hashlib
 import math
+import os
 from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,8 +26,78 @@ from platform_core.writer_unsent_recovery import UnsentBindingRecoveryReview
 class AcknowledgedBindingRecoveryReview(UnsentBindingRecoveryReview):
     """Reuse only the pin/lock utilities; no unsent execution adapter accepts this type."""
 
-    def __init__(self, runtime, ledger, manifest_sha256, *, clock=lambda: datetime.now(UTC)):
+    def __init__(
+        self,
+        runtime,
+        ledger,
+        manifest_sha256,
+        *,
+        clock=lambda: datetime.now(UTC),
+        preparation=None,
+        creation=None,
+    ):
         super().__init__(runtime, ledger, manifest_sha256, clock=clock)
+        self._protocol = self._original_protocol = (preparation, creation)
+        require((preparation is None) == (creation is None), "acknowledged_recovery_protocol_pair")
+        if preparation is not None:
+            self._protocol_current()
+
+    def _protocol_current(self):
+        from platform_core.holder_creation import HolderCreationJournal
+        from platform_core.writer_binding_successor import BindingPreparationSuccessor
+
+        require(self._protocol == self._original_protocol, "acknowledged_recovery_protocol_changed")
+        preparation, creation = self._protocol
+        require(
+            type(preparation) is BindingPreparationSuccessor and isinstance(creation, HolderCreationJournal),
+            "acknowledged_recovery_concrete_protocol",
+        )
+        preparation.current()
+        preparation._complete_child()
+        creation._read()
+        require(
+            preparation._claim is not None
+            and creation.fd is not None
+            and preparation.selection is creation.selection
+            and preparation.catalog is creation.plan.catalog
+            and preparation.binding == creation.binding
+            and preparation.selection.root == self.runtime
+            and creation.replacement is not None
+            and creation.replacement.writer_preparation is preparation.retained_preparation,
+            "acknowledged_recovery_protocol_lineage",
+        )
+
+    def _open(self, path, pin):
+        # Concrete owners retain their own ancestor/creation locks. The new
+        # review still locks the complete child's files and every delivery.
+        path = self._path(path)
+        preparation, creation = self._protocol
+        skip = False
+        if preparation is not None:
+            if path.name in {"operator.lock", "acquisitions.lock"}:
+                node = preparation
+                for _ in range(16):
+                    if path.parent != preparation.directory and path.parent in {
+                        node.parent,
+                        node._view.directory,
+                    }:
+                        skip = True
+                    node = getattr(node, "_retained_preparation", None)
+                    if node is None:
+                        break
+                    if path.parent != preparation.directory and path.parent == node.directory:
+                        skip = True
+            elif path.name == "creation.lock":
+                node = creation
+                for _ in range(8):
+                    if node.fd is not None and path.parent == node.directory:
+                        skip = True
+                    node = None if node.replacement is None else node.replacement.parent
+                    if node is None:
+                        break
+        if skip and path not in self._fds:
+            self._fds[path] = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        super()._open(path, pin)
 
     def __repr__(self):
         return f"AcknowledgedBindingRecoveryReview(open={self.used and not self.closed}, execution=False)"
@@ -41,6 +112,8 @@ class AcknowledgedBindingRecoveryReview(UnsentBindingRecoveryReview):
         require(not self.used and not self.closed, "acknowledged_recovery_used")
         self.used = True
         try:
+            if self._protocol[0] is not None:
+                self._protocol_current()
             manifest_path = self.ledger / "unsent-window-stopped-attempt-custody.json"
             manifest = self._local(manifest_path)
             require(self._pins[manifest_path]["sha256"] == self.digest, "acknowledged_recovery_manifest_hash")
@@ -83,9 +156,21 @@ class AcknowledgedBindingRecoveryReview(UnsentBindingRecoveryReview):
             == self._selection,
             "acknowledged_recovery_components_changed",
         )
+        if self._protocol[0] is not None:
+            self._protocol_current()
         for path in self._fds:
             self._read(path)
         s = self.scope
+        if self._protocol[0] is not None:
+            preparation, creation = self._protocol
+            require(
+                preparation.directory == Path(s["operator_child_directory"])
+                and preparation.claim_path == Path(s["operator_claim_path"])
+                and preparation.scope == s["preparation_scope_sha256"]
+                and creation.directory == Path(s["helper"]["creation_directory"])
+                and creation.pinned.digest == s["helper"]["creation_record_sha256"],
+                "acknowledged_recovery_protocol_selection",
+            )
         require(
             self.review == self._json(self.review_directory / "window-review.json")
             and self.review["scope_sha256"] == checksum(s) == self.manifest["scope_sha256"],

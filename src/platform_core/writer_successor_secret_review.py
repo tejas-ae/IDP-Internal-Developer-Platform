@@ -27,10 +27,7 @@ class SuccessorSecretAcknowledgment:
         self.selected = deepcopy(creation.active_plan().selected)
         require(self.selected is not None, "successor_ack_selected_original_pod")
         binding = deepcopy(creation.binding)
-        key = checksum(
-            {"binding": binding, "parent_scope": creation.scope, "parent_record_sha256": parent_record_sha256}
-        )
-        self.directory = creation.selection.root / ".local/cloud/writer-unstarted-secret-reservations" / key
+        self.directory = self._reservation_directory(binding)
         self.selection = {
             "binding": binding,
             "parent_scope": creation.scope,
@@ -44,6 +41,7 @@ class SuccessorSecretAcknowledgment:
                 }
             ),
             "body_sha256": body_sha256,
+            **self._selection_additions(),
         }
         self.scope = self._scope = checksum(self.selection)
         info = self.directory.lstat()
@@ -52,7 +50,24 @@ class SuccessorSecretAcknowledgment:
         self._original = creation, parent_record_sha256, body_sha256, self.directory, reservation_sha256
         self.current()
 
+    def _reservation_directory(self, binding):
+        key = checksum(
+            {
+                "binding": binding,
+                "parent_scope": self.creation.scope,
+                "parent_record_sha256": self.parent_record_sha256,
+            }
+        )
+        return self.creation.selection.root / ".local/cloud/writer-unstarted-secret-reservations" / key
+
+    def _selection_additions(self):
+        return {}
+
+    def _extra_current(self):
+        pass
+
     def current(self):
+        self._extra_current()
         require(
             self.creation is self._creation
             and self.pinned is self._pinned
@@ -148,7 +163,12 @@ def review_failed_successor_holder(acknowledgment, pod, secret):
     A future live reviewer must independently supply fresh authenticated native
     observations. This report provides no sender, deletion or creation gate.
     """
-    require(type(acknowledgment) is SuccessorSecretAcknowledgment, "successor_ack_concrete_review")
+    from platform_core.writer_binding_recovery import BindingSecretAcknowledgment
+
+    require(
+        type(acknowledgment) in {SuccessorSecretAcknowledgment, BindingSecretAcknowledgment},
+        "successor_ack_concrete_review",
+    )
     ack = acknowledgment.current()
     creation = acknowledgment.creation
     plan = creation.active_plan()

@@ -2477,6 +2477,7 @@ def binding_integration(
         }
         state.update(
             stack=stack,
+            native_pod_snapshot=deepcopy(pod),
             preparation=cap,
             custody=custody,
             client=client,
@@ -3410,7 +3411,7 @@ def test_reporting_failure_preserves_new_preparation_without_releasing_helper(
 
 
 @pytest.fixture
-def acknowledged_recovery_case(unsent_binding_case):
+def acknowledged_recovery_case(unsent_binding_case, request):
     from pathlib import Path
 
     from platform_core.writer_acknowledged_recovery import AcknowledgedBindingRecoveryReview
@@ -3526,7 +3527,11 @@ def acknowledged_recovery_case(unsent_binding_case):
     # Close all concrete transport/protocol owners before acquiring the new
     # read-only custody. No sender or capability is recreated from the files.
     t["review"].close()
-    s["stack"].close()
+    if getattr(request, "param", False):
+        result.operator.close()
+        delivery.close()
+    else:
+        s["stack"].close()
     operator = s["preparation"].directory
     parent = Path(json.loads((operator / "preparation.json").read_text())["parent"])
     files = [
@@ -3580,8 +3585,113 @@ def acknowledged_recovery_case(unsent_binding_case):
         audit=audit,
         window=window,
         cache=cache,
+        preparation=s["preparation"],
+        creation=s["creation"],
+        native_pod=deepcopy(s["native_pod_snapshot"]),
+        configuration=deepcopy(s["configuration"]),
+        acknowledgment=deepcopy(ack),
         review=lambda: AcknowledgedBindingRecoveryReview(case["root"], ledger, pin(manifest)["sha256"]),
     )
+
+
+@pytest.mark.parametrize("acknowledged_recovery_case", [True], indirect=True)
+def test_binding_recovery_connects_original_creation_and_completed_coordinator(acknowledged_recovery_case):
+    import fcntl
+    from datetime import timedelta
+
+    from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
+    from platform_core.writer_binding_recovery import BindingSecretAcknowledgment, review_binding_recovery
+    from platform_core.writer_successor_secret_review import SuccessorSecretAcknowledgment
+
+    t = acknowledged_recovery_case
+    before = {p: p.read_bytes() for p in t["files"]}
+    digest = hashlib.sha256(t["manifest"].read_bytes()).hexdigest()
+    pod = deepcopy(t["native_pod"])
+    now = t["preparation"].catalog.clock()
+    pod["status"] = {
+        "phase": "Failed",
+        "containerStatuses": [
+            {
+                "name": "holder",
+                "restartCount": 0,
+                "state": {
+                    "terminated": {
+                        "exitCode": 1,
+                        "startedAt": (now - timedelta(seconds=10)).isoformat(),
+                        "finishedAt": (now - timedelta(seconds=1)).isoformat(),
+                    }
+                },
+            }
+        ],
+    }
+    secret = deepcopy(t["configuration"])
+    secret["metadata"].update(uid=t["acknowledgment"]["uid"], resourceVersion="5")
+    with pytest.raises(Rejected, match="original_protocol"):
+        with review_binding_recovery(
+            t["root"], t["ledger"], digest, preparation=None, creation=t["creation"]
+        ):
+            pytest.fail("Foreign protocol reached review")
+    with review_binding_recovery(
+        t["root"], t["ledger"], digest, preparation=t["preparation"], creation=t["creation"]
+    ) as context:
+        assert type(context.acknowledgment) is BindingSecretAcknowledgment
+        assert context.acknowledgment.current() == t["acknowledgment"]
+        with (t["operator"] / "operator.lock").open("rb") as lock:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(Rejected):
+            SuccessorSecretAcknowledgment(
+                t["creation"],
+                parent_record_sha256=context.acknowledgment.parent_record_sha256,
+                reservation_sha256=context.acknowledgment.pinned.digest,
+                body_sha256=context.acknowledgment.body_sha256,
+            )
+        report = context.inspect_helper(pod, secret)
+        assert (
+            report["provided_snapshots_match"]
+            and report["complete_coordinator_checked"]
+            and report["existing_only_review"]
+        )
+        assert (
+            not report["execution_ready"]
+            and not report["creation_authorized"]
+            and not report["deletion_authorized"]
+        )
+        assert (
+            not report["authenticated_native_read_performed"]
+            and not report["remote_credentials_absent_proven"]
+        )
+        with pytest.raises(Rejected, match="original_components"):
+            AcknowledgedSuccessorReplacement(
+                context.acknowledgment, pod, secret, writer_preparation=t["preparation"]
+            )
+        with pytest.raises(Rejected, match="child_claimed"):
+            context.preparation.unprogressed()
+        for target, field, value in [
+            ("pod", "phase", "Running"),
+            ("pod", "restart", 1),
+            ("secret", "uid", "other"),
+            ("secret", "body", "changed"),
+        ]:
+            p, q = deepcopy(pod), deepcopy(secret)
+            if target == "pod" and field == "phase":
+                p["status"]["phase"] = value
+            elif target == "pod":
+                p["status"]["containerStatuses"][0]["restartCount"] = value
+            elif field == "uid":
+                q["metadata"]["uid"] = value
+            else:
+                q["data"]["profile.json"] = value
+            with pytest.raises(Rejected):
+                context.inspect_helper(p, q)
+        context.current()
+    with pytest.raises(Rejected, match="components_changed"):
+        context.current()
+    t["preparation"].current()
+    t["creation"]._read()
+    with (t["operator"] / "operator.lock").open("rb") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    assert {p: p.read_bytes() for p in before} == before
 
 
 def test_acknowledged_recovery_holds_complete_history_without_restoring_authority(acknowledged_recovery_case):
