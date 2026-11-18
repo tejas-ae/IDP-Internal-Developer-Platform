@@ -1,0 +1,17 @@
+{
+  "source_commit": "6a0024bac8cbc96d20dcffa2146c6daf848a7c23",
+  "run_id": 43801629541,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/43801629541",
+  "status": "completed",
+  "conclusion": "success",
+  "python_passed_reported": 4972,
+  "all_test_terraform_and_container_steps_succeeded": true,
+  "job_log_sha256": "b0649a57376a7740b3131bc1ca2dbd899a5020ae1de28d3c3236ee516d0ed998",
+  "report_artifact_currently_listed": false,
+  "configured_artifact_retention_days": 1,
+  "full_artifact_receipt_created": false,
+  "artifact_upload_record_preserved": true,
+  "live_retry": false,
+  "cloud_writes": 0,
+  "observed_at": "2026-11-18T00:11:48.055991+00:00"
+}

@@ -1,0 +1,29 @@
+# Connect the retained coordinator and acknowledged helper
+
+The stopped attempt left a complete coordinator and an acknowledged configuration send. `review_binding_recovery` now connects their file custody to the original concrete preparation and creation journal. It does not reopen an operator, reconstruct a sender or create a replacement gate.
+
+## Concrete path
+
+The caller supplies the original open `BindingPreparationSuccessor` and `HolderCreationJournal`. The completed claim, full inventory, binding, selection, catalog, helper lineage and pinned creation record must match. The review borrows only ancestor/creation locks owned by those concrete objects; it acquires the completed child's locks and delivery locks itself. Closing the review releases its own descriptors and leaves the original owners open.
+
+`BindingSecretAcknowledgment` reads the exact successor reservation already selected by the locked recovery scope. It preserves the two original recovery-selection fields, validates the acknowledgment through the original creation journal and retains the complete configuration body digest. It cannot fall back to the older unsent reservation or restore its nonce. Ordinary `SuccessorSecretAcknowledgment` callers retain their original path and validation behavior.
+
+`BindingRecoveryContext.inspect_helper` checks supplied full Pod and Secret snapshots through the existing acknowledgment and failed-holder validators. The immutable Secret identity and body must match; the original helper must have a failed, nonzero, unrestarted process with valid terminal times. A Running helper, restarted process, changed Secret UID or changed configuration is rejected.
+
+The result also passes through `AcknowledgedSuccessorReplacement` in explicit existing-only mode. This new acknowledgment type is refused in the ordinary creation mode. The completed preparation's consumed claim still refuses initialization, and the API returns a review report rather than a sender, startup budget or replacement capability.
+
+## Verification boundaries
+
+The concrete regression uses the real preparation, creation, reservation, acknowledgment and helper-review objects with simulated native snapshots. It checks successful matching, changed helper/configuration refusal, old-path refusal, consumed-claim refusal, child-lock ownership, owner preservation after close and invalid use after close. Existing acknowledgment and replacement regressions run alongside it.
+
+Source [`04f426a`](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/commit/04f426a762c454f17a0621e3ce8bf800ac4f25b1) passes **168 related clean-source regressions**, including the new concrete integration case and legacy acknowledgment/replacement checks. Lint/formatting pass for 381 files and the auxiliary driver; five committed input hashes match the tested snapshot. Its [normal CI is running](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44205429159). [Local evidence](../evidence/aws-rebuild/writer-startup/concrete-binding-recovery-local.json).
+
+The corrected-source CI at `6a0024b` completed successfully, with 4,972 passing Python tests reported in its retained job log and successful Terraform/container steps. Its report artifact is no longer listed; the workflow configured one-day retention. Run/job metadata, the log and upload record are preserved, but no complete four-report artifact receipt is created from the missing archive. [Hosted status and limitation](../evidence/aws-rebuild/writer-startup/startup-reporting-hosted-status.json).
+
+This integration remains offline. The actual retained helper and Secret have not been re-observed or changed. The existing file-only review remains the source of historical custody; simulated Failed snapshots do not establish the current Pod state or authenticate native configuration content.
+
+A file-only recheck against the clean snapshot still holds 169 files and three directory locks, preserves all 116 original, eighteen earlier and twenty-eight latest partial pins, and matches all 418 retained runtime source inputs. The deterministic plan is unchanged and its candidate paths remain absent. The four changed implementation modules are outside the retained holder image's input set; no retained image change/upload or runtime replacement occurs here.
+
+## Next gate
+
+Verify this exact integration source, then obtain fresh authenticated helper/Secret/job/cache/policy observations and compare the actual immutable body. A concrete successor execution design, exact reviewed scope and a new explicit owner approval must precede any restart, replacement, publishing job, policy/cache change, proof admission, removal or teardown. The consumed attempt remains unavailable for replay.

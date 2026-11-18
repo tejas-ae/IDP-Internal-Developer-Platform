@@ -1,0 +1,74 @@
+{
+  "observed_at": "2026-11-18T00:08:17.393250+00:00",
+  "classification": "Offline concrete acknowledged helper/coordinator recovery integration; no live retry",
+  "base_commit": "9a476af17c9793bf2142d2e29678149824cca14a",
+  "source_sha256": {
+    "src/platform_core/writer_acknowledged_recovery.py": "8a5973e60b60a3710b2224eafde846d439f4553da1721852cdf3ca81bc3611b5",
+    "src/platform_core/writer_binding_recovery.py": "f334529855a4b83bc8eafdb06c9f4e18fa7dbaa108976238578950e06d8a008b",
+    "src/platform_core/writer_successor_secret_review.py": "9586ca24b90f8cd59798556dbbd9f518e87a65bad9b6f7265f0b52ec33adaedc",
+    "src/platform_core/holder_acknowledged_replacement.py": "f898b356a430e4c8023ed910d32a2b0437e8e610013a01fa9dfcde4dc0d726c1",
+    "tests/test_writer_preparation_continuation.py": "e65326d5edf9cbb7aee00b085729a6a15ff3dda352ae967b3b709c99473ca0fa"
+  },
+  "since_verified_source_sha256": {
+    "src/platform_core/writer_binding_controller.py": "4652b6686d8198c6cdb21e17104d7370851c0b7dafba95bc99ab2edafcfa911c",
+    "src/platform_core/writer_acknowledged_recovery.py": "8a5973e60b60a3710b2224eafde846d439f4553da1721852cdf3ca81bc3611b5",
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "be754150cc70da3f5852830103354c8da8572c55f460c58ad85e2416b0e869ef",
+    "tests/test_binding_helper_window.py": "da2efba516950a9c18fc8179847e34d30906ca7a27823f17c27663f712f4ad94",
+    "tests/test_writer_preparation_continuation.py": "e65326d5edf9cbb7aee00b085729a6a15ff3dda352ae967b3b709c99473ca0fa",
+    "src/platform_core/writer_binding_recovery.py": "f334529855a4b83bc8eafdb06c9f4e18fa7dbaa108976238578950e06d8a008b",
+    "src/platform_core/writer_successor_secret_review.py": "9586ca24b90f8cd59798556dbbd9f518e87a65bad9b6f7265f0b52ec33adaedc",
+    "src/platform_core/holder_acknowledged_replacement.py": "f898b356a430e4c8023ed910d32a2b0437e8e610013a01fa9dfcde4dc0d726c1"
+  },
+  "previous_complete_source_receipt": "fb007b7d0392b172522ae837fee9b65cb7206999",
+  "clean_regression_counts": {
+    "tests": 168,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_concrete_recovery_cases": 1,
+  "simulated_snapshot_refusals": [
+    "running helper",
+    "restarted process",
+    "different Secret UID",
+    "changed configuration body"
+  ],
+  "other_refusals": [
+    "non-concrete protocol",
+    "legacy acknowledgment path for new reservation",
+    "creation gate for new acknowledgment",
+    "consumed coordinator initialization",
+    "closed context"
+  ],
+  "lock_and_owner_checks": [
+    "child operator lock held by review",
+    "child lock released on review close",
+    "original preparation and creation remain open"
+  ],
+  "test_report_sha256": "bf759e0af58695110c1c3dcfadd50e584265263b8b68474411d9b9bf0e6360c6",
+  "lint": "passed",
+  "format_checked_files": 381,
+  "auxiliary_driver_check": "passed",
+  "clean_snapshot_excludes_unrelated_working_changes": true,
+  "concrete_context_tested_with_simulated_native_snapshots": true,
+  "actual_file_only_review": {
+    "held_files": 169,
+    "held_directories": 3,
+    "original_pins_unchanged": 116,
+    "earlier_partial_pins_unchanged": 18,
+    "latest_partial_pins_unchanged": 28,
+    "runtime_inputs_unchanged": 418,
+    "plan_unchanged": true,
+    "candidate_paths_absent": true
+  },
+  "hosted_verification": "pending for integration source",
+  "native_configuration_body_verified": false,
+  "fresh_native_observation": false,
+  "new_journals_created": 0,
+  "execution_ready": false,
+  "live_retry": false,
+  "cloud_writes": 0,
+  "teardown": false,
+  "success": true,
+  "source_commit": "04f426a762c454f17a0621e3ce8bf800ac4f25b1"
+}
