@@ -178,6 +178,7 @@ def test_wrong_catalog_or_transaction_cannot_supply_a_binding(setup, field, valu
 @pytest.mark.parametrize(
     "field,value",
     [("id", str(uuid4())), ("state", "running"), ("kind", "delete"), ("result", {"status": "other"})],
+    ids=["operation", "state", "kind", "result"],
 )
 def test_changed_original_release_refuses(setup, field, value):
     setup["value"]["operations"][1][field] = value

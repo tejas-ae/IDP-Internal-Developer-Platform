@@ -176,6 +176,18 @@ def test_unknown_acquisition_blocks_observation_without_dispatch(setup):
         ("acquisition_sha256", "b" * 64),
         ("schema", True),
     ],
+    ids=[
+        "command",
+        "kind",
+        "sample",
+        "command-id",
+        "challenge",
+        "binding",
+        "holder",
+        "policy",
+        "acquisition",
+        "schema",
+    ],
 )
 def test_changed_request_never_reaches_transport(setup, field, value):
     s = setup

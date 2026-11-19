@@ -39,6 +39,7 @@ def selected():
         ("branch", "delivery-development"),
         ("candidate_commit", "main"),
     ],
+    ids=["state", "service", "operation", "generation", "branch", "commit"],
 )
 def test_application_rejects_unpublished_or_mismatched_result(selected, field, value):
     selected["publication"][field] = value

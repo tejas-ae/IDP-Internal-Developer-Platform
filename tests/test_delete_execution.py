@@ -344,6 +344,7 @@ def test_activation_reuses_original_namespace_provisioning_and_preserves_initial
         ("steps", list(reversed(STEPS))),
         ("provisioning_operation_id", str(uuid4())),
     ],
+    ids=["retention", "service", "generation", "evidence", "step-order", "provisioning-operation"],
 )
 def test_activation_rejects_changed_scope_or_order(database, requested, plan, field, value):
     with pytest.raises(RaiseException, match="INVALID_DELETE_PLAN"):

@@ -79,6 +79,16 @@ def test_only_service_error_code_is_exposed(respond, code):
         (200, result("2000-01-01T00:00:00Z")),
         (200, result((datetime.now(UTC) + timedelta(hours=1)).isoformat())),
     ],
+    ids=[
+        "redirect",
+        "non-xml",
+        "missing-namespace",
+        "doctype",
+        "unexpected-body",
+        "missing-credentials",
+        "expired",
+        "outside-session-bound",
+    ],
 )
 def test_invalid_response_is_not_permission_denial_or_credentials(respond, status, body):
     respond(status, body)

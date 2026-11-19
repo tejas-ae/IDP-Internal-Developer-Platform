@@ -96,6 +96,7 @@ def test_original_release_has_only_its_own_report_and_single_recovery_sample(rep
         ("workflow_run_id", str(uuid4())),
         ("state", "accepted"),
     ],
+    ids=["operation", "service", "generation", "workflow-run", "state"],
 )
 def test_refuses_other_operation_or_outcome(reports_fixture, field, value):
     reports, descriptors = reports_fixture

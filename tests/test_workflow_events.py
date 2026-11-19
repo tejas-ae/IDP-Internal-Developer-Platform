@@ -152,6 +152,7 @@ def test_projection_preserves_source_ids_attempts_and_omission_count(history_fix
         ("kind", "create"),
         ("state", "failed"),
     ],
+    ids=["operation", "generation", "workflow", "workflow-run", "kind", "state"],
 )
 def test_projection_refuses_other_execution_or_outcome(history_fixture, field, value):
     operation, history = history_fixture

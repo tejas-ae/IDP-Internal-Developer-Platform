@@ -157,6 +157,18 @@ def test_failed_notification_insert_rolls_back_observation(database, target, ver
         ("version", {}),
         ("extra", "unexpected"),
     ],
+    ids=[
+        "source",
+        "image",
+        "write",
+        "application",
+        "revision",
+        "health",
+        "generation",
+        "ready",
+        "version",
+        "extra",
+    ],
 )
 def test_wrong_or_ambiguous_release_proof_is_rejected(target, verifier, field, value):
     snapshot = verifier.snapshot(target["operation"])
