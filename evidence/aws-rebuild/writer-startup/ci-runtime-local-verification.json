@@ -1,0 +1,62 @@
+{
+  "observed_at": "2026-11-19T04:04:28.804353+00:00",
+  "classification": "Offline CI runtime correction with retained image compatibility; no live retry",
+  "source_commit": "6d9cd0c83d4cbea93080dbfac284e0238e5398a7",
+  "source_sha256": {
+    ".github/workflows/verify.yml": "b40657220e4b3c3c6ce0cbca053d106050c5e410f3dc09937346b92e7803e429",
+    "pyproject.toml": "fbf68520d6cef583498d4665bd64c16d0c86dc7a01e2b2bc62efac767167ac1f",
+    "uv.lock": "bef34c4e2e4e0fcb7aeae007287b1244c024b0dd6803dc15193bced05790ba07",
+    "scripts/ci_python_check.py": "ca7956ead73aee6fddcab9a3b122c88542894e145edf3fb7c7604e0ba2936870",
+    "tests/test_ci_python_check.py": "43e25dfaf51332152dcc04dc7af25e2b2f78221a8c3a4c72749ef77de337aea2",
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "3241b3583a63db5900998df360f3577d42dd6371ee1b7c04ecbdd0a0f101abd2",
+    "tests/test_binding_helper_window.py": "735d113791eb6b7cef6ab8339fecf7224a94fd903d29cdb8bef3d8c448f5a348"
+  },
+  "since_verified_source_sha256": {
+    "src/platform_core/writer_binding_controller.py": "4652b6686d8198c6cdb21e17104d7370851c0b7dafba95bc99ab2edafcfa911c",
+    "src/platform_core/writer_acknowledged_recovery.py": "8a5973e60b60a3710b2224eafde846d439f4553da1721852cdf3ca81bc3611b5",
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "3241b3583a63db5900998df360f3577d42dd6371ee1b7c04ecbdd0a0f101abd2",
+    "tests/test_binding_helper_window.py": "735d113791eb6b7cef6ab8339fecf7224a94fd903d29cdb8bef3d8c448f5a348",
+    "tests/test_writer_preparation_continuation.py": "e65326d5edf9cbb7aee00b085729a6a15ff3dda352ae967b3b709c99473ca0fa",
+    "src/platform_core/writer_binding_recovery.py": "f334529855a4b83bc8eafdb06c9f4e18fa7dbaa108976238578950e06d8a008b",
+    "src/platform_core/writer_successor_secret_review.py": "9586ca24b90f8cd59798556dbbd9f518e87a65bad9b6f7265f0b52ec33adaedc",
+    "src/platform_core/holder_acknowledged_replacement.py": "f898b356a430e4c8023ed910d32a2b0437e8e610013a01fa9dfcde4dc0d726c1",
+    ".github/workflows/verify.yml": "b40657220e4b3c3c6ce0cbca053d106050c5e410f3dc09937346b92e7803e429",
+    "pyproject.toml": "fbf68520d6cef583498d4665bd64c16d0c86dc7a01e2b2bc62efac767167ac1f",
+    "uv.lock": "bef34c4e2e4e0fcb7aeae007287b1244c024b0dd6803dc15193bced05790ba07",
+    "scripts/ci_python_check.py": "ca7956ead73aee6fddcab9a3b122c88542894e145edf3fb7c7604e0ba2936870",
+    "tests/test_ci_python_check.py": "43e25dfaf51332152dcc04dc7af25e2b2f78221a8c3a4c72749ef77de337aea2"
+  },
+  "source_inputs_matched": 480,
+  "clean_regressions": {
+    "tests": 184,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "clean_regression_wall_seconds": 271.14,
+  "two_group_real_process_smoke_tests": 7,
+  "lint": "passed",
+  "format_checked_files": 383,
+  "auxiliary_driver_checks": "passed",
+  "unit_workers": 2,
+  "database_group_serial": true,
+  "automatic_worker_restart": false,
+  "all_test_groups_required": true,
+  "merged_report_rejects_missing_duplicate_or_inconsistent_cases": true,
+  "report_and_compatibility_new_cases": 16,
+  "retained_image_compatibility_passed": true,
+  "retained_image_input_count": 49,
+  "retained_image_runtime_dependency_changes": 0,
+  "image_rebuilt_or_uploaded": false,
+  "existing_job_limit_minutes": 60,
+  "hosted_ci": {
+    "run_id": 44455518319,
+    "status": "in_progress",
+    "full_source_receipt": false
+  },
+  "aws_resources_created": 0,
+  "cloud_writes": 0,
+  "live_retry": false,
+  "teardown": false,
+  "owner_work_excluded": true
+}

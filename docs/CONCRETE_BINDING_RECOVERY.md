@@ -34,6 +34,14 @@ The complete nine-file coordinator and original execution claim are retained unc
 
 Native observations use the last complete verified read-only source, `fb007b7`. The separate local custody review uses committed `04f426a`, with all **478 source inputs** matched, without claiming a complete hosted receipt. It does not reconstruct the original concrete protocol against the native snapshots. No sender, startup deadline, replacement gate, new journal, cloud write, proof admission or retry authority is restored. [Sanitized observation evidence](../evidence/aws-rebuild/writer-startup/retained-helper-fresh-observations.json).
 
+## Existing-only concrete review completed
+
+The original `BindingPreparationSuccessor` now reopens in existing-only mode with its complete coordinator and consumed claim. Six creation predecessors reopen through their original concrete review/creation objects. Fresh authenticated Pod/Secret GETs then pass through `review_binding_recovery` and `BindingRecoveryContext.inspect_helper`: the original Failed/nonzero/unrestarted helper and full immutable acknowledged configuration match. Closing the context preserves the original owner handles until their enclosing stack closes.
+
+The 116 original, eighteen earlier and twenty-eight latest partial pins, 418 runtime inputs and 25 catalog table snapshots remain unchanged. No Secret values are persisted. The first local review's ancestry-iteration error remains preserved separately; correcting that reader does not change retained state. [Concrete readback evidence](../evidence/aws-rebuild/writer-startup/concrete-retained-recovery-readback.json).
+
+The CI runtime correction and deterministic full-suite collection checks are locally verified; its hosted exact-source receipt remains pending. [Runtime diagnosis and checks](CI_RUNTIME.md). This closes the concrete existing-state inspection gate, without restoring a sender, startup deadline or remote credential-absence proof.
+
 ## Next gate
 
-Diagnose the normal CI runtime and complete exact-source verification. Reconstituting the original concrete preparation/creation context for the actual retained state remains separate from the successful native observations and file-custody review. A concrete successor execution design, exact reviewed scope and a new explicit owner approval must precede any restart, replacement, publishing job, policy/cache change, proof admission, removal or teardown. The consumed attempt remains unavailable for replay.
+Complete exact-source hosted verification, then prepare a separate concrete execution design and exact reviewed scope. A new explicit owner approval must precede any restart, replacement, publishing job, policy/cache change, proof admission, removal or teardown. The consumed attempt remains unavailable for replay.
