@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import tomllib
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from dataclasses import replace
@@ -264,6 +265,21 @@ def source_proof(head):
 
 
 def verify_retained_compatibility(image, changed, source_commit, head):
+    metadata = {"pyproject.toml", "uv.lock"}
+    parallel_ci = bool(metadata & changed.keys())
+    if parallel_ci:
+        assert metadata | {".github/workflows/verify.yml"} <= changed.keys()
+        before, after = {}, {}
+        for name in metadata:
+            before[name] = committed(image["source_commit"], name)
+            after[name] = committed(source_commit, name)
+            assert after[name] == committed(head, name)
+            assert hashlib.sha256(before[name]).hexdigest() == image["input_checksums"][name]
+            assert changed[name] == {
+                "image": hashlib.sha256(before[name]).hexdigest(),
+                "current": hashlib.sha256(after[name]).hexdigest(),
+            }
+        verify_parallel_ci_metadata(before, after)
     path = ".github/workflows/verify.yml"
     if path not in changed:
         return _verify_retained_runtime_compatibility(image, changed, source_commit, head)
@@ -275,13 +291,23 @@ def verify_retained_compatibility(image, changed, source_commit, head):
     assert hashlib.sha256(current).hexdigest() == delta["current"]
     assert current == committed(head, path)
     before = b"    timeout-minutes: 20\n"
+    expected = original
+    if parallel_ci:
+        old_command = b"run: uv run --locked python -m pytest --junitxml=.local/ci/tests.xml"
+        new_command = b"run: uv run --locked python scripts/ci_python_check.py"
+        assert original.count(old_command) == 1
+        expected = original.replace(old_command, new_command, 1)
     allowances = [
         minutes
         for minutes in (45, 60)
-        if current == original.replace(before, f"    timeout-minutes: {minutes}\n".encode(), 1)
+        if current == expected.replace(before, f"    timeout-minutes: {minutes}\n".encode(), 1)
     ]
     assert original.count(before) == 1 and len(allowances) == 1
-    runtime_changes = {name: value for name, value in changed.items() if name != path}
+    runtime_changes = {
+        name: value
+        for name, value in changed.items()
+        if name != path and (not parallel_ci or name not in metadata)
+    }
     runtime = _verify_retained_runtime_compatibility(image, runtime_changes, source_commit, head)
     return {
         "review": "existing-runtime-review-and-exact-verification-time-allowance",
@@ -290,12 +316,35 @@ def verify_retained_compatibility(image, changed, source_commit, head):
             "path": path,
             "image_sha256": delta["image"],
             "operator_sha256": delta["current"],
-            "change": f"only timeout-minutes changes from 20 to {allowances[0]}",
+            "change": (
+                "exact parallel-unit/serial-database test command and reviewed development-only dependencies"
+                if parallel_ci
+                else f"only timeout-minutes changes from 20 to {allowances[0]}"
+            ),
             "verification_allowance_minutes": allowances[0],
             "holder_runtime_changed": False,
         },
         "changed_inputs_sha256": checksum(changed),
     }
+
+
+def verify_parallel_ci_metadata(before, after):
+    old_project, project = (tomllib.loads(v["pyproject.toml"].decode()) for v in (before, after))
+    project["dependency-groups"]["dev"].remove("pytest-xdist>=3.8.0")
+    assert project == old_project
+    old_lock, lock = (tomllib.loads(v["uv.lock"].decode()) for v in (before, after))
+    approved = {
+        "execnet": "92f18f8230c957922dcf2b1fe6cb19b3a704183368a1b427d32ded111bc1fe1c",
+        "pytest-xdist": "a98ae8d40baa06f32d913f170b932c8dcff24e9fce9214c444420626138a3459",
+    }
+    additions = [p for p in lock["package"] if p["name"] in approved]
+    assert len(additions) == 2 and {p["name"]: checksum(p) for p in additions} == approved
+    lock["package"] = [p for p in lock["package"] if p["name"] not in approved]
+    roots = [p for p in lock["package"] if p["name"] == "internal-developer-platform"]
+    assert len(roots) == 1
+    roots[0]["dev-dependencies"]["dev"].remove({"name": "pytest-xdist"})
+    roots[0]["metadata"]["requires-dev"]["dev"].remove({"name": "pytest-xdist", "specifier": ">=3.8.0"})
+    assert lock == old_lock
 
 
 def _verify_retained_runtime_compatibility(image, changed, source_commit, head):

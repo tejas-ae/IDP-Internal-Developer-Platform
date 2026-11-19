@@ -382,3 +382,80 @@ def test_verified_workflow_allowance_accepts_only_the_reviewed_timeout_change(co
     else:
         with pytest.raises(AssertionError):
             m.verify_retained_compatibility(image, changed, "b" * 40, "c" * 40)
+
+
+@pytest.fixture
+def ci_metadata():
+    import re
+
+    root = Path(__file__).resolve().parents[1]
+    after = {name: (root / name).read_bytes() for name in ("pyproject.toml", "uv.lock")}
+    before = dict(after)
+    before["pyproject.toml"] = before["pyproject.toml"].replace(b'    "pytest-xdist>=3.8.0",\n', b"")
+    lock = before["uv.lock"].decode()
+    for name in ("execnet", "pytest-xdist"):
+        lock, count = re.subn(
+            r'\n\[\[package\]\]\nname = "' + name + r'"\n.*?(?=\n\[\[package\]\]|\Z)', "", lock, flags=re.S
+        )
+        assert count == 1
+    lock = lock.replace('    { name = "pytest-xdist" },\n', "")
+    lock = lock.replace('    { name = "pytest-xdist", specifier = ">=3.8.0" },\n', "")
+    before["uv.lock"] = lock.encode()
+    return before, after
+
+
+@pytest.mark.parametrize("fault", [None, "runtime_project", "runtime_lock", "new_package_hash"])
+def test_parallel_ci_metadata_preserves_all_runtime_resolution(controller, ci_metadata, fault):
+    before, after = ci_metadata
+    if fault == "runtime_project":
+        after["pyproject.toml"] = after["pyproject.toml"].replace(
+            b'name = "internal-developer-platform"', b'name = "other-platform"'
+        )
+    elif fault == "runtime_lock":
+        after["uv.lock"] = after["uv.lock"].replace(b'name = "alembic"', b'name = "other-alembic"', 1)
+    elif fault == "new_package_hash":
+        after["uv.lock"] = after["uv.lock"].replace(
+            b"63d83bfdd9a23e35b9c6a3261412324f964c2ec8dcd8d3c6916ee9373e0befcd", b"f" * 64, 1
+        )
+    if fault is None:
+        controller.verify_parallel_ci_metadata(before, after)
+    else:
+        with pytest.raises((AssertionError, ValueError)):
+            controller.verify_parallel_ci_metadata(before, after)
+
+
+@pytest.mark.parametrize("fault", [None, "extra_workflow_change", "larger_timeout"])
+def test_parallel_ci_workflow_allowance_stays_exact(controller, ci_metadata, monkeypatch, fault):
+    before, after = ci_metadata
+    workflow = ".github/workflows/verify.yml"
+    before[workflow] = (
+        b"jobs:\n  checks:\n    timeout-minutes: 20\n    run: uv run --locked python -m pytest --junitxml=.local/ci/tests.xml\n"
+    )
+    after[workflow] = (
+        before[workflow]
+        .replace(b"timeout-minutes: 20", b"timeout-minutes: 60")
+        .replace(b"python -m pytest --junitxml=.local/ci/tests.xml", b"python scripts/ci_python_check.py")
+    )
+    if fault == "extra_workflow_change":
+        after[workflow] += b"    unexpected: change\n"
+    elif fault == "larger_timeout":
+        after[workflow] = after[workflow].replace(b"timeout-minutes: 60", b"timeout-minutes: 120")
+
+    def sha(raw):
+        return hashlib.sha256(raw).hexdigest()
+
+    image = dict(source_commit="a" * 40, input_checksums={k: sha(v) for k, v in before.items()})
+    changed = {k: dict(image=sha(before[k]), current=sha(after[k])) for k in before}
+    monkeypatch.setattr(
+        controller, "committed", lambda source, name: before[name] if source == "a" * 40 else after[name]
+    )
+    monkeypatch.setattr(
+        controller, "_verify_retained_runtime_compatibility", lambda *args: {"runtime": "unchanged"}
+    )
+    if fault:
+        with pytest.raises(AssertionError):
+            controller.verify_retained_compatibility(image, changed, "b" * 40, "c" * 40)
+    else:
+        result = controller.verify_retained_compatibility(image, changed, "b" * 40, "c" * 40)
+        assert result["verification_workflow"]["holder_runtime_changed"] is False
+        assert result["verification_workflow"]["verification_allowance_minutes"] == 60
