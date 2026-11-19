@@ -25,7 +25,13 @@ The actual retained holder still has 49 image inputs. The compatibility check pe
 
 ## Hosted result
 
-The corrected source's [normal CI is running](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44456329723). Local checks establish the implementation and collection behavior; full hosted runtime and its four-report exact-source receipt remain pending. The earlier timeout and worker-collection failure are not relabeled as passes.
+The full run for `bbf02de` completes its unit step in **32 minutes 14.83 seconds**, but is a failure: 4,426 cases pass and 27 errors remain. One test module relies on a script import path supplied by the local harness; 26 recovery fixture setups copy observations older than the unchanged 30-second freshness bound. The run stops before integration/Terraform/container checks and produces no complete artifact. Preserve its log and metadata; this is not a pass.
+
+Source `547cf57` uses a normal `scripts.ci_python_check` import. Its fixture constructs a new original resource collector and performs fresh simulated SDK observations before building each configuration, instead of copying the earlier selected dictionary. A new regression first reproduces the stale-31-second failure, then passes with fresh reads while preserving the old observations. Production code, clocks and freshness limits are unchanged.
+
+All **26 formerly failing fixture cases**, nine report tests and the new regression pass: **36 cases in 397.46 seconds**. The two independent whole-suite inventories match **4,990 cases** (4,462 unit / 528 integration) without an extra scripts import path. Lint/formatting pass for 383 files; all 480 committed inputs match. [Correction evidence](../evidence/aws-rebuild/writer-startup/ci-fixture-freshness-local.json).
+
+The corrected source's [normal CI is running](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44560211223). Full hosted runtime and its four-report exact-source receipt remain pending. The earlier timeout, worker-collection failure and fixture/import failure remain separate unsuccessful runs.
 
 ## Retained recovery review
 
