@@ -3,7 +3,8 @@ from types import SimpleNamespace
 from xml.etree import ElementTree as ET
 
 import pytest
-from ci_python_check import combine_reports, run_checks
+
+from scripts.ci_python_check import combine_reports, run_checks
 
 
 def report(path, *, name="test_example", outcome=None):

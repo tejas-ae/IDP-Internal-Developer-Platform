@@ -2203,6 +2203,43 @@ def binding_failed_parent(completed_prepared_child, creation_case, certificates,
     yield from failed_parent.__wrapped__(creation_case, certificates)
 
 
+def binding_fixture_resources(previous):
+    resources = ConnectedWriterResources(
+        previous.identity,
+        previous.catalog,
+        previous.tool.path,
+        previous.tool.digest,
+        read_pool=previous.read_pool,
+    )
+    resources.select()
+    return resources
+
+
+def test_binding_fixture_collects_new_targets_without_renewing_old_observations(prepared):
+    from datetime import timedelta
+
+    from platform_core.delete_guard import fresh
+
+    previous = prepared[2]
+    old_stamp = (previous.catalog.clock() - timedelta(seconds=31)).isoformat()
+    selected = previous.selected["runner"]
+    selected["selected_at"] = old_stamp
+    selected["state_observation"]["started_at"] = old_stamp
+    selected["state_observation"]["observed_at"] = old_stamp
+    previous.selected_sha256 = checksum(previous.selected)
+    before = deepcopy(previous.selected)
+    with pytest.raises(Rejected, match="stale_observation"):
+        fresh(selected["selected_at"], previous.catalog.clock())
+    resources = binding_fixture_resources(previous)
+    for stamp in (
+        resources.selected["runner"]["selected_at"],
+        resources.selected["runner"]["state_observation"]["observed_at"],
+    ):
+        fresh(stamp, resources.catalog.clock())
+    assert previous.selected == before
+    assert resources.selected["runner"]["role"] == previous.selected["runner"]["role"]
+
+
 @pytest.fixture
 def binding_integration(
     completed_prepared_child, unstarted_partial, binding_failed_parent, setup, certificates, monkeypatch
@@ -2292,7 +2329,7 @@ def binding_integration(
         )
         original = prepared[3]
         if resources is None:
-            return replace(original, runner_holder=reader)
+            resources = binding_fixture_resources(prepared[2])
         return resources.sources(
             original.publisher_holder,
             reader,
@@ -2438,15 +2475,7 @@ def binding_integration(
         client = client_for(creation, budget, gate)
         stack.callback(ORIGINAL_CLIENT.close, client)
         previous = prepared[2]
-        resources = ConnectedWriterResources(
-            previous.identity,
-            previous.catalog,
-            previous.tool.path,
-            previous.tool.digest,
-            read_pool=previous.read_pool,
-        )
-        resources.selected = deepcopy(previous.selected)
-        resources.selected_sha256 = checksum(resources.selected)
+        resources = binding_fixture_resources(previous)
         sources = sources_for(cap, client, resources)
         secret = creation.active_plan().configuration(sources, endpoint(certificates), certificates["ca"])
         state["resources"] = resources
