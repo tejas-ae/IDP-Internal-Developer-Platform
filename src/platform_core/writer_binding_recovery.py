@@ -70,11 +70,14 @@ class BindingRecoveryContext:
     def current(self):
         require(
             (self.review, self.preparation, self.creation) == self._original
+            and type(self.acknowledgment) is BindingSecretAcknowledgment
             and self.acknowledgment is self._original_acknowledgment
             and self.acknowledgment.creation is self.creation,
             "binding_recovery_context_changed",
         )
-        self.review.current()
+        # The concrete acknowledgment revalidates this exact review first, then
+        # the original creation and response. Do not traverse the same complete
+        # custody twice; a new call still performs the full check again.
         self.acknowledgment.current()
 
     def inspect_helper(self, pod, secret):

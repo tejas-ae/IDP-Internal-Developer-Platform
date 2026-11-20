@@ -3626,7 +3626,9 @@ def acknowledged_recovery_case(unsent_binding_case, request):
 
 
 @pytest.mark.parametrize("acknowledged_recovery_case", [True], indirect=True)
-def test_binding_recovery_connects_original_creation_and_completed_coordinator(acknowledged_recovery_case):
+def test_binding_recovery_connects_original_creation_and_completed_coordinator(
+    acknowledged_recovery_case, monkeypatch
+):
     import fcntl
     from datetime import timedelta
 
@@ -3667,6 +3669,24 @@ def test_binding_recovery_connects_original_creation_and_completed_coordinator(a
     ) as context:
         assert type(context.acknowledgment) is BindingSecretAcknowledgment
         assert context.acknowledgment.current() == t["acknowledgment"]
+        checked = []
+        original_current = context.review.current
+
+        def counted_current():
+            checked.append(True)
+            return original_current()
+
+        with monkeypatch.context() as patch:
+            patch.setattr(context.review, "current", counted_current)
+            context.current()
+            assert len(checked) == 1
+            context.current()
+            assert len(checked) == 2  # A new call must revalidate; no cached authority.
+            patch.setattr(
+                context.review, "current", lambda: (_ for _ in ()).throw(Rejected("changed_custody"))
+            )
+            with pytest.raises(Rejected, match="changed_custody"):
+                context.current()
         with (t["operator"] / "operator.lock").open("rb") as lock:
             with pytest.raises(BlockingIOError):
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)

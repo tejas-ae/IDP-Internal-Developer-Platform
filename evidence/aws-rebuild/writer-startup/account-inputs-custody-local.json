@@ -1,0 +1,54 @@
+{
+  "observed_at": "2026-11-20T21:48:11.822462+00:00",
+  "classification": "Offline duplicate-custody traversal correction and account-input gate; simulated providers with real temporary protocol journals",
+  "since_verified_source": "16b6d96c8615f0e02e029858b8d8cbca82cf9d4b",
+  "since_verified_source_sha256": {
+    "src/platform_core/writer_acknowledged_native.py": "dddd85c986130d6706ee5755a82b756764f656bf574c9fb23ed910465ef26b6f",
+    "src/platform_core/writer_acknowledged_window.py": "1ae2c1d11d44e244665fe8776f01afe35fa4150a3c81b723e8e996887a0b22ed",
+    "src/platform_core/writer_binding_recovery.py": "2541b17bbdcdff3c4845b1079a71d99129f4cc82acf2e8f54e7f42ef067ff994",
+    "tests/test_writer_preparation_continuation.py": "ac95434c1b1521d2f2b6e8f5f3ef356d04201bf5031c51f04038a453b235c55c",
+    "tests/test_acknowledged_native.py": "a37f33148e7d5e293637851ac7c59ef050b25d02d718ca264990fb537c39f472",
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "d3d922ae9c50f58334c3030808c08da1af83f7d4a8a4f23cc9b0acb0dd15f80b",
+    "tests/test_acknowledged_window.py": "4fca324a207639b90044dace2fc4aa345cdbf7133c5bc63c7175bf8f5e71832b"
+  },
+  "source_input_count": 487,
+  "full_collection_count": 5080,
+  "full_collection_unique": true,
+  "source_checks_passed": true,
+  "reproduction": {
+    "failed": 1,
+    "reason": "original context traverses concrete retained review twice; assertion 2 != 1",
+    "junit_sha256": "1692ed7521df4c83dcfe7bcdc8654ad653127efe2796de7272c9b0e8883393dc"
+  },
+  "corrected_concrete_counts": {
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "related_offline_counts": {
+    "tests": 151,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "database_case_deselected": 1,
+  "total_local_passed": 154,
+  "concrete_junit_sha256": "374c45496e77e6a9893696aa879524e282e1652b7bf58b66b6d8d1a111410c4d",
+  "related_junit_sha256": "82bba657985904f49c975295d83339134df47aa23ec312c2314ada4435dac1f0",
+  "per_call_review_revalidated": true,
+  "changed_custody_refused": true,
+  "original_freshness_limits_preserved": true,
+  "live_timing_established": false,
+  "retained_file_pins_matched": 162,
+  "runtime_inputs_matched": 418,
+  "new_live_journals": 0,
+  "credentials_acquired": 0,
+  "native_account_reads": 0,
+  "cloud_writes": 0,
+  "resource_deletions": 0,
+  "live_retry": false,
+  "teardown": false,
+  "execution_ready": false,
+  "success": true
+}

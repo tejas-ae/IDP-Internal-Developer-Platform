@@ -39,6 +39,8 @@ Preserve the initial fixture and input-file pin failures. A broader test discove
 
 ## Remaining gates
 
+The first hook-source hosted run fails one deep lost-response case at a stale publisher observation. It has 4,551 unit passes, with subsequent checks skipped and no complete artifact. Preserve that result and verify the separate custody-traversal correction before fresh account review. The local account-input inventory and separate TLS renewal perform no native calls. [Current diagnosis and account inputs](ACCOUNT_INPUT_REVIEW.md).
+
 Complete hosted verification of this newer source, assemble the actual account frame from original owners, collect current authenticated read-only observations and review startup timing with fresh TLS/cache inputs. Then publish the exact bounded scope for the owner's explicit approval. No consumed approval authorizes a retry. Do not start a live window or teardown during preparation. Actual credentials, effective denies, accepted-work reconciliation and approved removal/recovery remain required for full acceptance. [Acceptance](COMPLETION.md), [adapter](ACKNOWLEDGED_EXECUTION_ADAPTER.md).
 
 Date: November 20, 2026, America/New_York.
