@@ -31,7 +31,9 @@ Source `547cf57` uses a normal `scripts.ci_python_check` import. Its fixture con
 
 All **26 formerly failing fixture cases**, nine report tests and the new regression pass: **36 cases in 397.46 seconds**. The two independent whole-suite inventories match **4,990 cases** (4,462 unit / 528 integration) without an extra scripts import path. Lint/formatting pass for 383 files; all 480 committed inputs match. [Correction evidence](../evidence/aws-rebuild/writer-startup/ci-fixture-freshness-local.json).
 
-The corrected source's [normal CI is running](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44560211223). Full hosted runtime and its four-report exact-source receipt remain pending. The earlier timeout, worker-collection failure and fixture/import failure remain separate unsuccessful runs.
+Source `547cf57` [passes full normal CI](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44560211223): **4,990 Python cases**, **49 Terraform mock checks** and **28 container checks** (six application, twenty-two holder), with zero Python failures, errors or skips. Both required suites are present: 4,462 unit and 528 serial database cases. The four original reports and archive digest verify against **480 exact source inputs**. The publishing-identity job is skipped on this push; no AWS resource or registry upload is performed.
+
+The complete workflow takes **2,439 seconds (40m39s)** under the unchanged sixty-minute job limit. The earlier timeout, worker-collection failure and fixture/import failure remain separate unsuccessful runs. [Exact-source receipt](../evidence/aws-rebuild/writer-startup/ci-fixture-source-verification.json), [timing and completion record](../evidence/aws-rebuild/writer-startup/ci-runtime-completion.json).
 
 ## Retained recovery review
 
@@ -39,4 +41,6 @@ A separate existing-only review reopens the original coordinator and six creatio
 
 The first read-only review stops on a local ancestry-iteration error; its output remains preserved. The corrected read-only review succeeds without creating or claiming a coordinator, sender, reservation, helper or execution. It restores no startup deadline and does not prove remote credential absence. [Concrete readback](../evidence/aws-rebuild/writer-startup/concrete-retained-recovery-readback.json).
 
-Complete hosted source verification before a separate concrete execution design and reviewed scope. No live retry, helper replacement/deletion, holding job, cache/policy change, SQL proof admission, application removal or teardown is authorized by this work.
+A fresh read-only review using the extracted, fully verified source also passes at **2026-11-20 04:08 UTC**. It reopens the existing coordinator and six creation predecessors, authenticates the original Failed/unrestarted helper and complete immutable acknowledged configuration, and preserves all 116 original/eighteen earlier/twenty-eight latest pins, 418 runtime inputs and 25 catalog table snapshots. Secret values stay in memory. [Verified-source readback](../evidence/aws-rebuild/writer-startup/verified-source-retained-review.json).
+
+CI correction and existing-state review are complete. A separate concrete execution design and reviewed scope remain before a live retry. No sender, startup deadline or remote credential-absence proof is restored. These results authorize no helper replacement, holding job, cache/policy change, SQL proof admission, application removal or shared teardown. Full project acceptance remains pending the required live lifecycle evidence and owner approval; it is not implied by CI success.

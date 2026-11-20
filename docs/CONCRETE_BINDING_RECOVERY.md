@@ -40,8 +40,10 @@ The original `BindingPreparationSuccessor` now reopens in existing-only mode wit
 
 The 116 original, eighteen earlier and twenty-eight latest partial pins, 418 runtime inputs and 25 catalog table snapshots remain unchanged. No Secret values are persisted. The first local review's ancestry-iteration error remains preserved separately; correcting that reader does not change retained state. [Concrete readback evidence](../evidence/aws-rebuild/writer-startup/concrete-retained-recovery-readback.json).
 
-The CI runtime correction and deterministic full-suite collection checks are locally verified; its hosted exact-source receipt remains pending. [Runtime diagnosis and checks](CI_RUNTIME.md). This closes the concrete existing-state inspection gate, without restoring a sender, startup deadline or remote credential-absence proof.
+Source `547cf57` now passes complete hosted verification: 4,990 Python / 49 Terraform / 28 container checks, with all four reports and 480 source inputs verified. The full workflow finishes in 40m39s under the existing hour limit. A fresh concrete read-only review from that verified archive passes at 2026-11-20 04:08 UTC, again preserving all historical pins, 418 runtime inputs and 25 catalog snapshots. [Verified-source readback](../evidence/aws-rebuild/writer-startup/verified-source-retained-review.json), [runtime verification](CI_RUNTIME.md).
+
+This closes source verification and concrete existing-state inspection. It restores no sender, startup deadline or remote credential-absence proof.
 
 ## Next gate
 
-Complete exact-source hosted verification, then prepare a separate concrete execution design and exact reviewed scope. A new explicit owner approval must precede any restart, replacement, publishing job, policy/cache change, proof admission, removal or teardown. The consumed attempt remains unavailable for replay.
+Prepare a separate concrete execution design and exact reviewed scope. A new explicit owner approval must precede any restart, replacement, publishing job, policy/cache change, proof admission, removal or teardown. The consumed attempt remains unavailable for replay.
