@@ -22,6 +22,7 @@ import platform_core.writer_acknowledged_window as window
 from platform_core.deletion_inventory import checksum
 from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
+from platform_core.writer_connections import OriginalAwsReads
 
 
 @pytest.fixture
@@ -106,9 +107,10 @@ def wired(case, base_controller, monkeypatch):
             Arn=ident.context["principal_arn"],
         )
 
-    reads = SimpleNamespace(
-        clients={"eks": SimpleNamespace(describe_addon=describe), "s3": object()}, call=sts
-    )
+    reads = object.__new__(OriginalAwsReads)
+    reads.clients = {"eks": SimpleNamespace(describe_addon=describe), "s3": object()}
+    reads._call = sts
+    assert not hasattr(reads, "call")
     catalog = SimpleNamespace(binding=cap.binding, guard=lambda binding: None)
     cap.catalog = catalog
     reader = object()

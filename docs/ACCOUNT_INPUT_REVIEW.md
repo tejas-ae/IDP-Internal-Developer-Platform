@@ -1,6 +1,6 @@
 # Account inputs before another recovery review
 
-The local account inputs are assembled, but the fresh authenticated account review has **not** run. Hook source `f63fe26` failed hosted verification. Keep that gate separate from the earlier fully verified adapter source and from the new local input inventory. No live retry, teardown or automatic replay is authorized.
+The actual account frame is now assembled through a fresh authenticated **read-only review** using complete verified source `f9a1f92`. The first hook-source failure stays retained. A subsequent narrow reader-API correction passes 86 offline checks and needs its own complete hosted verification. No live retry, teardown or automatic replay is authorized.
 
 ## Hosted result
 
@@ -20,10 +20,18 @@ The previous private TLS material expired on November 17. Generate separate loca
 
 The private inventory binds the runtime/ledger, account context, foundation, installation proposal, tools, new TLS/attachment files, consumed manifest and deterministic recovery plan. It lists the original protocol owners and current observations needed to construct the actual frame; it does not save live Python owners or serialize executable authority.
 
-## Fresh review remains behind complete source verification
+## Complete corrected source and actual frame review
 
-After corrected source passes all required checks and the original four reports/archive match, use that verified code to reopen the original selection, retained complete preparation, six creation predecessors and acknowledged recovery context. Collect current authenticated account/cluster/helper/full immutable-configuration observations, default cache state, service resource targets, fixture and historical failed-job status. Compare catalog snapshots before and after. Never persist Secret values or interpret an old saved observation as current health.
+Source `f9a1f92045a4fa34e82a7e9ced63e92a1c18da4d` passes [complete hosted verification](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44823592849): **5,080 Python / 49 Terraform / 28 container checks**. All four original reports, artifact digest and **487 archived inputs** verify, including the 4,552 unit / 528 database split. Publishing identity is skipped; there is no AWS creation or upload. [Complete source receipt](../evidence/aws-rebuild/writer-startup/account-inputs-corrected-source-verification.json).
 
-Construct the prospective helper, delivery paths and hook frame without entering a creation journal, calling execution hooks or writing approval/entry/execution claims. Current account, policies, readiness and timing are still unverified by this local inventory. A final exact scope and explicit owner approval remain separate from read-only input assembly. [Hook boundaries](WORKING_ACCOUNT_HOOKS.md), [full acceptance](COMPLETION.md).
+The fresh review from that exact archive reopens the original selection, complete coordinator, six creation predecessors and acknowledged context. Authenticated reads verify the expected operator, original Failed/unrestarted helper, full immutable acknowledged configuration, original admission/binding/Ready node and default Active/Ready cache at generation **25**. All **eleven** historical holding runs remain the expected first-attempt failures. Fresh service resource targets have no service-only fences, and the ECR fixture manifest digest verifies. One resource-selection sample takes about 7.23 seconds; this is not a provisioning or recovery benchmark.
+
+Construct the prospective helper and hook frame, bind the original adapter **in memory**, and verify its source/cache inputs. Do not enter a new creation journal, call native hooks, create a live review/approval/entry/claim or touch application resources. A separate private cache proposal contains request shapes only; no update is sent. After closing the review, those Python owners are closed; saved JSON cannot restore them or authorize execution. All **25 catalog table snapshots / 162 retained pins / 418 runtime inputs** remain unchanged. Secret values stay in memory. [Actual read-only evidence](../evidence/aws-rebuild/writer-startup/account-frame-readonly.json).
+
+Preserve the initial local static stop that misclassified a read-only SQL declaration, and the first read-only program's wrong client-method call. The latter also exposes a latent native-hook mismatch: `OriginalAwsReads` provides `_call`, not `call`. Correct the hook and make its regression fixture use the real reader type with mocked provider responses. The old hook reproduces a preflight stop before execution; **86 focused cases**, lint and formatting pass after correction. This does not replay a live window. [API correction evidence](../evidence/aws-rebuild/writer-startup/original-reader-api-local.json).
+
+## Before any live owner decision
+
+Complete hosted verification of the narrow API correction, repeat final current-state/timing review as needed and publish the exact bounded scope before requesting explicit owner approval. The fresh input review establishes no writer credentials, effective deny results, remote credential absence, restored startup deadline or continuous native handoff. Full acceptance remains pending. [Hook boundaries](WORKING_ACCOUNT_HOOKS.md), [full acceptance](COMPLETION.md).
 
 Date: November 20, 2026, America/New_York.

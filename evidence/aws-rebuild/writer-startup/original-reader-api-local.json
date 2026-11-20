@@ -1,0 +1,34 @@
+{
+  "observed_at": "2026-11-20T23:15:58.753418+00:00",
+  "classification": "Offline original AWS reader API correction after actual read-only frame assembly",
+  "since_verified_source": "f9a1f92045a4fa34e82a7e9ced63e92a1c18da4d",
+  "since_verified_source_sha256": {
+    "src/platform_core/writer_acknowledged_native.py": "6e06c6e388e1c269d56a9e498c8892a4df3882bc251db4e0673b6c2717c7e557",
+    "tests/test_acknowledged_native.py": "3c4f908d139b1f6cabcdcf740038d172480448a6d048d531c1444bed554cbd15"
+  },
+  "source_input_count": 487,
+  "related_python_counts": {
+    "tests": 86,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_sha256": "acb1916cf22ca5d547137ccd09d856fb808d1daf5fdea13eacbe1633a1cc67a2",
+  "source_checks_passed": true,
+  "reproduction": "Actual OriginalAwsReads type has _call but no call; approved fake window stops before execution on old hook",
+  "reproduction_junit_sha256": "134fc523a14aa518e263615d1789137b604d39945cdcdab3862f221474e7a684",
+  "original_reader_type_used_in_fixture": true,
+  "client_method": "_call",
+  "new_full_hosted_verification_pending": true,
+  "native_frame_uses_verified_prior_source": true,
+  "live_hook_calls": 0,
+  "cloud_writes": 0,
+  "resource_deletions": 0,
+  "live_retry": false,
+  "teardown": false,
+  "execution_ready": false,
+  "success": true,
+  "full_collection_count": 5080,
+  "full_collection_unique": true,
+  "collection_sha256": "c91557e6c3650cb52e37b9fe05ea55e09edb1d65b44f1ae0ada1f2b3ddc30b33"
+}

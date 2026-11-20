@@ -484,7 +484,7 @@ class WorkingAccountHooks:
         self.adapter.authorize_hook(self.hooks, "native_preflight", scope)
         require(self.published_commit is not None, "working_hooks_publication_required")
         helper, frame = self.helper, self.frame
-        caller = frame["reads"].call("sts", "get_caller_identity")
+        caller = frame["reads"]._call("sts", "get_caller_identity")
         require(
             caller.get("Account") == frame["identity"].context["account_id"]
             and caller.get("Arn") == frame["identity"].context["principal_arn"],
