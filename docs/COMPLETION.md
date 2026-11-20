@@ -13,8 +13,8 @@ Full project acceptance is still pending. Keep the existing roadmap order and di
 | Physical writer barriers | Implementation and simulated tests exist; retained credential/probe journals are empty | Actual authenticated holder samples, effective service-only deny probes and accepted-work reconciliation |
 | Ordered service removal and recovery | Local simulations and completion protocol exist | Continuous native lock handoff, actual approved ordered removal/recovery and independent absence proof |
 | Demonstration and learning | Evidence/capture instructions and separate learning repository exist | Actual owner recording, derived transcript/chapters, final original captures and independent exercises/reproduction |
-| Resource retention and costs | Working resources must stay; only proven unused resources may be removed | Read-only ownership/dependency audit before any cleanup; separate approval for live/removal/teardown scope |
+| Resource retention and costs | Read-only audit finds no safe cost-saving deletion candidates; working and recovery resources retained | Recheck dependencies before any future cleanup; separate approval for live/removal/teardown scope |
 
 Optional application database, expanded runtime/environment support and broader hosting scope remain deferred under the existing priority to finish the database-free lifecycle first. Do not call the project complete merely because CI is green or a recovery review passes. Destructive acceptance work is pending approval, not passed or silently waived.
 
-[Roadmap](ROADMAP.md), [current status](PROJECT_STATUS.md), [CI verification](CI_RUNTIME.md), [actual new-account evidence](../evidence/aws-rebuild/README.md), [capture/video instructions](PORTAL_WALKTHROUGH.md).
+[Roadmap](ROADMAP.md), [current status](PROJECT_STATUS.md), [CI verification](CI_RUNTIME.md), [resource retention audit](RESOURCE_RETENTION.md), [actual new-account evidence](../evidence/aws-rebuild/README.md), [capture/video instructions](PORTAL_WALKTHROUGH.md).

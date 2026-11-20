@@ -1980,3 +1980,11 @@ Full normal CI for `547cf57` passes 4,990 Python tests (4,462 parallel-unit / 52
 Extract that verified archive independently of owner working edits. The fresh existing-only concrete recovery review passes: original coordinator and six creation predecessors reopen, actual authenticated Pod/Secret observations match the Failed/unrestarted helper and full immutable acknowledged body, and original owner handles remain valid after review close. All 116 original, eighteen earlier and twenty-eight latest partial pins, 418 runtime inputs and 25 catalog table snapshots remain unchanged. Store no Secret values and restore no sender/deadline or remote credential-absence proof. [Fresh verified-source review](../evidence/aws-rebuild/writer-startup/verified-source-retained-review.json).
 
 The owner requests continued project completion while preserving working resources. Full acceptance remains pending required live lifecycle evidence and explicit approval. Cleanup is allowed only for resources proven unused with no live/recovery/evidence dependency. This does not authorize replaying consumed writer attempts, service-removal tests or shared teardown. Audit cleanup candidates read-only and keep the roadmap sequence. [Remaining acceptance](COMPLETION.md).
+
+## Check unused resources before removing anything
+
+Date: November 19, 2026, America/New_York. Inventory observation: November 20 UTC.
+
+Read the current account inventory, retained state references and historical account's five main infrastructure families in us-east-1. The current account has no unattached volume, unassociated address, unrouted NAT gateway or standalone project instance. Both target groups belong to the selected service; the unbound group remains part of its retained lifecycle scope. Keep repositories until their live and recovery dependencies are disproved. The checked historical account families contain no running infrastructure in this region; this is not an all-region account-empty claim.
+
+No safe cost-saving deletion candidate is established. Remove nothing, preserve the working project and claim no savings. Keep raw identifiers and billing details private; publish only counts and dependency decisions. Cleanup permission does not authorize a new writer attempt or shared teardown. [Retention evidence and boundaries](RESOURCE_RETENTION.md).

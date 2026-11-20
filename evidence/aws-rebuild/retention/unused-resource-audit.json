@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "observed_at": "2026-11-20T04:33:13.508546+00:00",
+  "classification": "Read-only project-account cleanup dependency audit; no removals",
+  "region": "us-east-1",
+  "account_identities_verified": true,
+  "current_inventory_counts": {
+    "volumes": 1,
+    "addresses": 3,
+    "nat_gateways": 1,
+    "routes": 5,
+    "auto_scaling": 1,
+    "clusters": 1,
+    "load_balancers": 1,
+    "target_groups": 2,
+    "databases": 0,
+    "repositories": 4,
+    "buckets": 1,
+    "control_plane_logs": 1
+  },
+  "non_terminated_instances": 1,
+  "auto_scaling_managed_instances": 1,
+  "unattached_volumes": 0,
+  "unassociated_addresses": 0,
+  "unrouted_nat_gateways": 0,
+  "standalone_project_instances": 0,
+  "local_state_files_compared": 16,
+  "target_group_bound_counts": [
+    1,
+    0
+  ],
+  "both_target_groups_current_service_owned": true,
+  "unbound_target_group_retained_for_original_ownership_and_lifecycle_scope": true,
+  "repositories_retained_pending_complete_dependency_proof": 4,
+  "historical_region_counts": {
+    "eks_clusters": 0,
+    "non_terminated_instances": 0,
+    "load_balancers": 0,
+    "nat_gateways": 0,
+    "ebs_volumes": 0
+  },
+  "historical_scope": "These five resource families in us-east-1 only; not a claim that the account is empty",
+  "safe_cost_saving_delete_candidates": 0,
+  "resource_deletions": 0,
+  "cloud_writes": 0,
+  "savings_claimed": false,
+  "working_project_retained": true,
+  "teardown": false,
+  "billing_read_performed": true,
+  "credit_and_billing_details_kept_private": true,
+  "source_sha256": {
+    "audit_unused_cloud_resources.py": "0186f0dbcfdb6c931292746586955c80c62fc09f709a588795faf157e62117b3",
+    "check_legacy_scope_and_cleanup_refs.py": "2eda5d7db3870f33398c13e29be4ef646284740454c53eedd8381008f468210a"
+  }
+}
