@@ -1,0 +1,36 @@
+{
+  "observed_at": "2026-11-20T07:28:13.466361+00:00",
+  "classification": "Isolated bounded execution adapter with simulated native hooks and real temporary protocol journals",
+  "since_verified_source": "944eda66180558239cfd8eba5c486d7f425acf32",
+  "since_verified_source_sha256": {
+    "src/platform_core/writer_acknowledged_window.py": "a95539c41d3370be9aac3dd2e1cb601dcc343daaf9218b28332d146bc9a4415d",
+    "tests/test_writer_preparation_continuation.py": "dae13bc49b1f6c0c209be0fc78121faf39380e5165403380f78ccfeffe7ec2e6",
+    "tests/test_acknowledged_window.py": "843ba178400d8d28bdede345fc2faedf5fbf90326f659f321212a6aec01a9b6d"
+  },
+  "source_input_count": 485,
+  "related_python_counts": {
+    "tests": 53,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "adapter_control_cases": 52,
+  "concrete_release_integration_cases": 1,
+  "full_collection_count": 5046,
+  "full_collection_unique": true,
+  "collection_sha256": "587bc977e1778689b3482658d1dbbb7a89ca834591f07b072d7ef93e9f8cb0c8",
+  "junit_sha256": "d9c7a12980b028b8407e963d07db73ca23937da67775869bb67a58b394b4a968",
+  "source_checks_passed": true,
+  "retained_file_pins_matched": 162,
+  "runtime_inputs_matched": 418,
+  "live_journal_initializations": 0,
+  "native_preflight_performed": false,
+  "native_hook_factory_installed": false,
+  "cloud_writes": 0,
+  "live_retry": false,
+  "resource_deletions": 0,
+  "teardown": false,
+  "proofs_admitted": 0,
+  "execution_ready": false,
+  "success": true
+}

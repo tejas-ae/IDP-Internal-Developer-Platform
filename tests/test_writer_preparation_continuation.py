@@ -3999,7 +3999,8 @@ def acknowledged_successor_case(acknowledged_recovery_case, binding_failed_paren
         retained = AcknowledgedSuccessorReplacement(
             context.acknowledgment, pod, secret, writer_preparation=context.preparation, existing_only=True
         )
-        expected = context.review.plan()["paths"]
+        recovery_plan = context.review.plan()
+        expected = recovery_plan["paths"]
         cap = stack.enter_context(AcknowledgedPreparationSuccessor(context, retained))
         replacement = AcknowledgedSuccessorReplacement(
             context.acknowledgment, pod, secret, writer_preparation=cap
@@ -4182,6 +4183,7 @@ def acknowledged_successor_case(acknowledged_recovery_case, binding_failed_paren
             activate=activate,
             release=release,
             original_sources=original_sources,
+            recovery_plan=recovery_plan,
             tls=tls,
             client=client,
         )
@@ -4193,6 +4195,10 @@ def acknowledged_successor_case(acknowledged_recovery_case, binding_failed_paren
 def test_acknowledged_controller_prepares_new_operator_before_one_secret_send(
     acknowledged_successor_case, monkeypatch
 ):
+    from test_acknowledged_window import source_receipt
+
+    import platform_core.writer_acknowledged_window as window
+    from platform_core.publication_fence import durable_save
     from platform_core.writer_secret_release import PreparedSecretRelease
 
     t = acknowledged_successor_case
@@ -4222,7 +4228,55 @@ def test_acknowledged_controller_prepares_new_operator_before_one_secret_send(
             PreparedSecretRelease(t["client"], state["sources"], state["configuration"], preparation=cap)
     assert not cap.claim_path.exists() and not state["posts"]
     events = []
-    result = t["release"](checkpoint=events.append)
+    released, stages = {}, []
+
+    def native_check(scope):
+        stages.append("preflight")
+        cap.current()
+        assert scope["preparation_scope_sha256"] == cap.scope
+
+    def existing_helper(scope):
+        stages.append("helper")
+        cap.match_creation(t["creation"])
+
+    def existing_delivery(scope):
+        stages.append("delivery")
+        assert cap._delivery is delivery
+        delivery._current()
+
+    def verify(scope):
+        stages.append("verify")
+        released["result"] = t["release"](checkpoint=events.append)
+
+    source = "f" * 40
+    hooks = window.AcknowledgedWindowHooks(
+        source_current=lambda: source_receipt(window, source),
+        published_controller=lambda *args: stages.append("publication"),
+        native_preflight=native_check,
+        replace_helper=existing_helper,
+        prepare_delivery=existing_delivery,
+        apply_cache=lambda scope: stages.append("cache"),
+        verify_writers=verify,
+        restore_cache_if_owned=lambda scope: stages.append("restore"),
+    )
+    adapter = window.AcknowledgedExecutionAdapter(
+        cap, t["recovery_plan"], hooks, source_commit=source, native_scope={"intake_sha256": "c" * 64}
+    )
+    adapter.write_review()
+    durable_save(
+        adapter.review_directory / "window-approval.json",
+        {
+            "scope_sha256": adapter.scope_sha256,
+            "controller_sha256": adapter.controller_sha256,
+            "published_scope_commit": source,
+            "explicit_owner_approval": True,
+        },
+    )
+    # Native hooks are simulated; the release still uses real journals and owners.
+    finished = adapter.execute()
+    assert stages == ["publication", "preflight", "helper", "delivery", "cache", "verify", "restore"]
+    assert finished["state"] == "completed" and finished["native_writer_proof_claimed"] is False
+    result = released["result"]
     assert events == ["operator_assembled", "resources_bound_before_release"]
     assert result.operator.continuation is cap and state["resources"].operator is result.operator
     assert result.handoff.successor is None and result.handoff.creation is t["creation"]

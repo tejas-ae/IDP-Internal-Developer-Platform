@@ -2005,3 +2005,11 @@ The final clean source passes **35 related cases**, including four new cases and
 Date: November 20, 2026, America/New_York.
 
 Source `944eda6` passes the full normal workflow: 4,994 Python tests, 49 Terraform mock checks and 28 container checks. Validate the original four-report artifact digest, zero failures/errors/skips, 4,466 unit / 528 database cases and all 483 archived inputs. Retain the immutable source archive, reports and receipt. Publishing identity is skipped, with no AWS creation or registry upload. This closes the composition source gate; the newer bounded adapter has independent verification requirements. No live retry, new native observation, proof admission, removal or teardown occurs. [Complete source evidence](../evidence/aws-rebuild/writer-startup/acknowledged-successor-source-verification.json).
+
+## Separate launcher entry from the bounded execution claim
+
+Date: November 20, 2026, America/New_York.
+
+Add the acknowledged-state execution adapter with private review, explicit scope/code approval, complete source checks and an exclusive launcher entry before native preflight. Derive the canonical execution path from the actual locked claim/reservation/delivery pins. A new review needs separate approval and retains the same execution location; a recomputed foreign digest cannot create another one. Stop on the first failed hook and retain stage/entry/claim state. Call only independently owned cache restoration after cache application is entered. A completed record establishes orchestration return, not native effect counts or physical writer proof.
+
+The final clean source passes **53 cases**: 52 adapter control cases and a concrete bridge through the original coordinator, creation/delivery journals and one-send release controller. Retain the separate earlier passes; the final run includes the corrected parent-pin guards. Source checks pass, all three changed hashes match, and collection has **5,046 unique cases / 485 inputs**. Re-read all **162 retained file pins / 418 runtime inputs** unchanged without native or live database calls. No working-account hook factory, live review/approval/entry, retry, resource deletion or teardown is installed or executed. New-source hosted verification, native wiring and fresh timing/intake remain gates. [Boundaries and local evidence](ACKNOWLEDGED_EXECUTION_ADAPTER.md).

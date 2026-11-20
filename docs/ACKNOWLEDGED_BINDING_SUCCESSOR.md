@@ -24,6 +24,8 @@ Configuration validation rereads the unchanged runner identity, state version an
 
 The trusted caller must supply a separately approved window, authenticated clients, freshly observed native identities and a new acknowledged Pending helper. This composition does not retire a helper, dispatch a job, change shared caching, collect credentials, install denies or admit SQL proof by itself. The bounded live execution adapter and exact owner approval remain separate gates. No actual live recovery is established by simulated tests.
 
+The subsequent [bounded execution adapter](ACKNOWLEDGED_EXECUTION_ADAPTER.md) is now implemented and verified offline. Its review, entry and execution claims remain separate; full adapter-source verification, native-hook wiring, timing and approval are still required before actual use.
+
 ## Offline verification
 
 The isolated final source passes 35 related cases with no failures, errors or skips. Four new cases cover exclusive successor claims and metadata drift, separate delivery with nine changed-history variants/reused identifiers, preparation before one configuration send, and a lost configuration acknowledgment that cannot be resent. The release case first reproduces failure with a ninety-second-old frozen bundle, then passes with fresh original collector reads and unchanged bundle/body. The existing thirty-one- and ninety-second binding-path cases and acknowledgment/replacement checks also pass.
