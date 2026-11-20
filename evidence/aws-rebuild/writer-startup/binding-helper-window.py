@@ -435,7 +435,8 @@ def collect_sources(live, publisher, runner, deployed, deployment, *, previous=N
         live["installed"]["aws_binary_sha256"],
         read_pool=live["read_pool"],
     )
-    assert checksum(target_identity(resources.select())) == checksum(live["scope"]["resource_targets"])
+    scope = live["scope"].get("native", live["scope"])
+    assert checksum(target_identity(resources.select())) == checksum(scope["resource_targets"])
     sources = resources.sources(
         publisher,
         runner,
@@ -603,6 +604,24 @@ def retained_binding_stop():
 
 
 def make_delivery(live, *, create, creation=None):
+    from platform_core.writer_acknowledged_delivery import AcknowledgedPublisherDelivery
+    from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
+
+    if type(live["preparation"]) is AcknowledgedPreparationSuccessor:
+        return AcknowledgedPublisherDelivery(
+            live["selection"],
+            live["catalog"],
+            live["github"],
+            live["reads"].clients["s3"],
+            live["identity"].foundation["state_bucket_name"],
+            live["identity"].context["account_id"],
+            live["source"],
+            live["tls"]["endpoint"],
+            (CONNECTION / "tls/ca.pem").read_text(),
+            preparation=live["preparation"],
+            creation=creation or live["creation"],
+            create=create,
+        )
     candidate = live["binding_candidate"]
     factory = prepare_binding_delivery if "recovery" in live else BindingPublisherDelivery
     options = {"recovery": live["recovery"]} if "recovery" in live else {}
@@ -860,6 +879,32 @@ def verify_with_diagnostics(live, folder, verify):
 
 
 def prepare_and_release_holder(live, sources, secret):
+    from platform_core.writer_acknowledged_controller import prepare_acknowledged_holder
+    from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
+
+    if type(live["preparation"]) is AcknowledgedPreparationSuccessor:
+        result = prepare_acknowledged_holder(
+            stack=live["stack"],
+            client=live["client"],
+            preparation=live["preparation"],
+            resources=live["resources"],
+            sources=sources,
+            configuration=secret,
+            attachment_options={
+                "kubectl": live["tools"]["kubectl"],
+                "aws": live["tools"]["aws"],
+                "kubectl_sha256": live["installed"]["kubectl_binary_sha256"],
+                "aws_sha256": live["installed"]["aws_binary_sha256"],
+                "kubeconfig": Path(live["installed"]["attach_kubeconfig"]),
+                "kubeconfig_sha256": live["installed"]["kubeconfig_sha256"],
+            },
+            tls_context=server_context(),
+            checkpoint=lambda name: startup_checkpoint(live, name),
+        )
+        live["prepared_attachment"], live["runner_tls_context"] = result.attachment, result.tls_context
+        live["secret_handoff"] = result.handoff
+        startup_checkpoint(live, "secret_created")
+        return result.operator
     result = prepare_binding_holder(
         stack=live["stack"],
         client=live["client"],
@@ -907,12 +952,15 @@ def open_prepared_runner(live, operator):
 def verify_writers(live):
     c, stack = live["catalog"], live["stack"]
     scope, delivery = live["scope"], live["delivery"]
+    native_scope = scope.get("native", scope)
     ca = (CONNECTION / "tls/ca.pem").read_text()
     delivery.prepare_grant()
     delivery.install_secret()
     dispatched = delivery.dispatch()
     reader = live["publications"].reader
-    publisher = wait_for_job(c, reader, dispatched["workflow_run_id"], scope["workflow_id"], live["source"])
+    publisher = wait_for_job(
+        c, reader, dispatched["workflow_run_id"], native_scope["workflow_id"], live["source"]
+    )
     startup_checkpoint(live, "publisher_ready")
     runner = PodStdioHoldingReader(c.binding, live["active"].selected, live["client"], c.guard, clock=c.clock)
     ownership = c.guard(c.binding)["execution"]["plan"]["ownership"]
@@ -948,7 +996,10 @@ def verify_writers(live):
     startup_checkpoint(live, "deployment_observed")
     # Git/deployment work belongs before the thirty-second resource observation.
     resources, sources = collect_sources(live, publisher, runner, deployed, deployment)
-    secret = live["creation"].active_plan().configuration(sources, live["tls"]["endpoint"], ca)
+    if "native" in scope:
+        secret = live["creation"].prepare_secret(sources, live["tls"]["endpoint"], ca)
+    else:
+        secret = live["creation"].active_plan().configuration(sources, live["tls"]["endpoint"], ca)
     durable_save(
         FOLDER / "startup-profile-review.json",
         {
@@ -1000,14 +1051,14 @@ def verify_writers(live):
     state.baseline()
     probes = OperatorPublisherProbes(publisher_connection, operator.probes)
     probes.prepare_layer("baseline", stage_part=True, complete=True)
-    probes.prepare_manifest("baseline", scope["fixture_manifest_digest"])
+    probes.prepare_manifest("baseline", native_scope["fixture_manifest_digest"])
     probes.publish_baseline_manifest("baseline")
     for barrier in ("identity", "repository"):
         for sample in ("old", "later"):
             prefix = barrier + "-" + sample
             probes.prepare_layer(prefix + "-part")
             probes.prepare_layer(prefix + "-complete", stage_part=True)
-            probes.prepare_manifest(prefix + "-manifest", scope["fixture_manifest_digest"])
+            probes.prepare_manifest(prefix + "-manifest", native_scope["fixture_manifest_digest"])
     assert operator.publisher.install("identity") is True
     time.sleep(10)
     publisher_connection.acquire("later")
@@ -1771,16 +1822,17 @@ class NativeOperations:
         )
 
     def apply_cache(self):
+        cache_scope = self.scope.get("native", self.scope)["cache"]
         durable_save(
             CACHE / "approval.json",
             {
-                "scope_sha256": self.scope["cache"]["scope_sha256"],
-                "controller_sha256": self.scope["cache"]["controller_sha256"],
+                "scope_sha256": cache_scope["scope_sha256"],
+                "controller_sha256": cache_scope["controller_sha256"],
                 "approved_operations": ["apply", "restore"],
                 "explicit_owner_approval": True,
             },
         )
-        cache_operation("apply", self.scope["cache"]["controller_sha256"])
+        cache_operation("apply", cache_scope["controller_sha256"])
 
     def verify_writers(self):
         verify_with_diagnostics(self.live, FOLDER, verify_writers)
@@ -1792,10 +1844,11 @@ class NativeOperations:
         record = _private_json(path)[0]
         applied = record["stages"].get("apply")
         restored = record["stages"].get("restore")
-        assert record["scope_sha256"] == self.scope["cache"]["scope_sha256"]
+        cache_scope = self.scope.get("native", self.scope)["cache"]
+        assert record["scope_sha256"] == cache_scope["scope_sha256"]
         assert applied and applied.get("result") == "verified", "cache_application_uncertain_requires_review"
         if restored is None:
-            cache_operation("restore", self.scope["cache"]["controller_sha256"])
+            cache_operation("restore", cache_scope["controller_sha256"])
             restored = _private_json(path)[0]["stages"].get("restore")
         assert restored and restored.get("result") == "verified", "cache_restoration_requires_review"
 

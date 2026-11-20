@@ -12,6 +12,7 @@ import os
 import re
 import stat
 import sys
+import threading
 from copy import deepcopy
 from dataclasses import dataclass, fields
 from datetime import UTC, datetime
@@ -172,9 +173,43 @@ class AcknowledgedExecutionAdapter:
         self.review_directory = self.ledger / "writer-acknowledged-binding-reviews" / key / self.scope_sha256
         self._paths = self.ledger, self.runtime, self.execution, self.review_directory
         self.used = False
+        self._entry_lease = self._execution_lease = None
+        self._active_hook = self._thread = None
+        self._claimed_hooks = set()
 
     def __repr__(self):
         return "AcknowledgedExecutionAdapter(automatic_retry=False, native_proof_admission=False)"
+
+    def authorize_hook(self, hooks, stage, scope):
+        """Consume one code-owned call while execute() owns its original stage.
+
+        Files alone cannot recover this lease. Native hook implementations call
+        this before any request; their own journals still bound individual sends.
+        """
+        self._current()
+        require(
+            hooks is self.hooks
+            and scope == self.scope
+            and self.used
+            and self._entry_lease is not None
+            and self._active_hook == stage
+            and threading.get_ident() == self._thread
+            and stage not in self._claimed_hooks
+            and (stage == "native_preflight" or self._execution_lease is not None),
+            "acknowledged_window_active_hook_required",
+        )
+        require(
+            stage in {*STAGES, "native_preflight", "restore_cache_if_owned"}, "acknowledged_window_hook_scope"
+        )
+        self._claimed_hooks.add(stage)
+
+    def _invoke(self, stage):
+        require(self._active_hook is None, "acknowledged_window_hook_busy")
+        self._active_hook = stage
+        try:
+            return getattr(self.hooks, stage)(deepcopy(self.scope))
+        finally:
+            self._active_hook = None
 
     def _current(self, *, unprogressed=False):
         require(
@@ -272,13 +307,14 @@ class AcknowledgedExecutionAdapter:
         entry = self.review_directory / "launch-entry.json"
         entry_state = {"scope_sha256": self.scope_sha256, "state": "entered", "entered_at": _stamp()}
         _exclusive_json(entry, entry_state)
+        self._entry_lease, self._thread = object(), threading.get_ident()
         try:
             self._source()
             self.hooks.published_controller(
                 approval["published_scope_commit"], self.controller_sha256, self.scope_sha256
             )
             self._current(unprogressed=True)
-            self.hooks.native_preflight(deepcopy(self.scope))
+            self._invoke("native_preflight")
             self._current(unprogressed=True)
             self._source()
         except BaseException:
@@ -289,6 +325,7 @@ class AcknowledgedExecutionAdapter:
         parent.mkdir(mode=0o700, exist_ok=True)
         _private_directory(parent)
         self.execution.mkdir(mode=0o700)  # A partial claim also forbids replay.
+        self._execution_lease = object()
         state = {
             "scope_sha256": self.scope_sha256,
             "controller_sha256": self.controller_sha256,
@@ -312,7 +349,7 @@ class AcknowledgedExecutionAdapter:
                 self._source()
                 if stage == "apply_cache":
                     cache_started = True
-                getattr(self.hooks, stage)(deepcopy(self.scope))
+                self._invoke(stage)
                 self._current()
                 state["stages"][stage] = "returned"
                 durable_save(record, state)
@@ -324,7 +361,7 @@ class AcknowledgedExecutionAdapter:
             if cache_started:
                 try:
                     self._source()
-                    self.hooks.restore_cache_if_owned(deepcopy(self.scope))
+                    self._invoke("restore_cache_if_owned")
                     self._current()
                     state["cache_restoration"] = "owned_hook_returned"
                 except BaseException:

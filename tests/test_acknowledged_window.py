@@ -349,3 +349,52 @@ def test_changed_plan_closed_owner_and_symlinked_review_fail_before_any_native_h
     with pytest.raises(Rejected):
         adapter.execute()
     assert not t["calls"] and not adapter.execution.exists()
+
+
+def test_hook_lease_requires_active_owner_thread_and_cannot_be_recovered_after_return(case):
+    import threading
+
+    t, owned, called = case, {}, []
+
+    def stage(name):
+        def call(scope):
+            adapter = owned["adapter"]
+            errors = []
+
+            def foreign():
+                try:
+                    adapter.authorize_hook(adapter.hooks, name, scope)
+                except Rejected as error:
+                    errors.append(error)
+
+            thread = threading.Thread(target=foreign)
+            thread.start()
+            thread.join(5)
+            assert not thread.is_alive() and len(errors) == 1
+            adapter.authorize_hook(adapter.hooks, name, scope)
+            with pytest.raises(Rejected):
+                adapter.authorize_hook(adapter.hooks, name, scope)
+            called.append(name)
+
+        return call
+
+    hooks = window.AcknowledgedWindowHooks(
+        lambda: deepcopy(t["proof"]),
+        lambda *a: None,
+        stage("native_preflight"),
+        *(stage(name) for name in (*window.STAGES, "restore_cache_if_owned")),
+    )
+    adapter = window.AcknowledgedExecutionAdapter(
+        t["cap"], t["plan"], hooks, source_commit="1" * 40, native_scope={"intake_sha256": "2" * 64}
+    )
+    owned["adapter"] = adapter
+    for name in ("native_preflight", *window.STAGES, "restore_cache_if_owned"):
+        with pytest.raises(Rejected):
+            adapter.authorize_hook(hooks, name, adapter.scope)
+    adapter.write_review()
+    t["approve"](adapter)
+    assert adapter.execute()["state"] == "completed"
+    assert called == ["native_preflight", *window.STAGES, "restore_cache_if_owned"]
+    for name in called:
+        with pytest.raises(Rejected):
+            adapter.authorize_hook(hooks, name, adapter.scope)

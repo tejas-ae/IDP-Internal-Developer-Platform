@@ -1,6 +1,6 @@
 # One bounded acknowledged-recovery window
 
-`AcknowledgedExecutionAdapter` connects the separate recovery preparation to a one-use review/approval/entry/execution boundary. Native operations are supplied by trusted, verified Python code through `AcknowledgedWindowHooks`. No working-account hook factory or live CLI is installed by this change. No actual window is prepared or started, and no existing approval is reused.
+`AcknowledgedExecutionAdapter` connects the separate recovery preparation to a one-use review/approval/entry/execution boundary. Native operations are supplied by trusted, verified Python code through `AcknowledgedWindowHooks`. The subsequent [working-account factory is wired and tested offline](WORKING_ACCOUNT_HOOKS.md); actual account frame assembly, fresh review and a live entry point remain separate. No actual window is prepared or started, and no existing approval is reused.
 
 ## Fixed parents and separate records
 
@@ -28,7 +28,7 @@ Record each stage before calling it. Stop on its first exception, retain partial
 
 A restoration failure preserves the original failed stage alongside `cache_restoration_requires_review`. No exception text, grant or credential is persisted in the window record. Nothing deletes failed histories, resets an entry, restores a sender or retries a window automatically.
 
-The offline tests use simulated native hooks. A concrete integration connects the adapter to the real local coordinator, creation/delivery journals and configuration-release controller using temporary records. This does not establish real helper replacement, credential acquisition, cache changes or physical writer barriers. Full adapter-source verification, trusted native-hook wiring and fresh timing/intake remain before any exact owner decision. [Composition source](ACKNOWLEDGED_BINDING_SUCCESSOR.md), [full acceptance pending](COMPLETION.md).
+The offline tests use simulated native hooks. A concrete integration connects the adapter to the real local coordinator, creation/delivery journals and configuration-release controller using temporary records. This does not establish real helper replacement, credential acquisition, cache changes or physical writer barriers. The adapter source is fully verified below; newer native-hook source verification, actual account frame assembly and fresh timing/intake remain before an exact owner decision. [Composition source](ACKNOWLEDGED_BINDING_SUCCESSOR.md), [full acceptance pending](COMPLETION.md).
 
 ## Completed local checks
 
@@ -36,4 +36,8 @@ The final isolated source passes **53 cases**, with zero failures, errors or ski
 
 The cases cover every declared bound, missing/foreign/consumed approval, source/report drift, rehashed foreign parent digests, preclaim failure and separately approved review, each stage failure, replay through a new instance, owner/plan/path drift and cache-restoration uncertainty. Lint/formatting pass, all three changed input hashes match, and collection contains **5,046 unique cases / 485 source inputs**. Separate offline reads match **162 retained pins / 418 runtime inputs**. The working account, live journals and catalog are untouched. [Local proof](../evidence/aws-rebuild/writer-startup/acknowledged-execution-adapter-local.json).
 
-The earlier 50-case integration pass and later 52-case isolated adapter pass are retained separately; the final 53-case run verifies the corrected parent-pin checks and concrete bridge together. Full hosted verification of composition source `944eda6` remains valid for that source; this newer adapter requires its own run.
+The earlier 50-case integration pass and later 52-case isolated adapter pass are retained separately; the final 53-case run verifies the corrected parent-pin checks and concrete bridge together. Full hosted verification of composition source `944eda6` remains valid for that source.
+
+## Complete adapter-source verification
+
+Adapter source `16b6d96c8615f0e02e029858b8d8cbca82cf9d4b` passes **5,046 Python / 49 Terraform / 28 container checks**. Verify all four original reports and artifact digest, the 4,518 unit / 528 database split and **485 archived inputs**. Retain the immutable source receipt. Publishing identity is skipped; no AWS creation or upload occurs. The later hook wiring changes have their own local and hosted gates. [Hosted run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44695833059), [complete receipt](../evidence/aws-rebuild/writer-startup/acknowledged-execution-adapter-source-verification.json).

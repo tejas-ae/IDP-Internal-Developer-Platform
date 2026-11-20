@@ -1,0 +1,48 @@
+{
+  "observed_at": "2026-11-20T11:42:18.339433+00:00",
+  "classification": "Offline working-account hook wiring; simulated native responses and temporary test journals only",
+  "since_verified_source": "16b6d96c8615f0e02e029858b8d8cbca82cf9d4b",
+  "since_verified_source_sha256": {
+    "tests/test_acknowledged_window.py": "4fca324a207639b90044dace2fc4aa345cdbf7133c5bc63c7175bf8f5e71832b",
+    "evidence/aws-rebuild/writer-startup/binding-helper-window.py": "d3d922ae9c50f58334c3030808c08da1af83f7d4a8a4f23cc9b0acb0dd15f80b",
+    "src/platform_core/writer_acknowledged_window.py": "1ae2c1d11d44e244665fe8776f01afe35fa4150a3c81b723e8e996887a0b22ed",
+    "src/platform_core/writer_acknowledged_native.py": "dddd85c986130d6706ee5755a82b756764f656bf574c9fb23ed910465ef26b6f",
+    "tests/test_acknowledged_native.py": "a37f33148e7d5e293637851ac7c59ef050b25d02d718ca264990fb537c39f472"
+  },
+  "source_input_count": 487,
+  "focused_python_counts": {
+    "tests": 86,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "existing_offline_driver_counts": {
+    "tests": 65,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "existing_database_case_excluded": 1,
+  "full_collection_count": 5080,
+  "full_collection_unique": true,
+  "collection_sha256": "c91557e6c3650cb52e37b9fe05ea55e09edb1d65b44f1ae0ada1f2b3ddc30b33",
+  "junit_sha256": "6eac99b9e8311914e00236b8be9812eb8216c91597f410cfb552a1908d0018dc",
+  "existing_driver_junit_sha256": "03388c49dae6d67755a3471eff06c219f1f2c4ce2b970135189af31ffbbbca37",
+  "source_checks_passed": true,
+  "retained_file_pins_matched": 162,
+  "runtime_inputs_matched": 418,
+  "diagnostics_retained": [
+    "Initial simulated fixture lacked the runtime cloud parent; input-map file drift was not pinned. Both corrected and rerun.",
+    "Driver discovery included one database integration case in a credential-free archive; setup failed before a database connection. The offline rerun explicitly deselects integration.",
+    "Code review found original resource target lookup used the legacy scope. Both scope layouts now have positive/drift regression coverage."
+  ],
+  "native_preflight_performed": false,
+  "live_journal_initializations": 0,
+  "cloud_writes": 0,
+  "live_retry": false,
+  "resource_deletions": 0,
+  "teardown": false,
+  "proofs_admitted": 0,
+  "execution_ready": false,
+  "success": true
+}
