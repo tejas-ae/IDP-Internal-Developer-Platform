@@ -3450,6 +3450,8 @@ def acknowledged_recovery_case(unsent_binding_case, request):
     result = t["release"]()
     plan = deepcopy(t["recovery"].plan)
     delivery = t["recovery"]._delivery
+    if getattr(request, "param", False) == "expired":
+        s["expire"](delivery.directory / "delivery.json")
     row = deepcopy(delivery._read())
     scope = deepcopy(case["scope"])
     scope["helper"]["new_pod_manifest"] = s["creation"].active_plan().manifest()
@@ -3821,3 +3823,486 @@ def test_acknowledged_recovery_refuses_candidate_reuse_and_changed_inventory(ack
             review.current()
         unexpected.unlink()
         assert review.plan() == plan
+
+
+def acknowledged_terminal_snapshots(t):
+    from datetime import timedelta
+
+    pod = deepcopy(t["native_pod"])
+    now = t["preparation"].catalog.clock()
+    pod["status"] = {
+        "phase": "Failed",
+        "containerStatuses": [
+            {
+                "name": "holder",
+                "restartCount": 0,
+                "state": {
+                    "terminated": {
+                        "exitCode": 1,
+                        "startedAt": (now - timedelta(seconds=10)).isoformat(),
+                        "finishedAt": (now - timedelta(seconds=1)).isoformat(),
+                    }
+                },
+            }
+        ],
+    }
+    secret = deepcopy(t["configuration"])
+    secret["metadata"].update(uid=t["acknowledgment"]["uid"], resourceVersion="5")
+    return pod, secret
+
+
+@pytest.mark.parametrize("acknowledged_recovery_case", [True], indirect=True)
+def test_acknowledged_successor_keeps_consumed_parent_and_claims_only_one_new_directory(
+    acknowledged_recovery_case,
+):
+    from types import SimpleNamespace
+
+    from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
+    from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
+    from platform_core.writer_binding_recovery import review_binding_recovery
+
+    t = acknowledged_recovery_case
+    before = {p: p.read_bytes() for p in t["files"]}
+    digest = hashlib.sha256(t["manifest"].read_bytes()).hexdigest()
+    pod, secret = acknowledged_terminal_snapshots(t)
+    with pytest.raises(Rejected, match="concrete_context"):
+        AcknowledgedPreparationSuccessor(SimpleNamespace(), SimpleNamespace())
+    with review_binding_recovery(
+        t["root"], t["ledger"], digest, preparation=t["preparation"], creation=t["creation"]
+    ) as context:
+        retained = AcknowledgedSuccessorReplacement(
+            context.acknowledgment, pod, secret, writer_preparation=context.preparation, existing_only=True
+        )
+        expected = context.review.plan()["paths"]["coordinator_review"]
+        cap = AcknowledgedPreparationSuccessor(context, retained)
+        assert str(cap.directory) == expected and not cap.directory.exists() and not cap.claim_path.exists()
+        with cap:
+            assert cap.retained_preparation is context.preparation
+            with pytest.raises(Rejected, match="child_claimed"):
+                context.preparation.unprogressed()
+            replacement = AcknowledgedSuccessorReplacement(
+                context.acknowledgment, pod, secret, writer_preparation=cap
+            )
+            assert (
+                replacement.existing_only is False
+                and replacement.depth == context.creation.replacement.depth + 1
+            )
+            proposal = HolderCreationJournal(
+                context.creation.selection,
+                RunnerHolderPod(cap.catalog, context.creation.plan.image),
+                replacement=replacement,
+                create=True,
+            )
+            assert not proposal.directory.exists()
+            # A separate local coordinator does not make a still-live old grant reusable.
+            from platform_core.writer_acknowledged_delivery import AcknowledgedPublisherDelivery
+
+            d = t["case"]["s"]["setup"]
+            proposal.directory.mkdir(parents=True, mode=0o700)
+            with proposal:
+                with pytest.raises(Rejected, match="expired_parent_required"):
+                    AcknowledgedPublisherDelivery(
+                        cap.selection,
+                        cap.catalog,
+                        d["github"],
+                        d["sdk"],
+                        "idp-state-abcdefghijklmnop",
+                        "111122223333",
+                        d["source"],
+                        d["endpoint"],
+                        d["certificates"]["ca"],
+                        preparation=cap,
+                        creation=proposal,
+                        create=True,
+                    )
+            for field, value in [
+                ("context", SimpleNamespace()),
+                ("retained_helper", SimpleNamespace()),
+                ("directory", cap.directory.with_name("other")),
+            ]:
+                original = getattr(cap, field)
+                setattr(cap, field, value)
+                with pytest.raises(Rejected):
+                    cap.current()
+                setattr(cap, field, original)
+                cap.current()
+            for field, value in [
+                ("_ack_scope", "0" * 64),
+                ("existing_only", False),
+                ("parent_sha256", "0" * 64),
+            ]:
+                original = getattr(retained, field)
+                setattr(retained, field, value)
+                with pytest.raises(Rejected, match="context_changed"):
+                    cap.current()
+                setattr(retained, field, original)
+                cap.current()
+            cap.directory.mkdir(parents=True, mode=0o700)
+            cap.claim_child()
+            claim = cap.claim_path.read_bytes()
+            assert not list(cap.directory.iterdir())
+            with pytest.raises(Rejected, match="child_claimed"):
+                cap.claim_child()
+            with pytest.raises(Rejected, match="child_claimed"):
+                replacement.unprogressed()
+            assert cap.claim_path.read_bytes() == claim
+        with pytest.raises(Rejected, match="not_open"):
+            cap.current()
+        with pytest.raises(Rejected, match="child_claimed"):
+            with AcknowledgedPreparationSuccessor(context, retained):
+                pytest.fail("Consumed child replayed")
+        with pytest.raises((Rejected, FileNotFoundError)):
+            with AcknowledgedPreparationSuccessor(context, retained, create=False):
+                pytest.fail("Partial child reopened")
+        assert context.creation.fd is not None
+        context.current()
+    assert {p: p.read_bytes() for p in t["files"]} == before
+
+
+@pytest.fixture
+def acknowledged_successor_case(acknowledged_recovery_case, binding_failed_parent, monkeypatch):
+    import ssl
+    import threading
+    from contextlib import ExitStack
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    import httpx
+    from test_writer_delivery import ready
+    from test_writer_pod import endpoint
+
+    import platform_core.writer_acknowledged_controller as controller
+    from platform_core.deletion_inventory import object_pin
+    from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
+    from platform_core.publication_closure import PublicationRunReader
+    from platform_core.writer_acknowledged_controller import prepare_acknowledged_holder
+    from platform_core.writer_acknowledged_delivery import AcknowledgedPublisherDelivery
+    from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
+    from platform_core.writer_attach import PodStdioHoldingReader
+    from platform_core.writer_binding_recovery import review_binding_recovery
+    from platform_core.writer_context import REPOSITORY_ID, GithubHoldingReader
+    from platform_core.writer_release import HolderReleaseGate
+    from platform_core.writer_startup import HolderStartupBudget
+
+    t = acknowledged_recovery_case
+    s = t["case"]["s"]
+    d = s["setup"]
+    before = {p: p.read_bytes() for p in t["files"]}
+    pod, secret = acknowledged_terminal_snapshots(t)
+    digest = hashlib.sha256(t["manifest"].read_bytes()).hexdigest()
+    with ExitStack() as stack:
+        context = stack.enter_context(
+            review_binding_recovery(
+                t["root"], t["ledger"], digest, preparation=t["preparation"], creation=t["creation"]
+            )
+        )
+        retained = AcknowledgedSuccessorReplacement(
+            context.acknowledgment, pod, secret, writer_preparation=context.preparation, existing_only=True
+        )
+        expected = context.review.plan()["paths"]
+        cap = stack.enter_context(AcknowledgedPreparationSuccessor(context, retained))
+        replacement = AcknowledgedSuccessorReplacement(
+            context.acknowledgment, pod, secret, writer_preparation=cap
+        )
+        plan = RunnerHolderPod(cap.catalog, context.creation.plan.image)
+        creation = HolderCreationJournal(cap.selection, plan, replacement=replacement, create=True)
+        creation.directory.mkdir(parents=True, mode=0o700)
+        stack.enter_context(creation)
+        newpod = deepcopy(t["native_pod"])
+        newpod["metadata"].update(uid=str(uuid4()), resourceVersion="8")
+        body = creation.prepare_pod()
+        creation.dispatch("pod", body)
+        creation.claim_send("pod", body)
+        creation.acknowledge("pod", body, newpod)
+        h = binding_failed_parent
+        objects = h["s"]["objects"]
+        plan.select(
+            objects["namespace"],
+            objects["service_account"],
+            newpod,
+            h["plan"].selected["context"]["issuer"],
+            reviewed_pod_pin=object_pin(newpod, "Pod", plan.name, plan.namespace),
+        )
+        history = {}
+        for path in context.review._raw:
+            if path.name == "delivery.json":
+                row = context.review._json(path)
+                if "dispatch" in row["steps"]:
+                    run = row["steps"]["dispatch"]["response"]["workflow_run_id"]
+                    history[run] = dict(
+                        id=run,
+                        run_attempt=1,
+                        status="completed",
+                        conclusion="failure",
+                        head_sha=row["scope"]["source"],
+                        head_branch="main",
+                        event="workflow_dispatch",
+                        path=".github/workflows/writer-probes.yml",
+                        workflow_id=context.review.scope["workflow_id"],
+                        repository={"id": REPOSITORY_ID},
+                    )
+        original_run = d["github"]._run
+
+        def github_read(argv, *args, **kwargs):
+            for run, observed in history.items():
+                if any(v.endswith("/actions/runs/" + str(run)) for v in argv):
+                    return json.dumps(observed).encode()
+            return original_run(argv, *args, **kwargs)
+
+        monkeypatch.setattr(d["github"], "_run", github_read)
+        args = (
+            cap.selection,
+            cap.catalog,
+            d["github"],
+            d["sdk"],
+            "idp-state-abcdefghijklmnop",
+            "111122223333",
+            d["source"],
+            d["endpoint"],
+            d["certificates"]["ca"],
+        )
+        delivery = AcknowledgedPublisherDelivery(*args, preparation=cap, creation=creation, create=True)
+        directory = delivery._directory_path(cap.binding)
+        assert str(directory) == expected["delivery_review"]
+        directory.mkdir(parents=True, mode=0o700)
+        stack.enter_context(delivery)
+        budget = HolderStartupBudget(cap.binding, plan.selected, cap.catalog.guard, clock=cap.catalog.clock)
+        client = object.__new__(OriginalKubernetesClient)
+        ORIGINAL_CLIENT.__init__(
+            client,
+            base_url="https://eks.invalid",
+            transport=httpx.MockTransport(lambda r: pytest.fail("Unexpected external request")),
+        )
+        stack.callback(ORIGINAL_CLIENT.close, client)
+        client.creation, client.startup, client.release = creation, budget, HolderReleaseGate(budget)
+        client._original_startup, client._original_release = budget, client.release
+        client.catalog, client.clock = cap.catalog, cap.catalog.clock
+        client.authenticated, client.poisoned = True, False
+        client.creation_mutex = threading.Lock()
+        client._current = lambda: None
+        state = {"posts": [], "present": False, "after_post": lambda: None}
+
+        def pending():
+            assert creation.read_selected_plan()[1].selected == plan.selected
+
+        def absent(kind):
+            if kind != "secret" or state["present"]:
+                raise Rejected("fixture_secret_not_absent")
+
+        def post(path, *, json, **kwargs):
+            handoff = client._pending_secret_release
+            handoff._authorize(client, json)
+            assert state["resources"].operator is handoff._operator
+            assert budget.state == "prepared" and client.release.state == "waiting"
+            state["posts"].append(path)
+            state["present"] = True
+            returned = deepcopy(json)
+            returned["metadata"].update(uid=str(uuid4()), resourceVersion="9")
+            state["after_post"]()
+            return httpx.Response(201, json=returned)
+
+        client._pending_holder, client._absent_creation, client.post = pending, absent, post
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.minimum_version = tls.maximum_version = ssl.TLSVersion.TLSv1_3
+        monkeypatch.setattr(controller, "PreparedHolderAttachment", lambda *a, **kw: object())
+        original_sources = s["sources"]
+
+        def activate():
+            ready(d, delivery)
+            run = delivery._read()["steps"]["dispatch"]["response"]["workflow_run_id"]
+            previous = original_sources.publisher_holder
+            selected = deepcopy(previous.selected)
+            selected["context"] = {"source": delivery.scope["source"], "run_id": str(run), "attempt": "1"}
+            selected["job_id"] += 200
+
+            def read(path):
+                if path.startswith("actions/workflows/publish.yml/"):
+                    return original_sources.publications.reader.read(path)
+                oldpath = path.replace(
+                    "actions/runs/" + str(run), "actions/runs/" + previous.selected["context"]["run_id"]
+                )
+                value = deepcopy(previous.reader.read(oldpath))
+                if "jobs?" in path:
+                    for job in value["jobs"]:
+                        job.update(id=selected["job_id"], run_id=run, head_sha=delivery.scope["source"])
+                elif path.startswith("actions/runs/"):
+                    value.update(id=run, head_sha=delivery.scope["source"])
+                return value
+
+            holder = GithubHoldingReader(
+                cap.binding,
+                selected,
+                SimpleNamespace(repository=previous.reader.repository, read=read),
+                previous.guard,
+                clock=previous.clock,
+            )
+            holder.collect()
+            runner = PodStdioHoldingReader(
+                cap.binding, plan.selected, client, cap.catalog.guard, clock=cap.catalog.clock
+            )
+            resources = binding_fixture_resources(cap.resources)
+            sources = resources.sources(
+                holder,
+                runner,
+                PublicationRunReader(holder.reader, original_sources.publications.repository_id),
+                original_sources.jobs,
+                original_sources.deployment_selection,
+                original_sources.deployment_reader,
+            )
+            state.update(resources=resources, sources=sources)
+            state["configuration"] = creation.prepare_secret(
+                sources, endpoint(d["certificates"]), d["certificates"]["ca"]
+            )
+            cap.directory.mkdir(parents=True, mode=0o700)
+
+        def release(**overrides):
+            values = dict(
+                stack=stack,
+                client=client,
+                preparation=cap,
+                resources=state["resources"],
+                sources=state["sources"],
+                configuration=state["configuration"],
+                attachment_options={},
+                tls_context=tls,
+            )
+            values.update(overrides)
+            return prepare_acknowledged_holder(**values)
+
+        yield dict(
+            t=t,
+            stack=stack,
+            context=context,
+            cap=cap,
+            creation=creation,
+            delivery=delivery,
+            history=history,
+            state=state,
+            setup=d,
+            activate=activate,
+            release=release,
+            original_sources=original_sources,
+            tls=tls,
+            client=client,
+        )
+        assert context.creation.fd is not None
+        assert {p: p.read_bytes() for p in before} == before
+
+
+@pytest.mark.parametrize("acknowledged_recovery_case", ["expired"], indirect=True)
+def test_acknowledged_controller_prepares_new_operator_before_one_secret_send(
+    acknowledged_successor_case, monkeypatch
+):
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    t = acknowledged_successor_case
+    cap, delivery, state = t["cap"], t["delivery"], t["state"]
+    with pytest.raises(Rejected, match="checked_dispatch_required"):
+        cap.match_sources(cap.selection, cap.catalog, t["original_sources"])
+    with pytest.raises(Rejected, match="original_delivery"):
+        cap.bind_delivery(delivery)
+    t["activate"]()
+    cap.match_sources(cap.selection, cap.catalog, state["sources"])
+    with pytest.raises(Rejected, match="publisher_context_changed"):
+        cap.match_sources(cap.selection, cap.catalog, t["original_sources"])
+    with pytest.raises(Rejected, match="original_components"):
+        t["release"](tls_context=object())
+    with pytest.raises(Rejected, match="original_components"):
+        t["release"](sources=t["original_sources"])
+    assert not state["posts"] and not cap.claim_path.exists()
+    age_binding_sources(
+        dict(sources=state["sources"], resources=state["resources"], creation=t["creation"]), 90
+    )
+    frozen = deepcopy(state["sources"].runner_selected)
+    original_body = deepcopy(state["configuration"])
+    # Reproduce the stale frozen-bundle failure without claiming or sending.
+    with monkeypatch.context() as patch:
+        patch.setattr(PreparedSecretRelease, "_configuration_sources", lambda handoff: handoff.sources)
+        with pytest.raises(Rejected, match="stale_observation"):
+            PreparedSecretRelease(t["client"], state["sources"], state["configuration"], preparation=cap)
+    assert not cap.claim_path.exists() and not state["posts"]
+    events = []
+    result = t["release"](checkpoint=events.append)
+    assert events == ["operator_assembled", "resources_bound_before_release"]
+    assert result.operator.continuation is cap and state["resources"].operator is result.operator
+    assert result.handoff.successor is None and result.handoff.creation is t["creation"]
+    assert len(state["posts"]) == 1
+    assert state["sources"].runner_selected == frozen and state["configuration"] == original_body
+    assert t["creation"]._read()["slots"]["secret"]["acknowledged"] is not None
+    assert cap.claim_path.exists() and len(list(cap.directory.iterdir())) == 9
+    # Publish checks remain available after claiming the child; no new job or grant is permitted.
+    cap.match_sources(cap.selection, cap.catalog, state["sources"])
+    for method in (delivery.prepare_grant, delivery.install_secret, delivery.dispatch):
+        with pytest.raises(Rejected, match="child_claimed"):
+            method()
+    with pytest.raises(Rejected):
+        t["release"]()
+    assert len(state["posts"]) == 1
+
+
+@pytest.mark.parametrize("acknowledged_recovery_case", ["expired"], indirect=True)
+def test_acknowledged_delivery_rejects_changed_history_nonce_and_uncertain_reply(acknowledged_successor_case):
+    from test_writer_delivery import gh
+
+    t = acknowledged_successor_case
+    delivery = t["delivery"]
+    original = deepcopy(t["history"])
+    oldrun = sorted(original)[-1]
+    for field, bad in [
+        ("status", "in_progress"),
+        ("conclusion", "success"),
+        ("run_attempt", 2),
+        ("head_sha", "0" * 40),
+        ("head_branch", "other"),
+        ("event", "push"),
+        ("workflow_id", 1),
+        ("repository", {"id": 1}),
+        ("path", ".github/workflows/other.yml"),
+    ]:
+        t["history"][oldrun][field] = bad
+        with pytest.raises(Rejected, match="run_not_failed"):
+            delivery._source()
+        t["history"][oldrun] = deepcopy(original[oldrun])
+    row = delivery._read()
+    path = delivery.directory / "delivery.json"
+    before = path.read_bytes()
+    row["nonce"] = next(iter(delivery._history()[0]))
+    t["t"]["save"](path, row)
+    with pytest.raises(Rejected, match="nonce_reused"):
+        delivery._read()
+    path.write_bytes(before)
+    delivery.prepare_grant(seconds=600)
+    delivery.install_secret()
+    ds = gh(t["setup"])
+    ds["reply_id"] = oldrun
+    t["setup"]["path"].write_text(json.dumps(ds))
+    with pytest.raises(Rejected, match="unresolved_no_resend"):
+        delivery.dispatch()
+    retained = path.read_bytes()
+    dispatched = gh(t["setup"])["dispatches"]
+    assert delivery._read()["steps"]["dispatch"]["state"] == "returned"
+    with pytest.raises(Rejected, match="unresolved_no_resend"):
+        delivery.dispatch()
+    assert gh(t["setup"])["dispatches"] == dispatched and path.read_bytes() == retained
+    assert not t["cap"].claim_path.exists() and not t["state"]["posts"]
+
+
+@pytest.mark.parametrize("acknowledged_recovery_case", ["expired"], indirect=True)
+def test_acknowledged_controller_keeps_lost_secret_response_and_never_retries(acknowledged_successor_case):
+    t = acknowledged_successor_case
+    t["activate"]()
+
+    def lost():
+        raise TimeoutError("simulated-new-helper-configuration-acknowledgment-lost")
+
+    t["state"]["after_post"] = lost
+    with pytest.raises(TimeoutError):
+        t["release"]()
+    path = t["creation"].directory / "creation.json"
+    before = path.read_bytes()
+    slot = t["creation"]._read()["slots"]["secret"]
+    assert slot["send_claimed"] is True and slot["acknowledged"] is None
+    assert t["cap"].claim_path.exists() and len(t["state"]["posts"]) == 1
+    with pytest.raises(Rejected):
+        t["release"]()
+    assert path.read_bytes() == before and len(t["state"]["posts"]) == 1

@@ -1,0 +1,44 @@
+{
+  "observed_at": "2026-11-20T06:14:40.515222+00:00",
+  "classification": "Isolated offline acknowledged-state successor composition; simulated cloud services",
+  "snapshot_parent": "c3a059b6aae2be4d286ce784050c10d68f48639a",
+  "since_verified_source": "547cf578e83f3a871d27a86dd56a2d13b1aa1bbf",
+  "since_verified_source_sha256": {
+    "src/platform_core/holder_acknowledged_replacement.py": "f93b18ccde017e9e0f2a7a3070d93112fcd44f14e4398ddc02e90d7ec2ed2be2",
+    "src/platform_core/writer_acknowledged_controller.py": "92cce3c73426354d507d634709dc64cc428ce3eeda1c35b5811b8bcdcc944fee",
+    "src/platform_core/writer_acknowledged_delivery.py": "1c39457ae95da4bffe7349e0f782c90c9df08d5f7ce98d9c66f0a461c0301703",
+    "src/platform_core/writer_acknowledged_successor.py": "7563480aa8a4a54898e621349385338a47a3fdff9d92a80f30b5ea92bbf7363e",
+    "src/platform_core/writer_secret_release.py": "c081dfc20e2fa12beb13ef35074348346a7323d5f5ce4bc2cd539716a49a548c",
+    "tests/test_writer_preparation_continuation.py": "75684d82b9842a6769adf9931e257338b68077347aa4d8fa01b57e39d2dacad7"
+  },
+  "source_input_count": 483,
+  "related_python_counts": {
+    "tests": 35,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_regression_cases": [
+    "tests/test_writer_preparation_continuation.py::test_acknowledged_successor_keeps_consumed_parent_and_claims_only_one_new_directory[True]",
+    "tests/test_writer_preparation_continuation.py::test_acknowledged_controller_prepares_new_operator_before_one_secret_send[expired]",
+    "tests/test_writer_preparation_continuation.py::test_acknowledged_delivery_rejects_changed_history_nonce_and_uncertain_reply[expired]",
+    "tests/test_writer_preparation_continuation.py::test_acknowledged_controller_keeps_lost_secret_response_and_never_retries[expired]"
+  ],
+  "full_collection_count": 4994,
+  "full_collection_unique": true,
+  "collection_sha256": "8a1ef70c950d9359b4f6fcabba2bd44b6aef274304a0edccec49140d5aec829c",
+  "junit_sha256": "fa2d5b99f122c3de26e6334605677dcf2df4775e4766c574bbb748ed6db2444d",
+  "source_checks_passed": true,
+  "retained_file_pins_matched": 162,
+  "runtime_inputs_matched": 418,
+  "retained_observed_at": "2026-11-20T05:58:09.300090+00:00",
+  "native_review_performed": false,
+  "cloud_writes": 0,
+  "credential_samples": 0,
+  "live_journal_initializations": 0,
+  "resource_deletions": 0,
+  "live_retry": false,
+  "teardown": false,
+  "execution_ready": false,
+  "success": true
+}

@@ -12,17 +12,29 @@ from platform_core.writer_successor_secret_review import (
 
 class AcknowledgedSuccessorReplacement(HolderReplacementReview):
     def __init__(self, acknowledgment, pod, secret, *, writer_preparation, existing_only=False):
+        from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
         from platform_core.writer_binding_recovery import BindingSecretAcknowledgment
 
+        binding_successor = (
+            type(acknowledgment) is BindingSecretAcknowledgment
+            and type(writer_preparation) is AcknowledgedPreparationSuccessor
+            and writer_preparation.create is True
+            and writer_preparation.context.acknowledgment is acknowledgment
+        )
         require(
             type(acknowledgment) in {SuccessorSecretAcknowledgment, BindingSecretAcknowledgment}
-            and (type(acknowledgment) is SuccessorSecretAcknowledgment or existing_only is True)
+            and (
+                type(acknowledgment) is SuccessorSecretAcknowledgment
+                or existing_only is True
+                or binding_successor
+            )
             and type(existing_only) is bool
             and isinstance(writer_preparation, OriginalPreparationContinuation)
             and (
                 existing_only
                 or type(writer_preparation) is PreparedStartupRecovery
                 and writer_preparation.create is True
+                or binding_successor
             ),
             "acknowledged_replacement_original_components",
         )

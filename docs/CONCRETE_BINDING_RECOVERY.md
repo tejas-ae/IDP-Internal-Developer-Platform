@@ -10,7 +10,7 @@ The caller supplies the original open `BindingPreparationSuccessor` and `HolderC
 
 `BindingRecoveryContext.inspect_helper` checks supplied full Pod and Secret snapshots through the existing acknowledgment and failed-holder validators. The immutable Secret identity and body must match; the original helper must have a failed, nonzero, unrestarted process with valid terminal times. A Running helper, restarted process, changed Secret UID or changed configuration is rejected.
 
-The result also passes through `AcknowledgedSuccessorReplacement` in explicit existing-only mode. This new acknowledgment type is refused in the ordinary creation mode. The completed preparation's consumed claim still refuses initialization, and the API returns a review report rather than a sender, startup budget or replacement capability.
+The result also passes through `AcknowledgedSuccessorReplacement` in explicit existing-only mode. This new acknowledgment type cannot enable ordinary creation with the retained preparation. The completed preparation's consumed claim still refuses initialization, and the API returns a review report rather than a sender, startup budget or replacement capability.
 
 ## Verification boundaries
 
@@ -46,4 +46,6 @@ This closes source verification and concrete existing-state inspection. It resto
 
 ## Next gate
 
-Prepare a separate concrete execution design and exact reviewed scope. A new explicit owner approval must precede any restart, replacement, publishing job, policy/cache change, proof admission, removal or teardown. The consumed attempt remains unavailable for replay.
+A separate concrete coordinator, delivery and pre-release composition are now implemented for offline verification. They retain the consumed claim and acknowledged send, require an expired old grant and freshly failed historical jobs, select a new fixed delivery/claim, and bind resources before the new helper's configuration send. This does not perform the actual replacement or supply an approved live execution adapter. [Separate attempt design and verification boundaries](ACKNOWLEDGED_BINDING_SUCCESSOR.md).
+
+Finish the bounded execution adapter and exact reviewed scope before any owner decision. A new explicit owner approval must precede any restart, replacement, publishing job, policy/cache change, proof admission, removal or teardown. The consumed attempt remains unavailable for replay.
