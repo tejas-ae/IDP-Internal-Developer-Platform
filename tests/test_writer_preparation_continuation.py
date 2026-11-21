@@ -3679,9 +3679,9 @@ def test_binding_recovery_connects_original_creation_and_completed_coordinator(
         with monkeypatch.context() as patch:
             patch.setattr(context.review, "current", counted_current)
             context.current()
-            assert len(checked) == 1
+            assert len(checked) == 2  # One traversal per fresh walk.
             context.current()
-            assert len(checked) == 2  # A new call must revalidate; no cached authority.
+            assert len(checked) == 4  # Neither walk is reused by a separate call.
             patch.setattr(
                 context.review, "current", lambda: (_ for _ in ()).throw(Rejected("changed_custody"))
             )

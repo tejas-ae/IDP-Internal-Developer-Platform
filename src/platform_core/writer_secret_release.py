@@ -166,9 +166,12 @@ class PreparedSecretRelease:
             and self._reservation is self._original_reservation,
             "secret_release_reservation_not_retained",
         )
-        self.startup.match(self.binding, self.creation.active_plan().selected)
+        creation_record, active_plan = self.creation.read_selected_plan()
+        self.startup.match(self.binding, active_plan.selected)
         journal = self._journal()
-        record = journal._read()
+        # The original slot and selected plan come from one current read. A
+        # separate successor reservation still requires its own independent read.
+        record = creation_record if journal is self.creation else journal._read()
         require(journal.pinned.digest == self._record_pin, "secret_release_record_changed")
         slot = record["slots"]["secret"]
         require(

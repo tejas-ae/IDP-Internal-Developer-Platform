@@ -24,6 +24,7 @@ class _Walk:
     def __init__(self, started):
         self.started = started
         self.thread = threading.get_ident()
+        self.closed = False
         self.values = {}
         self.pending = set()
         self.owners = []
@@ -31,7 +32,7 @@ class _Walk:
     def budget(self):
         elapsed = time.monotonic() - self.started
         require(
-            threading.get_ident() == self.thread and 0 <= elapsed <= MAX_SECONDS,
+            not self.closed and threading.get_ident() == self.thread and 0 <= elapsed <= MAX_SECONDS,
             "writer_custody_walk_deadline_or_thread",
         )
 
@@ -67,9 +68,11 @@ def custody_check(function):
             return active.check(function, owner, args, kwargs)
         started = time.monotonic()
         first = _Walk(started)
+        second = None
         token = _ACTIVE.set(first)
         try:
             first.check(function, owner, args, kwargs)
+            first.closed = True
             second = _Walk(started)  # Same deadline; neither the clock nor any authority is renewed.
             _ACTIVE.set(second)
             result = second.check(function, owner, args, kwargs)
@@ -78,6 +81,9 @@ def custody_check(function):
             second.budget()
             return result
         finally:
+            first.closed = True
+            if second is not None:
+                second.closed = True
             _ACTIVE.reset(token)
 
     return checked

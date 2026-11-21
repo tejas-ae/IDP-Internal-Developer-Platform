@@ -658,13 +658,13 @@ def test_existing_release_entry_selects_the_acknowledged_controller_and_records_
 
     base, calls = base_controller, []
     prep = object.__new__(AcknowledgedPreparationSuccessor)
-    operator, handoff, attachment, tls = object(), object(), object(), object()
+    operator, handoff, attachment, tls, budget = (object() for _ in range(5))
 
     def prepare(**kwargs):
         assert kwargs["preparation"] is prep and kwargs["tls_context"] is tls
         kwargs["checkpoint"]("operator_assembled")
         kwargs["checkpoint"]("resources_bound_before_release")
-        return SimpleNamespace(operator=operator, handoff=handoff, attachment=attachment, tls_context=tls)
+        return controller.AcknowledgedHolderPreparation(operator, attachment, tls, handoff, budget)
 
     monkeypatch.setattr(controller, "prepare_acknowledged_holder", prepare)
     monkeypatch.setattr(base, "server_context", lambda: tls)
@@ -685,6 +685,7 @@ def test_existing_release_entry_selects_the_acknowledged_controller_and_records_
     assert base.prepare_and_release_holder(live, object(), object()) is operator
     assert calls == ["operator_assembled", "resources_bound_before_release", "secret_created"]
     assert live["secret_handoff"] is handoff and live["prepared_attachment"] is attachment
+    assert live["publisher_bootstrap_budget"] is budget
 
 
 @pytest.fixture

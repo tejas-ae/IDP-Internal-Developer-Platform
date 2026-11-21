@@ -458,6 +458,23 @@ def test_reserved_secret_has_no_http_send_or_started_clock(handoff_case):
     assert all(value not in repr(s["handoff"]) for value in s["secret_body"]["data"].values())
 
 
+def test_prepared_release_reads_the_original_record_and_plan_once_per_check(handoff_case, monkeypatch):
+    s = handoff_case
+    original = s["creation"]._read
+    reads = []
+
+    def read():
+        reads.append(True)
+        return original()
+
+    monkeypatch.setattr(s["creation"], "_read", read)
+    returned = s["handoff"]._current()
+    assert len(reads) == 1
+    returned["send_claimed"] = False
+    assert s["handoff"]._current()["send_claimed"] is True and len(reads) == 2
+    assert not secret_posts(s)
+
+
 @pytest.mark.parametrize("fault", [None, "assembly", "uncertain_send"])
 def test_recovery_controller_prepares_before_release_and_binds_only_after_running(
     secret_case, tmp_path, monkeypatch, fault

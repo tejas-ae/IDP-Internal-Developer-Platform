@@ -134,6 +134,17 @@ def test_context_copied_to_another_thread_cannot_reuse_validation(monkeypatch):
     assert failures == ["writer_custody_walk_deadline_or_thread"] * 2
 
 
+def test_same_thread_copied_context_cannot_outlive_its_walk(monkeypatch):
+    nodes, _, _ = graph(1, monkeypatch)
+    contexts = []
+    nodes[-1].after = lambda: contexts.append(contextvars.copy_context())
+    nodes[-1].current()
+
+    for context in contexts:
+        with pytest.raises(Rejected, match="deadline_or_thread"):
+            context.run(nodes[0].current)
+
+
 def test_changed_graph_between_walks_is_rejected(monkeypatch):
     nodes, _, _ = graph(2, monkeypatch)
     nodes[-1].after = lambda: nodes[-1].parents.clear()

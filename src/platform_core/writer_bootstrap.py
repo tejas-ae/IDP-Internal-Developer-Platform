@@ -25,6 +25,7 @@ from platform_core.writer_attach import PodStdioHoldingReader, _PinnedFile
 from platform_core.writer_auth import HolderTokenVerifier
 from platform_core.writer_barriers import WriterBarriers
 from platform_core.writer_context import GithubHoldingReader, WriterHoldingContexts
+from platform_core.writer_custody_walk import custody_check
 from platform_core.writer_messages import HolderObservationJournal
 from platform_core.writer_operator import RetainedWriterSelection, WriterOperatorCatalog, _private_json
 from platform_core.writer_preparation_continuation import RECEIPT, OriginalPreparationContinuation
@@ -169,6 +170,7 @@ class OriginalWriterOperator:
         )
         return info.st_dev, info.st_ino
 
+    @custody_check
     def _owned(self):
         require(not self.closed and self.fd is not None, "writer_bootstrap_not_open")
         self._directory()
@@ -208,6 +210,7 @@ class OriginalWriterOperator:
         self.pre_release._binding_guard(self)
         return snapshot
 
+    @custody_check
     def _inventory(self, *, complete):
         self._owned()
         actual = {p.name for p in self.directory.iterdir()}
