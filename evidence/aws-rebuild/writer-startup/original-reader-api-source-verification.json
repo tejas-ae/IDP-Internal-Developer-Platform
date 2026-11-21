@@ -1,0 +1,41 @@
+{
+  "observed_at": "2026-11-21T02:58:00.118292+00:00",
+  "classification": "Exact-source hosted original reader API correction; native execution not performed; no live retry or teardown",
+  "source_commit": "d546ec2649c8fa6891e5b90c463c3e1675966f30",
+  "run_id": 44835840599,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44835840599",
+  "artifact_digest": "sha256:985ee30bbab70cbc8a0b39b809897d663d7fd16557c798183d224c8ed1663504",
+  "source_archive_sha256": "a552e029b1e812d187ace94f8169904a6b5810a95e24dbec1692d37f4af6c323",
+  "source_input_count": 487,
+  "python_counts": {
+    "tests": 5080,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "freshness_regression_cases_included": 23,
+  "recovery_regression_cases_included": 3,
+  "terraform_mock_passed": 49,
+  "application_container_checks": 6,
+  "holder_container_checks": 22,
+  "publishing_identity_job": "skipped",
+  "aws_resources_created": 0,
+  "registry_uploads": 0,
+  "integration_regression_cases_included": 4,
+  "compatibility_regression_cases_included": 4,
+  "window_regression_cases_included": 20,
+  "reporting_failure_cases_included": 2,
+  "acknowledged_recovery_cases_included": 3,
+  "concrete_recovery_cases_included": 1,
+  "stale_fixture_regression_included": 1,
+  "ci_report_regressions_included": 9,
+  "ci_compatibility_regressions_included": 7,
+  "parallel_unit_tests": 4552,
+  "serial_integration_tests": 528,
+  "fresh_native_scope": "not performed by hosted CI",
+  "success": true,
+  "integration_source_sha256": {
+    "src/platform_core/writer_acknowledged_native.py": "6e06c6e388e1c269d56a9e498c8892a4df3882bc251db4e0673b6c2717c7e557",
+    "tests/test_acknowledged_native.py": "3c4f908d139b1f6cabcdcf740038d172480448a6d048d531c1444bed554cbd15"
+  }
+}

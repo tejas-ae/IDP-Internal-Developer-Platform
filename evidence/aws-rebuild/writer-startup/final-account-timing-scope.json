@@ -1,0 +1,157 @@
+{
+  "observed_at": "2026-11-21T03:00:17.509213+00:00",
+  "classification": "Actual final read-only timing and scope review; no live execution",
+  "verified_source": "d546ec2649c8fa6891e5b90c463c3e1675966f30",
+  "verified_source_inputs": 487,
+  "account_identity_matches": true,
+  "original_concrete_preparation_reopened": true,
+  "complete_coordinator_checked": true,
+  "original_creation_chain_reopened": true,
+  "creation_depth": 6,
+  "helper_phase": "Failed",
+  "configuration_full_body_verified": true,
+  "failed_unrestarted_process": true,
+  "native_get_authenticated": true,
+  "secret_values_persisted": false,
+  "original_owner_handles_preserved": true,
+  "cache_default_active_ready": true,
+  "cache_generation": 25,
+  "cache_proposal_only": true,
+  "cache_updates": 0,
+  "historical_failed_runs_checked": 11,
+  "workflow_active": true,
+  "published_verified_source_matches": true,
+  "native_resource_targets_selected": true,
+  "native_resource_selection_seconds": 6.80800195800839,
+  "service_fences_absent": true,
+  "fixture_manifest_read_and_digest_checked": true,
+  "working_account_hook_frame_constructed": true,
+  "original_hook_adapter_bound_in_memory": true,
+  "hook_calls_executed": 0,
+  "local_scope_review_created": true,
+  "live_window_review_created": false,
+  "approval_created": false,
+  "execution_claim_created": false,
+  "new_live_journals_created": 0,
+  "prospective_paths_absent": true,
+  "resource_writer_credentials_acquired": 0,
+  "cloud_writes": 0,
+  "resource_deletions": 0,
+  "proofs_admitted": 0,
+  "remote_credentials_absent_proven": false,
+  "startup_deadline_restored": false,
+  "sender_restored": false,
+  "live_startup_timing_proven": false,
+  "execution_ready": false,
+  "retry_authorized": false,
+  "teardown": false,
+  "success": true,
+  "scope_sha256": "e0c8361c799484692cce76b847583ba52220d6f54766f225fbaf576b9e8cf120",
+  "scope_controller_sha256": "1ae2c1d11d44e244665fe8776f01afe35fa4150a3c81b723e8e996887a0b22ed",
+  "proposed_review_branch": "review/writer-recovery-e0c8361c7994",
+  "published_source_pinned_on_main": true,
+  "nonpersistent_access_reviews_checked": true,
+  "token_review_permission_checked": true,
+  "application_health": "Healthy",
+  "application_sync": "Synced",
+  "timing_review": {
+    "checkpoints": [
+      {
+        "label": "current_helper_and_full_configuration_review",
+        "seconds": 10.977795041981153
+      },
+      {
+        "label": "successor_read_only_context_entry",
+        "seconds": 12.910071082995273
+      },
+      {
+        "label": "bound_source_and_custody_check",
+        "seconds": 0.9849318329943344
+      },
+      {
+        "label": "replacement_permission_reviews",
+        "seconds": 0.31950129102915525
+      },
+      {
+        "label": "retained_custody_check_1",
+        "seconds": 1.0625875830301084
+      },
+      {
+        "label": "token_review_permission_1",
+        "seconds": 2.263103957986459
+      },
+      {
+        "label": "retained_custody_check_2",
+        "seconds": 1.2981178329791874
+      },
+      {
+        "label": "token_review_permission_2",
+        "seconds": 2.2673129999893717
+      }
+    ],
+    "client_setup_seconds": [
+      4.490927291975822,
+      5.086310708953533
+    ],
+    "existing_helper_get_cycles": [
+      [
+        {
+          "kind": "namespace",
+          "seconds": 1.5753415829967707,
+          "status": 200
+        },
+        {
+          "kind": "account",
+          "seconds": 1.4496370000415482,
+          "status": 200
+        },
+        {
+          "kind": "pod",
+          "seconds": 1.4548203749582171,
+          "status": 200
+        }
+      ],
+      [
+        {
+          "kind": "namespace",
+          "seconds": 1.5202304999693297,
+          "status": 200
+        },
+        {
+          "kind": "account",
+          "seconds": 1.3065375000005588,
+          "status": 200
+        },
+        {
+          "kind": "pod",
+          "seconds": 1.9640823749941774,
+          "status": 200
+        }
+      ]
+    ],
+    "modeled_twelve_gets_seconds": 19.163401499856263,
+    "model_within_thirty_second_handshake": true,
+    "existing_gets_within_fifteen_seconds": true,
+    "sample_count": 2,
+    "measured_creation_depth": 6,
+    "proposed_creation_depth": 7,
+    "model_excludes": [
+      "TLS and purpose-token exchange",
+      "future successor-incarnation overhead",
+      "new Pod scheduling/container-start latency",
+      "full operator/mailbox/probe work and grant lifetime",
+      "latency variance and remote credential issuance"
+    ],
+    "local_budgets_remain_prepared": true,
+    "startup_seconds": 60,
+    "handshake_seconds": 30,
+    "release_wait_seconds": 240,
+    "session_seconds": 900,
+    "real_startup_proven": false
+  },
+  "read_only_review_elapsed_seconds": 124.99793604097795,
+  "ready_to_request_approval": false,
+  "catalog_tables_unchanged": 25,
+  "retained_file_pins_matched": 162,
+  "runtime_inputs_matched": 418
+}
