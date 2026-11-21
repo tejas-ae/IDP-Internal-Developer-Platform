@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "observed_at": "2026-11-21",
+  "mode": "offline_preparation_only",
+  "source_commit": "d546ec2649c8fa6891e5b90c463c3e1675966f30",
+  "scope_sha256": "e0c8361c799484692cce76b847583ba52220d6f54766f225fbaf576b9e8cf120",
+  "controller_sha256": "1ae2c1d11d44e244665fe8776f01afe35fa4150a3c81b723e8e996887a0b22ed",
+  "regression_counts": {
+    "tests": 138,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_entry_cases": 52,
+  "existing_adapter_native_cases": 86,
+  "regression_report_sha256": "5ef5c14b5d0010240444c741f73ccec3e36efd00b2430c866cfe621081bcba5f",
+  "ruff": "passed",
+  "verified_core_inputs": 487,
+  "frozen_private_inputs": 19,
+  "preservation": {
+    "retained_pins_unchanged": 162,
+    "runtime_inputs_unchanged": 418,
+    "review_source_inputs_unchanged": 487,
+    "native_requests": 0
+  },
+  "supplemental_file_sha256": {
+    "frozen-account-entry.py": "692be33b8ebb1d48945baae59708d3c70660ac264c59e48620b70e190cb965f6",
+    "frozen-account-frame.py": "73c41edd74485d86ae17d21b5b5d5b704c9c4382d50e09ab7e0c014a5a3266d6",
+    "frozen-entry.json": "2ba84582e480e9ac7679e9ea297d375b34488d9f257deabff376f8262205e47a",
+    "test_frozen_account_entry.py": "4a79db1a7ba7a6763303c5e74d6baddf2df728b39d2f727c9ce67e56549b1b8e"
+  },
+  "live_attempt_authorized": false,
+  "account_clients_opened": false,
+  "writer_credentials_requested": false,
+  "approval_created": false,
+  "real_entry_or_execution_claim_created": false,
+  "native_effects": 0,
+  "resource_deletions": 0,
+  "teardown": false,
+  "verification_limits": [
+    "Providers simulated in regression tests; authenticated reconstruction not run.",
+    "Supplemental files are separately tested locally and are not covered by source CI 44835840599.",
+    "No new catalog snapshot, real startup timing or physical writer proof.",
+    "Existing six-ancestor timing model is unchanged; successor handshake and scheduling remain unproven."
+  ]
+}

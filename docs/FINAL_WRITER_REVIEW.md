@@ -8,7 +8,7 @@ The exact private scope is **`e0c8361c799484692cce76b847583ba52220d6f54766f225fb
 
 [Reader-fix verification](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44835840599) passes **5,080 Python / 49 Terraform / 28 container checks**, with all four original reports, archive digest and **487 inputs** verified. Publishing identity is skipped. [Complete receipt](../evidence/aws-rebuild/writer-startup/original-reader-api-source-verification.json).
 
-This review uses `review/writer-recovery-e0c8361c7994`. Keep project `main` pinned to the exact verified source above: publisher dispatch requires that commit. The review branch changes documentation/evidence only and retains the same controller bytes. Before any approved entry, independently match both published references, the complete source receipt, exact scope/controller approval and current account observations. No branch publication grants execution authority.
+This review uses `review/writer-recovery-e0c8361c7994`. Keep project `main` pinned to the exact verified source above: publisher dispatch requires that commit. The review branch retains all 487 source inputs and the same controller bytes. It now also carries the separately tested [offline execution entry](FROZEN_EXECUTION_ENTRY.md) under evidence; those supplements are not covered by the earlier full-source CI result. Before any approved entry, independently match both published references, the complete source receipt, exact scope/controller approval and current account observations. No branch publication grants execution authority.
 
 ## Proposed effects requiring a separate explicit approval
 
@@ -35,6 +35,6 @@ This measures the existing six-deep creation ancestry, not the proposed seven-de
 
 ## Before execution
 
-A separately reviewed execution entry must reopen the original owners, reconstruct this exact scope, verify source and publication, and receive explicit owner approval for this one attempt. Closed Python owners and saved JSON cannot restore a live lease. Native preflight must still match before an execution claim or effect. Keep the retained environment intact until those gates and the owner's decision are complete.
+A separately reviewed [execution entry is now prepared offline](FROZEN_EXECUTION_ENTRY.md), with 138 local regressions passing against simulated providers. It must receive explicit owner approval for this one attempt before reopening account connections, reconstructing this exact scope and invoking the original adapter. Closed Python owners and saved JSON cannot restore a live lease. Its outer one-use record is consumed before account intake; the core native preflight must still match before its execution claim or effect. No authenticated reconstruction or live execution was performed for the new entry. Keep the retained environment intact until those gates and the owner's decision are complete.
 
-Date: November 20, 2026, America/New_York.
+Date: November 21, 2026, America/New_York. The scope and original timing observations remain unchanged.

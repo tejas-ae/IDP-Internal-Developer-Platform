@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "source": "d546ec2649c8fa6891e5b90c463c3e1675966f30",
+  "scope_sha256": "e0c8361c799484692cce76b847583ba52220d6f54766f225fbaf576b9e8cf120",
+  "controller_sha256": "1ae2c1d11d44e244665fe8776f01afe35fa4150a3c81b723e8e996887a0b22ed",
+  "base_review_commit": "cef439c6a58486746a3a44e10cb0fd066a74c071",
+  "code_directory": ".local/ci/reader-fix-final-review-code",
+  "runtime_directory": "../account-runtimes/idp-new/IDP-Internal-Developer-Platform",
+  "scope_document": "docs/FINAL_WRITER_REVIEW.md",
+  "private_files": {
+    "assembled": {
+      "path": ".local/accounts/idp-new/final-account-review-20261121T025811Z/assembled-input-scope.json",
+      "sha256": "d6a466d4c29432eec978a12096ce307655864b54b326ad019da85898ce03ede9"
+    },
+    "review": {
+      "path": ".local/accounts/idp-new/writer-acknowledged-binding-reviews/6ee4007b3e5d312350f62474ca3f27e224e33c1f9ed35c81d6ddc237d7a5e1d5/e0c8361c799484692cce76b847583ba52220d6f54766f225fbaf576b9e8cf120/window-review.json",
+      "sha256": "b76ee73a935471a16401861c8fa6ce91a88dbd837da49daf47f03cd8c5131d19"
+    },
+    "cache_review": {
+      "path": ".local/accounts/idp-new/writer-acknowledged-input-cache-d546ec2649c8/review.json",
+      "sha256": "c6aed5273e27399e6f7ef7d12a63833561babb06494bc6fdd65f3897e69de296"
+    },
+    "cache_code": {
+      "path": ".local/accounts/idp-new/writer-acknowledged-input-cache-d546ec2649c8/cache-window.py",
+      "sha256": "76f62e777d1fa6a26ca0682b5d566074aca46d608b54c30275b0a2be901529b1"
+    },
+    "consumed_review": {
+      "path": ".local/accounts/idp-new/writer-unsent-review-ec02f5d9c5e7420d844b75b74cc5f3d010a63325a426a6ece1715eef84e90517/window-review.json",
+      "sha256": "6702d9348c38acb1b8a573141a1691adc0d52e756eb63f0e94150ec72295c054"
+    },
+    "catalog_before": {
+      "path": ".local/accounts/idp-new/final-account-review-20261121T025811Z/catalog-before.json",
+      "sha256": "767afe94c66afd2c8d79bf6f32c10ec3e892ca1523f6299c334356191c26882c"
+    },
+    "source_receipt": {
+      "path": ".local/accounts/idp-new/verified-sources/d546ec2649c8fa6891e5b90c463c3e1675966f30/verification.json",
+      "sha256": "7daa9f7cc2438633830a7e21064aaa9e314cbd751026beb3bed902745d80d36a"
+    },
+    "source_inputs": {
+      "path": ".local/accounts/idp-new/verified-sources/d546ec2649c8fa6891e5b90c463c3e1675966f30/input-hashes.json",
+      "sha256": "6ea4974d8042ce0848dc3e83daba67a2ea9ed86cd6a70b530077125be613bdea"
+    },
+    "source_archive": {
+      "path": ".local/accounts/idp-new/verified-sources/d546ec2649c8fa6891e5b90c463c3e1675966f30/source.tar.gz",
+      "sha256": "a552e029b1e812d187ace94f8169904a6b5810a95e24dbec1692d37f4af6c323"
+    },
+    "connection_tls-review.json": {
+      "path": ".local/accounts/idp-new/writer-connection-preparation-6/tls-review.json",
+      "sha256": "e8a1176677f992d26600883e58f96a8c5891ae00b8a3169a235a9b268525ad28"
+    },
+    "connection_attachment-inputs.json": {
+      "path": ".local/accounts/idp-new/writer-connection-preparation-6/attachment-inputs.json",
+      "sha256": "a7c6116a3d304b8ed302b7a094e23974e76fd3d2a1db2e41d568805f9fa4fc82"
+    },
+    "connection_private-preparation.json": {
+      "path": ".local/accounts/idp-new/writer-connection-preparation-6/private-preparation.json",
+      "sha256": "f5996815dd281571e9b9dd8115b1feaaafb0b9cc9b18687624583851a87e448e"
+    },
+    "connection_attach-kubeconfig.json": {
+      "path": ".local/accounts/idp-new/writer-connection-preparation-6/attach-kubeconfig.json",
+      "sha256": "c1b2d9fa7ead81fe5c0c0bb966631c768f5232103a5a2b777d9b3adc1c72abb6"
+    },
+    "connection_tls/ca.pem": {
+      "path": ".local/accounts/idp-new/writer-connection-preparation-6/tls/ca.pem",
+      "sha256": "21ffaa8af2d2976493b0110455c70cd07c01e632241d3e423838cb751d4aca2c"
+    },
+    "connection_tls/server.pem": {
+      "path": ".local/accounts/idp-new/writer-connection-preparation-6/tls/server.pem",
+      "sha256": "de3e86ec0faf44b8a0a698a1761c31d802f3eec306861192d7dc1e3b17c8243b"
+    },
+    "connection_tls/server.key": {
+      "path": ".local/accounts/idp-new/writer-connection-preparation-6/tls/server.key",
+      "sha256": "ecdc8c2a2afd6aed6f99a65f1fc0f0618ef3903e696bce440a424cb87afd06bc"
+    },
+    "retained_binding-recovery-intake/files.json": {
+      "path": ".local/accounts/idp-new/binding-recovery-intake/files.json",
+      "sha256": "264395fb9e3fccf62da94f14076e0727dad0d3571a4e978d713647a035a715e6"
+    },
+    "retained_binding-helper-claimed-window-custody.json": {
+      "path": ".local/accounts/idp-new/binding-helper-claimed-window-custody.json",
+      "sha256": "d389cbe260a9cd903e014286659ff40e4490d476e6db0b61e324a425d6e5a055"
+    },
+    "retained_unsent-window-stopped-attempt-custody.json": {
+      "path": ".local/accounts/idp-new/unsent-window-stopped-attempt-custody.json",
+      "sha256": "d461cf74663b711ba90f7d42fd3c03821284f5bf5420e2a8ff4ad9b3eae74f0a"
+    }
+  }
+}
