@@ -8,6 +8,8 @@ The original validation follows a shared graph: preparation, replacement review 
 
 The context is private to that call/thread and is cleared on every exit, including failure. Nothing is reused on the next call or across a native observation/send/write. Original file/hash/lock, selection, scope and catalog checks remain in their original methods. A changed file, owner, graph, result, cycle, thread or reversed clock refuses. Each outer review has one fifteen-second monotonic work bound across both walks, plus finite node/depth bounds; the second walk does not reset that clock.
 
+Operator ownership and inventory checks share the same walk when they reach the same predecessor. The configuration handoff uses one guarded journal read to obtain both the creation record and its selected plan. A separate successor reservation still gets its own read. A copied validation context expires when its original walk ends, even on the same thread.
+
 Regressions exercise a seven-level shared graph and seven real temporary creation journals. The latter reduces parent guard evaluations from **255 to 16** and still rejects a changed ancestor, with all original journal bytes preserved. A separate three-route model reduces **3,280 checks to 16**; its virtual timing is a model, not a measured live startup. The original acknowledged-parent test now expects one parent traversal in each of the two fresh walks rather than one total traversal.
 
 ## Charge setup to the existing publisher clock
@@ -28,4 +30,6 @@ Native recovery execution wiring, complete new-source verification, current acco
 
 ## Verification
 
-New regressions cover graph complexity and repeated freshness, changed/replaced files, graph/thread/clock mutation, publisher step age and expiry, no renewal, reservation/assembly failure, retained-helper identity, incompatible or progressed claims, cache restoration, failed delivery, private-file/lock changes and parent-derived recovery paths. Original local TLS/send/custody suites run alongside them with simulated AWS/GitHub responses. Verification results are recorded separately when complete; the predecessor's CI result does not verify these new inputs.
+The controller and custody suite passed **402 local tests**. A separate focused run on the committed source passed **114 tests**. These groups overlap. Both use temporary journals and simulated providers. They cover changes to retained files and graph structure, clock expiry, reservation and assembly failures, TLS and one-use sends, and the concrete recovery controller and its original custody. The offline audit independently matches 162 retained pins, 418 runtime inputs, nineteen original frozen inputs and 487 original verified source inputs.
+
+The first broad run found two outdated test expectations, one for the controller's new deadline field and one for the number of fresh custody walks. The corrected tests passed. GitHub canceled the earlier hosted run before it produced a complete report. The new source has local verification and still needs complete hosted verification before adoption. [Test and preservation evidence](../evidence/aws-rebuild/writer-startup/retained-startup-offline-verification.json).

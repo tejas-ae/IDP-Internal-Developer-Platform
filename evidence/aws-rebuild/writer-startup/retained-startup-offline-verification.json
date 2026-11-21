@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "source_commit": "8c0d25496b75f2b26330e84313599b28f29d5339",
+  "superseded_hosted_run": {
+    "id": 44938418923,
+    "conclusion": "cancelled",
+    "source_commit": "ef827f9e5719ec87f72deab7e77cd91b982ac366"
+  },
+  "local_regressions": {
+    "controller_and_custody": {
+      "passed": 402,
+      "junit_sha256": "ca2f584014502cb738666ead7a82f27759d284eb67ac3a5c815ec90daf46a28c"
+    },
+    "committed_focused": {
+      "passed": 114,
+      "junit_sha256": "7b3aff5ea20ce30a9d34a0b5f9e602fe004e5c4dc24e169f138a0a3e76694865"
+    }
+  },
+  "test_groups_overlap": true,
+  "real_journal_guard_evaluations": {
+    "previous": 255,
+    "corrected": 16,
+    "ancestry_depth": 7
+  },
+  "publisher_fetch_seconds": 120,
+  "preservation": {
+    "private_inputs": 19,
+    "directory_inventories": 5,
+    "retained_pins": 162,
+    "runtime_inputs": 418,
+    "frozen_inputs": 19,
+    "verified_source_inputs": 487,
+    "recovery_locations_absent": true,
+    "live_calls": 0,
+    "approval_created": false,
+    "entry_stays_consumed": true,
+    "live_readiness": false
+  },
+  "classification": "Offline regression evidence and retained-file audit",
+  "real_startup_timing_verified": false,
+  "live_retry": false,
+  "teardown": false
+}
