@@ -19,6 +19,7 @@ from platform_core.deletion_inventory import checksum, object_pin, require
 from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import _PinnedFile
+from platform_core.writer_custody_walk import custody_check
 from platform_core.writer_operator import RetainedWriterSelection, _private_json
 from platform_core.writer_pod import RunnerHolderPod, admitted_holder_labels
 
@@ -131,6 +132,7 @@ class HolderReplacementReview:
         if not existing_only:
             self.unprogressed()
 
+    @custody_check
     def current(self):
         require(
             self.existing_only is self._original_existing_only
@@ -251,6 +253,7 @@ class HolderCreationJournal:
             "holder_creation_private_file",
         )
 
+    @custody_check
     def _guard(self):
         require(not self.closed and not self.poisoned, "holder_creation_closed_or_unresolved")
         self.selection.current()

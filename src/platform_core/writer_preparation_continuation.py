@@ -14,6 +14,7 @@ from datetime import datetime
 
 from platform_core.deletion_inventory import checksum, require
 from platform_core.writer_attach import _PinnedFile
+from platform_core.writer_custody_walk import custody_check
 from platform_core.writer_operator import _private_json
 from platform_core.writer_preparation_review import FILES, _locked_preparation
 
@@ -123,6 +124,7 @@ class OriginalPreparationContinuation:
             self.close()
             raise
 
+    @custody_check
     def current(self):
         require(self.used and not self.closed and self._view is not None, "writer_continuation_not_open")
         self._components()

@@ -903,6 +903,7 @@ def prepare_and_release_holder(live, sources, secret):
         )
         live["prepared_attachment"], live["runner_tls_context"] = result.attachment, result.tls_context
         live["secret_handoff"] = result.handoff
+        live["publisher_bootstrap_budget"] = result.preparation_budget
         startup_checkpoint(live, "secret_created")
         return result.operator
     result = prepare_binding_holder(
@@ -935,6 +936,8 @@ def prepare_and_release_holder(live, sources, secret):
 
 def open_prepared_runner(live, operator):
     stack = live["stack"]
+    if "publisher_bootstrap_budget" in live:
+        live["publisher_bootstrap_budget"].remaining(live["resources"].bundle.publisher_holder.scope)
     assert live["budget"].state == "prepared" and live["release"].state == "waiting"
     attachment = stack.enter_context(live["prepared_attachment"])
     startup_checkpoint(live, "runner_observed_running")
@@ -1017,6 +1020,8 @@ def verify_writers(live):
     operator = prepare_and_release_holder(live, sources, secret)
     del secret
     runner_connection = open_prepared_runner(live, operator)
+    if "publisher_bootstrap_budget" in live:
+        live["publisher_bootstrap_budget"].remaining(sources.publisher_holder.scope)
     durable_save(
         FOLDER / "runner-authenticated.json",
         {
@@ -1033,6 +1038,8 @@ def verify_writers(live):
         live["reads"].clients["s3"],
         clock=c.clock,
     )
+    if "publisher_bootstrap_budget" in live:
+        live["publisher_bootstrap_budget"].remaining(sources.publisher_holder.scope)
     delivery.publish(operator, pair.holder)
     relay = stack.enter_context(
         S3MailboxSocket(MailboxPlan(pair.operator, c.binding, "operator", clock=c.clock))

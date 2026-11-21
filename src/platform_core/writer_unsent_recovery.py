@@ -15,6 +15,7 @@ from pathlib import Path
 
 from platform_core.deletion_inventory import checksum, require
 from platform_core.writer_context import REPOSITORY, REPOSITORY_ID
+from platform_core.writer_custody_walk import custody_check
 from platform_core.writer_exchange import _canonical
 from platform_core.writer_messages import _stamp
 from platform_core.writer_operator import _private_json
@@ -172,6 +173,7 @@ class UnsentBindingRecoveryReview:
     def current(self):
         self._current()
 
+    @custody_check
     def _current(self, owned_preparation=None):
         require(
             self.used

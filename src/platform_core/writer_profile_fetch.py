@@ -18,6 +18,7 @@ from platform_core.build_admission import GithubReader
 from platform_core.delete_guard import canonical_uuid, fresh
 from platform_core.deletion_inventory import checksum, require
 from platform_core.runner_contract import Rejected
+from platform_core.writer_bootstrap_deadline import PROFILE_FETCH_SECONDS
 from platform_core.writer_context import OWNER_ID, REPOSITORY, REPOSITORY_ID, WORKFLOW, github_holding_job
 from platform_core.writer_exchange import _canonical
 from platform_core.writer_mailbox import GET_HEADERS, MailboxPlan, quiet_http
@@ -327,7 +328,7 @@ class PublisherProfileFetcher:
             quiet_http()
             self.started = self.last_wall = self.grant.clock()
             self.last_tick = self.monotonic()
-            self.deadline = self.last_tick + 120
+            self.deadline = self.last_tick + PROFILE_FETCH_SECONDS
             self._remaining()
             job = self._job()
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)

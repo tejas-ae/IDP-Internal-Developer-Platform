@@ -23,6 +23,7 @@ class AcknowledgedHolderPreparation:
     attachment: PreparedHolderAttachment
     tls_context: ssl.SSLContext
     handoff: PreparedSecretRelease
+    preparation_budget: object
 
 
 def prepare_acknowledged_holder(
@@ -55,8 +56,16 @@ def prepare_acknowledged_holder(
     require(checkpoint is None or callable(checkpoint), "writer_acknowledged_controller_checkpoint")
     preparation.match_creation(client.creation)
     preparation.match_sources(preparation.selection, preparation.catalog, sources)
-    attachment = PreparedHolderAttachment(sources.runner_holder, startup=client.startup, **attachment_options)
-    handoff = PreparedSecretRelease(client, sources, configuration, preparation=preparation).reserve()
+    preparation_budget = sources.publisher_holder.bootstrap_budget()
+    attachment = PreparedHolderAttachment(
+        sources.runner_holder,
+        startup=client.startup,
+        preparation_budget=preparation_budget,
+        **attachment_options,
+    )
+    handoff = PreparedSecretRelease(
+        client, sources, configuration, preparation=preparation, preparation_budget=preparation_budget
+    ).reserve()
     operator = stack.enter_context(
         OriginalWriterOperator(
             preparation.selection,
@@ -74,4 +83,4 @@ def prepare_acknowledged_holder(
     if checkpoint is not None:
         checkpoint("resources_bound_before_release")
     client.release_prepared_holder(handoff)
-    return AcknowledgedHolderPreparation(operator, attachment, tls_context, handoff)
+    return AcknowledgedHolderPreparation(operator, attachment, tls_context, handoff, preparation_budget)

@@ -76,6 +76,24 @@ class PreparedOperatorStream(StdioSocket):
 class PreparedHolderAttachment(KubectlHolderAttachment):
     """Keep both fresh Pod reads and defer only the framing marker, never checks."""
 
+    def __init__(self, *args, preparation_budget=None, **kwargs):
+        from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
+
+        require(
+            preparation_budget is None or type(preparation_budget) is PublisherBootstrapDeadline,
+            "prepared_attachment_publisher_budget",
+        )
+        self.preparation_budget = self._original_preparation_budget = preparation_budget
+        super().__init__(*args, **kwargs)
+
+    def _publisher_budget(self):
+        require(
+            self.preparation_budget is self._original_preparation_budget,
+            "prepared_attachment_publisher_budget_changed",
+        )
+        if self.preparation_budget is not None:
+            self.preparation_budget.remaining(self.preparation_budget.selection_scope)
+
     def _observe_release(self):
         """Enter directly after Secret release; attachment owns both full reads.
 
@@ -93,9 +111,11 @@ class PreparedHolderAttachment(KubectlHolderAttachment):
         context = self.reader.selected["context"]
         path = f"/api/v1/namespaces/{context['namespace']}/pods/{context['pod_name']}"
         while True:
+            self._publisher_budget()
             release.remaining()
             # Reuse the reader's origin, HTTP method, object-pin and API checks.
             pod = self.reader._read("pod", path)
+            self._publisher_budget()
             phase = pod.get("status", {}).get("phase")
             require(phase in {"Pending", "Running"}, "prepared_attachment_holder_exited")
             if phase == "Running":

@@ -553,3 +553,15 @@ def test_readers_cannot_be_mixed_across_catalog_guards(setup):
     setup["runner"].guard = lambda _: deepcopy(setup["acquisition"]["s"]["catalog"])
     with pytest.raises(Rejected, match="share_original_action"):
         WriterHoldingContexts(setup["publisher"], setup["runner"])
+
+
+def test_publisher_bootstrap_observation_does_not_renew_a_budget(setup):
+    p = setup["publisher"]
+    p.collect()
+    budget = p.bootstrap_budget()
+    original_deadline = budget.deadline
+    p.collect()
+    assert p.bootstrap_budget() is budget and budget.deadline == original_deadline
+    p._bootstrap_deadline = None
+    with pytest.raises(Rejected, match="bootstrap_budget_changed"):
+        p.bootstrap_budget()

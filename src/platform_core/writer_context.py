@@ -185,6 +185,7 @@ class GithubHoldingReader(_BoundReader):
             "writer_context_github_selection",
         )
         self.reader = reader
+        self._bootstrap_deadline = self._original_bootstrap_deadline = None
         super().__init__(binding, selected, guard, clock)
 
     def _workflow(self, value):
@@ -276,7 +277,34 @@ class GithubHoldingReader(_BoundReader):
             before == self._workflow(self.reader.read(workflow_path)),
             "writer_context_workflow_changed_during_read",
         )
-        return self._finish(started, {"workflow": before, "latest": latest, "attempt": attempt, "job": job})
+        result = self._finish(started, {"workflow": before, "latest": latest, "attempt": attempt, "job": job})
+        hold = next(s for s in job["steps"] if s["name"] == STEP)
+        if not hasattr(self, "_bootstrap_started_at"):
+            # Capture metadata only. Ordinary context reads do not gain a new expiry rule.
+            self._bootstrap_started_at = hold["started_at"]
+        else:
+            require(
+                hold["started_at"] == self._bootstrap_started_at, "writer_context_bootstrap_start_changed"
+            )
+        return result
+
+    def bootstrap_budget(self):
+        from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
+
+        if not hasattr(self, "_bootstrap_started_at"):
+            self.collect()
+        self._current()
+        require(
+            self._bootstrap_deadline is self._original_bootstrap_deadline,
+            "writer_context_bootstrap_budget_changed",
+        )
+        if self._bootstrap_deadline is None:
+            self._bootstrap_deadline = PublisherBootstrapDeadline(
+                self.scope, self._bootstrap_started_at, self.clock
+            )
+            self._original_bootstrap_deadline = self._bootstrap_deadline
+        self._bootstrap_deadline.remaining(self.scope)
+        return self._bootstrap_deadline
 
 
 class PodHoldingReader(_BoundReader):

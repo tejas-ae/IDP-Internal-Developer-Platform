@@ -1570,9 +1570,10 @@ def test_acknowledged_replacement_uses_separate_ack_and_original_creation_gate(
     with monkeypatch.context() as patch:
         patch.setattr(s["creation"], "_read", checked_read)
         review.current()
-        assert len(reads) == 1
-        review.current()
+        # One original parent traversal per fresh graph walk, before and after.
         assert len(reads) == 2
+        review.current()
+        assert len(reads) == 4
     plan = RunnerHolderPod(s["catalog"], s["creation"].plan.image)
     if existing:
         with pytest.raises(Rejected, match="existing_only"):
@@ -1670,3 +1671,66 @@ def test_acknowledged_replacement_delegation_still_refuses_custody_drift(
         s["creation"].plan.selected["pod"]["uid"] = str(uuid4())
     with pytest.raises(Rejected):
         review.current()
+
+
+def test_expired_publisher_setup_refuses_before_reserving_a_secret(connected_preparation):
+    from datetime import timedelta
+
+    from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = connected_preparation
+    sources = s["connected_sources"]
+    budget = PublisherBootstrapDeadline(
+        sources.publisher_holder.scope,
+        (s["now"] - timedelta(seconds=119)).isoformat(),
+        lambda: s["now"],
+        monotonic=lambda: s["tick"],
+    )
+    original = (s["creation"].directory / "creation.json").read_bytes()
+    s["now"] += timedelta(seconds=2)
+    with pytest.raises(Rejected, match="preparation_expired"):
+        PreparedSecretRelease(
+            s["prepared_client"], sources, s["secret_body"], preparation_budget=budget
+        ).reserve()
+    assert (s["creation"].directory / "creation.json").read_bytes() == original
+    assert not secret_posts(s) and s["startup"].state == "prepared"
+
+
+def test_preparation_expiry_during_empty_operator_assembly_retains_claim_without_send(
+    connected_preparation, monkeypatch
+):
+    from datetime import timedelta
+
+    from platform_core import writer_bootstrap
+    from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = connected_preparation
+    sources = s["connected_sources"]
+    budget = PublisherBootstrapDeadline(
+        sources.publisher_holder.scope, s["now"].isoformat(), lambda: s["now"], monotonic=lambda: s["tick"]
+    )
+    handoff = PreparedSecretRelease(
+        s["prepared_client"], sources, s["secret_body"], preparation_budget=budget
+    ).reserve()
+    actual = writer_bootstrap.EcrProbeJournal
+
+    def expired(*args, **kwargs):
+        s["now"] += timedelta(seconds=121)
+        return actual(*args, **kwargs)
+
+    monkeypatch.setattr(writer_bootstrap, "EcrProbeJournal", expired)
+    with pytest.raises(Rejected, match="preparation_expired"):
+        with writer_bootstrap.OriginalWriterOperator(
+            s["creation"].selection,
+            s["catalog"],
+            sources,
+            create=True,
+            startup=s["startup"],
+            pre_release=handoff,
+        ):
+            pytest.fail("expired setup must not return an operator")
+    slot = s["creation"]._read()["slots"]["secret"]
+    assert slot["send_claimed"] and slot["dispatched"] and slot["acknowledged"] is None
+    assert not secret_posts(s) and handoff._phase == "failed"

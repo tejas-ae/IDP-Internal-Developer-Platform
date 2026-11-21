@@ -9,6 +9,7 @@ from platform_core.deletion_inventory import checksum, object_pin, require
 from platform_core.holder_creation import HolderCreationJournal
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import _PinnedFile
+from platform_core.writer_custody_walk import custody_check
 from platform_core.writer_operator import _private_json
 from platform_core.writer_partial_successor_review import _hash
 
@@ -66,6 +67,7 @@ class SuccessorSecretAcknowledgment:
     def _extra_current(self):
         pass
 
+    @custody_check
     def current(self):
         self._extra_current()
         require(

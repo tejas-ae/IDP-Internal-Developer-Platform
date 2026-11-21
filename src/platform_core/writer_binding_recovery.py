@@ -10,6 +10,7 @@ from pathlib import Path
 from platform_core.deletion_inventory import checksum, require
 from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
 from platform_core.writer_acknowledged_recovery import AcknowledgedBindingRecoveryReview
+from platform_core.writer_custody_walk import custody_check
 from platform_core.writer_successor_secret_review import (
     SuccessorSecretAcknowledgment,
     review_failed_successor_holder,
@@ -67,6 +68,7 @@ class BindingRecoveryContext:
         self.acknowledgment = self._original_acknowledgment = BindingSecretAcknowledgment(review, creation)
         self.current()
 
+    @custody_check
     def current(self):
         require(
             (self.review, self.preparation, self.creation) == self._original

@@ -32,6 +32,107 @@ from platform_core.runner_contract import Rejected
 from platform_core.writer_pod import RunnerHolderPod
 
 
+def test_seven_real_creation_journals_share_parent_validation_without_replaying_history(
+    failed_parent, certificates, monkeypatch
+):
+    from collections import Counter
+    from contextlib import ExitStack
+    from dataclasses import replace
+
+    import httpx
+    from test_writer_probe_credentials import ORIGINAL_CLIENT
+
+    from platform_core.deletion_inventory import object_pin
+    from platform_core.writer_attach import PodStdioHoldingReader
+    from platform_core.writer_custody_walk import custody_check
+    from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
+
+    s = failed_parent
+    parent, pod, secret = s["parent"], s["failed_pod"], s["acknowledged_secret"]
+    objects, original_sources = s["s"]["objects"], s["source"]
+    calls = Counter()
+    guard_body = HolderCreationJournal._guard.__wrapped__
+    review_body = HolderReplacementReview.current.__wrapped__
+
+    def counted_guard(owner):
+        calls[owner.directory] += 1
+        return guard_body(owner)
+
+    monkeypatch.setattr(HolderCreationJournal, "_guard", custody_check(counted_guard))
+    with ExitStack() as stack:
+        for depth in range(7):
+            held = parent
+            cap = object.__new__(OriginalPreparationContinuation)
+            cap.scope = checksum({"parent": held.scope, "depth": depth})
+
+            def match(selection, catalog, binding, held=held):
+                assert (
+                    selection is held.selection and catalog is held.plan.catalog and binding == held.binding
+                )
+                held._read()
+
+            cap.match = match
+            cap.unprogressed = lambda held=held: held._read()
+            review = HolderReplacementReview(parent, pod, secret, writer_preparation=cap)
+            child_plan = RunnerHolderPod(parent.plan.catalog, parent.plan.image)
+            child = HolderCreationJournal(parent.selection, child_plan, replacement=review, create=True)
+            child.directory.mkdir(parents=True, mode=0o700)
+            stack.enter_context(child)
+            body = child.prepare_pod()
+            child.dispatch("pod", body)
+            child.claim_send("pod", body)
+            next_pod = deepcopy(s["pod"])
+            next_pod["metadata"]["uid"] = str(uuid4())
+            child.acknowledge("pod", body, next_pod)
+            selected = child_plan.select(
+                objects["namespace"],
+                objects["service_account"],
+                next_pod,
+                parent.plan.selected["context"]["issuer"],
+                reviewed_pod_pin=object_pin(next_pod, "Pod", child_plan.name, child_plan.namespace),
+            )
+            reader = PodStdioHoldingReader(
+                child.binding,
+                selected,
+                ORIGINAL_CLIENT(
+                    base_url="https://eks.invalid",
+                    transport=httpx.MockTransport(lambda r: pytest.fail("unexpected native read")),
+                ),
+                child.plan.catalog.guard,
+                clock=child.plan.catalog.clock,
+            )
+            stack.callback(reader.client.close)
+            sources = replace(original_sources, runner_holder=reader)
+            body = child.prepare_secret(sources, endpoint(certificates), certificates["ca"])
+            child.dispatch("secret", body)
+            child.claim_send("secret", body)
+            secret = deepcopy(body)
+            secret["metadata"].update(uid=str(uuid4()), resourceVersion="2")
+            child.acknowledge("secret", body, secret)
+            pod = deepcopy(next_pod)
+            pod["status"] = deepcopy(s["failed_pod"]["status"])
+            parent = child
+        preserved = {p: (p / "creation.json").read_bytes() for p in calls}
+        calls.clear()
+        parent._guard()
+        assert len(calls) == 8 and set(calls.values()) == {2}
+        optimized_checks = sum(calls.values())
+        # Reproduce the old branching walk on these same real retained journals.
+        with monkeypatch.context() as old:
+            old.setattr(HolderCreationJournal, "_guard", counted_guard)
+            old.setattr(HolderReplacementReview, "current", review_body)
+            calls.clear()
+            parent._guard()
+            assert sum(calls.values()) == 255 and optimized_checks == 16
+        assert all((p / "creation.json").read_bytes() == raw for p, raw in preserved.items())
+        root = s["parent"].directory / "creation.json"
+        original = root.read_bytes()
+        root.write_bytes(original + b" ")
+        with pytest.raises(Rejected):
+            parent._guard()
+        root.write_bytes(original)
+
+
 @pytest.fixture
 def failed_parent(creation_case, certificates):
     s = creation_case

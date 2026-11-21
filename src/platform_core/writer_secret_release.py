@@ -20,7 +20,7 @@ from platform_core.writer_release import HolderReleaseGate
 
 
 class PreparedSecretRelease:
-    def __init__(self, client, sources, body, *, preparation=None, successor=None):
+    def __init__(self, client, sources, body, *, preparation=None, successor=None, preparation_budget=None):
         from platform_core.writer_bootstrap import WriterBootstrapSources
         from platform_core.writer_kubernetes import OriginalKubernetesClient
         from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
@@ -83,6 +83,13 @@ class PreparedSecretRelease:
         self.creation, self.startup, self.release = creation, client.startup, client.release
         self._original = client, sources, preparation, creation, self.startup, self.release
         self.successor = self._original_successor = successor
+        from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
+
+        require(
+            preparation_budget is None or type(preparation_budget) is PublisherBootstrapDeadline,
+            "secret_release_preparation_budget",
+        )
+        self.preparation_budget = self._original_preparation_budget = preparation_budget
         self._body = deepcopy(body)
         self.binding = deepcopy(creation.binding)
         self.source_scope = sources.scope()
@@ -126,9 +133,17 @@ class PreparedSecretRelease:
         }
         if self.successor is not None:
             value["successor_reservation"] = self.successor.scope
+        if self.preparation_budget is not None:
+            value["publisher_bootstrap_deadline"] = self.preparation_budget.scope
         return value
 
     def _current(self):
+        require(
+            self.preparation_budget is self._original_preparation_budget,
+            "secret_release_preparation_budget_changed",
+        )
+        if self.preparation_budget is not None and self._phase in {"new", "reserved", "assembling", "ready"}:
+            self.preparation_budget.remaining(self.sources.publisher_holder.scope)
         current = self.client, self.sources, self.preparation, self.creation, self.startup, self.release
         require(
             all(a is b for a, b in zip(current, self._original, strict=True))

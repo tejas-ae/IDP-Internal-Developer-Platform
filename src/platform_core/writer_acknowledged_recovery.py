@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from platform_core.deletion_inventory import checksum, require
 from platform_core.writer_completed_observed_review import FILES
 from platform_core.writer_context import REPOSITORY, REPOSITORY_ID
+from platform_core.writer_custody_walk import custody_check
 from platform_core.writer_exchange import _canonical
 from platform_core.writer_messages import _stamp
 from platform_core.writer_operator import _private_json
@@ -145,6 +146,7 @@ class AcknowledgedBindingRecoveryReview(UnsentBindingRecoveryReview):
             self.close()
             raise
 
+    @custody_check
     def current(self):
         require(
             self.used
