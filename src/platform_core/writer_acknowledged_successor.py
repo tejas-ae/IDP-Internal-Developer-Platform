@@ -33,11 +33,14 @@ class AcknowledgedPreparationSuccessor(UnusedPreparationSuccessor):
         "_scope",
     )
 
-    def __init__(self, context, retained_helper, *, create=True):
+    def __init__(self, context, retained_helper, *, create=True, stopped_review=None):
+        from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
         require(
             type(context) is BindingRecoveryContext
             and type(retained_helper) is AcknowledgedSuccessorReplacement
-            and type(create) is bool,
+            and type(create) is bool
+            and (stopped_review is None or type(stopped_review) is StoppedPreparationReview and not create),
             "acknowledged_successor_concrete_context",
         )
         context.current()
@@ -50,6 +53,7 @@ class AcknowledgedPreparationSuccessor(UnusedPreparationSuccessor):
             "acknowledged_successor_original_helper",
         )
         self.context = self._original_context = context
+        self.stopped_review = self._original_stopped_review = stopped_review
         self.retained_helper = self._original_retained_helper = retained_helper
         self._helper_selection = self._helper_components()
         self._delivery = self._original_delivery = None
@@ -74,6 +78,21 @@ class AcknowledgedPreparationSuccessor(UnusedPreparationSuccessor):
         )
         self.claim_path = self.directory.with_name(self.directory.name + ".claim.json")
         self.scope = self._original_scope = checksum(self._scope())
+        if stopped_review is not None:
+            self._match_stopped_review()
+
+    def _match_stopped_review(self):
+        review = self.stopped_review
+        review.current()
+        require(
+            not self.create
+            and self.selection.root == review.runtime
+            and self.binding == review.binding
+            and str(self.directory) == review.manifest["directories"]["coordinator"]["path"]
+            and str(self.claim_path) == review.manifest["files"]["coordinator_claim"]["path"]
+            and self.scope == review._json("coordinator_receipt")["scope_sha256"],
+            "acknowledged_successor_stopped_review_changed",
+        )
 
     def _scope(self):
         return {
@@ -87,6 +106,7 @@ class AcknowledgedPreparationSuccessor(UnusedPreparationSuccessor):
     def _components(self):
         require(
             self.context is self._original_context
+            and self.stopped_review is self._original_stopped_review
             and self.retained_helper is self._original_retained_helper
             and self._delivery is self._original_delivery
             and self._helper_components() == self._helper_selection,
@@ -188,7 +208,15 @@ class AcknowledgedPreparationSuccessor(UnusedPreparationSuccessor):
                 self._fresh_unowned_fences()
                 self.current()
             else:
-                self._complete_child()
+                if self.stopped_review is None:
+                    self._complete_child()
+                else:
+                    self._match_stopped_review()
+                    require(
+                        self._claim.digest
+                        == self.stopped_review.manifest["files"]["coordinator_claim"]["pin"]["sha256"],
+                        "acknowledged_successor_stopped_claim_changed",
+                    )
             return self
         except BaseException:
             self.close()

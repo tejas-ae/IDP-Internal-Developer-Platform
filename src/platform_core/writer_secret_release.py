@@ -43,16 +43,29 @@ class PreparedSecretRelease:
         if successor is not None:
             from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
             from platform_core.writer_binding_successor import BindingPreparationSuccessor
+            from platform_core.writer_retained_account import _RetainedConfigurationReservation
+            from platform_core.writer_retained_native import RetainedPreparation
             from platform_core.writer_unsent_binding import UnsentBindingSecretReservation
             from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
 
-            if type(preparation) is BindingPreparationSuccessor:
+            retained = type(preparation) is RetainedPreparation
+            if retained or type(preparation) is BindingPreparationSuccessor:
                 preparation.match_creation(creation)
             require(
-                type(successor) in {UnstartedSecretReservation, UnsentBindingSecretReservation}
+                (
+                    type(successor) is _RetainedConfigurationReservation
+                    and retained
+                    and preparation.account._configuration is not None
+                    and successor is preparation.account._configuration[0]
+                    and successor.custody is preparation.custody
+                    or not retained
+                    and type(successor) in {UnstartedSecretReservation, UnsentBindingSecretReservation}
+                )
                 and successor.custody.creation is creation,
                 "secret_release_original_successor",
             )
+            if retained:
+                preparation.match_sources(creation.selection, creation.plan.catalog, sources)
             if type(successor) is UnsentBindingSecretReservation:
                 successor.recovery.match(preparation, creation)
                 successor.recovery.match_sources(sources)
@@ -61,9 +74,13 @@ class PreparedSecretRelease:
                 (creation.replacement is None and preparation is None)
                 or (
                     creation.replacement is not None
-                    and type(preparation) in {UnstartedPreparationSuccessor, BindingPreparationSuccessor}
+                    and (
+                        retained
+                        and preparation.predecessor is creation.replacement.writer_preparation
+                        or type(preparation) in {UnstartedPreparationSuccessor, BindingPreparationSuccessor}
+                        and preparation.retained_preparation is creation.replacement.writer_preparation
+                    )
                     and preparation.create is True
-                    and preparation.retained_preparation is creation.replacement.writer_preparation
                 ),
                 "secret_release_successor_preparation",
             )
@@ -306,9 +323,15 @@ class PreparedSecretRelease:
         from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
         from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
         from platform_core.writer_binding_successor import BindingPreparationSuccessor
+        from platform_core.writer_retained_account import _RetainedConfigurationReservation
+        from platform_core.writer_retained_native import RetainedPreparation
         from platform_core.writer_unsent_binding import UnsentBindingSecretReservation
 
-        if type(self.preparation) not in {BindingPreparationSuccessor, AcknowledgedPreparationSuccessor}:
+        if type(self.preparation) not in {
+            BindingPreparationSuccessor,
+            AcknowledgedPreparationSuccessor,
+            RetainedPreparation,
+        }:
             return self.sources
         require(
             (
@@ -316,6 +339,8 @@ class PreparedSecretRelease:
                 and type(self.successor) in {UnstartedSecretReservation, UnsentBindingSecretReservation}
                 or type(self.preparation) is AcknowledgedPreparationSuccessor
                 and self.successor is None
+                or type(self.preparation) is RetainedPreparation
+                and type(self.successor) is _RetainedConfigurationReservation
             )
             and self._phase == "new",
             "secret_release_configuration_refresh_phase",
@@ -421,6 +446,8 @@ class PreparedSecretRelease:
                 and self.release.state == "waiting",
                 "secret_release_original_send_required",
             )
+            if self.preparation_budget is not None:
+                self.preparation_budget.remaining(self.sources.publisher_holder.scope)
             self._authorized = True
 
     def _acknowledge(self, body, returned):

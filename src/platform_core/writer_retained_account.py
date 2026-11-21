@@ -22,6 +22,7 @@ from platform_core.writer_stopped_preparation import StoppedPreparationReview
 
 ACCOUNT_INPUTS = (
     "writer_retained_account.py",
+    "writer_retained_native.py",
     "writer_retained_recovery_execution.py",
     "writer_stopped_preparation.py",
     "writer_recovery_driver.py",
@@ -31,6 +32,10 @@ ACCOUNT_INPUTS = (
     "writer_kubernetes.py",
     "writer_bootstrap.py",
     "writer_bootstrap_deadline.py",
+    "writer_acknowledged_successor.py",
+    "writer_preparation_continuation.py",
+    "writer_secret_release.py",
+    "writer_prepared_stream.py",
     "unstarted_pod_custody.py",
     "unstarted_secret_reservation.py",
     "writer_pod.py",
@@ -95,6 +100,7 @@ class RetainedAccountObservations:
         self._cache = review._json("cache_review")["scope"]
         self._pin = checksum([self._scope, self._expected, self._cache])
         self._prepared = None
+        self._configuration = None
         self._current(self._scope)
 
     def _current(self, scope):
@@ -260,6 +266,7 @@ class RetainedAccountObservations:
         self._current(scope)
         budget.remaining(publisher.scope)
         self._prepared = budget, publisher
+        self._configuration = reservation, body
         return {**pins, "record_sha256": reservation.pinned.digest}
 
 

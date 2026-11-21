@@ -10,6 +10,7 @@ import pytest
 from test_binding_helper_window import controller as window_controller
 from test_holder_creation import setup as creation_case
 from test_holder_replacement import failed_parent
+from test_stopped_preparation_review import stopped
 from test_writer_delivery import recovery_setup, setup
 from test_writer_pod import setup as pod_case
 from test_writer_probe_credentials import ORIGINAL_CLIENT
@@ -2264,6 +2265,7 @@ def binding_integration(
     from platform_core.writer_binding_delivery import BindingPublisherDelivery
     from platform_core.writer_binding_successor import BindingPreparationSuccessor
     from platform_core.writer_delivery_recovery import RecoveredPublisherDelivery
+    from platform_core.writer_exchange import _canonical
     from platform_core.writer_release import HolderReleaseGate
     from platform_core.writer_secret_release import PreparedSecretRelease
     from platform_core.writer_startup import HolderStartupBudget
@@ -4218,6 +4220,9 @@ def acknowledged_successor_case(acknowledged_recovery_case, binding_failed_paren
             recovery_plan=recovery_plan,
             tls=tls,
             client=client,
+            newpod=newpod,
+            terminal_pod=pod,
+            terminal_secret=secret,
         )
         assert context.creation.fd is not None
         assert {p: p.read_bytes() for p in before} == before
@@ -4408,3 +4413,350 @@ def test_acknowledged_controller_keeps_lost_secret_response_and_never_retries(ac
     with pytest.raises(Rejected):
         t["release"]()
     assert path.read_bytes() == before and len(t["state"]["posts"]) == 1
+
+
+def stopped_native_manifest(t, stopped):
+    """Pin the real old fixture journals at the same incomplete point as the stop."""
+    from platform_core.publication_fence import durable_save
+    from platform_core.writer_exchange import _canonical
+    from platform_core.writer_stopped_preparation import StoppedPreparationReview, file_pin
+
+    cap, creation, delivery = t["cap"], t["creation"], t["delivery"]
+    body = t["state"]["configuration"]
+    creation.dispatch("secret", body)
+    creation.claim_send("secret", body)
+    cap.claim_child()
+    durable_save(cap.directory / "preparation.json", cap.receipt())
+    lock = cap.directory / "operator.lock"
+    lock.touch(mode=0o600, exist_ok=False)
+    paths = dict(stopped["paths"])
+    paths.update(
+        creation=creation.directory / "creation.json",
+        coordinator_claim=cap.claim_path,
+        coordinator_receipt=cap.directory / "preparation.json",
+        coordinator_lock=lock,
+        delivery=delivery.directory / "delivery.json",
+        delivery_lock=delivery.directory / "delivery.lock",
+    )
+    directories = dict(
+        stopped["directories"],
+        creation=creation.directory,
+        coordinator=cap.directory,
+        delivery=delivery.directory,
+    )
+    values = stopped["values"]
+    publishing = t["state"]["sources"].publisher_holder
+    values["selection"] = {
+        "binding": cap.binding,
+        "selected": creation.active_plan().selected,
+        "image": creation.plan.image,
+    }
+    values["pod"] = deepcopy(t["native_pod"])
+    old_scope = values["review"]["scope"]
+    old_scope.update(
+        binding=cap.binding,
+        source_commit=publishing.selected["context"]["source"],
+        preparation_scope_sha256=cap.scope,
+        recovery_plan_sha256=checksum(
+            {
+                "paths": {
+                    "coordinator_review": str(cap.directory),
+                    "delivery_review": str(delivery.directory),
+                    "window_review": str(directories["execution"]),
+                },
+            }
+        ),
+    )
+    old_scope["native"]["helper"] = {
+        "canonical_child_directory": str(creation.directory),
+        "new_pod_manifest": creation.plan.manifest(),
+    }
+    old_scope["native"]["workflow_id"] = publishing.selected["workflow_id"]
+    values["assembled"]["recovery_plan"] = {
+        "paths": {
+            "coordinator_review": str(cap.directory),
+            "delivery_review": str(delivery.directory),
+            "window_review": str(directories["execution"]),
+        },
+    }
+    values["startup_profile"]["secret_body_sha256"] = checksum(body)
+    old_job = values["observed_outcome"]["holding_job"]
+    row = delivery._read()
+    old_job.update(
+        run_id=row["steps"]["dispatch"]["response"]["workflow_run_id"],
+        job_id=publishing.selected["job_id"],
+        source=old_scope["source_commit"],
+    )
+    # The older reusable fixture uses a separate synthetic bucket. Model the
+    # stopped working-account delivery against this fixture's actual backend.
+    bucket = cap.resources.backend["bucket"]
+    row["scope"]["bucket"] = row["grant"]["bucket"] = bucket
+    row["grant"]["url"] = t["setup"]["sdk"].generate_presigned_url(
+        "get_object",
+        Params={
+            "Bucket": bucket,
+            "Key": f"holder-bootstrap/{checksum(cap.binding)}/{row['nonce']}/publisher.json",
+            "ExpectedBucketOwner": row["scope"]["owner"],
+        },
+        ExpiresIn=600,
+        HttpMethod="GET",
+    )
+    secret_name = f"IDP_HOLDER_{checksum(cap.binding)}_{row['nonce'].replace('-', '')}".upper()
+    row["steps"]["secret"]["request_sha256"] = checksum(
+        {
+            "name": secret_name,
+            "grant_sha256": hashlib.sha256(_canonical(row["grant"])).hexdigest(),
+        }
+    )
+    delivery.close()
+    durable_save(paths["delivery"], row)
+    for name in ("review", "approval", "entry", "launch", "execution", "assembled", "observed_outcome"):
+        values[name]["scope_sha256"] = checksum(old_scope)
+    for name in (
+        "selection",
+        "pod",
+        "review",
+        "approval",
+        "entry",
+        "launch",
+        "execution",
+        "assembled",
+        "observed_outcome",
+        "startup_profile",
+    ):
+        durable_save(paths[name], values[name])
+    manifest = stopped["manifest"]
+    durable_save(
+        manifest,
+        {
+            "schema": 1,
+            "purpose": "stopped-writer-preparation-custody",
+            "runtime": str(cap.selection.root),
+            "ledger": str(manifest.parent),
+            "files": {
+                name: {"path": str(path), "pin": file_pin(path.stat(), path.read_bytes())}
+                for name, path in paths.items()
+            },
+            "directories": {
+                name: {
+                    "path": str(path),
+                    "identity": [path.stat().st_dev, path.stat().st_ino],
+                    "names": sorted(p.name for p in path.iterdir()),
+                }
+                for name, path in directories.items()
+            },
+        },
+    )
+    return StoppedPreparationReview(manifest, hashlib.sha256(manifest.read_bytes()).hexdigest()), paths
+
+
+@pytest.mark.parametrize("acknowledged_recovery_case", ["expired"], indirect=True)
+@pytest.mark.parametrize("lost_ack", [False, True])
+def test_retained_native_uses_real_delivery_coordinator_and_one_send(
+    acknowledged_successor_case, binding_failed_parent, stopped, monkeypatch, lost_ack
+):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from test_writer_delivery import gh
+
+    import platform_core.writer_retained_native as native
+    import platform_core.writer_retained_recovery_execution as driver
+    from platform_core.publication_fence import durable_save
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+    from platform_core.writer_context import REPOSITORY_ID
+    from platform_core.writer_operator import _private_json
+    from platform_core.writer_readers import DeploymentWriterReader
+    from platform_core.writer_recovery_driver import _expectations
+    from platform_core.writer_retained_account import RetainedAccountObservations
+
+    t = acknowledged_successor_case
+    t["activate"]()
+    cap, state, setup = t["cap"], t["state"], t["setup"]
+    (cap.selection.root / ".local/cloud").chmod(0o700)
+    objects = binding_failed_parent["s"]["objects"]
+    t["native_pod"] = t["newpod"]
+    review, paths = stopped_native_manifest(t, stopped)
+    original = {name: path.read_bytes() for name, path in paths.items()}
+    t["creation"].close()
+    with (
+        review,
+        native.open_stopped_creation(
+            review,
+            t["context"],
+            t["terminal_pod"],
+            t["terminal_secret"],
+            objects["namespace"],
+            objects["service_account"],
+        ) as creation,
+    ):
+        client = t["client"]
+        client.creation, client.identity = creation, cap.resources.identity
+        client._pending_holder = lambda: creation.read_selected_plan()
+        custody_client = object.__new__(OriginalKubernetesClient)
+        ORIGINAL_CLIENT.__init__(custody_client, base_url="https://eks.invalid")
+        t["stack"].callback(ORIGINAL_CLIENT.close, custody_client)
+        custody_client.creation, custody_client.catalog = creation, cap.catalog
+        custody_client.authenticated, custody_client.poisoned = True, False
+        custody_client.startup = custody_client.release = None
+        custody_client.clock = client.clock
+        custody_client._pending_holder, custody_client._absent_creation = (
+            client._pending_holder,
+            client._absent_creation,
+        )
+        custody = UnstartedPodCustody(creation, custody_client, creation.pinned.digest)
+        account = object.__new__(RetainedAccountObservations)
+        account._review = review
+        account._kube = SimpleNamespace(
+            identity=client.identity, catalog=cap.catalog, reads=SimpleNamespace(clients={"s3": setup["sdk"]})
+        )
+        account._github = setup["github"]
+        account._scope = scope = driver._scope(review, review.plan(), setup["source"])
+        account._expected = expected = _expectations(review, review.plan())
+        account._configuration = account._prepared = None
+        account._pin = checksum(scope)
+        account._current = lambda checked: (
+            review.current() if checked == scope else pytest.fail("scope drift")
+        )
+        old_publisher = state["sources"].publisher_holder
+        old_run = expected["run"]["id"]
+        new_run = 123 + gh(setup)["dispatches"]
+        new_job = expected["job_id"] + 1
+
+        def metadata(path):
+            value = deepcopy(
+                old_publisher.reader.read(path.replace(f"actions/runs/{new_run}", f"actions/runs/{old_run}"))
+            )
+            if "/jobs?" in path:
+                value["jobs"][0].update(id=new_job, run_id=new_run)
+            elif path.startswith(f"actions/runs/{new_run}"):
+                value["id"] = new_run
+            return value
+
+        account._github_get = metadata
+
+        def observe(checked):
+            account._current(checked)
+            if account._prepared is not None:
+                budget, publisher = account._prepared
+                budget.remaining(publisher.scope)
+            return {
+                "namespace": objects["namespace"],
+                "service_account": objects["service_account"],
+                "pod": t["native_pod"],
+                "configuration": {
+                    "http_status": 404,
+                    "namespace": expected["pod"]["namespace"],
+                    "body": {
+                        "apiVersion": "v1",
+                        "kind": "Status",
+                        "reason": "NotFound",
+                        "code": 404,
+                        "details": {"name": expected["secret_name"], "kind": "secrets"},
+                    },
+                },
+                "run": dict(expected["run"], repository={"id": REPOSITORY_ID}),
+                "job": {
+                    "id": expected["job_id"],
+                    "run_id": old_run,
+                    "head_sha": expected["run"]["head_sha"],
+                    "status": "completed",
+                    "conclusion": "failure",
+                },
+                "cache": {
+                    "addon_status": "ACTIVE",
+                    "configuration": {},
+                    "generation": 27,
+                    "observed_generation": 27,
+                    "ready": True,
+                },
+            }
+
+        account.observe = observe
+        previous = cap.resources
+        resources = state["resources"] = ConnectedWriterResources(
+            previous.identity,
+            previous.catalog,
+            previous.tool.path,
+            previous.tool.digest,
+            read_pool=previous.read_pool,
+        )
+        deployment = object.__new__(DeploymentWriterReader)
+        deployment.client, deployment.binding = client, cap.binding
+        deployment.selected = state["sources"].deployment_selection
+        deployment.collect = state["sources"].deployment_reader
+        monkeypatch.setattr(native, "PreparedHolderAttachment", lambda *args, **kwargs: object())
+        recovery = native.RetainedAccountRecovery(
+            t["stack"],
+            account,
+            custody,
+            client,
+            resources,
+            deployment,
+            endpoint=setup["endpoint"],
+            ca=setup["certificates"]["ca"],
+            attachment_options={},
+            tls_context=t["tls"],
+        )
+        if lost_ack:
+
+            def lost():
+                raise TimeoutError("simulated lost configuration response")
+
+            state["after_post"] = lost
+        failures = []
+        invoke = driver._invoke
+
+        def diagnostic(*args):
+            try:
+                return invoke(*args)
+            except Exception as exc:
+                failures.append(exc)
+                raise
+
+        monkeypatch.setattr(driver, "_invoke", diagnostic)
+        approval = review.ledger / "fixture-approval.json"
+        durable_save(
+            approval,
+            {
+                "scope_sha256": checksum(scope),
+                "controller_sha256": scope["controller_sha256"],
+                "published_scope_commit": setup["source"],
+                "explicit_owner_approval": True,
+            },
+        )
+
+        def execute():
+            return driver.execute_retained_recovery(
+                review.path,
+                review.digest,
+                source_commit=setup["source"],
+                approval=approval,
+                hooks=recovery.hooks,
+            )
+
+        before = gh(setup)
+        try:
+            result = execute()
+        except Rejected as exc:
+            if not lost_ack or not failures or not isinstance(failures[0], TimeoutError):
+                if failures:
+                    raise AssertionError("retained native stage failed") from failures[0]
+                raise
+            assert "stopped_requires_review" in str(exc)
+        else:
+            assert not lost_ack and result["state"] == "configuration_acknowledged"
+            assert result["writer_verification_complete"] is False
+        after = gh(setup)
+        assert after["dispatches"] == before["dispatches"] + 1
+        assert after["secret_writes"] == before["secret_writes"] + 1
+        assert len(state["posts"]) == 1
+        assert recovery.operator.directory == Path(scope["paths"]["coordinator"]) / "operator"
+        assert {p.name for p in recovery.operator.directory.iterdir()} == JOURNALS | LOCKS | {RECEIPT}
+        separate = _private_json(Path(scope["paths"]["configuration"]) / "reservation.json")[0]
+        assert separate["slots"]["secret"]["send_claimed"] is True
+        assert (separate["slots"]["secret"]["acknowledged"] is None) == lost_ack
+        with pytest.raises(Rejected, match="already_started"):
+            execute()
+        assert len(state["posts"]) == 1 and gh(setup)["dispatches"] == after["dispatches"]
+        assert {name: path.read_bytes() for name, path in paths.items()} == original

@@ -29,8 +29,18 @@ The account adapter binds the checked source archive to the retained manifest an
 
 The configuration stage consumes an in-memory lease bound to its scope, preceding receipts and executing thread. It checks the original creation pin and the distinct new delivery's journal, account, bucket, run and nonce. It renders the configuration from the verified successor publisher context and saves only its digest to the separate reservation. The original publisher clock is checked around reservation and before and after the final account read, so an expired preparation stops before the sender is invoked. The old configuration claim and original files stay intact.
 
-The account adapter is verified with simulated AWS, GitHub and Kubernetes replies. The retained manifest independently passes the file-only input checks. The native delivery/coordinator and prepared sender still need to be composed for this particular retained ancestry. Fresh authenticated review and a new explicit owner approval remain required for any live entry.
+The account adapter is verified with simulated AWS, GitHub and Kubernetes replies. The retained manifest independently passes the file-only input checks.
+
+## Native delivery and prepared sender
+
+The stopped coordinator and creation journal open as existing-only owners after checking the exact reviewed claim, directory and configuration digest. The new coordinator owns a separate preparation record and operator child. It borrows the original root locks through the retained creation. The old files remain intact.
+
+The delivery stage uses the original publisher journal with a new nonce, one private fetch secret and one checked first-attempt holding run. The reviewed endpoint, CA, cloud account and bucket are carried forward. The new coordinator checks the run and the retained holder before accepting the sources. The reservation is in a different directory from the old claim.
+
+The existing prepared-release code builds the empty operator and binds its resources before the Kubernetes sender can run. The final pre-send check requires the same helper, delivery, configuration and original bootstrap clock. The sender records acknowledgment only after the existing Kubernetes client validates the exact returned configuration. A lost response leaves the durable claim and dispatch records for review.
+
+This wiring stops at configuration acknowledgment. It does not establish a runner connection, publish the subsequent bootstrap payload, install service policies or admit writer proof. The native inputs still require a fresh account review and explicit approval before a live attempt.
 
 The real retained manifest passed the read-only driver check. The execution wiring passed **140 focused local tests**. The subsequent account changes passed **157 focused tests** and **122 Kubernetes and recovery regressions** with simulated external responses.
 
-The original timing-fix run failed in the acknowledged-controller integration fixture after 4,606 unit tests passed. The updated fixture's hosted run for `7e5a087` passed **4,639 unit and 528 PostgreSQL tests**. The overall job was canceled during Terraform around the workflow's 60-minute job limit, and the image steps were skipped. This leaves full hosted verification incomplete. [Original run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44947081049) · [Updated run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44953915299).
+The original timing-fix run failed in the acknowledged-controller integration fixture after 4,606 unit tests passed. The updated fixture's hosted run for `7e5a087` passed **4,639 unit and 528 PostgreSQL tests**. The overall job was canceled during Terraform around the workflow's 60-minute job limit, and the image steps were skipped. The verification job now has a 90-minute limit, including the same Terraform, application image and holder image checks. [Original run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44947081049) · [Updated run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44953915299).

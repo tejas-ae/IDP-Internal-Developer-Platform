@@ -51,8 +51,7 @@ class _Stage:
     active: bool = True
 
 
-def claim_retained_stage(review, scope, name, receipts):
-    """Claim a running callback once. Files and copied scope data confer no lease."""
+def _require_retained_stage(review, scope, name, receipts):
     stage = _ACTIVE_STAGE.get()
     require(
         stage is not None
@@ -66,7 +65,12 @@ def claim_retained_stage(review, scope, name, receipts):
         and stage.name == name,
         "retained_recovery_active_stage_required",
     )
-    stage.claimed = True
+    return stage
+
+
+def claim_retained_stage(review, scope, name, receipts):
+    """Claim a running callback once. Files and copied scope data confer no lease."""
+    _require_retained_stage(review, scope, name, receipts).claimed = True
 
 
 def _invoke(review, scope, stage, hooks, receipts):
@@ -98,6 +102,9 @@ def _scope(review, plan, source_commit):
         "retained_helper_pin": plan["retained_helper_pin"],
         "parent_digests": plan["parent_digests"],
         "observations_sha256": checksum(_expectations(review, plan)),
+        "private_fetch_secrets": 1,
+        "holding_workflow_dispatches": 1,
+        "publisher_payload_writes": 0,
         "configuration_sends": 1,
         "helper_replacements": 0,
         "proof_admissions": 0,
