@@ -33,10 +33,25 @@ def stopped(tmp_path):
         apiVersion="v1",
         kind="Pod",
         metadata=dict(name="holder", namespace="original", uid="original-pod", resourceVersion="1"),
-        spec=dict(nodeName="original-node", containers=[dict(name="holder", image="verified-image")]),
+        spec=dict(
+            nodeName="original-node",
+            containers=[dict(name="holder", image="verified-image")],
+            volumes=[dict(name="holder-config", secret=dict(secretName="holder-profile", optional=False))],
+        ),
         status=dict(phase="Pending", conditions=[dict(type="PodScheduled", status="True")]),
     )
-    selected = dict(pod=object_pin(pod, "Pod", "holder", "original"))
+    namespace = dict(
+        kind="Namespace", metadata=dict(name="original", uid="namespace-uid", resourceVersion="1")
+    )
+    service_account = dict(
+        kind="ServiceAccount",
+        metadata=dict(name="terraform", namespace="original", uid="account-uid", resourceVersion="1"),
+    )
+    selected = dict(
+        pod=object_pin(pod, "Pod", "holder", "original"),
+        namespace=object_pin(namespace, "Namespace", "original", None),
+        service_account=object_pin(service_account, "ServiceAccount", "terraform", "original"),
+    )
     plan = dict(
         paths=dict(
             coordinator_review=str(directories["coordinator"]),
@@ -54,6 +69,7 @@ def stopped(tmp_path):
         native=dict(
             helper=dict(canonical_child_directory=str(directories["creation"]), new_pod_manifest=pod),
             cache=dict(scope_sha256=checksum(cache_scope)),
+            workflow_id=321,
         ),
     )
     scope_hash = checksum(scope)
@@ -140,7 +156,9 @@ def stopped(tmp_path):
             approved_entry_publication="2" * 40,
             scope_sha256=scope_hash,
             verification_complete=False,
-            holding_job=dict(conclusion="failure", run_id=123),
+            holding_job=dict(
+                conclusion="failure", run_id=123, job_id=456, attempt=1, source=scope["source_commit"]
+            ),
         ),
     )
     rev, exe, coord, delivery = (directories[k] for k in ("review", "execution", "coordinator", "delivery"))
@@ -194,7 +212,14 @@ def stopped(tmp_path):
     for name, value in values.items():
         write(name, value)
     return dict(
-        freeze=freeze, write=write, values=values, paths=paths, manifest=manifest, directories=directories
+        freeze=freeze,
+        write=write,
+        values=values,
+        paths=paths,
+        manifest=manifest,
+        directories=directories,
+        namespace=namespace,
+        service_account=service_account,
     )
 
 
