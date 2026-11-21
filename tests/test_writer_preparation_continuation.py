@@ -3992,6 +3992,7 @@ def acknowledged_successor_case(acknowledged_recovery_case, binding_failed_paren
     from test_writer_pod import endpoint
 
     import platform_core.writer_acknowledged_controller as controller
+    import platform_core.writer_bootstrap_deadline as bootstrap
     from platform_core.deletion_inventory import object_pin
     from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
     from platform_core.publication_closure import PublicationRunReader
@@ -4000,9 +4001,13 @@ def acknowledged_successor_case(acknowledged_recovery_case, binding_failed_paren
     from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
     from platform_core.writer_attach import PodStdioHoldingReader
     from platform_core.writer_binding_recovery import review_binding_recovery
-    from platform_core.writer_context import REPOSITORY_ID, GithubHoldingReader
+    from platform_core.writer_context import REPOSITORY_ID, STEP, GithubHoldingReader
     from platform_core.writer_release import HolderReleaseGate
     from platform_core.writer_startup import HolderStartupBudget
+
+    # Expiry is tested separately with an advancing clock. This integration
+    # fixture holds simulated time steady while CI performs real local IO.
+    monkeypatch.setattr(bootstrap, "time", SimpleNamespace(monotonic=lambda: 0.0))
 
     t = acknowledged_recovery_case
     s = t["case"]["s"]
@@ -4132,6 +4137,7 @@ def acknowledged_successor_case(acknowledged_recovery_case, binding_failed_paren
             ready(d, delivery)
             run = delivery._read()["steps"]["dispatch"]["response"]["workflow_run_id"]
             previous = original_sources.publisher_holder
+            started = previous.clock().isoformat()
             selected = deepcopy(previous.selected)
             selected["context"] = {"source": delivery.scope["source"], "run_id": str(run), "attempt": "1"}
             selected["job_id"] += 200
@@ -4145,7 +4151,13 @@ def acknowledged_successor_case(acknowledged_recovery_case, binding_failed_paren
                 value = deepcopy(previous.reader.read(oldpath))
                 if "jobs?" in path:
                     for job in value["jobs"]:
-                        job.update(id=selected["job_id"], run_id=run, head_sha=delivery.scope["source"])
+                        job.update(
+                            id=selected["job_id"],
+                            run_id=run,
+                            head_sha=delivery.scope["source"],
+                            started_at=started,
+                        )
+                        next(step for step in job["steps"] if step["name"] == STEP)["started_at"] = started
                 elif path.startswith("actions/runs/"):
                     value.update(id=run, head_sha=delivery.scope["source"])
                 return value
@@ -4248,7 +4260,7 @@ def test_acknowledged_controller_prepares_new_operator_before_one_secret_send(
             PreparedSecretRelease(t["client"], state["sources"], state["configuration"], preparation=cap)
     assert not cap.claim_path.exists() and not state["posts"]
     events = []
-    released, stages = {}, []
+    released, stages, failures = {}, [], []
 
     def native_check(scope):
         stages.append("preflight")
@@ -4282,6 +4294,16 @@ def test_acknowledged_controller_prepares_new_operator_before_one_secret_send(
     adapter = window.AcknowledgedExecutionAdapter(
         cap, t["recovery_plan"], hooks, source_commit=source, native_scope={"intake_sha256": "c" * 64}
     )
+    invoke = adapter._invoke
+
+    def observe_stage(stage):
+        try:
+            return invoke(stage)
+        except Exception as exc:
+            failures.append((stage, exc))
+            raise
+
+    monkeypatch.setattr(adapter, "_invoke", observe_stage)
     adapter.write_review()
     durable_save(
         adapter.review_directory / "window-approval.json",
@@ -4293,7 +4315,13 @@ def test_acknowledged_controller_prepares_new_operator_before_one_secret_send(
         },
     )
     # Native hooks are simulated; the release still uses real journals and owners.
-    finished = adapter.execute()
+    try:
+        finished = adapter.execute()
+    except Rejected:
+        if failures:
+            stage, failure = failures[0]
+            raise AssertionError(f"Simulated controller failed in {stage}") from failure
+        raise
     assert stages == ["publication", "preflight", "helper", "delivery", "cache", "verify", "restore"]
     assert finished["state"] == "completed" and finished["native_writer_proof_claimed"] is False
     result = released["result"]
