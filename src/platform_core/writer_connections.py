@@ -28,6 +28,7 @@ from platform_core.writer_operator import RetainedWriterSelection, _private_json
 
 REGION = "us-east-1"
 CLUSTER = "idp-development"
+POD_IDENTITY_ADDON = "eks-pod-identity-agent"
 ENDPOINTS = {
     "sts": "https://sts.us-east-1.amazonaws.com",
     "s3": "https://s3.us-east-1.amazonaws.com",
@@ -42,7 +43,7 @@ READS = {
         "get_public_access_block",
         "get_bucket_ownership_controls",
     },
-    "eks": {"describe_cluster"},
+    "eks": {"describe_cluster", "describe_addon"},
 }
 
 
@@ -218,6 +219,8 @@ class OriginalAwsReads:
                 "ExpectedBucketOwner": self.identity.context["account_id"],
             }
             if service == "s3"
+            else {"clusterName": CLUSTER, "addonName": POD_IDENTITY_ADDON}
+            if method == "describe_addon" and service == "eks"
             else {"name": CLUSTER}
             if service == "eks"
             else {}
@@ -252,6 +255,10 @@ class OriginalAwsReads:
                     host = bucket + "." + host
                     path = "/"
                 frozen_s3(client)
+            elif service == "eks":
+                path = "/clusters/" + CLUSTER
+                if method == "describe_addon":
+                    path += "/addons/" + POD_IDENTITY_ADDON
             address = urlsplit(request.url)
             require(
                 not sent
@@ -273,6 +280,11 @@ class OriginalAwsReads:
                 and (path is None or address.path == path),
                 "writer_connection_frozen_single_send",
             )
+            if service == "eks":
+                require(
+                    request.method == "GET" and not address.query and not address.fragment,
+                    "writer_connection_fixed_eks_read",
+                )
             sent = True
             self.requests += 1
 

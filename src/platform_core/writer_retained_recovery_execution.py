@@ -2,6 +2,8 @@
 
 import hashlib
 import re
+import threading
+from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass, fields
 from pathlib import Path
@@ -33,6 +35,50 @@ RECORDS = {
     "reserve_configuration": ("configuration", "reservation.json"),
     "send_configuration": ("configuration", "reservation.json"),
 }
+
+_ACTIVE_STAGE = ContextVar("retained_recovery_active_stage", default=None)
+
+
+@dataclass
+class _Stage:
+    path: Path
+    digest: str
+    scope_sha256: str
+    receipts_sha256: str
+    name: str
+    thread: int
+    claimed: bool = False
+    active: bool = True
+
+
+def claim_retained_stage(review, scope, name, receipts):
+    """Claim a running callback once. Files and copied scope data confer no lease."""
+    stage = _ACTIVE_STAGE.get()
+    require(
+        stage is not None
+        and stage.active
+        and not stage.claimed
+        and stage.thread == threading.get_ident()
+        and stage.path == review.path
+        and stage.digest == review.digest
+        and stage.scope_sha256 == checksum(scope)
+        and stage.receipts_sha256 == checksum(receipts)
+        and stage.name == name,
+        "retained_recovery_active_stage_required",
+    )
+    stage.claimed = True
+
+
+def _invoke(review, scope, stage, hooks, receipts):
+    owner = _Stage(
+        review.path, review.digest, checksum(scope), checksum(receipts), stage, threading.get_ident()
+    )
+    token = _ACTIVE_STAGE.set(owner)
+    try:
+        return getattr(hooks, stage)(deepcopy(scope), deepcopy(receipts))
+    finally:
+        owner.active = False
+        _ACTIVE_STAGE.reset(token)
 
 
 def _scope(review, plan, source_commit):
@@ -199,7 +245,7 @@ def execute_retained_recovery(manifest, manifest_sha256, *, source_commit, appro
                 if stage == "send_configuration":
                     state["configuration_send_entered"] = True
                 durable_save(progress, state)
-                result = getattr(hooks, stage)(deepcopy(scope), deepcopy(state["receipts"]))
+                result = _invoke(review, scope, stage, hooks, state["receipts"])
                 state["receipts"][stage] = _receipt(stage, result, scope, expected, state["receipts"])
                 review.current()
         except BaseException:

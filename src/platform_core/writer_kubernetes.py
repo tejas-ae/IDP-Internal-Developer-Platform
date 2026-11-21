@@ -28,7 +28,7 @@ from platform_core.holder_image_update import HolderImageUpdateJournal
 from platform_core.local_manifests import service_name
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import _PinnedFile
-from platform_core.writer_connections import CLUSTER, OriginalAwsReads
+from platform_core.writer_connections import CLUSTER, POD_IDENTITY_ADDON, OriginalAwsReads
 from platform_core.writer_installation import RetainedHolderInstallation
 from platform_core.writer_mailbox import quiet_http
 from platform_core.writer_messages import _json
@@ -41,6 +41,7 @@ from platform_core.writer_token_signing import local_operator_credential
 SELF = "/apis/authentication.k8s.io/v1/selfsubjectreviews"
 ACCESS = "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews"
 TOKEN = "/apis/authentication.k8s.io/v1/tokenreviews"
+AGENT = "/apis/apps/v1/namespaces/kube-system/daemonsets/" + POD_IDENTITY_ADDON
 SELF_BODY = {"apiVersion": "authentication.k8s.io/v1", "kind": "SelfSubjectReview"}
 ACCESS_BODY = {
     "apiVersion": "authorization.k8s.io/v1",
@@ -144,6 +145,7 @@ class OriginalKubernetesClient(httpx.Client):
         release=None,
         creation=None,
         image_update=None,
+        retained_review=None,
         local_signing=False,
         seconds=900,
         clock=None,
@@ -175,6 +177,8 @@ class OriginalKubernetesClient(httpx.Client):
         self.mutex = threading.Lock()
         self._last_request_diagnostic = None
         self.catalog, self.binding = catalog, None
+        self.retained_review = self._original_retained_review = retained_review
+        self._retained_paths = None
         self.startup = self._original_startup = startup
         self.release = self._original_release = release
         if release is not None:
@@ -206,6 +210,42 @@ class OriginalKubernetesClient(httpx.Client):
                 "writer_kube_current_original_action",
             )
             self._catalog()
+        if retained_review is not None:
+            from platform_core.writer_recovery_driver import _expectations
+            from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+            require(
+                type(retained_review) is StoppedPreparationReview
+                and catalog is not None
+                and all(value is None for value in (creation, startup, release, installation, image_update)),
+                "writer_kube_retained_review_components",
+            )
+            retained_review.current()
+            namespace = "idp-run-" + self.identity.selection.expected["service_id"].replace("-", "")
+            expected = _expectations(retained_review, retained_review.plan())
+            pod = expected["pod"]
+            require(
+                self.identity.selection.root == retained_review.runtime
+                and self.binding == retained_review.binding
+                and pod["namespace"] == namespace
+                and expected["service_account"]["name"] == "terraform"
+                and all(
+                    re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?", name)
+                    for name in (pod["name"], expected["secret_name"])
+                ),
+                "writer_kube_retained_review_scope",
+            )
+            prefix = "/api/v1/namespaces/" + namespace
+            self._retained_paths = frozenset(
+                (
+                    prefix,
+                    prefix + "/serviceaccounts/terraform",
+                    prefix + "/pods/" + pod["name"],
+                    prefix + "/secrets/" + expected["secret_name"],
+                    AGENT,
+                )
+            )
+        self._original_retained_paths = self._retained_paths
         if startup is not None:
             require(
                 isinstance(startup, HolderStartupBudget)
@@ -313,6 +353,12 @@ class OriginalKubernetesClient(httpx.Client):
 
     def _current(self):
         require(self.local_signing is self._original_local_signing, "writer_kube_signing_mode_changed")
+        require(
+            getattr(self, "retained_review", None) is getattr(self, "_original_retained_review", None)
+            and getattr(self, "_retained_paths", None) is getattr(self, "_original_retained_paths", None)
+            and (getattr(self, "retained_review", None) is None or not self.retained_review.closed),
+            "writer_kube_retained_review_changed",
+        )
         quiet_http()
         self.identity.current()
         self.aws.read()
@@ -488,6 +534,17 @@ class OriginalKubernetesClient(httpx.Client):
             "writer_kube_fixed_origin",
         )
         path = request.url.path
+        if getattr(self, "_retained_paths", None) is not None:
+            if request.method == "GET":
+                require(
+                    self.authenticated and path in self._retained_paths,
+                    "writer_kube_retained_fixed_read",
+                )
+                return
+            require(
+                request.method == "POST" and path in {SELF, ACCESS},
+                "writer_kube_retained_fixed_read",
+            )
         if request.method == "GET":
             pod = path.removeprefix(self.pod_prefix)
             require(

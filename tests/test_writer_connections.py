@@ -167,6 +167,23 @@ def test_real_sdk_clients_read_exact_existing_resources_without_capabilities(wir
         w["preview"].inspect()
 
 
+def test_retained_addon_read_uses_only_original_cluster_and_endpoint(wired):
+    _, w = wired
+    args = {"clusterName": connections.CLUSTER, "addonName": connections.POD_IDENTITY_ADDON}
+    w["replies"]["DescribeAddon"] = json.dumps({"addon": {"status": "ACTIVE"}})
+    for changed in ({**args, "clusterName": "other"}, {**args, "addonName": "other"}):
+        with pytest.raises(Rejected, match="fixed_read"):
+            w["preview"]._call("eks", "describe_addon", **changed)
+    assert not w["sends"]
+    assert w["preview"]._call("eks", "describe_addon", **args)["addon"] == {"status": "ACTIVE"}
+    [(service, operation, request)] = w["sends"]
+    assert (service, operation, request.method) == ("eks", "DescribeAddon", "GET")
+    assert (
+        request.url
+        == connections.ENDPOINTS["eks"] + "/clusters/idp-development/addons/eks-pod-identity-agent"
+    )
+
+
 @pytest.mark.parametrize("fault", ["mode", "symlink", "hardlink", "replaced", "changed"])
 def test_changed_or_unsafe_original_credentials_cannot_be_adopted(setup, fault):
     s = setup

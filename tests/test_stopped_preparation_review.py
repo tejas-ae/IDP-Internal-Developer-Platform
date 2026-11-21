@@ -59,7 +59,14 @@ def stopped(tmp_path):
             window_review=str(directories["execution"]),
         )
     )
-    cache_scope = dict(original_generation=25, restore=dict(configurationValues="{}"))
+    cache_scope = dict(
+        original_generation=25,
+        restore=dict(configurationValues="{}"),
+        addon_arn="arn:aws:eks:us-east-1:111122223333:addon/idp-development/eks-pod-identity-agent/original",
+        addon_version="v1.3.10-eksbuild.3",
+        daemonset_uid="original-agent",
+        original_daemonset_spec={"selector": {"matchLabels": {"app": "eks-pod-identity-agent"}}},
+    )
     scope = dict(
         binding=binding,
         controller_sha256="c" * 64,
@@ -138,6 +145,7 @@ def stopped(tmp_path):
         delivery=dict(
             binding=binding,
             scope=dict(source=scope["source_commit"]),
+            nonce="old-delivery-nonce",
             steps=dict(
                 secret=dict(state="checked"),
                 dispatch=dict(state="checked", response=dict(workflow_run_id=123)),

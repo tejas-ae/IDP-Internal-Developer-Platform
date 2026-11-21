@@ -21,6 +21,14 @@ The review command remains read-only. The separate execution module wires the st
 3. Bind the new configuration reservation to the retained helper, original creation record and both new journal digests.
 4. Repeat the account observations and recheck the journal digests. Record entry into the send stage before invoking it once. Require a distinct acknowledgment record for the exact same target.
 
-The tests exercise these stages with simulated adapters and temporary journals. A lost send response leaves the entry consumed and the partial records available for review. The execution module finishes at configuration acknowledgment and records writer verification as incomplete. The working-account adapters and their source attestation, fresh authenticated observations and a new owner approval are required before a live entry.
+The tests exercise these stages with simulated adapters and temporary journals. A lost send response leaves the entry consumed and the partial records available for review. The execution module finishes at configuration acknowledgment and records writer verification as incomplete.
+
+## Working-account observation and reservation
+
+The account adapter binds the checked source archive to the retained manifest and the original AWS, Kubernetes and GitHub readers. The authenticated Kubernetes observation client allows only five fixed GET routes for this review. It reads the original namespace, service account, exact helper, exact configuration name and credential-agent DaemonSet. AWS rechecks the caller and reads the single existing add-on. GitHub reads the original failed run and job. The add-on ARN/version, DaemonSet identity/spec, restored generation and readiness must all match the original review.
+
+The configuration stage consumes an in-memory lease bound to its scope, preceding receipts and executing thread. It checks the original creation pin and the distinct new delivery's journal, account, bucket, run and nonce. It renders the configuration from the verified successor publisher context and saves only its digest to the separate reservation. The original publisher clock is checked around reservation and before and after the final account read, so an expired preparation stops before the sender is invoked. The old configuration claim and original files stay intact.
+
+The account adapter is verified with simulated AWS, GitHub and Kubernetes replies. The retained manifest independently passes the file-only input checks. The native delivery/coordinator and prepared sender still need to be composed for this particular retained ancestry. Fresh authenticated review and a new explicit owner approval remain required for any live entry.
 
 The real retained manifest passed the read-only driver check. The focused local suite passed **140 tests**, including the execution wiring, prior custody checks and startup budgets. The hosted run for the earlier timing fix failed after 4,606 unit tests passed. Its failure was in the acknowledged-controller integration fixture, before the downstream verification jobs ran. [Timing-fix CI](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44947081049).
