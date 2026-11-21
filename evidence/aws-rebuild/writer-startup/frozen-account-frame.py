@@ -7,6 +7,7 @@ The separately approved caller owns the single adapter invocation.
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 from contextlib import ExitStack, contextmanager
 from dataclasses import replace
@@ -47,6 +48,24 @@ from platform_core.writer_successor_secret_review import SuccessorSecretAcknowle
 def require(condition, reason):
     if not condition:
         raise ValueError(reason)
+
+
+def published_commit(github, publication):
+    require(type(publication) is str and re.fullmatch(r"[a-f0-9]{40}", publication), "publication_commit")
+    # PrivateGithubDelivery.read accepts only its fixed bootstrap routes.
+    # Commit metadata uses the same explicit GET path as historical run reads.
+    return json.loads(
+        github._run(
+            [
+                "api",
+                "--method",
+                "GET",
+                f"repos/{REPOSITORY}/git/commits/{publication}",
+                "--hostname",
+                "github.com",
+            ]
+        )
+    )
 
 
 @contextmanager
@@ -370,7 +389,7 @@ def open_frame(bundle, publication):
                 github.read("git/ref/heads/main")["object"]["sha"] == verified.source_commit,
                 "published_main_changed",
             )
-            remote = github.read("git/commits/" + publication)
+            remote = published_commit(github, publication)
             require(
                 remote["sha"] == publication
                 and remote["tree"]["sha"]

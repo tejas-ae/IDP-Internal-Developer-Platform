@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "classification": "Offline correction before authenticated account review",
+  "source_commit": "d546ec2649c8fa6891e5b90c463c3e1675966f30",
+  "scope_sha256": "e0c8361c799484692cce76b847583ba52220d6f54766f225fbaf576b9e8cf120",
+  "previous_entry_publication": "ce418b8b141e987a231311dcb75a517b20c031c6",
+  "diagnosis": "PrivateGithubDelivery.read rejects git/commits; use its existing explicit GET path.",
+  "scope_changed": false,
+  "core_source_changed": false,
+  "cache_tokens_changed": false,
+  "regression_counts": {
+    "tests": 142,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "new_entry_cases": 56,
+  "existing_adapter_native_cases": 86,
+  "regression_report_sha256": "82e972408bc8cb4dd6998ac85ad5cca20347aebd460ed1997998676faf5b87d4",
+  "supplemental_sha256": {
+    "frozen-account-entry.py": "692be33b8ebb1d48945baae59708d3c70660ac264c59e48620b70e190cb965f6",
+    "frozen-account-frame.py": "cfff948fa6f9631e3c9aa9a436c421a07b7262ac9697cbfed83022e4ef5bfbb6",
+    "frozen-entry.json": "2ba84582e480e9ac7679e9ea297d375b34488d9f257deabff376f8262205e47a",
+    "test_frozen_account_entry.py": "50cfb5b1f31145536ff5bb64a64d526ca069d2bd33430b505b112bbc8385a874"
+  },
+  "native_effects": 0,
+  "live_retry_authorized": false,
+  "teardown": false
+}

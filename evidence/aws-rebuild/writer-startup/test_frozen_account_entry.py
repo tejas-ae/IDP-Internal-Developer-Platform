@@ -487,3 +487,43 @@ def test_any_existing_progress_blocks_another_entry(frozen_bundle, retained):
     path.write_bytes(b"retained partial state")
     with pytest.raises(ValueError, match="retained_entry_or_progress_exists"):
         b.unconsumed()
+
+
+@pytest.mark.parametrize("publication", ["3" * 40, "main", "3" * 39, "3" * 40 + "/unexpected"])
+def test_commit_lookup_uses_the_real_delivery_clients_explicit_get_route(entry, publication):
+    from platform_core.writer_context import REPOSITORY
+    from platform_core.writer_delivery import PrivateGithubDelivery
+
+    spec = importlib.util.spec_from_file_location(
+        "offline_frame_route", entry.HERE.with_name("frozen-account-frame.py")
+    )
+    frame = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(frame)
+    github = object.__new__(PrivateGithubDelivery)
+    calls = []
+
+    def send(args):
+        calls.append(args)
+        return json.dumps({"sha": publication, "tree": {"sha": "4" * 40}}).encode()
+
+    github._run = send
+    if publication != "3" * 40:
+        with pytest.raises(ValueError, match="publication_commit"):
+            frame.published_commit(github, publication)
+        assert not calls
+        return
+    # Preserve the original stop: this is not an accepted bootstrap read route.
+    with pytest.raises(Exception, match="publisher_delivery_fixed_read"):
+        github.read("git/commits/" + publication)
+    assert not calls
+    assert frame.published_commit(github, publication)["sha"] == publication
+    assert calls == [
+        [
+            "api",
+            "--method",
+            "GET",
+            f"repos/{REPOSITORY}/git/commits/{publication}",
+            "--hostname",
+            "github.com",
+        ]
+    ]

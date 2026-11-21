@@ -51,3 +51,9 @@ The regression checks cover missing/foreign/duplicate/integer approvals, source/
 Offline preservation verifies all 162 retained pins, 418 runtime inputs, nineteen frozen inputs and 487 review-source inputs. No new database snapshot or account observation is claimed. Existing live writer evidence, accepted-work reconciliation, ordered lifecycle/removal/recovery acceptance, final captures and video remain pending. No live retry, account change, resource deletion or teardown occurred in this work.
 
 Date: November 21, 2026, America/New_York.
+
+## Commit lookup correction before account review
+
+The follow-up review found that `PrivateGithubDelivery.read` accepts only fixed bootstrap routes, so it refuses a commit-metadata suffix. Preserve the original 138-case result as historical offline evidence. The frame now uses the existing explicit GET path for commit metadata, just as it does for historical run metadata; it adds no route or permission to the core client. Four regressions use the actual client and reproduce the original fixed-route rejection, validate the exact GET request and reject malformed commit identifiers before sending. The corrected supplemental suite passes **142 cases: 56 entry cases plus 86 existing adapter/native cases**. [Correction receipt](../evidence/aws-rebuild/writer-startup/frozen-entry-route-correction.json).
+
+The scope, nineteen frozen input hashes, cache request tokens and all 487 verified core inputs remain unchanged. This correction is separately tested locally; it is not covered by the prior full-source CI result. Explicitly requested read-only diagnostics may reconstruct the frame with execution/hooks blocked, without creating approval or entry claims. That diagnostic work grants no live lease and does not replace the approved entry's fresh reconstruction or native preflight.
