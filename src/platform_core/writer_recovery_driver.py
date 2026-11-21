@@ -62,12 +62,19 @@ def _expectations(review, plan):
 
 def _rehearse(observations, expected):
     require(
-        type(observations) is dict
-        and observations.get("kind") == "offline-rehearsal"
-        and set(observations)
-        == {"kind", "namespace", "service_account", "pod", "configuration", "run", "job", "cache"}
-        and all(type(value) is dict for k, value in observations.items() if k != "kind"),
+        type(observations) is dict and observations.get("kind") == "offline-rehearsal",
         "recovery_driver_rehearsal_shape",
+    )
+    _check_observations({key: value for key, value in observations.items() if key != "kind"}, expected)
+
+
+def _check_observations(observations, expected):
+    require(
+        type(observations) is dict
+        and set(observations)
+        == {"namespace", "service_account", "pod", "configuration", "run", "job", "cache"}
+        and all(type(value) is dict for value in observations.values()),
+        "recovery_driver_observation_shape",
     )
     for key in ("namespace", "service_account", "pod"):
         pin = expected[key]

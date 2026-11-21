@@ -1,0 +1,217 @@
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from test_writer_recovery_driver import rehearsal_for
+
+from platform_core.deletion_inventory import checksum
+from platform_core.publication_fence import durable_save
+from platform_core.runner_contract import Rejected
+from platform_core.writer_operator import _private_json
+from platform_core.writer_retained_recovery_execution import (
+    RetainedRecoveryHooks,
+    execute_retained_recovery,
+    prepare_scope,
+)
+
+pytest_plugins = ("test_stopped_preparation_review",)
+
+
+@pytest.fixture
+def recovery(stopped, tmp_path):
+    review = stopped["freeze"]()
+    source = "2" * 40
+    scope = prepare_scope(review.path, review.digest, source_commit=source)
+    paths = {name: Path(value) for name, value in scope["paths"].items()}
+    cloud = paths["coordinator"].parents[1]
+    progress = cloud / f"writer-retained-recovery-{paths['coordinator'].name}.progress.json"
+    entry = progress.with_suffix("").with_suffix(".entry.json")
+    approval = tmp_path / "approved.json"
+    authority = {
+        "scope_sha256": checksum(scope),
+        "controller_sha256": scope["controller_sha256"],
+        "published_scope_commit": source,
+        "explicit_owner_approval": True,
+    }
+    durable_save(approval, authority)
+    observations = rehearsal_for(stopped)
+    del observations["kind"]
+    original = {name: path.read_bytes() for name, path in stopped["paths"].items()}
+    calls = []
+    pod = scope["retained_helper_pin"]
+
+    def observe(current):
+        calls.append("observe")
+        assert current == scope
+        return observations
+
+    def record(name, filename, **receipt):
+        path = paths[name] / filename
+        path.parent.parent.mkdir(mode=0o700, exist_ok=True)
+        durable_save(path, receipt)
+        return {**receipt, "record_sha256": _private_json(path)[1]}
+
+    def coordinator(current, prior):
+        calls.append("coordinator")
+        assert current == scope and prior == {}
+        return record(
+            "coordinator", "preparation.json", path=str(paths["coordinator"]), helper_uid=pod["uid"]
+        )
+
+    def delivery(current, prior):
+        calls.append("delivery")
+        assert current == scope and set(prior) == {"prepare_coordinator"}
+        return record(
+            "delivery",
+            "delivery.json",
+            path=str(paths["delivery"]),
+            source_commit=source,
+            run_id=789,
+            attempt=1,
+        )
+
+    def reserve(current, prior):
+        calls.append("reserve")
+        assert current == scope
+        return record(
+            "configuration",
+            "reservation.json",
+            path=str(paths["configuration"]),
+            helper_uid=pod["uid"],
+            configuration_name="holder-profile",
+            creation_sha256=scope["parent_digests"]["creation"],
+            coordinator_sha256=prior["prepare_coordinator"]["record_sha256"],
+            delivery_sha256=prior["prepare_delivery"]["record_sha256"],
+        )
+
+    def send(current, prior):
+        calls.append("send")
+        assert current == scope
+        pending, _ = _private_json(progress)
+        assert pending["stage"] == "send_configuration" and pending["receipts"] == prior
+        assert pending["configuration_send_entered"] is True
+        assert _private_json(entry)[0]["state"] == "entered"
+        return record(
+            "configuration",
+            "reservation.json",
+            helper_uid=pod["uid"],
+            namespace=pod["namespace"],
+            configuration_name="holder-profile",
+            reservation_sha256=prior["reserve_configuration"]["record_sha256"],
+            acknowledged=True,
+        )
+
+    hooks = RetainedRecoveryHooks(observe, coordinator, delivery, reserve, send)
+
+    def execute(selected=hooks, **changes):
+        return execute_retained_recovery(
+            review.path,
+            review.digest,
+            **{"source_commit": source, "approval": approval, "hooks": selected, **changes},
+        )
+
+    yield dict(
+        stopped=stopped,
+        paths=paths,
+        entry=entry,
+        progress=progress,
+        approval=approval,
+        authority=authority,
+        observations=observations,
+        calls=calls,
+        observe=observe,
+        delivery=delivery,
+        send=send,
+        hooks=hooks,
+        execute=execute,
+    )
+    assert {name: path.read_bytes() for name, path in stopped["paths"].items()} == original
+
+
+def test_wiring_reuses_retained_helper_with_independent_one_use_records(recovery):
+    result = recovery["execute"]()
+    assert recovery["calls"] == ["observe", "coordinator", "delivery", "reserve", "observe", "send"]
+    assert result["state"] == "configuration_acknowledged"
+    assert result["writer_verification_complete"] is False
+    assert result == _private_json(recovery["progress"])[0]
+    assert set(result["receipts"]) == {
+        "prepare_coordinator",
+        "prepare_delivery",
+        "reserve_configuration",
+        "send_configuration",
+    }
+    with pytest.raises(Rejected, match="recovery_already_started"):
+        recovery["execute"]()
+    assert recovery["calls"].count("send") == 1
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("scope_sha256", "0" * 64),
+        ("controller_sha256", "0" * 64),
+        ("published_scope_commit", "1" * 40),
+        ("explicit_owner_approval", 1),
+    ],
+)
+def test_approval_mismatch_stops_before_preflight(recovery, field, value):
+    durable_save(recovery["approval"], {**recovery["authority"], field: value})
+    with pytest.raises(Rejected, match="approval_mismatch"):
+        recovery["execute"]()
+    assert not recovery["calls"] and not recovery["entry"].exists()
+
+
+def test_failed_preflight_consumes_entry_without_creating_recovery_paths(recovery):
+    rehearsal = rehearsal_for(recovery["stopped"])
+    hooks = replace(recovery["hooks"], observe_retained=lambda _: rehearsal)
+    with pytest.raises(Rejected, match="stopped_requires_review"):
+        recovery["execute"](hooks)
+    assert not any(path.exists() for path in recovery["paths"].values())
+    assert _private_json(recovery["progress"])[0]["stage"] == "read_only_preflight"
+    with pytest.raises(Rejected, match="path_already_occupied"):
+        recovery["execute"]()
+    assert not recovery["calls"]
+
+
+@pytest.mark.parametrize("drift", ["configuration_now_present", "coordinator_changed"])
+def test_send_refuses_fresh_observation_or_record_drift(recovery, drift):
+    def observe(scope):
+        observed = recovery["observe"](scope)
+        if recovery["calls"].count("observe") == 2:
+            if drift == "configuration_now_present":
+                observed["configuration"]["http_status"] = 200
+            else:
+                durable_save(recovery["paths"]["coordinator"] / "preparation.json", {"changed": True})
+        return observed
+
+    with pytest.raises(Rejected, match="stopped_requires_review"):
+        recovery["execute"](replace(recovery["hooks"], observe_retained=observe))
+    progress, _ = _private_json(recovery["progress"])
+    assert progress["stage"] == "send_configuration" and "send_configuration" not in progress["receipts"]
+    assert progress["configuration_send_entered"] is False
+    assert "send" not in recovery["calls"]
+
+
+def test_rejects_a_delivery_pointing_to_the_failed_original_run(recovery):
+    def delivery(scope, prior):
+        return {**recovery["delivery"](scope, prior), "run_id": recovery["observations"]["run"]["id"]}
+
+    with pytest.raises(Rejected, match="stopped_requires_review"):
+        recovery["execute"](replace(recovery["hooks"], prepare_delivery=delivery))
+    assert recovery["calls"] == ["observe", "coordinator", "delivery"]
+
+
+def test_lost_acknowledgment_preserves_partial_state_and_cannot_replay(recovery):
+    def uncertain(scope, prior):
+        recovery["send"](scope, prior)
+        raise TimeoutError("simulated response loss")
+
+    with pytest.raises(Rejected, match="stopped_requires_review"):
+        recovery["execute"](replace(recovery["hooks"], send_configuration=uncertain))
+    progress, _ = _private_json(recovery["progress"])
+    assert progress["state"] == "stopped_requires_review"
+    assert progress["stage"] == "send_configuration" and "send_configuration" not in progress["receipts"]
+    assert progress["configuration_send_entered"] is True
+    with pytest.raises(Rejected, match="recovery_already_started"):
+        recovery["execute"]()
+    assert recovery["calls"].count("send") == 1
