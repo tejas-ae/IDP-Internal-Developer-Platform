@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "classification": "Observed result of one explicitly approved bounded attempt; writer verification incomplete",
+  "approved_entry_publication": "913bfb9110000481cc060910e048ae1f281c83c6",
+  "source_commit": "d546ec2649c8fa6891e5b90c463c3e1675966f30",
+  "scope_sha256": "e0c8361c799484692cce76b847583ba52220d6f54766f225fbaf576b9e8cf120",
+  "controller_sha256": "1ae2c1d11d44e244665fe8776f01afe35fa4150a3c81b723e8e996887a0b22ed",
+  "owner_approval_recorded": true,
+  "one_entry_consumed": true,
+  "outer_state": "stopped_requires_review",
+  "execution_state": "stopped_requires_review",
+  "execution_stages": {
+    "apply_cache": "returned",
+    "prepare_delivery": "returned",
+    "replace_helper": "returned",
+    "verify_writers": "entered"
+  },
+  "helper_maintenance": {
+    "stage": "scheduled_pending_secret_absent",
+    "pod_creations_requested": 1,
+    "pod_deletions_requested": 1,
+    "secret_deletions_requested": 1,
+    "secrets_created": 0,
+    "process_started": false
+  },
+  "holding_job": {
+    "run_id": 44932244260,
+    "job_id": 136931193295,
+    "attempt": 1,
+    "source": "d546ec2649c8fa6891e5b90c463c3e1675966f30",
+    "conclusion": "failure",
+    "failed_step": "Hold the original writer session",
+    "step_started_at": "2026-11-21T17:50:56Z",
+    "step_completed_at": "2026-11-21T17:52:58Z",
+    "reason": "profile_fetch_deadline",
+    "profile_fetch_window_seconds": 120,
+    "grant_created_at": "2026-11-21T17:46:24+00:00",
+    "grant_expires_at": "2026-11-21T18:01:24+00:00",
+    "safe_diagnostics": {
+      "log_sha256": "33f40b2bb1d623adbd3fd2a8e6297fee1dab8a7fe871eb27f014f711898f9068",
+      "log_bytes": 2581,
+      "allowlisted_diagnostic_codes": [
+        "profile_fetch_deadline"
+      ],
+      "diagnostic_rows": [
+        {
+          "reason": "profile_fetch_deadline",
+          "stage": "profile_fetch"
+        }
+      ]
+    }
+  },
+  "startup_diagnostics": {
+    "checkpoints": [
+      {
+        "elapsed_seconds": 339.22709041601047,
+        "milestone": "publisher_ready"
+      },
+      {
+        "elapsed_seconds": 352.93858454102883,
+        "milestone": "deployment_observed"
+      },
+      {
+        "elapsed_seconds": 380.4801236250205,
+        "milestone": "sources_prepared"
+      }
+    ],
+    "last_request": {
+      "checkpoints": [
+        {
+          "elapsed_seconds": 1.9851905839750543,
+          "stage": "validation"
+        },
+        {
+          "elapsed_seconds": 1.9855075840023346,
+          "stage": "operator_token"
+        },
+        {
+          "elapsed_seconds": 3.9686889169970527,
+          "stage": "request_budget"
+        },
+        {
+          "elapsed_seconds": 4.032930749992374,
+          "stage": "http_headers"
+        },
+        {
+          "elapsed_seconds": 4.033046583994292,
+          "stage": "response_body"
+        },
+        {
+          "elapsed_seconds": 6.044884375005495,
+          "stage": "final_budget"
+        }
+      ],
+      "outcome": "complete",
+      "stage": "complete"
+    },
+    "last_request_is_not_necessarily_failure_cause": true,
+    "outcome": "stopped",
+    "request_diagnostic_status": "available",
+    "schema": 1,
+    "timing_origin": "verify_writers_entry_not_native_process_start"
+  },
+  "stop": {
+    "trigger": "Completed holding-job failure and later expiration of the original fifteen-minute grant; stop the still-running local setup without renewal",
+    "method": "One SIGINT delivered to the verified original process; existing BaseException/finally path retained state and performed owned cache restoration",
+    "stopped_at": "2026-11-21T18:02:35.599340+00:00",
+    "automatic_retry": false
+  },
+  "cache": {
+    "apply_result": "verified",
+    "restore_result": "verified",
+    "controller_restoration": "owned_hook_returned",
+    "independent_observation": {
+      "status": "ACTIVE",
+      "default_configuration": true,
+      "generation": 27,
+      "observed_generation": 27,
+      "ready": true,
+      "addon_healthy": true
+    }
+  },
+  "helper": {
+    "present": true,
+    "configuration_present": false,
+    "creation_record_present": true,
+    "phase": "Pending",
+    "restart_count": 0,
+    "container_state": [
+      "waiting"
+    ],
+    "matches_creation_acknowledgment": true
+  },
+  "configuration_slot": {
+    "send_claimed": true,
+    "dispatched": true,
+    "acknowledged": false,
+    "independently_observed_absent": true,
+    "resend_authorized": false
+  },
+  "application": {
+    "present": true,
+    "health": "Healthy",
+    "sync": "Synced",
+    "public_endpoint_probed": false
+  },
+  "service_barriers": {
+    "publisher": {
+      "original_inline_names_preserved": true,
+      "additional_inline_count": 0,
+      "exact_service_deny_count": 0
+    },
+    "runner": {
+      "original_inline_names_preserved": true,
+      "additional_inline_count": 0,
+      "exact_service_deny_count": 0
+    },
+    "repository": {
+      "present": false,
+      "exact_service_deny": false
+    }
+  },
+  "terraform_state": {
+    "observed_at": "2026-11-21T18:06:14.420559+00:00",
+    "classification": "Read-only correction of the observer checksum interpretation",
+    "canonical_state_hash_matches": true,
+    "state_object_version_matches": true,
+    "state_lineage_matches": true,
+    "state_serial_matches": true,
+    "original_false_raw_byte_comparison_preserved": true,
+    "diagnosis": "The frozen runner target uses checksum(parsed_state), not SHA256(raw_S3_bytes).",
+    "persistent_writes": 0,
+    "writer_credentials_requested": 0,
+    "live_retry": false,
+    "teardown": false
+  },
+  "custody": {
+    "catalog_snapshots_unchanged": 25,
+    "retained_pins_unchanged": 162,
+    "runtime_inputs_unchanged": 418,
+    "frozen_inputs_unchanged": 19,
+    "verified_source_inputs_unchanged": 487
+  },
+  "verification_complete": false,
+  "complete_writer_result_present": false,
+  "runner_authenticated_record_present": false,
+  "proof_admissions": 0,
+  "application_resource_deletions": 0,
+  "shared_teardown": false,
+  "automatic_retry": false,
+  "physical_credential_absence_proven": false,
+  "observer_diagnostics": {
+    "first_readback_stopped_before_native_reads": "Observer omitted catalog.inspect before constructing the catalog-bound client; the original refusal and corrected read-only observation are retained.",
+    "state_hash_interpretation": "Initial observer compared raw S3 bytes with the frozen canonical parsed-state checksum. Corrected read-only comparison matches canonical checksum and exact object version; both outputs remain retained."
+  },
+  "artifact_sha256": {
+    "owner-approval.json": "09d4254221e44786b4cbf73317be70271e03fb464edb0916ab791b578a586152",
+    "expired-attempt-stop-intent.json": "1a9116615e01502b05034d0a1b086bf376c2706c34fb3e0098d97fe4e76c849f",
+    "pending-helper-native-observation.json": "41d2df612026684eb32315b110977a9b73b77d98bbbc22b2bd154b3edd8ba37b",
+    "independent-readback/stopped.json": "3878d2cacae2db2fd6ee8ccf4fe0d2147d69a0912f80ed3e4efe5c5eacb8e7b8",
+    "independent-readback-2/result.json": "7df2701aaf7d858dd4a2b71c6905063c614eda8c1e258f10a49e4f2555b369c3",
+    "canonical-state-readback.json": "78b10992d069ece299676d192f80909e7f447ec918db78f4e89de9d2b2ba675f",
+    "holding-job-failed.log": "33f40b2bb1d623adbd3fd2a8e6297fee1dab8a7fe871eb27f014f711898f9068",
+    "holding-job-safe-diagnostics.json": "f34c1c1fbdcbb30f5896dd2677df8d305cbefe3a6751f81d05b5c7e19474bc36",
+    "process-sample.txt": "dbae8d47adf3b2cf48fc9ebb4318b696709029714774c5998b3ed1b02eb21df6"
+  },
+  "next_safe_work": "Offline timing/recovery analysis for the retained unstarted helper, claimed/unacknowledged configuration and failed publisher delivery. Preserve all claims; no live retry, resend or teardown without fresh explicit approval.",
+  "consumed_entry_guard_refused_read_only_reentry_check": true
+}

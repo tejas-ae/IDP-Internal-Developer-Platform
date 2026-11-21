@@ -2,6 +2,8 @@
 
 This is the approval walkthrough for the existing `demo-team / release-75070aaa68ca` action in `us-east-1`. It grants no authority by itself. The exact scope remains **`e0c8361c799484692cce76b847583ba52220d6f54766f225fbaf576b9e8cf120`**; the verified source and core controller remain those in the [frozen entry guide](FROZEN_EXECUTION_ENTRY.md). Keep `main` pinned to source `d546ec2649c8fa6891e5b90c463c3e1675966f30`.
 
+The owner subsequently approved entry `913bfb9` once. [Its observed attempt is now stopped and consumed](FROZEN_ENTRY_OBSERVED_RESULT.md), with default caching restored and the unstarted successor retained. The walkthrough below describes that historical approval; it authorizes no retry.
+
 ## What the attempt is intended to establish
 
 The remaining writer test must observe both publisher and runner credentials before and after the service's write barriers. It checks actual allowed operations first, then the expected refusals under the barriers. A passing source suite or read-only permission review cannot supply these results. Successful execution still does not admit SQL proof or complete the project's remaining lifecycle acceptance.

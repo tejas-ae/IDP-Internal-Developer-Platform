@@ -1,6 +1,6 @@
 # Final writer verification review
 
-This document proposes one bounded verification attempt for `demo-team / release-75070aaa68ca`. **It is not approved or started.** No execution hook, writer credential request, resource deletion or teardown occurs in this review. Earlier one-use approvals remain consumed.
+This document records the proposal for one bounded verification attempt for `demo-team / release-75070aaa68ca`. Its initial review performed no execution hook, writer credential request, resource deletion or teardown. The owner subsequently approved published entry `913bfb9` once; [that attempt is now consumed and stopped, with cache defaults independently restored](FROZEN_ENTRY_OBSERVED_RESULT.md). No new live retry or teardown is authorized. The proposed scope and historical observations below remain unchanged.
 
 The exact private scope is **`e0c8361c799484692cce76b847583ba52220d6f54766f225fbaf576b9e8cf120`**. Its controller is **`1ae2c1d11d44e244665fe8776f01afe35fa4150a3c81b723e8e996887a0b22ed`**, from complete verified source **`d546ec2649c8fa6891e5b90c463c3e1675966f30`**. The original claim/reservation/delivery parents fix one execution location; a new document or process cannot create another one.
 

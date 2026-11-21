@@ -1,6 +1,6 @@
 # Frozen writer execution entry
 
-The bounded entry is prepared and reviewed offline. **No live attempt is approved or started.** Its scope is the [existing final review](FINAL_WRITER_REVIEW.md), unchanged:
+The bounded entry was prepared and reviewed offline, then entry `913bfb9` received one explicit owner approval. **That attempt is now consumed and stopped; writer verification remains incomplete and cache defaults are independently verified restored.** No new live retry is approved. See the [observed result](FROZEN_ENTRY_OBSERVED_RESULT.md). Its scope is the [existing final review](FINAL_WRITER_REVIEW.md), unchanged:
 
 - Source: `d546ec2649c8fa6891e5b90c463c3e1675966f30`.
 - Scope: `e0c8361c799484692cce76b847583ba52220d6f54766f225fbaf576b9e8cf120`.
@@ -59,3 +59,5 @@ The follow-up review found that `PrivateGithubDelivery.read` accepts only fixed 
 The scope, nineteen frozen input hashes, cache request tokens and all 487 verified core inputs remain unchanged. This correction is separately tested locally; it is not covered by the prior full-source CI result. Explicitly requested read-only diagnostics may reconstruct the frame with execution/hooks blocked, without creating approval or entry claims. That diagnostic work grants no live lease and does not replace the approved entry's fresh reconstruction or native preflight.
 
 The subsequent owner-requested [fresh read-only review and scope walkthrough](FROZEN_SCOPE_WALKTHROUGH.md) pass using the corrected published entry. They verify exact scope/current custody and permissions without an execution hook or claim. Approval remains absent and is still required before one live attempt; no automatic retry or teardown is authorized.
+
+That paragraph records the earlier read-only snapshot. The owner subsequently approved entry `913bfb9` once. The [actual attempt stopped](FROZEN_ENTRY_OBSERVED_RESULT.md) after the publisher's bootstrap deadline; the original controller restored caching and retained partial state. Outer/core entry claims and the configuration reservation remain. Check mode must now refuse retained progress. Do not remove claims, replace approval or re-enter the original entry to obtain another attempt.
