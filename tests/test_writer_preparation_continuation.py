@@ -4470,6 +4470,7 @@ def stopped_native_manifest(t, stopped):
     old_scope["native"]["helper"] = {
         "canonical_child_directory": str(creation.directory),
         "new_pod_manifest": creation.plan.manifest(),
+        "predecessor_review": deepcopy(creation.replacement.review),
     }
     old_scope["native"]["workflow_id"] = publishing.selected["workflow_id"]
     values["assembled"]["recovery_plan"] = {
@@ -4581,13 +4582,21 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
     review, paths = stopped_native_manifest(t, stopped)
     original = {name: path.read_bytes() for name, path in paths.items()}
     t["creation"].close()
+    if not lost_ack:
+        changed = deepcopy(t["terminal_pod"])
+        changed["status"]["containerStatuses"][0]["state"]["terminated"]["exitCode"] += 1
+        with pytest.raises(Rejected, match="stopped_predecessor_mismatch"), review:
+            native.AcknowledgedSuccessorReplacement.from_stopped_review(
+                review, t["context"], changed, t["context"].preparation
+            )
+        review = type(review)(review.path, review.digest)
     with (
         review,
         native.open_stopped_creation(
             review,
             t["context"],
             t["terminal_pod"],
-            t["terminal_secret"],
+            None,
             objects["namespace"],
             objects["service_account"],
         ) as creation,

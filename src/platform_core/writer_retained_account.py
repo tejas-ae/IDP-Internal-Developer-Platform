@@ -32,6 +32,8 @@ ACCOUNT_INPUTS = (
     "writer_retained_verification.py",
     "writer_retained_recovery_execution.py",
     "writer_stopped_preparation.py",
+    "holder_acknowledged_replacement.py",
+    "writer_successor_secret_review.py",
     "writer_recovery_driver.py",
     "writer_connections.py",
     "writer_context.py",

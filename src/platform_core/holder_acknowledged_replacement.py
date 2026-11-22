@@ -6,6 +6,7 @@ from platform_core.writer_preparation_continuation import OriginalPreparationCon
 from platform_core.writer_prepared_recovery import PreparedStartupRecovery
 from platform_core.writer_successor_secret_review import (
     SuccessorSecretAcknowledgment,
+    failed_holder_termination,
     review_failed_successor_holder,
 )
 
@@ -40,6 +41,65 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
         )
         review_failed_successor_holder(acknowledgment, pod, secret)
         parent = acknowledgment.creation
+        self._initialize(
+            acknowledgment,
+            object_pin(pod, "Pod", parent.plan.name, parent.plan.namespace),
+            failed_holder_termination(pod, parent.plan.catalog.clock()),
+            writer_preparation,
+            existing_only,
+        )
+
+    @classmethod
+    def from_stopped_review(cls, review, context, terminal_pod, writer_preparation):
+        """Reopen the reviewed predecessor of the retained Pod after its Secret was retired."""
+        from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
+        from platform_core.writer_binding_recovery import BindingRecoveryContext
+        from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+        require(
+            cls is AcknowledgedSuccessorReplacement
+            and type(review) is StoppedPreparationReview
+            and type(context) is BindingRecoveryContext
+            and (
+                writer_preparation is context.preparation
+                or type(writer_preparation) is AcknowledgedPreparationSuccessor
+                and writer_preparation.stopped_review is review
+                and writer_preparation.context is context
+                and writer_preparation.create is False
+            ),
+            "acknowledged_replacement_stopped_context_required",
+        )
+        review.current()
+        context.current()
+        parent = context.creation
+        acknowledgment = context.acknowledgment
+        frozen = review._json("review")["scope"]["native"]["helper"]["predecessor_review"]
+        require(
+            parent.binding == review.binding
+            and parent.selection.root == review.runtime
+            and frozen["writer_preparation_scope"] == review._json("coordinator_receipt")["scope_sha256"],
+            "acknowledged_replacement_stopped_predecessor_mismatch",
+        )
+        retained = cls.__new__(cls)
+        retained._initialize(
+            acknowledgment,
+            object_pin(terminal_pod, "Pod", parent.plan.name, parent.plan.namespace),
+            failed_holder_termination(terminal_pod, parent.plan.catalog.clock()),
+            writer_preparation,
+            True,
+        )
+        # The parent coordinator records the same predecessor before it was wrapped
+        # in the coordinator used by the stopped replacement.
+        require(
+            retained.review["pod"] == acknowledgment.selected["pod"]
+            and retained.review == {**frozen, "writer_preparation_scope": writer_preparation.scope},
+            "acknowledged_replacement_stopped_predecessor_mismatch",
+        )
+        review.current()
+        return retained
+
+    def _initialize(self, acknowledgment, pod_pin, termination, writer_preparation, existing_only):
+        parent = acknowledgment.creation
         writer_preparation.match(parent.selection, parent.plan.catalog, parent.binding)
         if not existing_only and parent.replacement is not None:
             require(
@@ -58,13 +118,10 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
         self.review = {
             "parent_scope": parent.scope,
             "parent_record_sha256": self.parent_sha256,
-            "pod": object_pin(pod, "Pod", parent.plan.name, parent.plan.namespace),
+            "pod": pod_pin,
             "secret": acknowledgment.current(),
             "depth": self.depth,
-            "termination": {
-                k: pod["status"]["containerStatuses"][0]["state"]["terminated"].get(k)
-                for k in ("exitCode", "reason", "startedAt", "finishedAt")
-            },
+            "termination": termination,
             "writer_preparation_scope": writer_preparation.scope,
             "successor_ack_scope_sha256": self._ack_scope,
             "successor_ack_record_sha256": self._ack_hash,

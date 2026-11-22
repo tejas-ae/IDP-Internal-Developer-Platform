@@ -41,24 +41,27 @@ from platform_core.writer_stopped_preparation import StoppedPreparationReview
 def open_stopped_creation(review, context, terminal_pod, terminal_secret, namespace, service_account):
     """Recover existing-only ownership of the original partial coordinator and Pod journal."""
     require(type(review) is StoppedPreparationReview, "retained_native_stopped_review")
-    retained = AcknowledgedSuccessorReplacement(
-        context.acknowledgment,
-        terminal_pod,
-        terminal_secret,
-        writer_preparation=context.preparation,
-        existing_only=True,
-    )
-    with ExitStack() as stack:
-        predecessor = stack.enter_context(
-            AcknowledgedPreparationSuccessor(context, retained, create=False, stopped_review=review)
-        )
-        replacement = AcknowledgedSuccessorReplacement(
+
+    def replacement(preparation):
+        if terminal_secret is None:
+            return AcknowledgedSuccessorReplacement.from_stopped_review(
+                review, context, terminal_pod, preparation
+            )
+        return AcknowledgedSuccessorReplacement(
             context.acknowledgment,
             terminal_pod,
             terminal_secret,
-            writer_preparation=predecessor,
+            writer_preparation=preparation,
             existing_only=True,
         )
+
+    with ExitStack() as stack:
+        predecessor = stack.enter_context(
+            AcknowledgedPreparationSuccessor(
+                context, replacement(context.preparation), create=False, stopped_review=review
+            )
+        )
+        retained_replacement = replacement(predecessor)
         selected = review._json("selection")["selected"]
         plan = RunnerHolderPod(predecessor.catalog, context.creation.plan.image)
         require(
@@ -73,7 +76,7 @@ def open_stopped_creation(review, context, terminal_pod, terminal_secret, namesp
             "retained_native_stopped_creation_selection",
         )
         creation = stack.enter_context(
-            HolderCreationJournal(predecessor.selection, plan, replacement=replacement)
+            HolderCreationJournal(predecessor.selection, plan, replacement=retained_replacement)
         )
         require(
             str(creation.directory) == review.manifest["directories"]["creation"]["path"]

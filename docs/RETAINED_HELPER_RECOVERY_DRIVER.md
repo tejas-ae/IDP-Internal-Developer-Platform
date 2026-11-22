@@ -51,6 +51,8 @@ The S3 bootstrap sends the reviewed holder profile and private mailbox to the ex
 
 The default full-writer scope includes zero shared credential-cache updates. The runner collector refuses a later sample that reuses the old fingerprint.
 
+The stopped creation can be reopened after its predecessor Secret was retired. The existing-only reader validates the retained terminal Pod and the original acknowledgment against the approved predecessor review held by the stopped manifest. This carries forward the verified Secret identity and body digest through the acknowledgment. It requires the same original parent, coordinator and creation record before constructing the new reservation.
+
 ### Cache-aware verification
 
 Use `prepare_scope(..., verify_writers=True, cache_aware=True)` to review a separate scope. It binds the original default generation, the add-on identity and version, the DaemonSet UID and specification, and two requests with distinct deterministic tokens. The request bound is one temporary apply and one conditional restoration. Enable the same mode on the account reader and approved execution entry. A default-mode approval cannot open this window.

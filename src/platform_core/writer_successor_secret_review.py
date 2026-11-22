@@ -159,6 +159,41 @@ class SuccessorSecretAcknowledgment:
         return deepcopy(pin)
 
 
+def failed_holder_termination(pod, now):
+    status = pod.get("status", {})
+    containers = status.get("containerStatuses", [])
+    require(
+        status.get("phase") == "Failed"
+        and len(containers) == 1
+        and not status.get("initContainerStatuses")
+        and not status.get("ephemeralContainerStatuses")
+        and containers[0].get("name") == "holder"
+        and type(containers[0].get("restartCount")) is int
+        and containers[0]["restartCount"] == 0
+        and not containers[0].get("lastState")
+        and set(containers[0].get("state", {})) == {"terminated"},
+        "successor_ack_failed_unrestarted_holder",
+    )
+    ended = containers[0]["state"]["terminated"]
+    require(
+        type(ended.get("exitCode")) is int
+        and ended["exitCode"] != 0
+        and isinstance(ended.get("startedAt"), str)
+        and isinstance(ended.get("finishedAt"), str),
+        "successor_ack_failed_process",
+    )
+    try:
+        started = datetime.fromisoformat(ended["startedAt"].replace("Z", "+00:00"))
+        finished = datetime.fromisoformat(ended["finishedAt"].replace("Z", "+00:00"))
+        require(
+            started.tzinfo is not None and finished.tzinfo is not None and started <= finished <= now,
+            "successor_ack_terminal_times",
+        )
+    except ValueError, TypeError:
+        raise Rejected("successor_ack_terminal_times") from None
+    return {key: ended.get(key) for key in ("exitCode", "reason", "startedAt", "finishedAt")}
+
+
 def review_failed_successor_holder(acknowledgment, pod, secret):
     """Compare supplied snapshots, without claiming authenticated native reads.
 
@@ -187,39 +222,7 @@ def review_failed_successor_holder(acknowledgment, pod, secret):
         if k in secret["metadata"]
     }
     require(checksum(body) == acknowledgment.body_sha256, "successor_ack_configuration_changed")
-    status = pod.get("status", {})
-    containers = status.get("containerStatuses", [])
-    require(
-        status.get("phase") == "Failed"
-        and len(containers) == 1
-        and not status.get("initContainerStatuses")
-        and not status.get("ephemeralContainerStatuses")
-        and containers[0].get("name") == "holder"
-        and type(containers[0].get("restartCount")) is int
-        and containers[0]["restartCount"] == 0
-        and not containers[0].get("lastState")
-        and set(containers[0].get("state", {})) == {"terminated"},
-        "successor_ack_failed_unrestarted_holder",
-    )
-    ended = containers[0]["state"]["terminated"]
-    require(
-        type(ended.get("exitCode")) is int
-        and ended["exitCode"] != 0
-        and isinstance(ended.get("startedAt"), str)
-        and isinstance(ended.get("finishedAt"), str),
-        "successor_ack_failed_process",
-    )
-    try:
-        started = datetime.fromisoformat(ended["startedAt"].replace("Z", "+00:00"))
-        finished = datetime.fromisoformat(ended["finishedAt"].replace("Z", "+00:00"))
-        require(
-            started.tzinfo is not None
-            and finished.tzinfo is not None
-            and started <= finished <= creation.plan.catalog.clock(),
-            "successor_ack_terminal_times",
-        )
-    except ValueError, TypeError:
-        raise Rejected("successor_ack_terminal_times") from None
+    failed_holder_termination(pod, creation.plan.catalog.clock())
     acknowledgment.current()
     return {
         "schema": 1,
