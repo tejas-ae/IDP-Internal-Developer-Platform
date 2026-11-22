@@ -18,10 +18,11 @@ pytest_plugins = ("test_stopped_preparation_review",)
 
 
 @pytest.fixture
-def recovery(stopped, tmp_path):
+def recovery(stopped, tmp_path, request):
     review = stopped["freeze"]()
     source = "2" * 40
-    scope = prepare_scope(review.path, review.digest, source_commit=source)
+    full = getattr(request, "param", False)
+    scope = prepare_scope(review.path, review.digest, source_commit=source, verify_writers=full)
     paths = {name: Path(value) for name, value in scope["paths"].items()}
     cloud = paths["coordinator"].parents[1]
     progress = cloud / f"writer-retained-recovery-{paths['coordinator'].name}.progress.json"
@@ -101,13 +102,46 @@ def recovery(stopped, tmp_path):
             acknowledged=True,
         )
 
-    hooks = RetainedRecoveryHooks(observe, coordinator, delivery, reserve, send)
+    def verify(current, prior):
+        calls.append("verify")
+        assert current == scope and prior["send_configuration"]["acknowledged"] is True
+        updated_path = paths["delivery"] / "delivery.json"
+        durable_save(
+            updated_path,
+            {
+                "steps": {
+                    "secret": {"state": "checked"},
+                    "dispatch": {"state": "checked", "response": {"workflow_run_id": 789}},
+                    "publish": {"state": "checked"},
+                }
+            },
+        )
+        return record(
+            "coordinator",
+            "writer-verification.json",
+            scope_sha256=checksum(scope),
+            run_id=789,
+            configuration_sha256=prior["send_configuration"]["record_sha256"],
+            published_delivery_sha256=_private_json(updated_path)[1],
+            credential_samples=4,
+            publisher_denials=16,
+            runner_state_denials=2,
+            proofs_admitted=0,
+        )
+
+    hooks = RetainedRecoveryHooks(observe, coordinator, delivery, reserve, send, verify if full else None)
 
     def execute(selected=hooks, **changes):
         return execute_retained_recovery(
             review.path,
             review.digest,
-            **{"source_commit": source, "approval": approval, "hooks": selected, **changes},
+            **{
+                "source_commit": source,
+                "approval": approval,
+                "hooks": selected,
+                "verify_writers": full,
+                **changes,
+            },
         )
 
     yield dict(
@@ -124,6 +158,7 @@ def recovery(stopped, tmp_path):
         send=send,
         hooks=hooks,
         execute=execute,
+        partial_scope=prepare_scope(review.path, review.digest, source_commit=source),
     )
     assert {name: path.read_bytes() for name, path in stopped["paths"].items()} == original
 
@@ -213,5 +248,53 @@ def test_lost_acknowledgment_preserves_partial_state_and_cannot_replay(recovery)
     assert progress["stage"] == "send_configuration" and "send_configuration" not in progress["receipts"]
     assert progress["configuration_send_entered"] is True
     with pytest.raises(Rejected, match="recovery_already_started"):
+        recovery["execute"]()
+    assert recovery["calls"].count("send") == 1
+
+
+@pytest.mark.parametrize("recovery", [True], indirect=True)
+def test_full_verification_has_a_distinct_scope_and_checks_published_delivery(recovery):
+    durable_save(
+        recovery["approval"], {**recovery["authority"], "scope_sha256": checksum(recovery["partial_scope"])}
+    )
+    with pytest.raises(Rejected, match="approval_mismatch"):
+        recovery["execute"]()
+    assert not recovery["calls"] and not recovery["entry"].exists()
+    durable_save(recovery["approval"], recovery["authority"])
+    result = recovery["execute"]()
+    assert (
+        result["state"] == "writer_verification_observed" and result["writer_verification_complete"] is True
+    )
+    assert recovery["calls"] == ["observe", "coordinator", "delivery", "reserve", "observe", "send", "verify"]
+    assert result["receipts"]["verify_writers"]["proofs_admitted"] == 0
+
+
+@pytest.mark.parametrize("recovery", [True], indirect=True)
+@pytest.mark.parametrize("fault", ["unacknowledged_bootstrap", "short_denial_count", "lost_verification"])
+def test_failed_verification_preserves_configuration_and_refuses_replay(recovery, fault):
+    original = recovery["hooks"].verify_writers
+
+    def verify(scope, prior):
+        if fault == "lost_verification":
+            raise TimeoutError("simulated bootstrap response loss")
+        result = original(scope, prior)
+        if fault == "short_denial_count":
+            return {**result, "publisher_denials": 15}
+        delivery_path = recovery["paths"]["delivery"] / "delivery.json"
+        delivery, _ = _private_json(delivery_path)
+        delivery["steps"]["publish"]["state"] = "returned"
+        durable_save(delivery_path, delivery)
+        path = recovery["paths"]["coordinator"] / "writer-verification.json"
+        record, _ = _private_json(path)
+        record["published_delivery_sha256"] = _private_json(delivery_path)[1]
+        durable_save(path, record)
+        return {**record, "record_sha256": _private_json(path)[1]}
+
+    with pytest.raises(Rejected, match="stopped_requires_review"):
+        recovery["execute"](replace(recovery["hooks"], verify_writers=verify))
+    progress, _ = _private_json(recovery["progress"])
+    assert progress["stage"] == "verify_writers" and progress["writer_verification_complete"] is False
+    assert progress["receipts"]["send_configuration"]["acknowledged"] is True
+    with pytest.raises(Rejected, match="already_started"):
         recovery["execute"]()
     assert recovery["calls"].count("send") == 1

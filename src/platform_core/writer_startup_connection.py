@@ -157,7 +157,30 @@ class StartupHolderConnection(OperatorHolderConnection):
             self.lock.release()
 
 
-def prepared_runner_connection(remote, journal, attachment, context, *, monotonic=None):
+def _matches_operator_reader(remote, journal, attachment, operator):
+    from platform_core.writer_bootstrap import OriginalWriterOperator
+
+    runner = remote.verifier.contexts.runner
+    if operator is None:
+        return attachment.reader is runner
+    return (
+        type(operator) is OriginalWriterOperator
+        and operator.remote is remote
+        and operator.observations is journal
+        and operator.contexts.runner is runner
+        and operator.sources.runner_holder is attachment.reader
+        and operator.startup is attachment.startup
+        and operator.pre_release is not None
+        and operator.pre_release._operator is operator
+        and operator.pre_release._phase == "released"
+        and runner.guard == operator.guard
+        and runner.client is attachment.reader.client
+        and runner.selected == attachment.reader.selected
+        and runner.scope == attachment.reader.scope
+    )
+
+
+def prepared_runner_connection(remote, journal, attachment, context, *, monotonic=None, operator=None):
     """Compose original components without sending a marker or opening TLS.
 
     The caller must explicitly open the returned one-use connection and retain
@@ -171,7 +194,7 @@ def prepared_runner_connection(remote, journal, attachment, context, *, monotoni
         and type(attachment) is PreparedHolderAttachment
         and attachment.used
         and not hasattr(attachment, "_startup_connection_claim")
-        and attachment.reader is remote.verifier.contexts.runner
+        and _matches_operator_reader(remote, journal, attachment, operator)
         and attachment.startup is attachment.reader.client.startup
         and attachment.connection is not None
         and type(attachment.stream) is PreparedOperatorStream

@@ -39,7 +39,19 @@ The delivery stage uses the original publisher journal with a new nonce, one pri
 
 The existing prepared-release code builds the empty operator and binds its resources before the Kubernetes sender can run. The final pre-send check requires the same helper, delivery, configuration and original bootstrap clock. The sender records acknowledgment only after the existing Kubernetes client validates the exact returned configuration. A lost response leaves the durable claim and dispatch records for review.
 
-This wiring stops at configuration acknowledgment. It does not establish a runner connection, publish the subsequent bootstrap payload, install service policies or admit writer proof. The native inputs still require a fresh account review and explicit approval before a live attempt.
+The configuration-only scope stops at acknowledgment. The full verification scope below has its own digest and approval.
+
+## Full writer observations
+
+Use `prepare_scope(..., verify_writers=True)` to review the extended scope. It binds the frozen service image-manifest fixture and adds one runner authentication, one publisher authentication, one private S3 bootstrap object, four mailbox object keys, four credential samples, two role deny policies and one repository deny policy. The original one-use execution record still covers the whole attempt.
+
+After configuration acknowledgment, the operator opens the prepared runner stream and verifies the pod-bound token over TLS. The attachment retains its read-only catalog reader. The token verifier uses the assembled operator's guarded reader, with both reader identities tied to the released operator and the same Pod selection. The original publisher deadline still covers this work and is rechecked at the actual S3 request boundary.
+
+The S3 bootstrap sends the reviewed holder profile and private mailbox to the exact first-attempt publishing job. The two authenticated holders collect their old credentials and run the service-only baselines before policy installation. The publisher then makes sixteen denial probes across the two barriers and old/later samples. The runner makes two read-only state denial probes after its service policy is installed. The verifier requires both holders to return final observations. It records the current delivery checksum together with the earlier configuration acknowledgment.
+
+This scope includes zero shared credential-cache updates. The runner collector rejects a later sample that reuses the old fingerprint. The prior live plan used a separately approved disable/restore window because default caching can reuse sessions. Before a full live attempt, review a cache-aware issuance plan that fits the retained helper and preserves the distinct-session check. A failure preserves partial records, including any installed service denies. Proof admission, resource removal and teardown are separate decisions.
+
+Delivery reads the exact current `main` commit before setting the private fetch secret or dispatching the holding job. A future main publication must match the verified source commit. A merge that produces a different commit needs source verification for that commit before the account review is refreshed.
 
 The real retained manifest passed the read-only driver check. The execution wiring passed **140 focused local tests**. The subsequent account changes passed **157 focused tests** and **122 Kubernetes and recovery regressions** with simulated external responses.
 

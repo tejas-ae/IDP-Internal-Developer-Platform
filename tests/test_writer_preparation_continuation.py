@@ -4565,10 +4565,12 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
     from platform_core.publication_fence import durable_save
     from platform_core.unstarted_pod_custody import UnstartedPodCustody
     from platform_core.writer_context import REPOSITORY_ID
+    from platform_core.writer_delivery import PublisherDelivery
     from platform_core.writer_operator import _private_json
     from platform_core.writer_readers import DeploymentWriterReader
     from platform_core.writer_recovery_driver import _expectations
     from platform_core.writer_retained_account import RetainedAccountObservations
+    from platform_core.writer_startup_connection import _matches_operator_reader
 
     t = acknowledged_successor_case
     t["activate"]()
@@ -4611,7 +4613,9 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
             identity=client.identity, catalog=cap.catalog, reads=SimpleNamespace(clients={"s3": setup["sdk"]})
         )
         account._github = setup["github"]
-        account._scope = scope = driver._scope(review, review.plan(), setup["source"])
+        account._scope = scope = driver._scope(
+            review, review.plan(), setup["source"], verify_writers=not lost_ack
+        )
         account._expected = expected = _expectations(review, review.plan())
         account._configuration = account._prepared = None
         account._pin = checksum(scope)
@@ -4685,7 +4689,31 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
         deployment.client, deployment.binding = client, cap.binding
         deployment.selected = state["sources"].deployment_selection
         deployment.collect = state["sources"].deployment_reader
-        monkeypatch.setattr(native, "PreparedHolderAttachment", lambda *args, **kwargs: object())
+        monkeypatch.setattr(
+            native,
+            "PreparedHolderAttachment",
+            lambda reader, **values: SimpleNamespace(reader=reader, **values),
+        )
+
+        def publish_fixture(delivery, operator, mailbox, *, preparation_budget):
+            assert operator is resources.operator and preparation_budget is account._prepared[0]
+            delivery._write_once(
+                "publish",
+                mailbox,
+                lambda: {"status": 200},
+                lambda value: value,
+                lambda value: None,
+                payload=mailbox,
+            )
+
+        def verify_fixture(stack, operator, attachment, tls, delivery, resources, budget, fixture):
+            assert _matches_operator_reader(operator.remote, operator.observations, attachment, operator)
+            assert fixture == "sha256:" + "d" * 64
+            delivery.publish(operator, {"fixture": True}, preparation_budget=budget)
+            return {"credential_samples": 4, "publisher_denials": 16, "runner_state_denials": 2}
+
+        monkeypatch.setattr(PublisherDelivery, "publish", publish_fixture)
+        monkeypatch.setattr(native, "_verify_retained_writers", verify_fixture)
         recovery = native.RetainedAccountRecovery(
             t["stack"],
             account,
@@ -4733,6 +4761,7 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
                 source_commit=setup["source"],
                 approval=approval,
                 hooks=recovery.hooks,
+                verify_writers=not lost_ack,
             )
 
         before = gh(setup)
@@ -4745,8 +4774,9 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
                 raise
             assert "stopped_requires_review" in str(exc)
         else:
-            assert not lost_ack and result["state"] == "configuration_acknowledged"
-            assert result["writer_verification_complete"] is False
+            assert not lost_ack and result["state"] == "writer_verification_observed"
+            assert result["writer_verification_complete"] is True
+            assert result["receipts"]["verify_writers"]["publisher_denials"] == 16
         after = gh(setup)
         assert after["dispatches"] == before["dispatches"] + 1
         assert after["secret_writes"] == before["secret_writes"] + 1

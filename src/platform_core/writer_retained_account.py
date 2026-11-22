@@ -23,6 +23,7 @@ from platform_core.writer_stopped_preparation import StoppedPreparationReview
 ACCOUNT_INPUTS = (
     "writer_retained_account.py",
     "writer_retained_native.py",
+    "writer_retained_verification.py",
     "writer_retained_recovery_execution.py",
     "writer_stopped_preparation.py",
     "writer_recovery_driver.py",
@@ -36,6 +37,13 @@ ACCOUNT_INPUTS = (
     "writer_preparation_continuation.py",
     "writer_secret_release.py",
     "writer_prepared_stream.py",
+    "writer_startup_connection.py",
+    "writer_runtime.py",
+    "writer_mailbox.py",
+    "writer_mailbox_signing.py",
+    "publisher_probe_handoff.py",
+    "runner_state_probe.py",
+    "runner_state_sources.py",
     "unstarted_pod_custody.py",
     "unstarted_secret_reservation.py",
     "writer_pod.py",
@@ -76,7 +84,7 @@ def _cache_observation(addon, daemon, reviewed, account):
 class RetainedAccountObservations:
     """Read through a fixed-origin, read-only Kubernetes client and original AWS/GitHub owners."""
 
-    def __init__(self, review, code, kube, github):
+    def __init__(self, review, code, kube, github, *, verify_writers=False):
         require(
             type(review) is StoppedPreparationReview
             and type(code) is VerifiedWorkingCode
@@ -95,7 +103,7 @@ class RetainedAccountObservations:
         self._review, self._code, self._kube, self._github = review, code, kube, github
         self._components = review, code, kube, github, kube.reads, kube.identity, kube.catalog
         plan = review.plan()
-        self._scope = _scope(review, plan, code.source_commit)
+        self._scope = _scope(review, plan, code.source_commit, verify_writers=verify_writers)
         self._expected = _expectations(review, plan)
         self._cache = review._json("cache_review")["scope"]
         self._pin = checksum([self._scope, self._expected, self._cache])

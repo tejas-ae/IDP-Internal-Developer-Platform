@@ -510,7 +510,13 @@ class PublisherDelivery:
 
         return self._write_once("dispatch", inputs, lambda: self.github.dispatch(inputs), summarize, valid)
 
-    def publish(self, operator, mailbox):
+    def publish(self, operator, mailbox, *, preparation_budget=None):
+        from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
+
+        require(
+            preparation_budget is None or type(preparation_budget) is PublisherBootstrapDeadline,
+            "publisher_delivery_preparation_budget",
+        )
         require(
             isinstance(operator, OriginalWriterOperator)
             and operator.binding == self.binding
@@ -526,6 +532,8 @@ class PublisherDelivery:
         )
         run = row["steps"].get("dispatch", {}).get("response", {}).get("workflow_run_id")
         reader = operator.contexts.publisher
+        if preparation_budget is not None:
+            preparation_budget.remaining(reader.scope)
         c = reader.selected["context"]
         require(
             c == {"source": self.scope["source"], "run_id": str(run), "attempt": "1"}
@@ -578,6 +586,8 @@ class PublisherDelivery:
 
             def one_send(request, **_):
                 nonlocal sends
+                if preparation_budget is not None:
+                    preparation_budget.remaining(reader.scope)
                 frozen_s3(self.s3)
                 require(sends == 0, "publisher_delivery_sdk_resend_refused")
                 sends += 1

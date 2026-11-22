@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 from textwrap import dedent
+from types import SimpleNamespace
 
 import pytest
 import test_writer_attach
@@ -25,6 +26,8 @@ from test_writer_startup_runtime import (
 )
 
 from platform_core.runner_contract import Rejected
+from platform_core.writer_attach import PodStdioHoldingReader
+from platform_core.writer_bootstrap import OriginalWriterOperator
 from platform_core.writer_prepared_stream import PreparedHolderAttachment
 from platform_core.writer_startup_connection import prepared_runner_connection
 
@@ -78,9 +81,11 @@ def attachment_for(s, certificates, tmp_path):
     )
 
 
-@pytest.mark.parametrize("observe_release", [False, True])
+@pytest.mark.parametrize(
+    ("observe_release", "operator_reader"), [(False, False), (True, False), (True, True)]
+)
 def test_original_attachment_factory_completes_real_child_tls_authentication(
-    setup, certificates, tmp_path, observe_release, context_case
+    setup, certificates, tmp_path, observe_release, operator_reader, context_case
 ):
     s = setup
     if observe_release:
@@ -91,12 +96,52 @@ def test_original_attachment_factory_completes_real_child_tls_authentication(
     else:
         s["startup"].start()
     attachment = attachment_for(s, certificates, tmp_path)
+    operator = None
+    if operator_reader:
+        source = attachment.reader
+        operator = object.__new__(OriginalWriterOperator)
+        operator.startup, operator.guard = s["startup"], source.guard
+        operator.remote, operator.observations = s["remote_acquisition"], s["journal"]
+        operator.sources = SimpleNamespace(runner_holder=source)
+        operator.contexts = s["verifier"].contexts
+        operator.pre_release = SimpleNamespace(_operator=operator, _phase="released")
+        operator.contexts.runner = PodStdioHoldingReader(
+            source.binding,
+            source.selected,
+            source.client,
+            operator.guard,
+            clock=source.clock,
+        )
     context_case["kube_calls"].clear()
     with attachment:
         assert len(context_case["kube_calls"]) == (13 if observe_release else 12)
         assert not attachment.stream.started
+        if operator_reader:
+            for offered in (None, object()):
+                with pytest.raises(Rejected, match="original_attachment"):
+                    prepared_runner_connection(
+                        s["remote_acquisition"],
+                        s["journal"],
+                        attachment,
+                        certificates["server"](),
+                        operator=offered,
+                    )
+            operator.pre_release._phase = "ready"
+            with pytest.raises(Rejected, match="original_attachment"):
+                prepared_runner_connection(
+                    s["remote_acquisition"],
+                    s["journal"],
+                    attachment,
+                    certificates["server"](),
+                    operator=operator,
+                )
+            operator.pre_release._phase = "released"
         connection = prepared_runner_connection(
-            s["remote_acquisition"], s["journal"], attachment, certificates["server"]()
+            s["remote_acquisition"],
+            s["journal"],
+            attachment,
+            certificates["server"](),
+            operator=operator,
         )
         assert not attachment.stream.started and s["startup"].state == "active"
         with pytest.raises(Rejected, match="original_attachment"):

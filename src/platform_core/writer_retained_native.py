@@ -31,6 +31,7 @@ from platform_core.writer_retained_recovery_execution import (
     _require_retained_stage,
     claim_retained_stage,
 )
+from platform_core.writer_retained_verification import _verify_retained_writers
 from platform_core.writer_secret_release import PreparedSecretRelease
 from platform_core.writer_sources import OriginalWriterResources
 from platform_core.writer_stopped_preparation import StoppedPreparationReview
@@ -227,12 +228,24 @@ class RetainedPublisherDelivery(PublisherDelivery):
     def checked_run(self):
         steps = self._read()["steps"]
         require(
-            {key: row["state"] for key, row in steps.items()} == {"secret": "checked", "dispatch": "checked"},
+            all(steps.get(name, {}).get("state") == "checked" for name in ("secret", "dispatch"))
+            and ("publish" not in steps or self.account._scope["publisher_payload_writes"] == 1),
             "retained_native_delivery_unchecked",
         )
         run = steps["dispatch"]["response"]["workflow_run_id"]
         self._validate_run_id(run)
         return run
+
+    def publish(self, operator, mailbox, *, preparation_budget=None):
+        account = self.account
+        _require_retained_stage(account._review, account._scope, "verify_writers", claimed=True)
+        require(
+            account._scope["publisher_payload_writes"] == 1
+            and account._prepared is not None
+            and preparation_budget is account._prepared[0],
+            "retained_native_bootstrap_scope",
+        )
+        return super().publish(operator, mailbox, preparation_budget=preparation_budget)
 
 
 class _GithubHoldingMetadata:
@@ -356,6 +369,7 @@ class RetainedAccountRecovery:
             self.prepare_delivery,
             self.reserve_configuration,
             self.send_configuration,
+            self.verify_writers if "writer_verification" in account._scope else None,
         )
 
     def _claim(self, scope, name, receipts):
@@ -491,3 +505,43 @@ class RetainedAccountRecovery:
             "acknowledged": True,
             "record_sha256": reservation.pinned.digest,
         }
+
+    def verify_writers(self, scope, receipts):
+        self._claim(scope, "verify_writers", receipts)
+        verification = scope["writer_verification"]
+        require(
+            self._handoff is not None
+            and self._handoff._phase == "released"
+            and self._handoff._operator is self.operator
+            and self._delivery.checked_run() == receipts["prepare_delivery"]["run_id"],
+            "retained_native_verification_original_release",
+        )
+        budget, publisher = self._account._prepared
+        require(self.operator.sources.publisher_holder is publisher, "retained_native_verification_publisher")
+        with ExitStack() as verification_stack:
+            counts = _verify_retained_writers(
+                verification_stack,
+                self.operator,
+                self.attachment,
+                self.tls_context,
+                self._delivery,
+                self._resources,
+                budget,
+                verification["fixture_manifest_digest"],
+            )
+        delivery, delivery_sha = _private_json(self._delivery.directory / "delivery.json")
+        require(
+            delivery["steps"].get("publish", {}).get("state") == "checked",
+            "retained_native_bootstrap_unchecked",
+        )
+        record = {
+            "scope_sha256": checksum(scope),
+            "run_id": self._delivery.checked_run(),
+            "configuration_sha256": receipts["send_configuration"]["record_sha256"],
+            "published_delivery_sha256": delivery_sha,
+            **counts,
+            "proofs_admitted": 0,
+        }
+        path = Path(scope["paths"]["coordinator"]) / "writer-verification.json"
+        _exclusive_json(path, record)
+        return {**record, "record_sha256": _private_json(path)[1]}

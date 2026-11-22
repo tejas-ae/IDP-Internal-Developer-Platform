@@ -718,13 +718,15 @@ def test_recovery_rejects_invalid_history_even_with_its_reviewed_hash(recovery_s
     assert gh(s)["dispatches"] == before
 
 
-def test_recovery_publishes_only_for_the_new_job_with_original_operator(recovery_setup):
+@pytest.mark.parametrize("expire", [False, True])
+def test_recovery_publishes_only_for_the_new_job_with_original_operator(recovery_setup, monkeypatch, expire):
     from dataclasses import replace
 
     import httpx
     from test_writer_pod import running
 
     from platform_core.writer_attach import PodStdioHoldingReader
+    from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
     from platform_core.writer_context import GithubHoldingReader
 
     s = recovery_setup
@@ -775,8 +777,34 @@ def test_recovery_publishes_only_for_the_new_job_with_original_operator(recovery
                 s["sdk"],
                 clock=b["catalog"].clock,
             )
-            assert child.publish(op, pair.holder)["VersionId"] == "version-1"
-            assert s["payload"]["profile"]["context"]["run_id"] == "124"
+            tick = [0.0]
+            budget = PublisherBootstrapDeadline(
+                publisher.scope,
+                b["catalog"].clock().isoformat(),
+                b["catalog"].clock,
+                monotonic=lambda: tick[0],
+            )
+            if expire:
+                register = s["sdk"].meta.events.register_first
+
+                def delayed(event, handler, **kwargs):
+                    assert event == "before-send.s3.PutObject"
+
+                    def expire_at_send(request, **event_data):
+                        tick[0] = 120.0
+                        return handler(request, **event_data)
+
+                    return register(event, expire_at_send, **kwargs)
+
+                monkeypatch.setattr(s["sdk"].meta.events, "register_first", delayed)
+                before = list(s["sent"])
+                with pytest.raises(Rejected, match="unresolved_no_resend"):
+                    child.publish(op, pair.holder, preparation_budget=budget)
+                assert s["sent"] == before
+                assert child._read()["steps"]["publish"]["state"] == "dispatched"
+            else:
+                assert child.publish(op, pair.holder, preparation_budget=budget)["VersionId"] == "version-1"
+                assert s["payload"]["profile"]["context"]["run_id"] == "124"
     assert (s["directory"] / "delivery.json").read_bytes() == s["parent_bytes"]
 
 

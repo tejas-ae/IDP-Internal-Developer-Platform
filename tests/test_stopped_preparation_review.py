@@ -77,6 +77,7 @@ def stopped(tmp_path):
             helper=dict(canonical_child_directory=str(directories["creation"]), new_pod_manifest=pod),
             cache=dict(scope_sha256=checksum(cache_scope)),
             workflow_id=321,
+            fixture_manifest_digest="sha256:" + "d" * 64,
         ),
     )
     scope_hash = checksum(scope)
