@@ -1,0 +1,33 @@
+{
+  "application_image_checks": 6,
+  "artifact_digest": "sha256:b370bc15b0d167f1ca8b43d6f5ee62f13404990d3d377b4a6f4ca1efebfceb83",
+  "artifact_id": 14731047388,
+  "holder_image_checks": 22,
+  "job_seconds": 2980,
+  "job_timeout_minutes": 90,
+  "live_retry": false,
+  "local_broader_regression_passed": 263,
+  "local_focused_regression_passed": 112,
+  "local_native_integration_passed": 2,
+  "publishing_identity": "skipped_on_review_branch",
+  "python": {
+    "errors": 0,
+    "failures": 0,
+    "postgresql": 528,
+    "skipped": 0,
+    "unit": 4664
+  },
+  "run_attempt": 1,
+  "run_id": 44960891510,
+  "run_url": "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44960891510",
+  "source_commit": "b57e3e1c01439d82935e9ef0ba32a1e1f260ab10",
+  "success": true,
+  "teardown": false,
+  "terraform_mock_passed": 49,
+  "verified_report_sha256": {
+    "holder-image-check.json": "aa060fcfe6f287b1806e5348c20343402cb6b471f1e29ef1b8c9044fc130aaaa",
+    "image-check.json": "d98f145c8920a31dca554191f10d443f87928da247d9075c487f67bc7d20d90d",
+    "terraform-check.json": "10a86655d87347a21d0e6e9366d29839936bc97f3f7b0a7b35e037381c75160d",
+    "tests.xml": "818d12469b3b886107e8297d60869479c29b5ca3cef7c841b9c68cdd3bc44d0b"
+  }
+}
