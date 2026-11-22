@@ -370,6 +370,8 @@ class RetainedAccountRecovery:
             self.reserve_configuration,
             self.send_configuration,
             self.verify_writers if "writer_verification" in account._scope else None,
+            self.apply_cache if account._cache_window is not None else None,
+            self.restore_cache if account._cache_window is not None else None,
         )
 
     def _claim(self, scope, name, receipts):
@@ -391,11 +393,24 @@ class RetainedAccountRecovery:
         )
         return {**pin, "record_sha256": _private_json(path)[1]}
 
+    def apply_cache(self, scope, receipts):
+        return self._update_cache(scope, receipts, "apply")
+
+    def restore_cache(self, scope, receipts):
+        return self._update_cache(scope, receipts, "restore")
+
+    def _update_cache(self, scope, receipts, operation):
+        stage = f"{operation}_cache"
+        self._claim(scope, stage, receipts)
+        return self._account._cache_window.update(scope, operation, receipts)
+
     def prepare_delivery(self, scope, receipts):
         self._claim(scope, "prepare_delivery", receipts)
         self._preparation.unprogressed()
-        # This independent read can finish before the publisher's fetch clock starts.
+        # These independent reads can finish before the publisher's fetch clock starts.
         self._deployment.collect()
+        if self._account._cache_window is not None:
+            self._account._cache_window.applied_observation(scope)
         delivery = RetainedPublisherDelivery(self._account, self._custody.creation, self._endpoint, self._ca)
         path = Path(scope["paths"]["delivery"])
         path.parent.mkdir(mode=0o700, exist_ok=True)
@@ -518,6 +533,12 @@ class RetainedAccountRecovery:
         )
         budget, publisher = self._account._prepared
         require(self.operator.sources.publisher_holder is publisher, "retained_native_verification_publisher")
+        cache_window = self._account._cache_window
+
+        def check_cache():
+            _require_retained_stage(self._account._review, scope, "verify_writers", receipts, claimed=True)
+            cache_window.applied_observation(scope)
+
         with ExitStack() as verification_stack:
             counts = _verify_retained_writers(
                 verification_stack,
@@ -528,6 +549,7 @@ class RetainedAccountRecovery:
                 self._resources,
                 budget,
                 verification["fixture_manifest_digest"],
+                cache_guard=check_cache if cache_window is not None else None,
             )
         delivery, delivery_sha = _private_json(self._delivery.directory / "delivery.json")
         require(

@@ -115,7 +115,7 @@ def _check_observations(observations, expected):
     cache = observations["cache"]
     require(
         cache.get("addon_status") == "ACTIVE"
-        and cache.get("configuration") == {}
+        and cache.get("configuration") == expected.get("cache_configuration", {})
         and type(cache.get("generation")) is int
         and cache["generation"] == cache.get("observed_generation") == expected["cache_generation"]
         and cache.get("ready") is True,

@@ -46,7 +46,7 @@ def _update_client(client):
     )
 
 
-def dispatch_cache_update_once(client, request, path, guard):
+def dispatch_cache_update_once(client, request, path, guard, *, response_guard=None):
     """Save one exclusive claim, then send through a fixed one-attempt client."""
     _update_client(client)
     require(
@@ -134,5 +134,6 @@ def dispatch_cache_update_once(client, request, path, guard):
         raise Rejected("cache_update_response_unknown_requires_review")
     record.update(state="returned", update_id=update["id"], returned_at=datetime.now(UTC).isoformat())
     durable_save(path, record)
-    guard()
+    # The caller may require the precondition only before the update changes it.
+    (guard if response_guard is None else response_guard)()
     return update

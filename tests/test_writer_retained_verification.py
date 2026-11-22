@@ -17,6 +17,8 @@ from platform_core.runner_contract import Rejected
         "baseline",
         "unexpected_allow",
         "cache_reuse",
+        "cache_drift",
+        "cache_guard_ok",
     ],
 )
 def test_writer_verification_uses_the_original_staged_order_and_fails_closed(monkeypatch, fault):
@@ -162,14 +164,20 @@ def test_writer_verification_uses_the_original_staged_order_and_fails_closed(mon
     for name, implementation in overrides.items():
         monkeypatch.setattr(verification, name, implementation)
 
+    def cache_guard():
+        calls.append("cache:check")
+        if fault == "cache_drift" and calls[-2] == "runner:acquire:later":
+            raise Rejected("retained_cache_owned_apply_drifted")
+
     with ExitStack() as stack:
         args = (stack, operator, attachment, tls, delivery, resources, budget, fixture)
-        if fault is None:
-            result = verification._verify_retained_writers(*args)
+        kwargs = {"cache_guard": cache_guard} if fault in {"cache_drift", "cache_guard_ok"} else {}
+        if fault in {None, "cache_guard_ok"}:
+            result = verification._verify_retained_writers(*args, **kwargs)
             assert result == {"credential_samples": 4, "publisher_denials": 16, "runner_state_denials": 2}
         else:
             with pytest.raises((Rejected, TimeoutError)):
-                verification._verify_retained_writers(*args)
+                verification._verify_retained_writers(*args, **kwargs)
 
     if fault in {"runner_authentication", "bootstrap_deadline"}:
         assert calls == ["runner:open", "runner:close"]
@@ -180,6 +188,14 @@ def test_writer_verification_uses_the_original_staged_order_and_fails_closed(mon
     elif fault == "unexpected_allow":
         assert "policy:identity" in calls and "policy:repository" not in calls
         assert len([event for event in calls if isinstance(event, tuple) and event[0] == "deny"]) == 1
+    elif fault in {"cache_drift", "cache_guard_ok"}:
+        for sample in ("old", "later"):
+            index = calls.index(f"runner:acquire:{sample}")
+            assert calls[index - 1] == calls[index + 1] == "cache:check"
+        if fault == "cache_guard_ok":
+            assert calls[calls.index("barriers:observe") + 1] == "cache:check"
+        else:
+            assert "state:deny:old" not in calls and "barriers:observe" not in calls
     elif fault == "cache_reuse":
         assert "policy:runner" in calls and "state:deny:old" not in calls and "barriers:observe" not in calls
     else:

@@ -184,6 +184,32 @@ def test_retained_addon_read_uses_only_original_cluster_and_endpoint(wired):
     )
 
 
+def test_retained_update_poll_uses_only_the_original_addon_and_safe_update_id(wired):
+    _, w = wired
+    args = {
+        "name": connections.CLUSTER,
+        "addonName": connections.POD_IDENTITY_ADDON,
+        "updateId": "fixture-update",
+    }
+    w["replies"]["DescribeUpdate"] = json.dumps({"update": {"id": "fixture-update", "status": "Successful"}})
+    for changed in (
+        {**args, "name": "other"},
+        {**args, "addonName": "other"},
+        {**args, "nodegroupName": "other"},
+        {**args, "updateId": "../../addons"},
+    ):
+        with pytest.raises(Rejected, match="fixed_read|fixed_eks_update"):
+            w["preview"]._call("eks", "describe_update", **changed)
+    assert not w["sends"]
+    assert w["preview"]._call("eks", "describe_update", **args)["update"]["status"] == "Successful"
+    [(service, operation, request)] = w["sends"]
+    assert (service, operation, request.method) == ("eks", "DescribeUpdate", "GET")
+    assert request.url == (
+        connections.ENDPOINTS["eks"]
+        + "/clusters/idp-development/updates/fixture-update?addonName=eks-pod-identity-agent"
+    )
+
+
 @pytest.mark.parametrize("fault", ["mode", "symlink", "hardlink", "replaced", "changed"])
 def test_changed_or_unsafe_original_credentials_cannot_be_adopted(setup, fault):
     s = setup

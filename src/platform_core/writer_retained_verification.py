@@ -21,7 +21,9 @@ PUBLISHER_OPERATIONS = (
 )
 
 
-def _verify_retained_writers(stack, operator, attachment, tls_context, delivery, resources, budget, fixture):
+def _verify_retained_writers(
+    stack, operator, attachment, tls_context, delivery, resources, budget, fixture, *, cache_guard=None
+):
     require(
         resources.operator is operator
         and operator.pre_release is not None
@@ -64,8 +66,16 @@ def _verify_retained_writers(stack, operator, attachment, tls_context, delivery,
     )
     stack.callback(publisher.close)
     publisher.open()
+
+    def acquire_runner(sample):
+        if cache_guard is not None:
+            cache_guard()
+        runner.acquire(sample)
+        if cache_guard is not None:
+            cache_guard()
+
     publisher.acquire("old")
-    runner.acquire("old")
+    acquire_runner("old")
 
     state = OperatorRunnerStateProbe(
         runner, RunnerStateControl(operator.observations, OriginalRunnerStateReader(resources))
@@ -99,13 +109,15 @@ def _verify_retained_writers(stack, operator, attachment, tls_context, delivery,
 
     require(operator.runner.install() is True, "retained_verification_runner_policy")
     time.sleep(10)
-    runner.acquire("later")
+    acquire_runner("later")
     for sample in SAMPLES:
         require(state.deny(sample)["outcome"] == "denied", "retained_verification_runner_denial")
     for holder in (publisher, runner):
         for sample in SAMPLES:
             holder.observe(sample)
     operator.barriers.observe()
+    if cache_guard is not None:
+        cache_guard()
     for holder in (publisher, runner):
         holder.finish()
     return {"credential_samples": 4, "publisher_denials": publisher_denials, "runner_state_denials": 2}

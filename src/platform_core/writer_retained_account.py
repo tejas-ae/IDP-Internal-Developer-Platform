@@ -1,6 +1,5 @@
 """Bind retained-helper recovery observations to the original account readers."""
 
-import json
 from copy import deepcopy
 from pathlib import Path
 
@@ -17,11 +16,18 @@ from platform_core.writer_kubernetes import AGENT, OriginalKubernetesClient
 from platform_core.writer_messages import _json
 from platform_core.writer_operator import _private_json
 from platform_core.writer_recovery_driver import _check_observations, _expectations
+from platform_core.writer_retained_cache import (
+    DISABLED,
+    RetainedCredentialCache,
+    cache_observation,
+)
 from platform_core.writer_retained_recovery_execution import _check_record, _scope, claim_retained_stage
 from platform_core.writer_stopped_preparation import StoppedPreparationReview
 
 ACCOUNT_INPUTS = (
     "writer_retained_account.py",
+    "writer_retained_cache.py",
+    "credential_cache_update.py",
     "writer_retained_native.py",
     "writer_retained_verification.py",
     "writer_retained_recovery_execution.py",
@@ -50,41 +56,10 @@ ACCOUNT_INPUTS = (
 )
 
 
-def _cache_observation(addon, daemon, reviewed, account):
-    require(
-        addon.get("addonName") == POD_IDENTITY_ADDON
-        and addon.get("clusterName") == CLUSTER
-        and addon.get("addonArn") == reviewed["addon_arn"]
-        and addon["addonArn"].startswith(
-            f"arn:aws:eks:us-east-1:{account}:addon/{CLUSTER}/{POD_IDENTITY_ADDON}/"
-        )
-        and addon.get("addonVersion") == reviewed["addon_version"]
-        and addon.get("health", {}).get("issues") == []
-        and daemon.get("apiVersion") == "apps/v1"
-        and daemon.get("kind") == "DaemonSet"
-        and daemon["metadata"].get("uid") == reviewed["daemonset_uid"]
-        and daemon["metadata"].get("name") == POD_IDENTITY_ADDON
-        and daemon["metadata"].get("namespace") == "kube-system"
-        and daemon.get("spec") == reviewed["original_daemonset_spec"],
-        "retained_account_cache_identity_changed",
-    )
-    status = daemon["status"]
-    return {
-        "addon_status": addon.get("status"),
-        "configuration": json.loads(addon.get("configurationValues") or "{}"),
-        "generation": daemon["metadata"].get("generation"),
-        "observed_generation": status.get("observedGeneration"),
-        "ready": all(
-            type(status.get(key)) is int and status[key] == 1
-            for key in ("desiredNumberScheduled", "numberReady", "numberAvailable", "updatedNumberScheduled")
-        ),
-    }
-
-
 class RetainedAccountObservations:
     """Read through a fixed-origin, read-only Kubernetes client and original AWS/GitHub owners."""
 
-    def __init__(self, review, code, kube, github, *, verify_writers=False):
+    def __init__(self, review, code, kube, github, *, verify_writers=False, cache_aware=False):
         require(
             type(review) is StoppedPreparationReview
             and type(code) is VerifiedWorkingCode
@@ -103,10 +78,13 @@ class RetainedAccountObservations:
         self._review, self._code, self._kube, self._github = review, code, kube, github
         self._components = review, code, kube, github, kube.reads, kube.identity, kube.catalog
         plan = review.plan()
-        self._scope = _scope(review, plan, code.source_commit, verify_writers=verify_writers)
+        self._scope = _scope(
+            review, plan, code.source_commit, verify_writers=verify_writers, cache_aware=cache_aware
+        )
         self._expected = _expectations(review, plan)
         self._cache = review._json("cache_review")["scope"]
         self._pin = checksum([self._scope, self._expected, self._cache])
+        self._cache_window = RetainedCredentialCache(self) if cache_aware else None
         self._prepared = None
         self._configuration = None
         self._current(self._scope)
@@ -158,6 +136,15 @@ class RetainedAccountObservations:
             )
         )
 
+    def _agent(self):
+        kube = self._kube
+        addon = kube.reads._call("eks", "describe_addon", clusterName=CLUSTER, addonName=POD_IDENTITY_ADDON)[
+            "addon"
+        ]
+        response = kube.get(AGENT, follow_redirects=False)
+        require(response.status_code == 200, "retained_account_kubernetes_read_unavailable")
+        return addon, _json(response.content)
+
     def observe(self, scope):
         """Provide the existing execution driver's observation shape from fixed reads."""
         self._current(scope)
@@ -176,10 +163,18 @@ class RetainedAccountObservations:
         expected = self._expected
         run = self._github_get(f"actions/runs/{expected['run']['id']}")
         job = self._github_get(f"actions/jobs/{expected['job_id']}")
-        addon = reads._call("eks", "describe_addon", clusterName=CLUSTER, addonName=POD_IDENTITY_ADDON)[
-            "addon"
-        ]
         started = kube.clock()
+        if self._cache_window is None:
+            addon, daemon = self._agent()
+            cache = cache_observation(addon, daemon, self._cache, identity["account_id"])
+        else:
+            cache = self._cache_window.observation(scope)
+            if cache["configuration"] == DISABLED:
+                expected = {
+                    **expected,
+                    "cache_generation": scope["credential_cache"]["default_generation"] + 1,
+                    "cache_configuration": DISABLED,
+                }
 
         def get(path, status=200):
             response = kube.get(path, follow_redirects=False)
@@ -191,7 +186,7 @@ class RetainedAccountObservations:
         observations = {
             "run": run,
             "job": job,
-            "cache": _cache_observation(addon, get(AGENT), self._cache, identity["account_id"]),
+            "cache": cache,
             "namespace": get(prefix),
             "service_account": get(prefix + "/serviceaccounts/terraform"),
             "pod": get(prefix + "/pods/" + expected["pod"]["name"]),

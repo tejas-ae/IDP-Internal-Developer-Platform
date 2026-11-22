@@ -43,7 +43,7 @@ READS = {
         "get_public_access_block",
         "get_bucket_ownership_controls",
     },
-    "eks": {"describe_cluster", "describe_addon"},
+    "eks": {"describe_cluster", "describe_addon", "describe_update"},
 }
 
 
@@ -213,8 +213,17 @@ class OriginalAwsReads:
         self.requests = 0
 
     def _call(self, service, method, **kwargs):
+        describe_update = (service, method) == ("eks", "describe_update")
+        update_id = kwargs.get("updateId") if describe_update else None
+        if describe_update:
+            require(
+                type(update_id) is str and re.fullmatch(r"[a-zA-Z0-9-]{1,128}", update_id),
+                "writer_connection_fixed_eks_update",
+            )
         expected = (
-            {
+            {"name": CLUSTER, "addonName": POD_IDENTITY_ADDON, "updateId": update_id}
+            if describe_update
+            else {
                 "Bucket": self.identity.foundation["state_bucket_name"],
                 "ExpectedBucketOwner": self.identity.context["account_id"],
             }
@@ -259,6 +268,8 @@ class OriginalAwsReads:
                 path = "/clusters/" + CLUSTER
                 if method == "describe_addon":
                     path += "/addons/" + POD_IDENTITY_ADDON
+                elif describe_update:
+                    path += "/updates/" + update_id
             address = urlsplit(request.url)
             require(
                 not sent
@@ -282,7 +293,9 @@ class OriginalAwsReads:
             )
             if service == "eks":
                 require(
-                    request.method == "GET" and not address.query and not address.fragment,
+                    request.method == "GET"
+                    and address.query == ("addonName=" + POD_IDENTITY_ADDON if describe_update else "")
+                    and not address.fragment,
                     "writer_connection_fixed_eks_read",
                 )
             sent = True

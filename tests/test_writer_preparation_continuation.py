@@ -4608,6 +4608,7 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
         )
         custody = UnstartedPodCustody(creation, custody_client, creation.pinned.digest)
         account = object.__new__(RetainedAccountObservations)
+        account._cache_window = None
         account._review = review
         account._kube = SimpleNamespace(
             identity=client.identity, catalog=cap.catalog, reads=SimpleNamespace(clients={"s3": setup["sdk"]})
@@ -4706,7 +4707,10 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
                 payload=mailbox,
             )
 
-        def verify_fixture(stack, operator, attachment, tls, delivery, resources, budget, fixture):
+        def verify_fixture(
+            stack, operator, attachment, tls, delivery, resources, budget, fixture, *, cache_guard
+        ):
+            assert cache_guard is None
             assert _matches_operator_reader(operator.remote, operator.observations, attachment, operator)
             assert fixture == "sha256:" + "d" * 64
             delivery.publish(operator, {"fixture": True}, preparation_budget=budget)

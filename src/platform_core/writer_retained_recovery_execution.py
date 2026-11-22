@@ -15,6 +15,7 @@ from platform_core.runner_contract import Rejected
 from platform_core.writer_acknowledged_window import _exclusive_json, _private_directory
 from platform_core.writer_operator import _private_json
 from platform_core.writer_recovery_driver import _check_observations, _expectations
+from platform_core.writer_retained_cache import DISABLED, cache_scope
 from platform_core.writer_stopped_preparation import StoppedPreparationReview
 
 
@@ -28,6 +29,8 @@ class RetainedRecoveryHooks:
     reserve_configuration: Callable[[dict, dict], dict]
     send_configuration: Callable[[dict, dict], dict]
     verify_writers: Callable[[dict, dict], dict] | None = None
+    apply_cache: Callable[[dict, dict], dict] | None = None
+    restore_cache: Callable[[dict, dict], dict] | None = None
 
 
 RECORDS = {
@@ -36,6 +39,8 @@ RECORDS = {
     "reserve_configuration": ("configuration", "reservation.json"),
     "send_configuration": ("configuration", "reservation.json"),
     "verify_writers": ("coordinator", "writer-verification.json"),
+    "apply_cache": ("coordinator", "cache-apply.json"),
+    "restore_cache": ("coordinator", "cache-restore.json"),
 }
 
 _ACTIVE_STAGE = ContextVar("retained_recovery_active_stage", default=None)
@@ -87,12 +92,15 @@ def _invoke(review, scope, stage, hooks, receipts):
         _ACTIVE_STAGE.reset(token)
 
 
-def _scope(review, plan, source_commit, *, verify_writers=False):
+def _scope(review, plan, source_commit, *, verify_writers=False, cache_aware=False):
     require(
         isinstance(source_commit, str) and re.fullmatch(r"[a-f0-9]{40}", source_commit),
         "retained_recovery_source_commit",
     )
-    require(type(verify_writers) is bool, "retained_recovery_verification_mode")
+    require(
+        type(verify_writers) is type(cache_aware) is bool and (not cache_aware or verify_writers),
+        "retained_recovery_verification_mode",
+    )
     scope = {
         "schema": 1,
         "kind": "retained-helper-recovery-entry",
@@ -130,15 +138,21 @@ def _scope(review, plan, source_commit, *, verify_writers=False):
             "repository_deny_policies": 1,
             "publisher_denials": 16,
             "runner_state_denials": 2,
-            "credential_cache_updates": 0,
+            "credential_cache_updates": 2 if cache_aware else 0,
         }
+    if cache_aware:
+        scope["credential_cache"] = cache_scope(
+            scope, review._json("cache_review")["scope"], _expectations(review, plan)["cache_generation"]
+        )
     return scope
 
 
-def prepare_scope(manifest, manifest_sha256, *, source_commit, verify_writers=False):
+def prepare_scope(manifest, manifest_sha256, *, source_commit, verify_writers=False, cache_aware=False):
     """Read the original custody and derive the scope. No entry is created."""
     with StoppedPreparationReview(manifest, manifest_sha256) as review:
-        return _scope(review, review.plan(), source_commit, verify_writers=verify_writers)
+        return _scope(
+            review, review.plan(), source_commit, verify_writers=verify_writers, cache_aware=cache_aware
+        )
 
 
 def _digest(value):
@@ -155,6 +169,8 @@ def _check_record(scope, stage, digest):
 
 
 def _receipt(stage, returned, scope, expected, receipts):
+    if stage in {"apply_cache", "restore_cache"}:
+        return _cache_receipt(stage, returned, scope, receipts)
     helper = scope["retained_helper_pin"]
     match stage:
         case "prepare_coordinator":
@@ -233,6 +249,59 @@ def _receipt(stage, returned, scope, expected, receipts):
     return deepcopy(returned)
 
 
+def _cache_receipt(stage, returned, scope, receipts):
+    operation = "apply" if stage == "apply_cache" else "restore"
+    binding = scope["credential_cache"]
+    request_sha = checksum(binding["requests"][operation])
+    generation = binding["default_generation"] + (1 if operation == "apply" else 2)
+    require(
+        type(returned) is dict
+        and set(returned)
+        == {
+            "scope_sha256",
+            "operation",
+            "generation",
+            "update_id",
+            "request_sha256",
+            "request_record_sha256",
+            "daemonset_spec_sha256",
+            "record_sha256",
+            "verified_at",
+        }
+        and returned["scope_sha256"] == checksum(scope)
+        and returned["operation"] == operation
+        and type(returned["generation"]) is int
+        and returned["generation"] == generation
+        and returned["request_sha256"] == request_sha
+        and type(returned["update_id"]) is str
+        and re.fullmatch(r"[a-zA-Z0-9-]{1,128}", returned["update_id"])
+        and all(
+            _digest(returned[key])
+            for key in ("request_record_sha256", "daemonset_spec_sha256", "record_sha256")
+        ),
+        "retained_recovery_cache_receipt_mismatch",
+    )
+    if operation == "restore":
+        require(
+            returned["daemonset_spec_sha256"] == binding["default_daemonset_spec_sha256"]
+            and returned["update_id"] != receipts["apply_cache"]["update_id"],
+            "retained_recovery_cache_restore_mismatch",
+        )
+    saved = _check_record(scope, stage, returned["record_sha256"])
+    request_path = Path(scope["paths"]["coordinator"]) / f"cache-{operation}-request.json"
+    journal, journal_sha = _private_json(request_path)
+    require(
+        {k: v for k, v in returned.items() if k != "record_sha256"} == saved
+        and journal_sha == returned["request_record_sha256"]
+        and journal.get("state") == "returned"
+        and journal.get("send_claimed") is True
+        and journal.get("request_sha256") == request_sha
+        and journal.get("update_id") == returned["update_id"],
+        "retained_recovery_cache_record_changed",
+    )
+    return deepcopy(returned)
+
+
 def _absent(paths):
     require(
         all(not path.exists() and not path.is_symlink() for path in paths),
@@ -241,19 +310,27 @@ def _absent(paths):
 
 
 def execute_retained_recovery(
-    manifest, manifest_sha256, *, source_commit, approval, hooks, verify_writers=False
+    manifest, manifest_sha256, *, source_commit, approval, hooks, verify_writers=False, cache_aware=False
 ):
     """Wire one approved entry. Tests use simulated hooks. This module has no CLI."""
     require(
         type(hooks) is RetainedRecoveryHooks
-        and all(callable(getattr(hooks, f.name)) for f in fields(hooks) if f.name != "verify_writers")
-        and type(verify_writers) is bool
-        and (callable(hooks.verify_writers) if verify_writers else hooks.verify_writers is None),
+        and all(
+            callable(getattr(hooks, f.name))
+            for f in fields(hooks)
+            if f.name not in {"verify_writers", "apply_cache", "restore_cache"}
+        )
+        and type(verify_writers) is type(cache_aware) is bool
+        and (callable(hooks.verify_writers) if verify_writers else hooks.verify_writers is None)
+        and all(
+            callable(hook) if cache_aware else hook is None
+            for hook in (hooks.apply_cache, hooks.restore_cache)
+        ),
         "retained_recovery_trusted_hooks_required",
     )
     with StoppedPreparationReview(manifest, manifest_sha256) as review:
         plan = review.plan()
-        scope = _scope(review, plan, source_commit, verify_writers=verify_writers)
+        scope = _scope(review, plan, source_commit, verify_writers=verify_writers, cache_aware=cache_aware)
         scope_sha256 = checksum(scope)
         authority, approval_sha256 = _private_json(approval)
         require(
@@ -290,32 +367,61 @@ def execute_retained_recovery(
         try:
             _check_observations(hooks.observe_retained(deepcopy(scope)), expected)
             require(review.plan() == plan, "retained_recovery_plan_changed")
-            stages = (
-                ("prepare_coordinator", ("coordinator", "delivery", "configuration")),
+            stages = (("prepare_coordinator", ("coordinator", "delivery", "configuration")),)
+            if cache_aware:
+                stages += (("apply_cache", ("delivery", "configuration")),)
+            stages += (
                 ("prepare_delivery", ("delivery", "configuration")),
                 ("reserve_configuration", ("configuration",)),
                 ("send_configuration", ()),
             )
             if verify_writers:
                 stages += (("verify_writers", ()),)
-            for stage, waiting in stages:
-                state["stage"] = stage
-                review.current()
-                _absent(paths[name] for name in waiting)
-                if stage == "send_configuration":
-                    _check_observations(hooks.observe_retained(deepcopy(scope)), expected)
+            receipts = state["receipts"]
+            try:
+                for stage, waiting in stages:
+                    state["stage"] = stage
                     review.current()
-                for completed, receipt in state["receipts"].items():
-                    # The acknowledged send supersedes the reservation snapshot.
-                    if stage == "verify_writers" and completed == "reserve_configuration":
-                        continue
-                    _check_record(scope, completed, receipt["record_sha256"])
-                if stage == "send_configuration":
-                    state["configuration_send_entered"] = True
-                durable_save(progress, state)
-                result = _invoke(review, scope, stage, hooks, state["receipts"])
-                state["receipts"][stage] = _receipt(stage, result, scope, expected, state["receipts"])
-                review.current()
+                    _absent(paths[name] for name in waiting)
+                    if stage == "send_configuration":
+                        send_expected = expected
+                        if cache_aware:
+                            send_expected = {
+                                **expected,
+                                "cache_generation": receipts["apply_cache"]["generation"],
+                                "cache_configuration": DISABLED,
+                            }
+                        _check_observations(hooks.observe_retained(deepcopy(scope)), send_expected)
+                        review.current()
+                    for completed, receipt in receipts.items():
+                        # The acknowledged send supersedes the reservation snapshot.
+                        if stage == "verify_writers" and completed == "reserve_configuration":
+                            continue
+                        if completed == "apply_cache":
+                            _cache_receipt(completed, receipt, scope, receipts)
+                        else:
+                            _check_record(scope, completed, receipt["record_sha256"])
+                    if stage == "send_configuration":
+                        state["configuration_send_entered"] = True
+                    durable_save(progress, state)
+                    result = _invoke(review, scope, stage, hooks, receipts)
+                    receipts[stage] = _receipt(stage, result, scope, expected, receipts)
+                    review.current()
+            except BaseException:
+                if cache_aware:
+                    state["failed_stage"] = state["stage"]
+                raise
+            finally:
+                if "apply_cache" in receipts:
+                    state["stage"] = "restore_cache"
+                    state["cache_restoration"] = "requires_review"
+                    durable_save(progress, state)
+                    review.current()
+                    _cache_receipt("apply_cache", receipts["apply_cache"], scope, receipts)
+                    result = _invoke(review, scope, "restore_cache", hooks, receipts)
+                    receipts["restore_cache"] = _cache_receipt("restore_cache", result, scope, receipts)
+                    state["cache_restoration"] = "verified"
+                    review.current()
         except BaseException:
             state["state"] = "stopped_requires_review"
             durable_save(progress, state)

@@ -8,6 +8,7 @@ from platform_core.deletion_inventory import checksum
 from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
 from platform_core.writer_operator import _private_json
+from platform_core.writer_retained_cache import DISABLED
 from platform_core.writer_retained_recovery_execution import (
     RetainedRecoveryHooks,
     execute_retained_recovery,
@@ -21,8 +22,12 @@ pytest_plugins = ("test_stopped_preparation_review",)
 def recovery(stopped, tmp_path, request):
     review = stopped["freeze"]()
     source = "2" * 40
-    full = getattr(request, "param", False)
-    scope = prepare_scope(review.path, review.digest, source_commit=source, verify_writers=full)
+    mode = getattr(request, "param", False)
+    cache_aware = mode == "cache"
+    full = bool(mode)
+    scope = prepare_scope(
+        review.path, review.digest, source_commit=source, verify_writers=full, cache_aware=cache_aware
+    )
     paths = {name: Path(value) for name, value in scope["paths"].items()}
     cloud = paths["coordinator"].parents[1]
     progress = cloud / f"writer-retained-recovery-{paths['coordinator'].name}.progress.json"
@@ -61,7 +66,10 @@ def recovery(stopped, tmp_path, request):
 
     def delivery(current, prior):
         calls.append("delivery")
-        assert current == scope and set(prior) == {"prepare_coordinator"}
+        assert current == scope
+        assert set(prior) == (
+            {"prepare_coordinator", "apply_cache"} if cache_aware else {"prepare_coordinator"}
+        )
         return record(
             "delivery",
             "delivery.json",
@@ -129,7 +137,57 @@ def recovery(stopped, tmp_path, request):
             proofs_admitted=0,
         )
 
-    hooks = RetainedRecoveryHooks(observe, coordinator, delivery, reserve, send, verify if full else None)
+    def cache_update(operation, current, prior):
+        calls.append(operation)
+        assert current == scope
+        binding = scope["credential_cache"]
+        apply = operation == "apply"
+        assert ("apply_cache" in prior) is not apply
+        generation = binding["default_generation"] + (1 if apply else 2)
+        observations["cache"].update(
+            generation=generation,
+            observed_generation=generation,
+            configuration=DISABLED if apply else {},
+        )
+        request_sha = checksum(binding["requests"][operation])
+        update_id = f"simulated-{operation}"
+        journal = record(
+            "coordinator",
+            f"cache-{operation}-request.json",
+            state="returned",
+            send_claimed=True,
+            request_sha256=request_sha,
+            update_id=update_id,
+        )
+        return record(
+            "coordinator",
+            f"cache-{operation}.json",
+            scope_sha256=checksum(scope),
+            operation=operation,
+            update_id=update_id,
+            generation=generation,
+            request_sha256=request_sha,
+            request_record_sha256=journal["record_sha256"],
+            daemonset_spec_sha256="a" * 64 if apply else binding["default_daemonset_spec_sha256"],
+            verified_at="2026-11-21T00:00:00+00:00",
+        )
+
+    def apply_cache(scope, receipts):
+        return cache_update("apply", scope, receipts)
+
+    def restore_cache(scope, receipts):
+        return cache_update("restore", scope, receipts)
+
+    hooks = RetainedRecoveryHooks(
+        observe,
+        coordinator,
+        delivery,
+        reserve,
+        send,
+        verify if full else None,
+        apply_cache if cache_aware else None,
+        restore_cache if cache_aware else None,
+    )
 
     def execute(selected=hooks, **changes):
         return execute_retained_recovery(
@@ -140,12 +198,14 @@ def recovery(stopped, tmp_path, request):
                 "approval": approval,
                 "hooks": selected,
                 "verify_writers": full,
+                "cache_aware": cache_aware,
                 **changes,
             },
         )
 
     yield dict(
         stopped=stopped,
+        scope=scope,
         paths=paths,
         entry=entry,
         progress=progress,
@@ -159,6 +219,9 @@ def recovery(stopped, tmp_path, request):
         hooks=hooks,
         execute=execute,
         partial_scope=prepare_scope(review.path, review.digest, source_commit=source),
+        full_default_scope=prepare_scope(
+            review.path, review.digest, source_commit=source, verify_writers=full
+        ),
     )
     assert {name: path.read_bytes() for name, path in stopped["paths"].items()} == original
 
@@ -298,3 +361,73 @@ def test_failed_verification_preserves_configuration_and_refuses_replay(recovery
     with pytest.raises(Rejected, match="already_started"):
         recovery["execute"]()
     assert recovery["calls"].count("send") == 1
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+def test_cache_rollout_precedes_delivery_and_verification_requires_restoration(recovery):
+    scope = recovery["scope"]
+    requests = scope["credential_cache"]["requests"]
+    assert scope["writer_verification"]["credential_cache_updates"] == 2
+    assert requests["apply"]["clientRequestToken"] != requests["restore"]["clientRequestToken"]
+    assert recovery["full_default_scope"]["writer_verification"]["credential_cache_updates"] == 0
+    result = recovery["execute"]()
+    assert recovery["calls"] == [
+        "observe",
+        "coordinator",
+        "apply",
+        "delivery",
+        "reserve",
+        "observe",
+        "send",
+        "verify",
+        "restore",
+    ]
+    assert result["state"] == "writer_verification_observed"
+    assert result["cache_restoration"] == "verified" and result["writer_verification_complete"] is True
+    assert result["receipts"]["apply_cache"]["generation"] == 28
+    assert result["receipts"]["restore_cache"]["generation"] == 29
+    assert _private_json(recovery["progress"])[0] == result
+    with pytest.raises(Rejected):
+        recovery["execute"]()
+    assert recovery["calls"].count("apply") == recovery["calls"].count("restore") == 1
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+def test_default_mode_approval_cannot_start_cache_mode(recovery):
+    default_scope = recovery["full_default_scope"]
+    durable_save(
+        recovery["approval"],
+        {**recovery["authority"], "scope_sha256": checksum(default_scope)},
+    )
+    with pytest.raises(Rejected, match="approval_mismatch"):
+        recovery["execute"]()
+    assert recovery["calls"] == [] and not recovery["entry"].exists()
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+@pytest.mark.parametrize("failure", ["apply_cache", "verify_writers", "restore_cache"])
+def test_failed_cache_window_preserves_receipts_and_never_retries(recovery, failure):
+    def fail(*_):
+        recovery["calls"].append(failure)
+        raise TimeoutError("simulated boundary failure")
+
+    hooks = replace(recovery["hooks"], **{failure: fail})
+    with pytest.raises(Rejected, match="stopped_requires_review"):
+        recovery["execute"](hooks)
+    state, _ = _private_json(recovery["progress"])
+    assert not state["writer_verification_complete"]
+    if failure == "apply_cache":
+        assert state["failed_stage"] == failure
+        assert recovery["calls"] == ["observe", "coordinator", "apply_cache"]
+    elif failure == "verify_writers":
+        assert state["failed_stage"] == failure
+        assert "verify_writers" not in state["receipts"]
+        assert recovery["calls"][-2:] == ["verify_writers", "restore"]
+        assert state["cache_restoration"] == "verified"
+    else:
+        assert state["stage"] == failure and "verify_writers" in state["receipts"]
+        assert state["cache_restoration"] == "requires_review"
+    calls = list(recovery["calls"])
+    with pytest.raises(Rejected):
+        recovery["execute"](hooks)
+    assert recovery["calls"] == calls

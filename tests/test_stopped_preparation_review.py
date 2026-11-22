@@ -65,7 +65,10 @@ def stopped(tmp_path):
         addon_arn="arn:aws:eks:us-east-1:111122223333:addon/idp-development/eks-pod-identity-agent/original",
         addon_version="v1.3.10-eksbuild.3",
         daemonset_uid="original-agent",
-        original_daemonset_spec={"selector": {"matchLabels": {"app": "eks-pod-identity-agent"}}},
+        original_daemonset_spec={
+            "selector": {"matchLabels": {"app": "eks-pod-identity-agent"}},
+            "template": {"spec": {"containers": [{"name": "agent", "args": ["--log-level", "info"]}]}},
+        },
     )
     scope = dict(
         binding=binding,
