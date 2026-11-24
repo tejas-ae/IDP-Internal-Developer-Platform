@@ -63,6 +63,7 @@ class StoppedPreparationReview:
         self._original = self.path, self.digest
         self.used = self.closed = False
         self._fds, self._raw = {}, {}
+        self._stopped_attempt = None
 
     def __repr__(self):
         return "StoppedPreparationReview(execution=False, sender=False, retry=False)"
@@ -79,7 +80,9 @@ class StoppedPreparationReview:
 
     def _read(self, name):
         expected = self.manifest["files"][name]
-        path = self._path(expected["path"])
+        self._read_file(name, self._path(expected["path"]), expected["pin"])
+
+    def _read_file(self, name, path, expected):
         if name not in self._fds:
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
             self._fds[name] = fd
@@ -103,10 +106,11 @@ class StoppedPreparationReview:
             and file_pin(before, raw)
             == file_pin(os.fstat(fd), raw)
             == file_pin(path.lstat(), raw)
-            == expected["pin"],
+            == expected,
             "stopped_preparation_file_changed",
         )
         self._raw[name] = raw
+        return raw
 
     def _json(self, name):
         # The descriptor read verifies identity/bytes; this reader rejects duplicate JSON keys too.
@@ -119,7 +123,16 @@ class StoppedPreparationReview:
         self.used = True
         try:
             value, digest = _private_json(self.path)
-            require(digest == self.digest, "stopped_preparation_manifest_hash")
+            require(type(value) is dict and digest == self.digest, "stopped_preparation_manifest_hash")
+            self._manifest_path, self._manifest_digest = self.path, self.digest
+            stopped_attempt = None
+            if value.get("purpose") == "stopped-retained-attempt-custody":
+                from platform_core.writer_retained_stop import original_manifest
+
+                self._manifest_path, self._manifest_digest = original_manifest(value)
+                stopped_attempt = value["attempt"]
+                value, digest = _private_json(self._manifest_path)
+                require(digest == self._manifest_digest, "stopped_preparation_manifest_hash")
             require(
                 value["schema"] == 1
                 and type(value["schema"]) is int
@@ -132,11 +145,15 @@ class StoppedPreparationReview:
             self.runtime, self.ledger = Path(value["runtime"]), Path(value["ledger"])
             require(
                 all(p.is_absolute() and p.resolve() == p for p in (self.runtime, self.ledger))
-                and self.path.is_relative_to(self.ledger),
+                and self._manifest_path.is_relative_to(self.ledger),
                 "stopped_preparation_roots",
             )
             self._manifest_scope = checksum(value)
             self.current()
+            if stopped_attempt is not None:
+                from platform_core.writer_retained_stop import StoppedRetainedAttempt
+
+                self._stopped_attempt = StoppedRetainedAttempt(self, stopped_attempt)
             return self
         except BaseException:
             self.close()
@@ -151,8 +168,14 @@ class StoppedPreparationReview:
             and checksum(self.manifest) == self._manifest_scope,
             "stopped_preparation_closed_or_changed",
         )
-        current, digest = _private_json(self.path)
-        require(current == self.manifest and digest == self.digest, "stopped_preparation_manifest_changed")
+        current, digest = _private_json(self._manifest_path)
+        require(
+            current == self.manifest and digest == self._manifest_digest,
+            "stopped_preparation_manifest_changed",
+        )
+        if self._manifest_path != self.path:
+            _, digest = _private_json(self.path)
+            require(digest == self.digest, "stopped_preparation_manifest_changed")
         for label, expected in self.manifest["directories"].items():
             path = self._path(expected["path"])
             info = path.lstat()
@@ -167,6 +190,8 @@ class StoppedPreparationReview:
         for name in FILES:
             self._read(name)
         self._validate()
+        if self._stopped_attempt is not None:
+            self._stopped_attempt.check()
 
     def _validate(self):
         v = {name: self._json(name) for name in FILES if not name.endswith("lock")}
@@ -318,25 +343,42 @@ class StoppedPreparationReview:
         )
         self.binding = deepcopy(binding)
 
-    def plan(self):
-        self.current()
+    @property
+    def continues_stopped_attempt(self):
+        return self._stopped_attempt is not None
+
+    def failed_job(self):
+        if self._stopped_attempt is not None:
+            return deepcopy(self._stopped_attempt.job)
+        return self._json("observed_outcome")["holding_job"]
+
+    def default_cache_generation(self):
+        if self._stopped_attempt is not None:
+            return self._stopped_attempt.cache_generation
+        return self._json("cache_execution")["stages"]["restore"]["generation"]
+
+    def failed_deliveries(self):
+        original = self._json("delivery")
+        previous = ((original["steps"]["dispatch"]["response"]["workflow_run_id"], original["nonce"]),)
+        return previous if self._stopped_attempt is None else (*previous, self._stopped_attempt.delivery)
+
+    def consumed_body_hashes(self):
+        original = self._json("creation")["slots"]["secret"]["body_sha256"]
+        return (original,) if self._stopped_attempt is None else (original, self._stopped_attempt.body_sha256)
+
+    def _plan(self, additional_parents=None):
         digests = {
             k: self.manifest["files"][k]["pin"]["sha256"]
             for k in ("entry", "creation", "coordinator_claim", "delivery")
         }
+        if additional_parents is not None:
+            digests.update(additional_parents)
         key = checksum({"binding": self.binding, "parents": digests})
         paths = {
             "coordinator": self.runtime / ".local/cloud/writer-stopped-preparation-recoveries" / key,
             "configuration": self.runtime / ".local/cloud/writer-stopped-secret-reservations" / key,
             "delivery": self.runtime / ".local/cloud/writer-stopped-delivery-recoveries" / key,
         }
-        require(
-            all(
-                not p.exists() and not p.is_symlink()
-                for p in (*paths.values(), paths["coordinator"].with_name(key + ".claim.json"))
-            ),
-            "stopped_preparation_recovery_already_started",
-        )
         return dict(
             schema=1,
             binding=deepcopy(self.binding),
@@ -355,6 +397,21 @@ class StoppedPreparationReview:
             proof_admission_authorized=False,
             teardown=False,
         )
+
+    def plan(self):
+        self.current()
+        parents = self._stopped_attempt.parents if self._stopped_attempt is not None else None
+        plan = self._plan(parents)
+        paths = {key: Path(value) for key, value in plan["paths"].items()}
+        key = paths["coordinator"].name
+        require(
+            all(
+                not p.exists() and not p.is_symlink()
+                for p in (*paths.values(), paths["coordinator"].with_name(key + ".claim.json"))
+            ),
+            "stopped_preparation_recovery_already_started",
+        )
+        return plan
 
     def close(self):
         self.closed = True

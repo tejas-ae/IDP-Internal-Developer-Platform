@@ -1,0 +1,425 @@
+"""Read-only custody for a retained attempt that stopped before sending its Secret."""
+
+import json
+import os
+from copy import deepcopy
+from pathlib import Path
+
+from platform_core.deletion_inventory import checksum, require
+from platform_core.writer_acknowledged_window import _private_directory
+from platform_core.writer_operator import _unique
+from platform_core.writer_partial_successor_review import _hash
+from platform_core.writer_stopped_preparation import StoppedPreparationReview, file_pin
+
+PURPOSE = "stopped-retained-attempt-custody"
+EVIDENCE = {
+    "scope": "approved-scope.json",
+    "approval": "owner-approval.json",
+    "outcome": "verified-outcome.json",
+    "readback": "live-readback.json",
+    "holding_run": "holding-run.json",
+    "job_diagnostic": "holding-job-diagnostic.json",
+    "attempt": "attempt-result.json",
+}
+
+
+def original_manifest(value):
+    original = value.get("original_manifest")
+    require(
+        set(value) == {"schema", "purpose", "original_manifest", "attempt"}
+        and type(value["schema"]) is int
+        and value["schema"] == 1
+        and type(original) is dict
+        and set(original) == {"path", "sha256"}
+        and type(original["path"]) is str
+        and _hash(original["sha256"])
+        and type(value["attempt"]) is dict,
+        "stopped_retained_manifest_shape",
+    )
+    return Path(original["path"]), original["sha256"]
+
+
+def _layout(plan, evidence):
+    coordinator, configuration, delivery = (
+        Path(plan["paths"][name]) for name in ("coordinator", "configuration", "delivery")
+    )
+    operator = coordinator / "operator"
+    prefix = coordinator.parents[1] / f"writer-retained-recovery-{coordinator.name}"
+    files = {key: evidence / value for key, value in EVIDENCE.items()}
+    files.update(
+        entry=prefix.with_suffix(".entry.json"),
+        progress=prefix.with_suffix(".progress.json"),
+        coordinator=coordinator / "preparation.json",
+        operator_claim=coordinator / "operator.claim.json",
+        operator_lock=operator / "operator.lock",
+        operator=operator / "preparation.json",
+        publisher_fence=operator / "publisher-fence.json",
+        runner_fence=operator / "runner-fence.json",
+        reservation=configuration / "reservation.json",
+        delivery=delivery / "delivery.json",
+        delivery_lock=delivery / "delivery.lock",
+    )
+    for action in ("apply", "restore"):
+        files[f"cache_{action}"] = coordinator / f"cache-{action}.json"
+        files[f"cache_{action}_request"] = coordinator / f"cache-{action}-request.json"
+    directories = dict(
+        coordinator=coordinator, operator=operator, configuration=configuration, delivery=delivery
+    )
+    return files, directories
+
+
+def _directory_pin(path, files, directories):
+    _private_directory(path)
+    info = path.lstat()
+    members = {p.name for p in (*files.values(), *directories.values()) if p.parent == path}
+    require({p.name for p in path.iterdir()} == members, "stopped_retained_inventory_changed")
+    return [info.st_dev, info.st_ino]
+
+
+def freeze_continuation(manifest, manifest_sha256, evidence):
+    """Return an offline manifest value. The caller can save it in a fresh private path."""
+    evidence = Path(evidence)
+    _private_directory(evidence)
+    with StoppedPreparationReview(manifest, manifest_sha256) as review:
+        require(not review.continues_stopped_attempt, "stopped_retained_original_manifest_required")
+        files, directories = _layout(review._plan(), evidence)
+        expected = {
+            "directory": str(evidence),
+            "files": {},
+            "directories": {
+                name: _directory_pin(path, files, directories) for name, path in directories.items()
+            },
+        }
+        for name, path in files.items():
+            require(path.resolve() == path, "stopped_retained_original_file_path")
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+            try:
+                info = os.fstat(fd)
+                require(0 <= info.st_size <= 2 * 1024 * 1024, "stopped_retained_file_size")
+                raw = os.pread(fd, info.st_size + 1, 0)
+                expected["files"][name] = file_pin(info, raw)
+            finally:
+                os.close(fd)
+        StoppedRetainedAttempt(review, expected)
+        return {
+            "schema": 1,
+            "purpose": PURPOSE,
+            "original_manifest": {"path": str(review.path), "sha256": review.digest},
+            "attempt": expected,
+        }
+
+
+class StoppedRetainedAttempt:
+    """Pin the newest consumed claim and its unchanged ancestors before deriving paths."""
+
+    def __init__(self, review, expected):
+        require(set(expected) == {"directory", "files", "directories"}, "stopped_retained_attempt_shape")
+        self.review = review
+        self.expected = deepcopy(expected)
+        self._pin = checksum(self.expected)
+        self.evidence = Path(expected["directory"])
+        self.plan = review._plan()
+        self.files, self.directories = _layout(self.plan, self.evidence)
+        require(
+            set(expected["files"]) == self.files.keys()
+            and set(expected["directories"]) == self.directories.keys(),
+            "stopped_retained_attempt_inventory",
+        )
+        self.check()
+        rows = {
+            name: json.loads(review._raw[f"attempt:{name}"], object_pairs_hook=_unique)
+            for name in self.files
+            if not name.endswith("_lock")
+        }
+        self._validate(rows)
+        self.parents = {
+            "stopped_retained_attempt_sha256": self._pin,
+            "consumed_configuration_sha256": expected["files"]["reservation"]["sha256"],
+            "partial_operator_claim_sha256": expected["files"]["operator_claim"]["sha256"],
+        }
+        self._selection = checksum(
+            [self.parents, self.body_sha256, self.cache_generation, self.delivery, self.job]
+        )
+        self.check()
+
+    def check(self):
+        require(
+            checksum(self.expected) == self._pin
+            and self.evidence == Path(self.expected["directory"])
+            and (self.files, self.directories) == _layout(self.review._plan(), self.evidence),
+            "stopped_retained_attempt_changed",
+        )
+        if hasattr(self, "_selection"):
+            require(
+                checksum([self.parents, self.body_sha256, self.cache_generation, self.delivery, self.job])
+                == self._selection,
+                "stopped_retained_selection_changed",
+            )
+        _private_directory(self.evidence)
+        for key, path in self.directories.items():
+            require(
+                _directory_pin(path, self.files, self.directories) == self.expected["directories"][key],
+                "stopped_retained_directory_changed",
+            )
+        for key, path in self.files.items():
+            require(path.resolve() == path, "stopped_retained_original_file_path")
+            raw = self.review._read_file(f"attempt:{key}", path, self.expected["files"][key])
+            if key.endswith("_lock"):
+                require(not raw, "stopped_retained_lock_changed")
+
+    def _validate(self, rows):
+        from platform_core.writer_recovery_driver import _expectations
+        from platform_core.writer_retained_cache import cache_scope
+        from platform_core.writer_retained_recovery_execution import _receipt
+
+        plan, review = self.plan, self.review
+        scope, approval, entry, progress = (rows[key] for key in ("scope", "approval", "entry", "progress"))
+        expected = _expectations(review, plan)
+        scope_sha = checksum(scope)
+        source = scope["source_commit"]
+        fixture = review._json("review")["scope"]["native"]["fixture_manifest_digest"]
+        require(
+            isinstance(source, str)
+            and len(source) == 40
+            and all(c in "0123456789abcdef" for c in source)
+            and _hash(scope["controller_sha256"])
+            and scope["kind"] == "retained-helper-recovery-entry"
+            and scope["manifest_sha256"] == review._manifest_digest
+            and scope["plan_sha256"] == checksum(plan)
+            and scope["observations_sha256"] == checksum(expected)
+            and all(
+                scope[key] == plan[key]
+                for key in ("binding", "paths", "parent_digests", "retained_helper_pin")
+            )
+            and scope["writer_verification"]["fixture_manifest_digest"] == fixture
+            and scope["writer_verification"]["credential_cache_updates"] == 2
+            and scope["configuration_sends"] == scope["holding_workflow_dispatches"] == 1
+            and scope["helper_replacements"] == scope["proof_admissions"] == scope["resource_deletions"] == 0
+            and scope["teardown"] is False
+            and scope["credential_cache"]
+            == cache_scope(
+                {k: v for k, v in scope.items() if k != "credential_cache"},
+                review._json("cache_review")["scope"],
+                expected["cache_generation"],
+            ),
+            "stopped_retained_previous_scope",
+        )
+        require(
+            approval
+            == {
+                "scope_sha256": scope_sha,
+                "controller_sha256": scope["controller_sha256"],
+                "published_scope_commit": source,
+                "explicit_owner_approval": True,
+            }
+            and approval["explicit_owner_approval"] is True
+            and entry
+            == {
+                "approval_sha256": self.expected["files"]["approval"]["sha256"],
+                "configuration_send_entered": False,
+                "receipts": {},
+                "scope_sha256": scope_sha,
+                "stage": "read_only_preflight",
+                "state": "entered",
+                "writer_verification_complete": False,
+            }
+            and progress["scope_sha256"] == entry["scope_sha256"]
+            and progress["approval_sha256"] == entry["approval_sha256"]
+            and progress["state"] == "stopped_requires_review"
+            and progress["failed_stage"] == "reserve_configuration"
+            and progress["stage"] == "restore_cache"
+            and progress["cache_restoration"] == "verified"
+            and progress["configuration_send_entered"] is False
+            and progress["writer_verification_complete"] is False,
+            "stopped_retained_pre_send_stop_required",
+        )
+        receipts = progress["receipts"]
+        stages = {
+            "prepare_coordinator": "coordinator",
+            "prepare_delivery": "delivery",
+            "apply_cache": "cache_apply",
+            "restore_cache": "cache_restore",
+        }
+        require(set(receipts) == stages.keys(), "stopped_retained_partial_receipts")
+        for stage, name in stages.items():
+            require(
+                receipts[stage]["record_sha256"] == self.expected["files"][name]["sha256"],
+                "stopped_retained_receipt_changed",
+            )
+            _receipt(stage, receipts[stage], scope, expected, receipts)
+        self.cache_generation = receipts["restore_cache"]["generation"]
+        self._validate_operator_and_reservation(rows, expected, scope_sha, receipts)
+        self._validate_delivery(rows, expected, source, receipts)
+        self._validate_readback(rows, scope_sha, source)
+
+    def _validate_operator_and_reservation(self, rows, expected, scope_sha, receipts):
+        coordinator, operator, claim = (rows[key] for key in ("coordinator", "operator", "operator_claim"))
+        common = self.review._json("coordinator_receipt")
+        require(
+            coordinator
+            == {
+                "path": self.plan["paths"]["coordinator"],
+                "helper_uid": expected["pod"]["uid"],
+                "scope_sha256": scope_sha,
+                "operator_scope_sha256": operator["scope_sha256"],
+            }
+            and _hash(operator["scope_sha256"])
+            and claim["schema"] == 1
+            and claim["directory_identity"] == self.expected["directories"]["operator"]
+            and {k: v for k, v in claim["receipt"].items() if k != "created_at"}
+            == {k: v for k, v in operator.items() if k != "created_at"}
+            and operator["binding"] == self.plan["binding"]
+            and operator["directory"] == str(self.directories["operator"])
+            and all(operator[key] == common[key] for key in ("parent", "parent_hashes"))
+            and rows["publisher_fence"]["binding"] == rows["runner_fence"]["binding"] == self.plan["binding"]
+            and rows["publisher_fence"]["component"]["steps"] == {}
+            and rows["runner_fence"]["state"] == "prepared",
+            "stopped_retained_partial_operator",
+        )
+        reservation = rows["reservation"]
+        selected, slot = reservation["selection"], reservation["slots"]["secret"]
+        self.body_sha256 = slot["body_sha256"]
+        creation = self.review._json("creation")
+        creation_sha = self.plan["parent_digests"]["creation"]
+        require(
+            reservation["schema"] == 1
+            and reservation["purpose"] == "original-pod-secret-successor-reservation"
+            and reservation["state"] == "reserved"
+            and reservation["native_send_authorized"] is False
+            and reservation["original_pod_uid"] == expected["pod"]["uid"]
+            and reservation["scope_sha256"] == checksum(selected)
+            and set(reservation["slots"]) == {"secret"}
+            and slot["dispatched"] is True
+            and slot["send_claimed"] is True
+            and slot["acknowledged"] is None
+            and _hash(self.body_sha256)
+            and self.body_sha256 not in self.review.consumed_body_hashes()
+            and selected["body_sha256"] == self.body_sha256
+            and selected["binding"] == self.plan["binding"]
+            and selected["parent_scope"] == creation["scope_sha256"]
+            and selected["parent_record_sha256"] == creation_sha
+            and selected["retained_account_sha256"]
+            == checksum([rows["scope"], expected, self.review._json("cache_review")["scope"]])
+            and selected["custody_scope"]
+            == checksum(
+                {
+                    "creation_scope": creation["scope_sha256"],
+                    "record_sha256": creation_sha,
+                    "selected": self.review._json("selection")["selected"],
+                }
+            )
+            and selected["directory"] == self.plan["paths"]["configuration"]
+            and selected["stopped_configuration"]
+            == {
+                "path": selected["directory"],
+                "helper_uid": expected["pod"]["uid"],
+                "configuration_name": expected["secret_name"],
+                "creation_sha256": creation_sha,
+                "coordinator_sha256": receipts["prepare_coordinator"]["record_sha256"],
+                "delivery_sha256": receipts["prepare_delivery"]["record_sha256"],
+            },
+            "stopped_retained_consumed_configuration",
+        )
+
+    def _validate_delivery(self, rows, expected, source, receipts):
+        delivery, holding, diagnostic = (rows[key] for key in ("delivery", "holding_run", "job_diagnostic"))
+        previous = self.review._json("delivery")
+        run = receipts["prepare_delivery"]["run_id"]
+        require(
+            delivery["binding"] == self.plan["binding"]
+            and delivery["nonce"] != previous["nonce"]
+            and delivery["scope"]["source"] == source
+            and all(
+                delivery["scope"].get(key) == previous["scope"].get(key)
+                for key in ("owner", "bucket", "endpoint", "ca_pem")
+            )
+            and set(delivery["steps"]) == {"secret", "dispatch"}
+            and all(step["state"] == "checked" for step in delivery["steps"].values())
+            and delivery["steps"]["dispatch"]["response"]["workflow_run_id"] == run
+            and holding["databaseId"] == run != expected["run"]["id"]
+            and holding["headSha"] == source
+            and holding["headBranch"] == "main"
+            and holding["event"] == "workflow_dispatch"
+            and holding["status"] == "completed"
+            and holding["conclusion"] == "failure"
+            and type(holding["attempt"]) is int
+            and holding["attempt"] == 1
+            and len(holding["jobs"]) == 1,
+            "stopped_retained_failed_delivery",
+        )
+        job = holding["jobs"][0]
+        require(
+            job["name"] == "Hold writer credentials"
+            and job["status"] == "completed"
+            and job["conclusion"] == "failure"
+            and type(job["databaseId"]) is int
+            and job["databaseId"] > 0
+            and diagnostic["run_id"] == run
+            and diagnostic["job_id"] == job["databaseId"]
+            and diagnostic["allowlisted_codes"] == ["profile_fetch_deadline"]
+            and _hash(diagnostic["raw_log_sha256"]),
+            "stopped_retained_failed_job",
+        )
+        self.job = dict(run_id=run, source=source, attempt=1, job_id=job["databaseId"], conclusion="failure")
+        self.delivery = run, delivery["nonce"]
+
+    def _validate_readback(self, rows, scope_sha, source):
+        readback, outcome, attempt = (rows[key] for key in ("readback", "outcome", "attempt"))
+        expected_cache = dict(mode="default", generation=self.cache_generation, ready=True)
+        requests = {
+            operation: {
+                "state": "returned",
+                "send_claimed": True,
+                "update_id": rows[f"cache_{operation}"]["update_id"],
+            }
+            for operation in ("apply", "restore")
+        }
+        require(
+            readback["scope_sha256"] == outcome["scope_sha256"] == scope_sha
+            and readback["verified"] is True
+            and readback["persistent_cloud_writes"] == 0
+            and readback["entry_exists"] is True
+            and readback["controller_state"] == "stopped_requires_review"
+            and readback["failed_stage"]
+            == outcome["controller_attempt_stopped_at"]
+            == "reserve_configuration"
+            and readback["configuration_send_entered"] is False
+            and readback["configuration_secret_present"] is False
+            and readback["writer_verification_complete"] is False
+            and readback["helper_same_uid"] is True
+            and readback["helper_phase"] == "Pending"
+            and readback["cache_restoration"] == "verified"
+            and readback["cache_requests"] == requests
+            and attempt["execution_requested"] is True
+            and attempt["verified"] is False
+            and attempt["failure"] == "retained_recovery_stopped_requires_review"
+            and any(
+                row.get("stage") == "reserve_configuration"
+                and row.get("code") == "publisher_bootstrap_preparation_expired"
+                for row in attempt["diagnostics"]
+            )
+            and readback["cache"] == {**expected_cache, "observed_generation": self.cache_generation}
+            and all(
+                readback[key] is False
+                for key in (
+                    "publisher_deny_present",
+                    "runner_deny_present",
+                    "service_repository_policy_present",
+                )
+            )
+            and outcome["approved_source"] == source
+            and outcome["approval_entry_consumed"] is True
+            and outcome["local_secret_slot_send_claimed"] is True
+            and outcome["local_secret_slot_acknowledged"] is False
+            and outcome["kubernetes_configuration_send_stage_entered"] is False
+            and outcome["credential_agent"] == readback["cache"]
+            and outcome["publisher_failure_code"] == "profile_fetch_deadline"
+            and outcome["holding_job_conclusion"] == "failure"
+            and outcome["resource_deletions"] == 0
+            and outcome["teardown"] is False
+            and all(
+                outcome["input_sha256"][EVIDENCE[key]] == self.expected["files"][key]["sha256"]
+                for key in ("readback", "attempt", "job_diagnostic")
+            ),
+            "stopped_retained_readback_mismatch",
+        )

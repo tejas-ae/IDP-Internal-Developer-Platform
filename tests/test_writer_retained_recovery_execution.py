@@ -431,3 +431,346 @@ def test_failed_cache_window_preserves_receipts_and_never_retries(recovery, fail
     with pytest.raises(Rejected):
         recovery["execute"](hooks)
     assert recovery["calls"] == calls
+
+
+@pytest.fixture
+def stopped_attempt(recovery, tmp_path):
+    """Run the existing one-use controller up to the recorded local stop."""
+    from platform_core.writer_recovery_driver import _expectations
+    from platform_core.writer_retained_stop import EVIDENCE
+    from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+    scope, paths = recovery["scope"], recovery["paths"]
+    owner = tmp_path / "attempt-evidence"
+    owner.mkdir(mode=0o700)
+    scope_sha = checksum(scope)
+    operator_scope = "1" * 64
+    run_id, job_id = 789, 7890
+    body_hash = "6" * 64
+    original = recovery["stopped"]["manifest"]
+    original_sha = _private_json(original)[1]
+    with StoppedPreparationReview(original, original_sha) as view:
+        expected = _expectations(view, view.plan())
+        cached = view._json("cache_review")["scope"]
+        selected_helper = view._json("selection")["selected"]
+
+    def write(root, file, row):
+        root.mkdir(parents=True, mode=0o700, exist_ok=True)
+        path = root / file
+        durable_save(path, row)
+        return _private_json(path)[1]
+
+    def prepare(_, prior):
+        assert not prior
+        root = paths["coordinator"]
+        pin = {"path": str(root), "helper_uid": scope["retained_helper_pin"]["uid"]}
+        return {
+            **pin,
+            "record_sha256": write(
+                root,
+                "preparation.json",
+                {**pin, "scope_sha256": scope_sha, "operator_scope_sha256": operator_scope},
+            ),
+        }
+
+    def deliver(current, prior):
+        root = paths["delivery"]
+        row = {
+            "binding": scope["binding"],
+            "scope": {"source": scope["source_commit"]},
+            "nonce": "stopped-delivery-nonce",
+            "steps": {
+                "secret": {"state": "checked"},
+                "dispatch": {"state": "checked", "response": {"workflow_run_id": run_id}},
+            },
+        }
+        digest = write(root, "delivery.json", row)
+        (root / "delivery.lock").touch(mode=0o600)
+        return dict(
+            path=str(root),
+            source_commit=scope["source_commit"],
+            run_id=run_id,
+            attempt=1,
+            record_sha256=digest,
+        )
+
+    def stop(current, prior):
+        assert current == scope and "prepare_delivery" in prior
+        root = paths["coordinator"] / "operator"
+        root.mkdir(mode=0o700)
+        parent = recovery["stopped"]["values"]["coordinator_receipt"]
+        operator = {
+            **parent,
+            "directory": str(root),
+            "scope_sha256": operator_scope,
+        }
+        (root / "operator.lock").touch(mode=0o600)
+        write(root, "preparation.json", operator)
+        write(
+            root.parent,
+            "operator.claim.json",
+            {
+                "schema": 1,
+                "receipt": operator,
+                "directory_identity": [root.stat().st_dev, root.stat().st_ino],
+            },
+        )
+        write(root, "publisher-fence.json", {"binding": scope["binding"], "component": {"steps": {}}})
+        write(root, "runner-fence.json", {"binding": scope["binding"], "state": "prepared"})
+        path = paths["configuration"]
+        slot = {
+            "path": str(path),
+            "helper_uid": scope["retained_helper_pin"]["uid"],
+            "configuration_name": "holder-profile",
+            "creation_sha256": scope["parent_digests"]["creation"],
+            "coordinator_sha256": prior["prepare_coordinator"]["record_sha256"],
+            "delivery_sha256": prior["prepare_delivery"]["record_sha256"],
+        }
+        selected = {
+            "body_sha256": body_hash,
+            "binding": scope["binding"],
+            "parent_scope": "e" * 64,
+            "parent_record_sha256": slot["creation_sha256"],
+            "directory": str(path),
+            "stopped_configuration": slot,
+            "retained_account_sha256": checksum([scope, expected, cached]),
+            "custody_scope": checksum(
+                {
+                    "creation_scope": "e" * 64,
+                    "record_sha256": slot["creation_sha256"],
+                    "selected": selected_helper,
+                }
+            ),
+        }
+        write(
+            path,
+            "reservation.json",
+            {
+                "schema": 1,
+                "purpose": "original-pod-secret-successor-reservation",
+                "state": "reserved",
+                "native_send_authorized": False,
+                "original_pod_uid": slot["helper_uid"],
+                "scope_sha256": checksum(selected),
+                "selection": selected,
+                "slots": {
+                    "secret": {
+                        "dispatched": True,
+                        "send_claimed": True,
+                        "acknowledged": None,
+                        "body_sha256": body_hash,
+                    }
+                },
+            },
+        )
+        raise Rejected("publisher_bootstrap_preparation_expired")
+
+    (owner / EVIDENCE["approval"]).write_bytes(recovery["approval"].read_bytes())
+    (owner / EVIDENCE["approval"]).chmod(0o600)
+    hooks = replace(
+        recovery["hooks"], prepare_coordinator=prepare, prepare_delivery=deliver, reserve_configuration=stop
+    )
+    with pytest.raises(Rejected, match="stopped_requires_review"):
+        recovery["execute"](hooks, approval=owner / EVIDENCE["approval"])
+    assert recovery["calls"] == ["observe", "apply", "restore"]
+
+    cache = {"mode": "default", "generation": 29, "observed_generation": 29, "ready": True}
+    rows = {
+        "scope": scope,
+        "attempt": {
+            "failure": "retained_recovery_stopped_requires_review",
+            "execution_requested": True,
+            "verified": False,
+            "diagnostics": [
+                {"stage": "reserve_configuration", "code": "publisher_bootstrap_preparation_expired"}
+            ],
+        },
+        "job_diagnostic": {
+            "run_id": run_id,
+            "job_id": job_id,
+            "allowlisted_codes": ["profile_fetch_deadline"],
+            "raw_log_sha256": "8" * 64,
+        },
+        "holding_run": {
+            "databaseId": run_id,
+            "headSha": scope["source_commit"],
+            "headBranch": "main",
+            "event": "workflow_dispatch",
+            "status": "completed",
+            "conclusion": "failure",
+            "attempt": 1,
+            "jobs": [
+                {
+                    "databaseId": job_id,
+                    "name": "Hold writer credentials",
+                    "status": "completed",
+                    "conclusion": "failure",
+                }
+            ],
+        },
+        "readback": {
+            "scope_sha256": scope_sha,
+            "verified": True,
+            "persistent_cloud_writes": 0,
+            "entry_exists": True,
+            "controller_state": "stopped_requires_review",
+            "failed_stage": "reserve_configuration",
+            "configuration_send_entered": False,
+            "configuration_secret_present": False,
+            "writer_verification_complete": False,
+            "helper_same_uid": True,
+            "helper_phase": "Pending",
+            "cache_restoration": "verified",
+            "cache_requests": {
+                operation: {"state": "returned", "send_claimed": True, "update_id": f"simulated-{operation}"}
+                for operation in ("apply", "restore")
+            },
+            "cache": cache,
+            "publisher_deny_present": False,
+            "runner_deny_present": False,
+            "service_repository_policy_present": False,
+        },
+    }
+    digests = {EVIDENCE[key]: write(owner, EVIDENCE[key], row) for key, row in rows.items()}
+    write(
+        owner,
+        EVIDENCE["outcome"],
+        {
+            "scope_sha256": scope_sha,
+            "controller_attempt_stopped_at": "reserve_configuration",
+            "approved_source": scope["source_commit"],
+            "approval_entry_consumed": True,
+            "local_secret_slot_send_claimed": True,
+            "local_secret_slot_acknowledged": False,
+            "kubernetes_configuration_send_stage_entered": False,
+            "credential_agent": cache,
+            "publisher_failure_code": "profile_fetch_deadline",
+            "holding_job_conclusion": "failure",
+            "resource_deletions": 0,
+            "teardown": False,
+            "input_sha256": digests,
+        },
+    )
+    return owner, original, original_sha
+
+
+def save_continuation(stopped_attempt, tmp_path):
+    from platform_core.writer_retained_stop import freeze_continuation
+
+    owner, original, digest = stopped_attempt
+    manifest = tmp_path / "continuation.json"
+    durable_save(manifest, freeze_continuation(original, digest, owner))
+    return manifest, _private_json(manifest)[1]
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+def test_retained_stop_has_separate_paths_fresh_cache_and_excludes_both_claims(
+    recovery, stopped_attempt, tmp_path
+):
+    from platform_core.writer_recovery_driver import _check_observations, _expectations
+    from platform_core.writer_retained_recovery_execution import _receipt
+    from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+    owner, original, digest = stopped_attempt
+    pins = [p for path in recovery["paths"].values() for p in path.rglob("*") if p.is_file()]
+    previous = {
+        path: path.read_bytes() for path in (*pins, *owner.iterdir(), recovery["entry"], recovery["progress"])
+    }
+    with pytest.raises(Rejected, match="already_started"):
+        prepare_scope(original, digest, source_commit="3" * 40)
+    manifest, sha = save_continuation(stopped_attempt, tmp_path)
+    with StoppedPreparationReview(manifest, sha) as review:
+        plan = review.plan()
+        expected = _expectations(review, plan)
+        assert expected["run"]["head_sha"] == recovery["scope"]["source_commit"]
+        assert expected["run"]["id"] == 789 and expected["job_id"] == 7890
+        assert expected["cache_generation"] == 29 and expected["failed_holding_run_ids"] == [123, 789]
+        assert review.consumed_body_hashes() == ("b" * 64, "6" * 64)
+        assert review.failed_deliveries() == ((123, "old-delivery-nonce"), (789, "stopped-delivery-nonce"))
+        assert not plan["execution_ready"] and not plan["live_retry_authorized"]
+    with pytest.raises(Rejected, match="continuation_verification_required"):
+        prepare_scope(manifest, sha, source_commit="3" * 40)
+    scope = prepare_scope(manifest, sha, source_commit="3" * 40, verify_writers=True, cache_aware=True)
+    assert (
+        scope["parent_digests"]["consumed_configuration_sha256"]
+        == _private_json(recovery["paths"]["configuration"] / "reservation.json")[1]
+    )
+    assert scope["credential_cache"]["default_generation"] == 29
+    assert scope["paths"].keys() == recovery["scope"]["paths"].keys()
+    assert all(
+        Path(path) not in recovery["paths"].values() and not Path(path).exists()
+        for path in scope["paths"].values()
+    )
+    observations = recovery["observations"]
+    with pytest.raises(Rejected, match="holding_job_changed"):
+        _check_observations(observations, expected)
+    observations["run"].update(expected["run"])
+    observations["job"].update(id=7890, run_id=789, head_sha=expected["run"]["head_sha"])
+    _check_observations(observations, expected)
+    for run in expected["failed_holding_run_ids"]:
+        candidate = {
+            "path": scope["paths"]["delivery"],
+            "source_commit": scope["source_commit"],
+            "run_id": run,
+            "attempt": 1,
+            "record_sha256": "9" * 64,
+        }
+        with pytest.raises(Rejected, match="new_delivery_required"):
+            _receipt("prepare_delivery", candidate, scope, expected, {})
+    with pytest.raises(Rejected, match="approval_mismatch"):
+        execute_retained_recovery(
+            manifest,
+            sha,
+            source_commit="3" * 40,
+            approval=owner / "owner-approval.json",
+            hooks=recovery["hooks"],
+            verify_writers=True,
+            cache_aware=True,
+        )
+    assert {path: path.read_bytes() for path in previous} == previous
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+@pytest.mark.parametrize(
+    "fault", ["configuration_send", "restoration", "owner", "operator_progress", "nonce", "slot"]
+)
+def test_continuation_refuses_untrusted_or_progressed_attempt(recovery, stopped_attempt, tmp_path, fault):
+    from platform_core.writer_retained_stop import freeze_continuation
+
+    owner, original, digest = stopped_attempt
+    choices = {
+        "configuration_send": (recovery["progress"], lambda row: row.update(configuration_send_entered=True)),
+        "restoration": (recovery["progress"], lambda row: row.update(cache_restoration="requires_review")),
+        "owner": (owner / "owner-approval.json", lambda row: row.update(explicit_owner_approval=False)),
+        "operator_progress": (
+            recovery["paths"]["coordinator"] / "operator/publisher-fence.json",
+            lambda row: row["component"]["steps"].update(denial={"state": "checked"}),
+        ),
+        "nonce": (
+            recovery["paths"]["delivery"] / "delivery.json",
+            lambda row: row.update(nonce="old-delivery-nonce"),
+        ),
+        "slot": (
+            recovery["paths"]["configuration"] / "reservation.json",
+            lambda row: row["slots"]["secret"].update(acknowledged={"uid": "other"}),
+        ),
+    }
+    path, change = choices[fault]
+    row, _ = _private_json(path)
+    change(row)
+    durable_save(path, row)
+    with pytest.raises(Rejected):
+        freeze_continuation(original, digest, owner)
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+def test_continuation_manifest_rejects_a_changed_pinned_partial_file(recovery, stopped_attempt, tmp_path):
+    from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+    manifest, digest = save_continuation(stopped_attempt, tmp_path)
+    path = recovery["paths"]["coordinator"] / "operator/runner-fence.json"
+    row, _ = _private_json(path)
+    durable_save(path, {**row, "state": "changed"})
+    with pytest.raises(Rejected, match="file_changed"):
+        with StoppedPreparationReview(manifest, digest):
+            pytest.fail("A new read cannot adopt changes to the retained partial history.")

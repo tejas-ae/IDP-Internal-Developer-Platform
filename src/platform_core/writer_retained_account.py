@@ -32,6 +32,7 @@ ACCOUNT_INPUTS = (
     "writer_retained_verification.py",
     "writer_retained_recovery_execution.py",
     "writer_stopped_preparation.py",
+    "writer_retained_stop.py",
     "writer_custody_walk.py",
     "writer_acknowledged_recovery.py",
     "writer_unsent_recovery.py",
@@ -236,7 +237,8 @@ class RetainedAccountObservations:
             digest == delivery["record_sha256"]
             and row["binding"] == scope["binding"]
             and row["scope"]["source"] == scope["source_commit"]
-            and row["nonce"] != review._json("delivery")["nonce"]
+            and (delivery["run_id"] not in {run for run, _ in review.failed_deliveries()})
+            and (row["nonce"] not in {nonce for _, nonce in review.failed_deliveries()})
             and row["scope"]["owner"] == self._kube.identity.context["account_id"]
             and row["scope"]["bucket"] == self._kube.identity.foundation["state_bucket_name"]
             and set(row["steps"]) == {"secret", "dispatch"}
@@ -259,7 +261,7 @@ class RetainedAccountObservations:
         budget = publisher.bootstrap_budget()
         body_hash = checksum(body)
         require(
-            body_hash != review._json("creation")["slots"]["secret"]["body_sha256"],
+            body_hash not in review.consumed_body_hashes(),
             "retained_account_consumed_configuration",
         )
         pins = {

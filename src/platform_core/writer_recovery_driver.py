@@ -16,7 +16,6 @@ from platform_core.writer_stopped_preparation import StoppedPreparationReview
 def _expectations(review, plan):
     previously_selected = review._json("selection")["selected"]
     previous = review._json("review")["scope"]
-    stopped = review._json("observed_outcome")
     pod = plan["retained_helper_pin"]
     config_volumes = [
         volume["secret"]
@@ -30,16 +29,16 @@ def _expectations(review, plan):
         and bool(config_volumes[0]["secretName"]),
         "recovery_driver_original_configuration",
     )
-    job = stopped["holding_job"]
+    job = review.failed_job()
     require(
-        job["source"] == previous["source_commit"]
+        (review.continues_stopped_attempt or job["source"] == previous["source_commit"])
         and type(job["attempt"]) is int
         and job["attempt"] == 1
         and type(job["job_id"]) is int
         and job["job_id"] > 0,
         "recovery_driver_original_holding_job",
     )
-    return {
+    expected = {
         "namespace": previously_selected["namespace"],
         "service_account": previously_selected["service_account"],
         "pod": pod,
@@ -56,8 +55,11 @@ def _expectations(review, plan):
             "conclusion": "failure",
         },
         "job_id": job["job_id"],
-        "cache_generation": review._json("cache_execution")["stages"]["restore"]["generation"],
+        "cache_generation": review.default_cache_generation(),
     }
+    if review.continues_stopped_attempt:
+        expected["failed_holding_run_ids"] = [run for run, _ in review.failed_deliveries()]
+    return expected
 
 
 def _rehearse(observations, expected):

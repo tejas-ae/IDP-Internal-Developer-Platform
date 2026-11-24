@@ -195,8 +195,7 @@ class RetainedPublisherDelivery(PublisherDelivery):
             "retained_native_delivery_connection_changed",
         )
         self._entry_scope = checksum(scope)
-        self._old_nonce = old["nonce"]
-        self._old_run = account._expected["run"]["id"]
+        self._failed_deliveries = account._review.failed_deliveries()
         super().__init__(
             creation.selection,
             creation.plan.catalog,
@@ -223,12 +222,18 @@ class RetainedPublisherDelivery(PublisherDelivery):
 
     def _read(self):
         row = super()._read()
-        require(row["nonce"] != self._old_nonce, "retained_native_delivery_nonce_reused")
+        require(
+            row["nonce"] not in {nonce for _, nonce in self._failed_deliveries},
+            "retained_native_delivery_nonce_reused",
+        )
         return row
 
     def _validate_run_id(self, run):
         super()._validate_run_id(run)
-        require(run != self._old_run, "retained_native_delivery_run_reused")
+        require(
+            run not in {old_run for old_run, _ in self._failed_deliveries},
+            "retained_native_delivery_run_reused",
+        )
 
     def checked_run(self):
         steps = self._read()["steps"]

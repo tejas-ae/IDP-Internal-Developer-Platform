@@ -89,6 +89,8 @@ def stopped(tmp_path):
         directory=str(directories["coordinator"]),
         scope_sha256=scope["preparation_scope_sha256"],
         created_at="2026-11-21T18:00:00+00:00",
+        parent=str(cloud / "previous-operator"),
+        parent_hashes={"preparation.json": "b" * 64},
     )
     values = dict(
         review=dict(
@@ -129,6 +131,7 @@ def stopped(tmp_path):
         assembled=dict(scope=scope, scope_sha256=scope_hash, recovery_plan=plan),
         creation=dict(
             binding=binding,
+            scope_sha256="e" * 64,
             slots=dict(
                 pod=dict(acknowledged=dict(uid="original-pod")),
                 secret=dict(dispatched=True, send_claimed=True, acknowledged=None, body_sha256="b" * 64),

@@ -71,6 +71,14 @@ The recovery now polls to identify the first-attempt job and performs the full w
 
 The timed regression models slow GitHub reads and local initialization while exercising the real journals, reservation and send boundary. It requires the original deadline to retain more than 20 seconds at the end of the simulated startup. This covers the simulated conditions. A future live attempt needs a separate reviewed continuation that preserves the consumed claim and partial operator records.
 
+### Continue after the latest pre-send stop
+
+The window at `1729481` consumed its local configuration claim but stopped before entering the Kubernetes send stage. The continuation seals that entry, its reservation, the four partial operator records, the two cache journals, the failed holding job, and the independent readback. It checks the observed failure mode and default cache restoration before deriving new paths. [Failed holding job](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/45097844984).
+
+Use `freeze_continuation(original_manifest, original_sha256, attempt_evidence_directory)` to obtain a new private manifest. Save it separately and pass its hash to `prepare_recovery` or to `prepare_scope(..., verify_writers=True, cache_aware=True)`. The new paths derive from the original and newest records. A changed retained file, an entered configuration send, an uncertain restoration, or a progressed operator stops review.
+
+The account reader uses the latest failed run and restored default generation 29 as the next comparison targets. The delivery and reservation reject both earlier runs, nonces and configuration bodies. The original helper remains the only candidate for reuse. The manifest records historical evidence. Fresh live observations and explicit owner approval for the new scope remain required before execution.
+
 Delivery reads the exact current `main` commit before setting the private fetch secret or dispatching the holding job. A future main publication must match the verified source commit. A merge that produces a different commit needs source verification for that commit before the account review is refreshed.
 
 The real retained manifest passed the read-only driver check. The execution wiring passed **140 focused local tests**. The subsequent account changes passed **157 focused tests** and **122 Kubernetes and recovery regressions** with simulated external responses.

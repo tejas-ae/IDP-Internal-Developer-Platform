@@ -101,6 +101,8 @@ def _scope(review, plan, source_commit, *, verify_writers=False, cache_aware=Fal
         type(verify_writers) is type(cache_aware) is bool and (not cache_aware or verify_writers),
         "retained_recovery_verification_mode",
     )
+    if review.continues_stopped_attempt:
+        require(cache_aware and verify_writers, "retained_recovery_continuation_verification_required")
     scope = {
         "schema": 1,
         "kind": "retained-helper-recovery-entry",
@@ -220,7 +222,7 @@ def _receipt(stage, returned, scope, expected, receipts):
         require(
             type(returned["run_id"]) is int
             and returned["run_id"] > 0
-            and returned["run_id"] != expected["run"]["id"]
+            and returned["run_id"] not in expected.get("failed_holding_run_ids", (expected["run"]["id"],))
             and type(returned["attempt"]) is int
             and returned["attempt"] == 1,
             "retained_recovery_new_delivery_required",
