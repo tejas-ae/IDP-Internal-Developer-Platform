@@ -63,6 +63,14 @@ The controller attempts restoration once after verification or a stop, provided 
 
 The separate apply and restore request journals distinguish a claim, an acknowledged update ID and a verified rollout. The tests simulate AWS and Kubernetes responses. Live execution, proof admission, resource removal and teardown each follow their reviewed approval scope.
 
+### Startup within the publisher deadline
+
+The approved attempt at `1729481` initialized its runner journal 116 seconds after the holding step began. The publisher expired before the configuration send. Independent readback found the same Pending Pod, the configuration Secret absent, default caching Ready at generation 29 and no writer-deny policies. The attempted reservation and incomplete operator records remain consumed evidence. [Holding job](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/45097844984).
+
+The recovery now polls to identify the first-attempt job and performs the full workflow, run, attempt and job comparison when rendering the configuration. The handoff still verifies the rendered configuration independently. The deadline uses the original holding-step start and is checked before taking the local claim. Local custody checks share duplicate reads only within each fresh validation walk. Each walk still hashes the held files and checks both descriptor and named identities. Cloud reads, policy changes and durable writes keep their own checks.
+
+The timed regression models slow GitHub reads and local initialization while exercising the real journals, reservation and send boundary. It requires the original deadline to retain more than 20 seconds at the end of the simulated startup. This covers the simulated conditions. A future live attempt needs a separate reviewed continuation that preserves the consumed claim and partial operator records.
+
 Delivery reads the exact current `main` commit before setting the private fetch secret or dispatching the holding job. A future main publication must match the verified source commit. A merge that produces a different commit needs source verification for that commit before the account review is refreshed.
 
 The real retained manifest passed the read-only driver check. The execution wiring passed **140 focused local tests**. The subsequent account changes passed **157 focused tests** and **122 Kubernetes and recovery regressions** with simulated external responses.

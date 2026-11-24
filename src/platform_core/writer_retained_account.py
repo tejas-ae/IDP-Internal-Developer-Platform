@@ -32,6 +32,10 @@ ACCOUNT_INPUTS = (
     "writer_retained_verification.py",
     "writer_retained_recovery_execution.py",
     "writer_stopped_preparation.py",
+    "writer_custody_walk.py",
+    "writer_acknowledged_recovery.py",
+    "writer_unsent_recovery.py",
+    "holder_creation.py",
     "holder_acknowledged_replacement.py",
     "writer_successor_secret_review.py",
     "writer_recovery_driver.py",
@@ -244,14 +248,15 @@ class RetainedAccountObservations:
             "retained_account_configuration_delivery_changed",
         )
         publisher = sources.publisher_holder
-        publisher.collect()
-        budget = publisher.bootstrap_budget()
         plan = custody.creation.active_plan()
         require(
             plan.secret_name == self._expected["secret_name"],
             "retained_account_configuration_name_changed",
         )
+        # Rendering verifies the publisher through its normal before/after
+        # metadata reads. Charge the original holding-step age before claiming.
         body = plan.configuration(sources, endpoint, ca)
+        budget = publisher.bootstrap_budget()
         body_hash = checksum(body)
         require(
             body_hash != review._json("creation")["slots"]["secret"]["body_sha256"],

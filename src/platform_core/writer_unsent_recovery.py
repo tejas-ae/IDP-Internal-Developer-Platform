@@ -56,7 +56,7 @@ class UnsentBindingRecoveryReview:
         return path
 
     @staticmethod
-    def _pin(info, raw):
+    def _file_identity(info):
         require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "unsent_recovery_regular_file")
         return {
             "device": info.st_dev,
@@ -64,8 +64,11 @@ class UnsentBindingRecoveryReview:
             "size": info.st_size,
             "mode": stat.S_IMODE(info.st_mode),
             "owner": info.st_uid,
-            "sha256": hashlib.sha256(raw).hexdigest(),
         }
+
+    @classmethod
+    def _pin(cls, info, raw):
+        return {**cls._file_identity(info), "sha256": hashlib.sha256(raw).hexdigest()}
 
     def _open(self, path, pin):
         path = self._path(path)
@@ -99,19 +102,39 @@ class UnsentBindingRecoveryReview:
     def _read(self, path):
         fd = self._fds[path]
         before = os.fstat(fd)
-        os.lseek(fd, 0, os.SEEK_SET)
-        with os.fdopen(os.dup(fd), "rb") as handle:
-            raw = handle.read(32 * 1024 * 1024 + 1)
+        # These descriptors are regular files. Read at offset zero without
+        # changing their position or allocating a second descriptor.
         pin = self._pins[path]
+        identity = self._file_identity(before)
+        require(before.st_size == pin["size"], "unsent_recovery_file_changed")
+        raw = os.pread(fd, before.st_size + 1, 0)
+        after = os.fstat(fd)
+        named = path.lstat()
         require(
-            self._path(path) == path
-            and self._pin(before, raw) == self._pin(os.fstat(fd), raw) == self._pin(path.lstat(), raw) == pin,
+            {**identity, "sha256": hashlib.sha256(raw).hexdigest()} == pin
+            and len(raw) == pin["size"]
+            and all(
+                self._file_identity(info) == identity
+                and info.st_mtime_ns == before.st_mtime_ns
+                and info.st_ctime_ns == before.st_ctime_ns
+                for info in (after, named)
+            ),
             "unsent_recovery_file_changed",
         )
         self._raw[path] = raw
 
+    def _read_held_files(self):
+        # All file names were canonical and inside a reviewed root at open.
+        # Recheck each parent once per walk. The file lstat and descriptor pin
+        # independently reject a replaced file, including a symlink.
+        parents = {path.parent for path in self._fds}
+        require(all(parent.resolve() == parent for parent in parents), "unsent_recovery_canonical_path")
+        for path in self._fds:
+            self._read(path)
+        require(all(parent.resolve() == parent for parent in parents), "unsent_recovery_canonical_path")
+
     def _json(self, path):
-        path = self._path(path)
+        path = Path(path)
         require(path in self._raw, "unsent_recovery_unpinned_input")
         return json.loads(self._raw[path])
 
@@ -182,8 +205,7 @@ class UnsentBindingRecoveryReview:
             and checksum({str(p): v for p, v in self._pins.items()}) == self._pin_scope,
             "unsent_recovery_components_changed",
         )
-        for path in self._fds:
-            self._read(path)
+        self._read_held_files()
         require(checksum(self._manifest) == self._manifest_scope, "unsent_recovery_manifest_changed")
         review = self._json(self.window / "window-review.json")
         scope = review["scope"]

@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from platform_core.deletion_inventory import checksum, object_pin, require
+from platform_core.writer_custody_walk import custody_read
 from platform_core.writer_operator import _private_json
 from platform_core.writer_partial_successor_review import _hash
 from platform_core.writer_pod import validate_pending_holder
@@ -141,6 +142,7 @@ class StoppedPreparationReview:
             self.close()
             raise
 
+    @custody_read
     def current(self):
         require(
             self.used

@@ -18,6 +18,7 @@ from platform_core.writer_acknowledged_window import _exclusive_json, _private_d
 from platform_core.writer_attach import PodStdioHoldingReader
 from platform_core.writer_bootstrap import OriginalWriterOperator
 from platform_core.writer_context import REPOSITORY, REPOSITORY_ID, STEP, GithubHoldingReader
+from platform_core.writer_custody_walk import custody_read
 from platform_core.writer_delivery import PublisherDelivery
 from platform_core.writer_kubernetes import OriginalKubernetesClient
 from platform_core.writer_operator import _private_json
@@ -147,6 +148,7 @@ class RetainedPreparation(OriginalPreparationContinuation):
         )
         self._delivery = delivery
 
+    @custody_read
     def match_sources(self, selection, catalog, sources):
         super().match_sources(selection, catalog, sources)
         require(
@@ -291,7 +293,8 @@ def _wait_for_publisher(account, catalog, run):
         if jobs["jobs"]:
             job = jobs["jobs"][0]
             if any(step.get("name") == STEP and step.get("status") == "in_progress" for step in job["steps"]):
-                publisher = GithubHoldingReader(
+                require(time.monotonic() < deadline, "retained_native_delivery_holding_deadline")
+                return GithubHoldingReader(
                     catalog.binding,
                     {
                         "context": {"source": source, "run_id": str(run), "attempt": "1"},
@@ -302,10 +305,6 @@ def _wait_for_publisher(account, catalog, run):
                     catalog.guard,
                     clock=catalog.clock,
                 )
-                publisher.collect()
-                require(time.monotonic() < deadline, "retained_native_delivery_holding_deadline")
-                publisher.bootstrap_budget()
-                return publisher
         time.sleep(2)
     require(False, "retained_native_delivery_holding_deadline")
 
@@ -440,8 +439,9 @@ class RetainedAccountRecovery:
         preparation = self._preparation
         preparation.unprogressed()
         publisher = _wait_for_publisher(account, resources.catalog, self._delivery.checked_run())
+        # Polling identifies the first-attempt job. Rendering the configuration
+        # verifies its full metadata after resource selection and before a claim.
         resources.select()
-        publisher.bootstrap_budget()
         runner = PodStdioHoldingReader(
             scope["binding"],
             self._custody.selected,

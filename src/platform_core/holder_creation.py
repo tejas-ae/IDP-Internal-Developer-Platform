@@ -19,7 +19,7 @@ from platform_core.deletion_inventory import checksum, object_pin, require
 from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
 from platform_core.writer_attach import _PinnedFile
-from platform_core.writer_custody_walk import custody_check
+from platform_core.writer_custody_walk import custody_check, custody_read
 from platform_core.writer_operator import RetainedWriterSelection, _private_json
 from platform_core.writer_pod import RunnerHolderPod, admitted_holder_labels
 
@@ -381,6 +381,7 @@ class HolderCreationJournal:
         )
         return pin
 
+    @custody_read
     def _read(self):
         require(self.fd is not None, "holder_creation_not_open")
         self._guard()

@@ -9,6 +9,7 @@ from platform_core.deletion_inventory import checksum, object_pin, require
 from platform_core.publication_fence import durable_save
 from platform_core.unstarted_pod_custody import UnstartedPodCustody
 from platform_core.writer_attach import _PinnedFile
+from platform_core.writer_custody_walk import custody_read
 from platform_core.writer_operator import _private_json
 from platform_core.writer_partial_successor_review import _hash
 
@@ -120,6 +121,7 @@ class UnstartedSecretReservation:
         self._read()
         return deepcopy(record)
 
+    @custody_read
     def _read(self):
         require(
             self.used

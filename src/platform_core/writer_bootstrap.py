@@ -189,10 +189,14 @@ class OriginalWriterOperator:
             require(self._receipt.path == self.directory / RECEIPT, "writer_bootstrap_preparation_changed")
             self._receipt.read()
 
-    def guard(self, binding):
+    @custody_check
+    def _before_guard(self):
         if self.pre_release is not None:
             self.pre_release._guard(self)
         self._owned()
+
+    def guard(self, binding):
+        self._before_guard()
         require(binding == self.binding, "writer_bootstrap_original_binding")
         snapshot = self.catalog.guard(deepcopy(binding))
         self._owned()

@@ -4556,11 +4556,13 @@ def stopped_native_manifest(t, stopped):
 def test_retained_native_uses_real_delivery_coordinator_and_one_send(
     acknowledged_successor_case, binding_failed_parent, stopped, monkeypatch, lost_ack
 ):
+    from datetime import datetime, timedelta
     from pathlib import Path
     from types import SimpleNamespace
 
     from test_writer_delivery import gh
 
+    import platform_core.writer_bootstrap_deadline as deadline
     import platform_core.writer_retained_native as native
     import platform_core.writer_retained_recovery_execution as driver
     from platform_core.publication_fence import durable_save
@@ -4637,7 +4639,15 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
         new_run = 123 + gh(setup)["dispatches"]
         new_job = expected["job_id"] + 1
 
+        reads = []
+        elapsed = [0.0]
+
         def metadata(path):
+            reads.append(path)
+            # Charge each simulated GitHub request, including the reads before
+            # the local deadline object exists, to the original job start.
+            if not lost_ack:
+                elapsed[0] += 4
             value = deepcopy(
                 old_publisher.reader.read(path.replace(f"actions/runs/{new_run}", f"actions/runs/{old_run}"))
             )
@@ -4648,6 +4658,29 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
             return value
 
         account._github_get = metadata
+        if not lost_ack:
+            init = deadline.PublisherBootstrapDeadline.__init__
+            original_enter = native.OriginalWriterOperator.__enter__
+
+            def clocked_budget(self, publisher_scope, started_at, wall):
+                # Model discovery five seconds after the holding step begins.
+                origin = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
+                init(
+                    self,
+                    publisher_scope,
+                    started_at,
+                    lambda: origin + timedelta(seconds=5 + elapsed[0]),
+                    monotonic=lambda: elapsed[0],
+                )
+
+            def clocked_assembly(operator):
+                result = original_enter(operator)
+                # Model local initialization while the held publisher waits.
+                elapsed[0] += 20
+                return result
+
+            monkeypatch.setattr(deadline.PublisherBootstrapDeadline, "__init__", clocked_budget)
+            monkeypatch.setattr(native.OriginalWriterOperator, "__enter__", clocked_assembly)
 
         def observe(checked):
             account._current(checked)
@@ -4791,6 +4824,13 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
             assert result["writer_verification_complete"] is True
             assert result["receipts"]["verify_writers"]["publisher_denials"] == 16
         after = gh(setup)
+        # Initial polling followed by one bracket for rendering and a second
+        # when the release verifies the original configuration.
+        assert len(reads) == 18
+        if not lost_ack:
+            budget, publisher = account._prepared
+            assert elapsed[0] == 92
+            assert budget.remaining(publisher.scope) == 23
         assert after["dispatches"] == before["dispatches"] + 1
         assert after["secret_writes"] == before["secret_writes"] + 1
         assert len(state["posts"]) == 1

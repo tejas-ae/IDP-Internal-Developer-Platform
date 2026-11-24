@@ -58,6 +58,19 @@ class _Walk:
             self.pending.remove(key)
 
 
+def custody_read(function):
+    """Share a local read only inside a caller's fresh custody walk."""
+
+    @wraps(function)
+    def checked(owner, *args, **kwargs):
+        active = _ACTIVE.get()
+        if active is None:
+            return function(owner, *args, **kwargs)
+        return active.check(function, owner, args, kwargs)
+
+    return checked
+
+
 def custody_check(function):
     """Coalesce repeated pure checks, then validate the graph afresh on return."""
 

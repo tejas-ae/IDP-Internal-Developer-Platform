@@ -175,3 +175,62 @@ def test_bounded_graph_refuses_before_unbounded_validation(monkeypatch):
     monkeypatch.setattr(walk, "MAX_NODES", 2)
     with pytest.raises(Rejected, match="walk_bound"):
         nodes[-1].current()
+
+
+def test_local_reads_are_shared_only_within_each_fresh_walk(tmp_path):
+    file = tmp_path / "claim.json"
+    file.write_text("original")
+    calls = []
+
+    class Review:
+        @walk.custody_read
+        def record(self):
+            calls.append(file.read_text())
+            return {"claim": calls[-1]}
+
+        @walk.custody_check
+        def snapshot(self):
+            first = self.record()
+            first["claim"] = "caller change"
+            return self.record()
+
+    review = Review()
+    assert review.snapshot() == {"claim": "original"}
+    assert calls == ["original", "original"]
+    file.write_text("changed")
+    assert review.record() == {"claim": "changed"}
+    assert review.snapshot() == {"claim": "changed"}
+    assert calls == ["original", "original", "changed", "changed", "changed"]
+
+
+@pytest.mark.parametrize("change", ["same_size_bytes", "same_bytes_new_inode", "parent_alias"])
+def test_held_file_walk_revalidates_content_and_canonical_name(tmp_path, change):
+    from platform_core.writer_unsent_recovery import UnsentBindingRecoveryReview
+
+    root = tmp_path.resolve()
+    folder = root / "history"
+    folder.mkdir(mode=0o700)
+    path = folder / "claim.json"
+    original = b'{"claim":"consumed"}'
+    path.write_bytes(original)
+    path.chmod(0o600)
+    review = UnsentBindingRecoveryReview(root, root, "a" * 64)
+    try:
+        review._open(path, review._pin(path.lstat(), original))
+        review._read_held_files()
+        assert review._json(path) == {"claim": "consumed"}
+        if change == "same_size_bytes":
+            path.write_bytes(b'{"claim":"replaced"}')
+        elif change == "same_bytes_new_inode":
+            replacement = folder / "next.json"
+            replacement.write_bytes(original)
+            replacement.chmod(0o600)
+            replacement.replace(path)
+        else:
+            moved = folder.with_name("moved")
+            folder.rename(moved)
+            folder.symlink_to(moved, target_is_directory=True)
+        with pytest.raises(Rejected, match=r"unsent_recovery_(file_changed|canonical_path|regular_file)"):
+            review._read_held_files()
+    finally:
+        review.close()

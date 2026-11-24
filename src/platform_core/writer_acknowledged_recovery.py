@@ -160,8 +160,7 @@ class AcknowledgedBindingRecoveryReview(UnsentBindingRecoveryReview):
         )
         if self._protocol[0] is not None:
             self._protocol_current()
-        for path in self._fds:
-            self._read(path)
+        self._read_held_files()
         s = self.scope
         if self._protocol[0] is not None:
             preparation, creation = self._protocol
