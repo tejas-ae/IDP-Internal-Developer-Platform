@@ -110,6 +110,7 @@ class UnsentBindingRecoveryReview:
         raw = os.pread(fd, before.st_size + 1, 0)
         after = os.fstat(fd)
         named = path.lstat()
+        require(not stat.S_ISLNK(named.st_mode), "unsent_recovery_canonical_path")
         require(
             {**identity, "sha256": hashlib.sha256(raw).hexdigest()} == pin
             and len(raw) == pin["size"]
