@@ -342,3 +342,23 @@ def test_closed_operator_cannot_authorize_an_adapter_write(wired):
     with pytest.raises(Rejected, match="not_open"):
         s["r"].publisher_api.put("identity", policies(s["r"].repository_arn)["identity"])
     assert not model(s)["writes"]
+
+
+def test_failed_runner_selection_consumes_the_prepared_publisher(wired, monkeypatch):
+    resources = wired["r"]
+    resources.select_publisher()
+
+    def fail_state():
+        raise TimeoutError("state unavailable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(resources.state, "collect", fail_state)
+        with pytest.raises(TimeoutError):
+            resources.select()
+
+    def fail_publisher():
+        raise TimeoutError("publisher unavailable")
+
+    monkeypatch.setattr(resources.publisher_api, "snapshot", fail_publisher)
+    with pytest.raises(TimeoutError, match="publisher unavailable"):
+        resources.select()

@@ -335,6 +335,7 @@ class OriginalWriterResources:
         if self._publisher_selection is None:
             self.select_publisher()
         publisher, digest = self._publisher_selection
+        self._publisher_selection = None
         require(checksum(publisher) == digest, "writer_sources_publisher_selection_changed")
         state, observation = self.state.collect()
         role = self.runner_api.snapshot()
