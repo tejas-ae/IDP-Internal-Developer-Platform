@@ -20,9 +20,11 @@ pytest_plugins = ("test_stopped_preparation_review",)
 
 @pytest.fixture
 def recovery(stopped, tmp_path, request):
-    review = stopped["freeze"]()
-    source = "2" * 40
-    mode = getattr(request, "param", False)
+    yield from recovery_case(stopped, tmp_path, stopped["freeze"](), getattr(request, "param", False))
+
+
+def recovery_case(stopped, tmp_path, review, mode, *, successor=False):
+    source = ("3" if successor else "2") * 40
     cache_aware = mode == "cache"
     full = bool(mode)
     scope = prepare_scope(
@@ -42,6 +44,19 @@ def recovery(stopped, tmp_path, request):
     durable_save(approval, authority)
     observations = rehearsal_for(stopped)
     del observations["kind"]
+    if successor:
+        from platform_core.writer_recovery_driver import _expectations
+        from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+        with StoppedPreparationReview(review.path, review.digest) as parent:
+            expected = _expectations(parent, parent.plan())
+        observations["run"].update(expected["run"])
+        observations["job"].update(
+            id=expected["job_id"], run_id=expected["run"]["id"], head_sha=expected["run"]["head_sha"]
+        )
+        observations["cache"].update(
+            generation=expected["cache_generation"], observed_generation=expected["cache_generation"]
+        )
     original = {name: path.read_bytes() for name, path in stopped["paths"].items()}
     calls = []
     pod = scope["retained_helper_pin"]
@@ -218,10 +233,10 @@ def recovery(stopped, tmp_path, request):
         send=send,
         hooks=hooks,
         execute=execute,
-        partial_scope=prepare_scope(review.path, review.digest, source_commit=source),
-        full_default_scope=prepare_scope(
-            review.path, review.digest, source_commit=source, verify_writers=full
-        ),
+        partial_scope=None if successor else prepare_scope(review.path, review.digest, source_commit=source),
+        full_default_scope=None
+        if successor
+        else prepare_scope(review.path, review.digest, source_commit=source, verify_writers=full),
     )
     assert {name: path.read_bytes() for name, path in stopped["paths"].items()} == original
 
@@ -435,6 +450,10 @@ def test_failed_cache_window_preserves_receipts_and_never_retries(recovery, fail
 
 @pytest.fixture
 def stopped_attempt(recovery, tmp_path):
+    return make_stopped_attempt(recovery, tmp_path, recovery["stopped"]["manifest"])
+
+
+def make_stopped_attempt(recovery, tmp_path, original, *, successor=False):
     """Run the existing one-use controller up to the recorded local stop."""
     from platform_core.writer_recovery_driver import _expectations
     from platform_core.writer_retained_stop import EVIDENCE
@@ -445,9 +464,8 @@ def stopped_attempt(recovery, tmp_path):
     owner.mkdir(mode=0o700)
     scope_sha = checksum(scope)
     operator_scope = "1" * 64
-    run_id, job_id = 789, 7890
-    body_hash = "6" * 64
-    original = recovery["stopped"]["manifest"]
+    run_id, job_id = (790, 7900) if successor else (789, 7890)
+    body_hash = ("7" if successor else "6") * 64
     original_sha = _private_json(original)[1]
     with StoppedPreparationReview(original, original_sha) as view:
         expected = _expectations(view, view.plan())
@@ -478,7 +496,7 @@ def stopped_attempt(recovery, tmp_path):
         row = {
             "binding": scope["binding"],
             "scope": {"source": scope["source_commit"]},
-            "nonce": "stopped-delivery-nonce",
+            "nonce": "successor-nonce" if successor else "stopped-delivery-nonce",
             "steps": {
                 "secret": {"state": "checked"},
                 "dispatch": {"state": "checked", "response": {"workflow_run_id": run_id}},
@@ -505,6 +523,8 @@ def stopped_attempt(recovery, tmp_path):
             "scope_sha256": operator_scope,
         }
         (root / "operator.lock").touch(mode=0o600)
+        if successor:
+            (root / "acquisitions.lock").touch(mode=0o600)
         write(root, "preparation.json", operator)
         write(
             root.parent,
@@ -574,7 +594,8 @@ def stopped_attempt(recovery, tmp_path):
         recovery["execute"](hooks, approval=owner / EVIDENCE["approval"])
     assert recovery["calls"] == ["observe", "apply", "restore"]
 
-    cache = {"mode": "default", "generation": 29, "observed_generation": 29, "ready": True}
+    generation = expected["cache_generation"] + 2
+    cache = {"mode": "default", "generation": generation, "observed_generation": generation, "ready": True}
     rows = {
         "scope": scope,
         "attempt": {
@@ -774,3 +795,31 @@ def test_continuation_manifest_rejects_a_changed_pinned_partial_file(recovery, s
     with pytest.raises(Rejected, match="file_changed"):
         with StoppedPreparationReview(manifest, digest):
             pytest.fail("A new read cannot adopt changes to the retained partial history.")
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+def test_separate_successor_pins_both_stops(recovery, stopped_attempt, tmp_path):
+    from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+    manifest, digest = save_continuation(stopped_attempt, tmp_path)
+    parent = StoppedPreparationReview(manifest, digest)
+    directory = tmp_path / "second"
+    directory.mkdir()
+    for second in recovery_case(recovery["stopped"], directory, parent, "cache", successor=True):
+        evidence = make_stopped_attempt(second, directory, manifest, successor=True)
+        leaf, leaf_digest = save_continuation(evidence, directory)
+        with StoppedPreparationReview(leaf, leaf_digest) as review:
+            assert [run for run, _ in review.failed_deliveries()] == [123, 789, 790]
+            assert review.consumed_body_hashes() == ("b" * 64, "6" * 64, "7" * 64)
+            assert review.default_cache_generation() == 31
+            assert all(not Path(p).exists() for p in review.plan()["paths"].values())
+        lock = second["paths"]["coordinator"] / "operator/acquisitions.lock"
+        lock.write_bytes(b"changed")
+        with pytest.raises(Rejected):
+            with StoppedPreparationReview(leaf, leaf_digest):
+                pass
+        lock.write_bytes(b"")
+        durable_save(manifest, {"changed": True})
+        with pytest.raises(Rejected):
+            with StoppedPreparationReview(leaf, leaf_digest):
+                pass

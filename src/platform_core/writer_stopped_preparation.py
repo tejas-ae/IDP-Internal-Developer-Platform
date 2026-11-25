@@ -63,7 +63,8 @@ class StoppedPreparationReview:
         self._original = self.path, self.digest
         self.used = self.closed = False
         self._fds, self._raw = {}, {}
-        self._stopped_attempt = None
+        self._attempts = []
+        self._wrappers = {}
 
     def __repr__(self):
         return "StoppedPreparationReview(execution=False, sender=False, retry=False)"
@@ -125,12 +126,14 @@ class StoppedPreparationReview:
             value, digest = _private_json(self.path)
             require(type(value) is dict and digest == self.digest, "stopped_preparation_manifest_hash")
             self._manifest_path, self._manifest_digest = self.path, self.digest
-            stopped_attempt = None
-            if value.get("purpose") == "stopped-retained-attempt-custody":
+            attempts = []
+            while value.get("purpose") == "stopped-retained-attempt-custody":
                 from platform_core.writer_retained_stop import original_manifest
 
+                require(self._manifest_path not in self._wrappers, "stopped_preparation_manifest_cycle")
+                self._wrappers[self._manifest_path] = self._manifest_digest
                 self._manifest_path, self._manifest_digest = original_manifest(value)
-                stopped_attempt = value["attempt"]
+                attempts.append((value["attempt"], self._manifest_digest))
                 value, digest = _private_json(self._manifest_path)
                 require(digest == self._manifest_digest, "stopped_preparation_manifest_hash")
             require(
@@ -150,10 +153,10 @@ class StoppedPreparationReview:
             )
             self._manifest_scope = checksum(value)
             self.current()
-            if stopped_attempt is not None:
+            for stopped_attempt, parent_digest in reversed(attempts):
                 from platform_core.writer_retained_stop import StoppedRetainedAttempt
 
-                self._stopped_attempt = StoppedRetainedAttempt(self, stopped_attempt)
+                self._attempts.append(StoppedRetainedAttempt(self, stopped_attempt, parent_digest))
             return self
         except BaseException:
             self.close()
@@ -173,9 +176,9 @@ class StoppedPreparationReview:
             current == self.manifest and digest == self._manifest_digest,
             "stopped_preparation_manifest_changed",
         )
-        if self._manifest_path != self.path:
-            _, digest = _private_json(self.path)
-            require(digest == self.digest, "stopped_preparation_manifest_changed")
+        for wrapper, expected in self._wrappers.items():
+            _, digest = _private_json(wrapper)
+            require(digest == expected, "stopped_preparation_manifest_changed")
         for label, expected in self.manifest["directories"].items():
             path = self._path(expected["path"])
             info = path.lstat()
@@ -190,8 +193,8 @@ class StoppedPreparationReview:
         for name in FILES:
             self._read(name)
         self._validate()
-        if self._stopped_attempt is not None:
-            self._stopped_attempt.check()
+        for attempt in self._attempts:
+            attempt.check()
 
     def _validate(self):
         v = {name: self._json(name) for name in FILES if not name.endswith("lock")}
@@ -345,26 +348,26 @@ class StoppedPreparationReview:
 
     @property
     def continues_stopped_attempt(self):
-        return self._stopped_attempt is not None
+        return bool(self._attempts)
 
     def failed_job(self):
-        if self._stopped_attempt is not None:
-            return deepcopy(self._stopped_attempt.job)
+        if self._attempts:
+            return deepcopy(self._attempts[-1].job)
         return self._json("observed_outcome")["holding_job"]
 
     def default_cache_generation(self):
-        if self._stopped_attempt is not None:
-            return self._stopped_attempt.cache_generation
+        if self._attempts:
+            return self._attempts[-1].cache_generation
         return self._json("cache_execution")["stages"]["restore"]["generation"]
 
     def failed_deliveries(self):
         original = self._json("delivery")
         previous = ((original["steps"]["dispatch"]["response"]["workflow_run_id"], original["nonce"]),)
-        return previous if self._stopped_attempt is None else (*previous, self._stopped_attempt.delivery)
+        return previous + tuple(item.delivery for item in self._attempts)
 
     def consumed_body_hashes(self):
         original = self._json("creation")["slots"]["secret"]["body_sha256"]
-        return (original,) if self._stopped_attempt is None else (original, self._stopped_attempt.body_sha256)
+        return (original,) + tuple(item.body_sha256 for item in self._attempts)
 
     def _plan(self, additional_parents=None):
         digests = {
@@ -398,10 +401,12 @@ class StoppedPreparationReview:
             teardown=False,
         )
 
+    def retained_plan(self):
+        return self._plan(self._attempts[-1].parents if self._attempts else None)
+
     def plan(self):
         self.current()
-        parents = self._stopped_attempt.parents if self._stopped_attempt is not None else None
-        plan = self._plan(parents)
+        plan = self.retained_plan()
         paths = {key: Path(value) for key, value in plan["paths"].items()}
         key = paths["coordinator"].name
         require(

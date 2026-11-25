@@ -39,7 +39,7 @@ def original_manifest(value):
     return Path(original["path"]), original["sha256"]
 
 
-def _layout(plan, evidence):
+def _layout(plan, evidence, *, acquisition_lock):
     coordinator, configuration, delivery = (
         Path(plan["paths"][name]) for name in ("coordinator", "configuration", "delivery")
     )
@@ -59,6 +59,8 @@ def _layout(plan, evidence):
         delivery=delivery / "delivery.json",
         delivery_lock=delivery / "delivery.lock",
     )
+    if acquisition_lock:
+        files["acquisitions_lock"] = operator / "acquisitions.lock"
     for action in ("apply", "restore"):
         files[f"cache_{action}"] = coordinator / f"cache-{action}.json"
         files[f"cache_{action}_request"] = coordinator / f"cache-{action}-request.json"
@@ -81,8 +83,9 @@ def freeze_continuation(manifest, manifest_sha256, evidence):
     evidence = Path(evidence)
     _private_directory(evidence)
     with StoppedPreparationReview(manifest, manifest_sha256) as review:
-        require(not review.continues_stopped_attempt, "stopped_retained_original_manifest_required")
-        files, directories = _layout(review._plan(), evidence)
+        files, directories = _layout(
+            review.retained_plan(), evidence, acquisition_lock=review.continues_stopped_attempt
+        )
         expected = {
             "directory": str(evidence),
             "files": {},
@@ -100,7 +103,7 @@ def freeze_continuation(manifest, manifest_sha256, evidence):
                 expected["files"][name] = file_pin(info, raw)
             finally:
                 os.close(fd)
-        StoppedRetainedAttempt(review, expected)
+        StoppedRetainedAttempt(review, expected, manifest_sha256)
         return {
             "schema": 1,
             "purpose": PURPOSE,
@@ -112,14 +115,18 @@ def freeze_continuation(manifest, manifest_sha256, evidence):
 class StoppedRetainedAttempt:
     """Pin the newest consumed claim and its unchanged ancestors before deriving paths."""
 
-    def __init__(self, review, expected):
+    def __init__(self, review, expected, parent_digest):
         require(set(expected) == {"directory", "files", "directories"}, "stopped_retained_attempt_shape")
         self.review = review
         self.expected = deepcopy(expected)
         self._pin = checksum(self.expected)
         self.evidence = Path(expected["directory"])
-        self.plan = review._plan()
-        self.files, self.directories = _layout(self.plan, self.evidence)
+        self.parent_digest = parent_digest
+        self.plan = review.retained_plan()
+        self.acquisition_lock = review.continues_stopped_attempt
+        self.files, self.directories = _layout(
+            self.plan, self.evidence, acquisition_lock=self.acquisition_lock
+        )
         require(
             set(expected["files"]) == self.files.keys()
             and set(expected["directories"]) == self.directories.keys(),
@@ -127,7 +134,7 @@ class StoppedRetainedAttempt:
         )
         self.check()
         rows = {
-            name: json.loads(review._raw[f"attempt:{name}"], object_pairs_hook=_unique)
+            name: json.loads(review._raw[f"{self._pin}:{name}"], object_pairs_hook=_unique)
             for name in self.files
             if not name.endswith("_lock")
         }
@@ -138,7 +145,16 @@ class StoppedRetainedAttempt:
             "partial_operator_claim_sha256": expected["files"]["operator_claim"]["sha256"],
         }
         self._selection = checksum(
-            [self.parents, self.body_sha256, self.cache_generation, self.delivery, self.job]
+            [
+                self.parents,
+                self.body_sha256,
+                self.cache_generation,
+                self.delivery,
+                self.job,
+                self.plan,
+                self.parent_digest,
+                self.acquisition_lock,
+            ]
         )
         self.check()
 
@@ -146,12 +162,24 @@ class StoppedRetainedAttempt:
         require(
             checksum(self.expected) == self._pin
             and self.evidence == Path(self.expected["directory"])
-            and (self.files, self.directories) == _layout(self.review._plan(), self.evidence),
+            and (self.files, self.directories)
+            == _layout(self.plan, self.evidence, acquisition_lock=self.acquisition_lock),
             "stopped_retained_attempt_changed",
         )
         if hasattr(self, "_selection"):
             require(
-                checksum([self.parents, self.body_sha256, self.cache_generation, self.delivery, self.job])
+                checksum(
+                    [
+                        self.parents,
+                        self.body_sha256,
+                        self.cache_generation,
+                        self.delivery,
+                        self.job,
+                        self.plan,
+                        self.parent_digest,
+                        self.acquisition_lock,
+                    ]
+                )
                 == self._selection,
                 "stopped_retained_selection_changed",
             )
@@ -163,7 +191,7 @@ class StoppedRetainedAttempt:
             )
         for key, path in self.files.items():
             require(path.resolve() == path, "stopped_retained_original_file_path")
-            raw = self.review._read_file(f"attempt:{key}", path, self.expected["files"][key])
+            raw = self.review._read_file(f"{self._pin}:{key}", path, self.expected["files"][key])
             if key.endswith("_lock"):
                 require(not raw, "stopped_retained_lock_changed")
 
@@ -184,7 +212,7 @@ class StoppedRetainedAttempt:
             and all(c in "0123456789abcdef" for c in source)
             and _hash(scope["controller_sha256"])
             and scope["kind"] == "retained-helper-recovery-entry"
-            and scope["manifest_sha256"] == review._manifest_digest
+            and scope["manifest_sha256"] == self.parent_digest
             and scope["plan_sha256"] == checksum(plan)
             and scope["observations_sha256"] == checksum(expected)
             and all(
@@ -327,7 +355,10 @@ class StoppedRetainedAttempt:
         run = receipts["prepare_delivery"]["run_id"]
         require(
             delivery["binding"] == self.plan["binding"]
-            and delivery["nonce"] != previous["nonce"]
+            and all(
+                delivery["nonce"] != nonce and run != old_run
+                for old_run, nonce in self.review.failed_deliveries()
+            )
             and delivery["scope"]["source"] == source
             and all(
                 delivery["scope"].get(key) == previous["scope"].get(key)
