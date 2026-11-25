@@ -1140,6 +1140,20 @@ def test_unstarted_pod_custody_is_read_only_and_refuses_drift(handoff_case, faul
     assert not secret_posts(s)
 
 
+def test_unstarted_custody_reads_one_creation_snapshot_per_check(handoff_case, monkeypatch):
+    from unittest.mock import Mock
+
+    from platform_core.unstarted_pod_custody import UnstartedPodCustody
+
+    creation = handoff_case["creation"]
+    with handoff_case["make"](catalog=handoff_case["catalog"], creation=creation) as client:
+        custody = UnstartedPodCustody(creation, client, creation.pinned.digest)
+        read = Mock(wraps=creation._read)
+        monkeypatch.setattr(creation, "_read", read)
+        custody.current()
+        read.assert_called_once_with()
+
+
 def test_successor_reservation_preserves_original_send_and_has_no_transport(handoff_case):
     from platform_core.unstarted_pod_custody import UnstartedPodCustody
     from platform_core.unstarted_secret_reservation import UnstartedSecretReservation

@@ -4760,6 +4760,19 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
 
         monkeypatch.setattr(PublisherDelivery, "publish", publish_fixture)
         monkeypatch.setattr(native, "_verify_retained_writers", verify_fixture)
+        # The initial publisher snapshot reads IAM and ECR independently of the job.
+        # Charge a slow selection to the fetch budget only after dispatch.
+        select = resources.publisher_api.snapshot
+        selection_dispatches = []
+
+        def slow_selection():
+            dispatches = gh(setup)["dispatches"]
+            selection_dispatches.append(dispatches)
+            if len(selection_dispatches) == 1 and not lost_ack and dispatches > before["dispatches"]:
+                elapsed[0] += 45
+            return select()
+
+        monkeypatch.setattr(resources.publisher_api, "snapshot", slow_selection)
         recovery = native.RetainedAccountRecovery(
             t["stack"],
             account,
@@ -4826,6 +4839,7 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
         after = gh(setup)
         # Initial polling followed by one bracket for rendering and a second
         # when the release verifies the original configuration.
+        assert selection_dispatches[0] == before["dispatches"]
         assert len(reads) == 18
         if not lost_ack:
             budget, publisher = account._prepared

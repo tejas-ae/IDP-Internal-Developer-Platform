@@ -54,10 +54,10 @@ class UnstartedPodCustody:
             and self.scope == self._scope == checksum(self._selection()),
             "unstarted_pod_reader_changed",
         )
-        record = self.creation._read()
+        record, active_plan = self.creation.read_selected_plan()
         require(
             self.creation.pinned.digest == self.expected_record_hash
-            and self.creation.active_plan().selected == self.selected
+            and active_plan.selected == self.selected
             and self.selected is not None,
             "unstarted_pod_record_changed",
         )

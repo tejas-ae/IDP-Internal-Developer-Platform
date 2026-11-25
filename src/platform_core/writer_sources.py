@@ -77,6 +77,7 @@ class OriginalWriterResources:
         }
         self.scope = checksum(self._scope())
         self.operator = self.bundle = self.selected = None
+        self._publisher_selection = None
         self.policy_arns, self.sent_policy_slots = set(), set()
         self.commands = 0
         self.publisher_api = AwsFenceApi(
@@ -316,8 +317,10 @@ class OriginalWriterResources:
                 self.policy_arns.add(arn)
         return value
 
-    def select(self):
-        require(self.selected is None, "writer_sources_already_selected")
+    def select_publisher(self):
+        require(
+            self.selected is None and self._publisher_selection is None, "writer_sources_already_selected"
+        )
         caller = self.call(["sts", "get-caller-identity"])
         require(
             caller.get("Account") == self.account
@@ -325,6 +328,14 @@ class OriginalWriterResources:
             "writer_sources_actual_operator",
         )
         publisher = target(self.publisher_api.snapshot(), self.binding["service_id"], self.account)
+        self._publisher_selection = publisher, checksum(publisher)
+
+    def select(self):
+        require(self.selected is None, "writer_sources_already_selected")
+        if self._publisher_selection is None:
+            self.select_publisher()
+        publisher, digest = self._publisher_selection
+        require(checksum(publisher) == digest, "writer_sources_publisher_selection_changed")
         state, observation = self.state.collect()
         role = self.runner_api.snapshot()
         associations = self.associations.collect()

@@ -418,6 +418,9 @@ class RetainedAccountRecovery:
         self._deployment.collect()
         if self._account._cache_window is not None:
             self._account._cache_window.applied_observation(scope)
+        # Publisher role and repository identity are independent of the holding job.
+        # Runner state and association timestamps are collected after the job starts.
+        self._resources.select_publisher()
         delivery = RetainedPublisherDelivery(self._account, self._custody.creation, self._endpoint, self._ca)
         path = Path(scope["paths"]["delivery"])
         path.parent.mkdir(mode=0o700, exist_ok=True)
