@@ -39,7 +39,7 @@ def original_manifest(value):
     return Path(original["path"]), original["sha256"]
 
 
-def _layout(plan, evidence, *, acquisition_lock):
+def _layout(plan, evidence, *, acquisition_lock, empty_journals=False):
     coordinator, configuration, delivery = (
         Path(plan["paths"][name]) for name in ("coordinator", "configuration", "delivery")
     )
@@ -61,6 +61,13 @@ def _layout(plan, evidence, *, acquisition_lock):
     )
     if acquisition_lock:
         files["acquisitions_lock"] = operator / "acquisitions.lock"
+    if empty_journals:
+        files.update(
+            acquisitions=operator / "acquisitions.json",
+            remote=operator / "remote-acquisitions.json",
+            observations=operator / "holder-observations.json",
+            probes=operator / "publisher-probes.json",
+        )
     for action in ("apply", "restore"):
         files[f"cache_{action}"] = coordinator / f"cache-{action}.json"
         files[f"cache_{action}_request"] = coordinator / f"cache-{action}-request.json"
@@ -68,6 +75,39 @@ def _layout(plan, evidence, *, acquisition_lock):
         coordinator=coordinator, operator=operator, configuration=configuration, delivery=delivery
     )
     return files, directories
+
+
+def _check_empty_journals(rows, binding, publisher, runner):
+    target = rows["publisher_fence"]["component"]["target"]
+    targets = checksum(
+        {
+            "publisher": target,
+            "runner": rows["runner_fence"]["target"],
+            "contexts": {"publisher": publisher["context"], "runner": runner["context"]},
+        }
+    )
+    common = {"schema": 1, "binding": binding}
+    acquisition = {**common, "targets_sha256": targets}
+    holder = {
+        **acquisition,
+        "holder_selection_sha256": checksum(
+            {
+                "binding": binding,
+                "publisher": publisher,
+                "runner": runner,
+            }
+        ),
+    }
+    expected = {
+        "acquisitions": {**acquisition, "slots": {}},
+        "observations": {**holder, "observations": {}},
+        "remote": {**holder, "requests": {}},
+        "probes": {**common, "target_sha256": checksum(target), "requests": {}},
+    }
+    require(
+        all(type(rows[k]["schema"]) is int and rows[k] == v for k, v in expected.items()),
+        "stopped_retained_empty_journals_changed",
+    )
 
 
 def _directory_pin(path, files, directories):
@@ -84,7 +124,10 @@ def freeze_continuation(manifest, manifest_sha256, evidence):
     _private_directory(evidence)
     with StoppedPreparationReview(manifest, manifest_sha256) as review:
         files, directories = _layout(
-            review.retained_plan(), evidence, acquisition_lock=review.continues_stopped_attempt
+            review.retained_plan(),
+            evidence,
+            acquisition_lock=review.continues_stopped_attempt,
+            empty_journals=review.stopped_attempt_count >= 2,
         )
         expected = {
             "directory": str(evidence),
@@ -124,8 +167,12 @@ class StoppedRetainedAttempt:
         self.parent_digest = parent_digest
         self.plan = review.retained_plan()
         self.acquisition_lock = review.continues_stopped_attempt
+        self.empty_journals = review.stopped_attempt_count >= 2
         self.files, self.directories = _layout(
-            self.plan, self.evidence, acquisition_lock=self.acquisition_lock
+            self.plan,
+            self.evidence,
+            acquisition_lock=self.acquisition_lock,
+            empty_journals=self.empty_journals,
         )
         require(
             set(expected["files"]) == self.files.keys()
@@ -163,7 +210,12 @@ class StoppedRetainedAttempt:
             checksum(self.expected) == self._pin
             and self.evidence == Path(self.expected["directory"])
             and (self.files, self.directories)
-            == _layout(self.plan, self.evidence, acquisition_lock=self.acquisition_lock),
+            == _layout(
+                self.plan,
+                self.evidence,
+                acquisition_lock=self.acquisition_lock,
+                empty_journals=self.empty_journals,
+            ),
             "stopped_retained_attempt_changed",
         )
         if hasattr(self, "_selection"):
@@ -278,6 +330,14 @@ class StoppedRetainedAttempt:
         self.cache_generation = receipts["restore_cache"]["generation"]
         self._validate_operator_and_reservation(rows, expected, scope_sha, receipts)
         self._validate_delivery(rows, expected, source, receipts)
+        if self.empty_journals:
+            selected = review._json("selection")["selected"]
+            publisher = {
+                "context": {"source": source, "run_id": str(self.job["run_id"]), "attempt": "1"},
+                "workflow_id": expected["run"]["workflow_id"],
+                "job_id": self.job["job_id"],
+            }
+            _check_empty_journals(rows, self.plan["binding"], publisher, selected)
         self._validate_readback(rows, scope_sha, source)
 
     def _validate_operator_and_reservation(self, rows, expected, scope_sha, receipts):

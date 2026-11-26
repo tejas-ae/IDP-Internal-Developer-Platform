@@ -48,6 +48,7 @@ def stopped(tmp_path):
         metadata=dict(name="terraform", namespace="original", uid="account-uid", resourceVersion="1"),
     )
     selected = dict(
+        context={"pod_uid": pod["metadata"]["uid"]},
         pod=object_pin(pod, "Pod", "holder", "original"),
         namespace=object_pin(namespace, "Namespace", "original", None),
         service_account=object_pin(service_account, "ServiceAccount", "terraform", "original"),

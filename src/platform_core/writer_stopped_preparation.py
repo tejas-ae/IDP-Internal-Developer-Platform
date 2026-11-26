@@ -350,6 +350,10 @@ class StoppedPreparationReview:
     def continues_stopped_attempt(self):
         return bool(self._attempts)
 
+    @property
+    def stopped_attempt_count(self):
+        return len(self._attempts)
+
     def failed_job(self):
         if self._attempts:
             return deepcopy(self._attempts[-1].job)

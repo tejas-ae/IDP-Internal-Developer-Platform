@@ -453,7 +453,7 @@ def stopped_attempt(recovery, tmp_path):
     return make_stopped_attempt(recovery, tmp_path, recovery["stopped"]["manifest"])
 
 
-def make_stopped_attempt(recovery, tmp_path, original, *, successor=False):
+def make_stopped_attempt(recovery, tmp_path, original, *, successor=False, journals=False):
     """Run the existing one-use controller up to the recorded local stop."""
     from platform_core.writer_recovery_driver import _expectations
     from platform_core.writer_retained_stop import EVIDENCE
@@ -466,6 +466,8 @@ def make_stopped_attempt(recovery, tmp_path, original, *, successor=False):
     operator_scope = "1" * 64
     run_id, job_id = (790, 7900) if successor else (789, 7890)
     body_hash = ("7" if successor else "6") * 64
+    if journals:
+        run_id, job_id, body_hash = 791, 7910, "8" * 64
     original_sha = _private_json(original)[1]
     with StoppedPreparationReview(original, original_sha) as view:
         expected = _expectations(view, view.plan())
@@ -496,7 +498,9 @@ def make_stopped_attempt(recovery, tmp_path, original, *, successor=False):
         row = {
             "binding": scope["binding"],
             "scope": {"source": scope["source_commit"]},
-            "nonce": "successor-nonce" if successor else "stopped-delivery-nonce",
+            "nonce": f"delivery-{run_id}"
+            if journals
+            else ("successor-nonce" if successor else "stopped-delivery-nonce"),
             "steps": {
                 "secret": {"state": "checked"},
                 "dispatch": {"state": "checked", "response": {"workflow_run_id": run_id}},
@@ -537,6 +541,35 @@ def make_stopped_attempt(recovery, tmp_path, original, *, successor=False):
         )
         write(root, "publisher-fence.json", {"binding": scope["binding"], "component": {"steps": {}}})
         write(root, "runner-fence.json", {"binding": scope["binding"], "state": "prepared"})
+        if journals:
+            binding = scope["binding"]
+            pub_target, runner_target = {"service": "fixture"}, {"backend": "fixture"}
+            write(
+                root,
+                "publisher-fence.json",
+                {"binding": binding, "component": {"steps": {}, "target": pub_target}},
+            )
+            write(
+                root, "runner-fence.json", {"binding": binding, "state": "prepared", "target": runner_target}
+            )
+            context = {"source": scope["source_commit"], "run_id": str(run_id), "attempt": "1"}
+            publisher = {"context": context, "job_id": job_id, "workflow_id": expected["run"]["workflow_id"]}
+            targets = checksum(
+                {
+                    "publisher": pub_target,
+                    "runner": runner_target,
+                    "contexts": {"publisher": context, "runner": selected_helper["context"]},
+                }
+            )
+            holder = checksum({"binding": binding, "publisher": publisher, "runner": selected_helper})
+            base = {"schema": 1, "binding": binding}
+            write(root, "acquisitions.json", {**base, "targets_sha256": targets, "slots": {}})
+            common = {**base, "targets_sha256": targets, "holder_selection_sha256": holder}
+            write(root, "remote-acquisitions.json", {**common, "requests": {}})
+            write(root, "holder-observations.json", {**common, "observations": {}})
+            write(
+                root, "publisher-probes.json", {**base, "target_sha256": checksum(pub_target), "requests": {}}
+            )
         path = paths["configuration"]
         slot = {
             "path": str(path),
@@ -823,3 +856,41 @@ def test_separate_successor_pins_both_stops(recovery, stopped_attempt, tmp_path)
         with pytest.raises(Rejected):
             with StoppedPreparationReview(leaf, leaf_digest):
                 pass
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+def test_third_stop_requires_all_four_bound_empty_journals(recovery, stopped_attempt, tmp_path):
+    from platform_core.writer_retained_stop import freeze_continuation
+    from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+    manifest, digest = save_continuation(stopped_attempt, tmp_path)
+    for name in ("second", "third"):
+        directory = tmp_path / name
+        directory.mkdir()
+        parent = StoppedPreparationReview(manifest, digest)
+        for case in recovery_case(recovery["stopped"], directory, parent, "cache", successor=True):
+            evidence = make_stopped_attempt(
+                case, directory, manifest, successor=True, journals=name == "third"
+            )
+            manifest, digest = save_continuation(evidence, directory)
+    with StoppedPreparationReview(manifest, digest) as review:
+        assert review.stopped_attempt_count == 3
+        assert review.default_cache_generation() == 33
+        assert not review.plan()["execution_ready"]
+    owner, parent_path, parent_digest = evidence
+    root = case["paths"]["coordinator"] / "operator"
+    for filename, key in (
+        ("acquisitions.json", "slots"),
+        ("remote-acquisitions.json", "requests"),
+        ("holder-observations.json", "observations"),
+        ("publisher-probes.json", "requests"),
+    ):
+        path = root / filename
+        row, _ = _private_json(path)
+        durable_save(path, {**row, key: {"unexpected": {}}})
+        with pytest.raises(Rejected, match="empty_journals_changed"):
+            freeze_continuation(parent_path, parent_digest, owner)
+        durable_save(path, row)
+    path.unlink()
+    with pytest.raises(Rejected, match="inventory_changed"):
+        freeze_continuation(parent_path, parent_digest, owner)
