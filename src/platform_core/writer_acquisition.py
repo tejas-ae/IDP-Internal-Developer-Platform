@@ -69,14 +69,17 @@ class WriterAcquisitions:
         self.path = self.directory / "acquisitions.json"
         self.held, self.poisoned = {}, False
         with self._lock():
-            self._current("publisher")
-            self._current("runner")
+            self._check_initial_sources()
             if create:
                 require(not os.path.lexists(self.path), "writer_acquisition_already_created")
                 self._save(
                     {"schema": 1, "binding": self.binding, "targets_sha256": self.targets, "slots": {}}
                 )
             self._load()
+
+    def _check_initial_sources(self):
+        self._current("publisher")
+        self._current("runner")
 
     def _targets(self):
         return {

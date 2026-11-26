@@ -90,3 +90,13 @@ The native wiring passed **112 focused tests**, **263 existing bootstrap, delive
 The complete hosted run for `b57e3e1` passed **4,664 unit tests, 528 PostgreSQL integration tests, 49 Terraform mocks and 28 image checks** in **49 minutes 40 seconds**. The downloaded artifact matched GitHub's SHA-256, contained all four reports and included both native integration cases. The publishing-identity job is reserved for the main branch. [Hosted verification](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/44960891510) · [Verification receipt](../evidence/aws-rebuild/writer-startup/retained-native-source-verification.json).
 
 The next preparation uses the previous continuation manifest as its parent. Each stop is validated against the scope, paths, and cache generation that applied to that attempt. The c133503dc518 attempt reached the empty acquisitions lock before stopping. Its exact operator directory is pinned along with the consumed configuration and dispatch records. All earlier run IDs, delivery nonces, and configuration hashes stay excluded. Preparing the new manifest uses local records and opens no execution entry.
+
+### November 26 configuration timing
+
+Scope `597d5021c34f` stopped in configuration reservation after 132.787 seconds. The controller never entered the send. Independent readback found the same Pending helper, an absent Secret, default caching ready at generation 33, and all three service denies absent.
+
+Local file creation times place the reservation record at 08:15:34.519 UTC, the operator claim at 08:15:51.703, the acquisition lock at 08:16:17.248 and the empty acquisition journal at 08:16:40.544. The last interval spans 23.296 seconds. These timestamps delimit the work but cannot attribute individual seconds to AWS, filesystem or catalog reads.
+
+The acquisition constructor called its per-writer check twice. During pre-release preparation each call read both fences, including runner state and association reads. Initialization now checks both fences once under the same lock. Subsequent operations use the ordinary current-policy and holder-context checks.
+
+The offline regression runs the real operator constructor against local fixtures and a simulated deadline. It assigns equal read costs within the observed journal interval. The previous implementation expires on its fourth read. The new implementation creates the empty journal after two reads. A live startup time and writer-denial result remain unverified.

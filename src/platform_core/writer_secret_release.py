@@ -474,18 +474,13 @@ class _PreparedAcquisitions(WriterAcquisitions):
 
     def __init__(self, release, *args, **kwargs):
         self._release = release
-        self._initialized = False
         release._register_acquisitions(self)
-        try:
-            super().__init__(*args, **kwargs)
-        finally:
-            self._initialized = True
+        super().__init__(*args, **kwargs)
 
-    def _current(self, kind):
-        if not self._initialized:
-            self._release._initializing(self)
-            self._components_current()
-            self.publisher.read()
-            self.runner.read()
-            return None
-        return super()._current(kind)
+    def _check_initial_sources(self):
+        # An empty prepared journal has no per-writer session yet. Check both
+        # policies under the acquisition lock before creating that journal.
+        self._release._initializing(self)
+        self._components_current()
+        self.publisher.read()
+        self.runner.read()

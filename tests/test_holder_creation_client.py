@@ -1040,6 +1040,46 @@ def test_pre_release_assembly_then_real_tls_tokenreview_uses_original_budget(
             assert not errors and results == [{"commands_completed": 0, "permission_denial_verified": False}]
 
 
+def test_prepared_acquisition_checks_each_fence_once_within_bootstrap_deadline(handoff_case, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from platform_core.publication_action import ActionPublicationFence
+    from platform_core.runner_fence import RunnerFence
+    from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
+    from platform_core.writer_secret_release import _PreparedAcquisitions
+
+    # Replay the observed 23.3-second journal interval with equal-cost reads.
+    # Other startup work and the holding-step age are simulated separately.
+    elapsed = [109.487]
+    start = datetime(2026, 11, 26, tzinfo=UTC)
+
+    def clock():
+        return start + timedelta(seconds=elapsed[0])
+
+    budget = PublisherBootstrapDeadline(
+        "fixture", (start + timedelta(seconds=12)).isoformat(), clock, monotonic=lambda: elapsed[0]
+    )
+    reads = []
+    for name, fence in (("publisher", ActionPublicationFence), ("runner", RunnerFence)):
+        original = fence.read
+
+        def timed_read(self, name=name, original=original):
+            result = original(self)
+            reads.append(name)
+            elapsed[0] += 5.825
+            budget.remaining("fixture")
+            return result
+
+        monkeypatch.setattr(fence, "read", timed_read)
+
+    with handoff_case["prepared_operator"] as op:
+        assert isinstance(op.acquisitions, _PreparedAcquisitions)
+        assert reads == ["publisher", "runner"]
+        assert budget.remaining("fixture") > 0
+        assert op.acquisitions._load()["slots"] == {}
+        assert not secret_posts(handoff_case)
+
+
 def test_prepared_acquisition_dispatch_still_reads_current_native_policy(handoff_case, monkeypatch):
     s = handoff_case
     with s["prepared_operator"] as op:
@@ -1052,9 +1092,8 @@ def test_prepared_acquisition_dispatch_still_reads_current_native_policy(handoff
         monkeypatch.setattr(op.publisher, "read", changed)
         with pytest.raises(Rejected, match="fixture_policy_changed"):
             op.acquisitions._current("runner")
-        op.acquisitions._initialized = False
         with pytest.raises(Rejected, match="initialization_finished"):
-            op.acquisitions._current("runner")
+            op.acquisitions._check_initial_sources()
         assert op.acquisitions._load()["slots"] == {}
 
 
