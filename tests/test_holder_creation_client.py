@@ -1804,3 +1804,21 @@ def test_preparation_expiry_during_empty_operator_assembly_retains_claim_without
     slot = s["creation"]._read()["slots"]["secret"]
     assert slot["send_claimed"] and slot["dispatched"] and slot["acknowledged"] is None
     assert not secret_posts(s) and handoff._phase == "failed"
+
+
+def test_successor_guard_reads_the_original_creation_once_per_check(successor_handoff, monkeypatch):
+    s = successor_handoff
+    creation = s["creation"]
+    read_plan = creation.read_selected_plan
+    calls = []
+
+    def counted():
+        calls.append(None)
+        return read_plan()
+
+    monkeypatch.setattr(creation, "read_selected_plan", counted)
+    handoff = s["successor_handoff"]
+    for expected in (1, 2):
+        assert handoff._current()["send_claimed"]
+        assert len(calls) == expected
+    assert not secret_posts(s)

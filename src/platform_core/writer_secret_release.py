@@ -183,12 +183,16 @@ class PreparedSecretRelease:
             and self._reservation is self._original_reservation,
             "secret_release_reservation_not_retained",
         )
-        creation_record, active_plan = self.creation.read_selected_plan()
-        self.startup.match(self.binding, active_plan.selected)
         journal = self._journal()
-        # The original slot and selected plan come from one current read. A
-        # separate successor reservation still requires its own independent read.
-        record = creation_record if journal is self.creation else journal._read()
+        if journal is self.creation:
+            record, active_plan = self.creation.read_selected_plan()
+            selected = active_plan.selected
+        else:
+            # A successor read validates its custody against the current original plan.
+            require(journal.custody.creation is self.creation, "secret_release_original_successor")
+            record = journal._read()
+            selected = journal.custody.selected
+        self.startup.match(self.binding, selected)
         require(journal.pinned.digest == self._record_pin, "secret_release_record_changed")
         slot = record["slots"]["secret"]
         require(
@@ -308,7 +312,7 @@ class PreparedSecretRelease:
                 and self.startup.state == self.release.state == "prepared",
                 "secret_release_binding_preparation_only",
             )
-            self._empty(operator)
+            self._check_empty_journals(operator)
 
     def _runner_selection(self, operator):
         """Refresh observations without changing the frozen configuration sources."""
@@ -395,8 +399,7 @@ class PreparedSecretRelease:
             "secret_release_initialization_finished",
         )
 
-    def _empty(self, operator):
-        self._match(operator)
+    def _check_empty_journals(self, operator):
         operator._inventory(complete=True)
         require(
             operator.acquisitions is self._acquisitions
@@ -414,7 +417,7 @@ class PreparedSecretRelease:
     def _finish(self, operator):
         with self._mutex:
             self._guard(operator)
-            self._empty(operator)
+            self._check_empty_journals(operator)
             self.client._pending_holder()
             self.client._absent_creation("secret")
             self._phase = "ready"
@@ -423,7 +426,8 @@ class PreparedSecretRelease:
         with self._mutex:
             require(client is self.client and self._phase == "ready", "secret_release_not_ready")
             require(self.startup.state == self.release.state == "prepared", "secret_release_started_early")
-            self._empty(self._operator)
+            self._match(self._operator)
+            self._check_empty_journals(self._operator)
 
     def _start_send(self, client):
         with self._mutex:

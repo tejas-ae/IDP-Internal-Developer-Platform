@@ -100,3 +100,20 @@ Local file creation times place the reservation record at 08:15:34.519 UTC, the 
 The acquisition constructor called its per-writer check twice. During pre-release preparation each call read both fences, including runner state and association reads. Initialization now checks both fences once under the same lock. Subsequent operations use the ordinary current-policy and holder-context checks.
 
 The offline regression runs the real operator constructor against local fixtures and a simulated deadline. It assigns equal read costs within the observed journal interval. The previous implementation expires on its fourth read. The new implementation creates the empty journal after two reads. A live startup time and writer-denial result remain unverified.
+
+### Comparing the two configuration stops
+
+Both attempts stopped at `reserve_configuration` with `publisher_bootstrap_preparation_expired`. Times below are seconds between durable records. The final interval ends at the cache restoration request, slightly after the configuration stage returned.
+
+| Interval | 597d5021c34f | 38b6ef1e75e4 |
+| --- | ---: | ---: |
+| Last delivery journal update to acquisition lock creation | 106.43 | 109.25 |
+| Acquisition lock creation to empty acquisition journal | 23.296 | 11.568 |
+| Empty acquisition journal to restoration request | 4.82 | 14.61 |
+| Configuration stage duration from controller clock | 132.787 | 133.553 |
+
+The second attempt completed journal setup earlier, then spent longer before recording the stop. The publisher checks its existing 120-second freshness deadline at checkpoints. The controller measures the entire stage on a separate clock. The records identify where the stage stopped but contain no per-call timings for that 133.553-second interval.
+
+An offline trace of operator construction and resource binding identified repeated reads of the original creation record. Each successor check read the original plan directly and again when validating the successor reservation. Two paths also checked the same operator twice before inspecting its empty journals. The release guard now uses the plan selection already verified by the successor read. The final pre-send check still validates the operator and its journals.
+
+The same local fixture went from 232 original-plan reads to 97. Reads before the empty acquisition journal existed fell from 165 to 69. Reads after it existed fell from 67 to 28. The regression checks that each successive guard reads the original plan afresh. The count measures work removed, not seconds saved on the working account. The live startup time remains unverified.
