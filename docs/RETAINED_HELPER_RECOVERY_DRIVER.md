@@ -127,3 +127,9 @@ The recovery scope can now bind the exact renewed leaf fingerprint and CA SHA-25
 Native assembly checks the delivery binding before the launcher can enter a live window. The cache-apply callback checks it again before requesting the rollout. For an explicit renewal, both checks exercise the actual server context using an in-memory TLS handshake with the holder's hostname, trust, protocol and fingerprint checks. The delivery constructor repeats the binding check before preparing a grant. The restoration path remains available after an acknowledged cache change.
 
 The consumed execution entry, partial coordinator, and both sets of certificate files remain separate evidence. Preparing another attempt still requires reviewing that pre-delivery stop and deriving unused paths under a fresh scope.
+
+### Recovering a stop before delivery
+
+The earlier continuation reader expects a recorded delivery and a consumed configuration reservation from each stop. The stop under `1b5ffd11bca2` occurred before those records existed. The new reader accepts that specific stop only when the approved entry, empty operator, coordinator, cache receipts, and independent restoration readback all match. It also checks that both the delivery and configuration paths remain absent.
+
+This continuation keeps the last real failed holding job and all previously consumed configuration hashes. The new plan derives separate paths from the stopped entry and cache restoration record, uses restored cache generation 37, and can pin the reviewed renewed leaf and CA. The older continuation formats still validate their original records. Local intake and scope derivation grant no execution authority.

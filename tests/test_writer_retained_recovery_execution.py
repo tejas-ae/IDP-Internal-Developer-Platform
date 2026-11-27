@@ -453,7 +453,9 @@ def stopped_attempt(recovery, tmp_path):
     return make_stopped_attempt(recovery, tmp_path, recovery["stopped"]["manifest"])
 
 
-def make_stopped_attempt(recovery, tmp_path, original, *, successor=False, journals=False):
+def make_stopped_attempt(
+    recovery, tmp_path, original, *, successor=False, journals=False, before_delivery=False
+):
     """Run the existing one-use controller up to the recorded local stop."""
     from platform_core.writer_recovery_driver import _expectations
     from platform_core.writer_retained_stop import EVIDENCE
@@ -463,6 +465,7 @@ def make_stopped_attempt(recovery, tmp_path, original, *, successor=False, journ
     owner = tmp_path / "attempt-evidence"
     owner.mkdir(mode=0o700)
     scope_sha = checksum(scope)
+    failed_stage = "prepare_delivery" if before_delivery else "reserve_configuration"
     operator_scope = "1" * 64
     run_id, job_id = (790, 7900) if successor else (789, 7890)
     body_hash = ("7" if successor else "6") * 64
@@ -483,6 +486,9 @@ def make_stopped_attempt(recovery, tmp_path, original, *, successor=False, journ
     def prepare(_, prior):
         assert not prior
         root = paths["coordinator"]
+        if before_delivery:
+            root.mkdir(parents=True, mode=0o700)
+            (root / "operator").mkdir(mode=0o700)
         pin = {"path": str(root), "helper_uid": scope["retained_helper_pin"]["uid"]}
         return {
             **pin,
@@ -494,6 +500,8 @@ def make_stopped_attempt(recovery, tmp_path, original, *, successor=False, journ
         }
 
     def deliver(current, prior):
+        if before_delivery:
+            raise Rejected("retained_native_delivery_connection_changed")
         root = paths["delivery"]
         row = {
             "binding": scope["binding"],
@@ -636,7 +644,12 @@ def make_stopped_attempt(recovery, tmp_path, original, *, successor=False, journ
             "execution_requested": True,
             "verified": False,
             "diagnostics": [
-                {"stage": "reserve_configuration", "code": "publisher_bootstrap_preparation_expired"}
+                {
+                    "stage": failed_stage,
+                    "code": "retained_native_delivery_connection_changed"
+                    if before_delivery
+                    else "publisher_bootstrap_preparation_expired",
+                }
             ],
         },
         "job_diagnostic": {
@@ -668,7 +681,7 @@ def make_stopped_attempt(recovery, tmp_path, original, *, successor=False, journ
             "persistent_cloud_writes": 0,
             "entry_exists": True,
             "controller_state": "stopped_requires_review",
-            "failed_stage": "reserve_configuration",
+            "failed_stage": failed_stage,
             "configuration_send_entered": False,
             "configuration_secret_present": False,
             "writer_verification_complete": False,
@@ -685,7 +698,12 @@ def make_stopped_attempt(recovery, tmp_path, original, *, successor=False, journ
             "service_repository_policy_present": False,
         },
     }
+    if before_delivery:
+        for external in ("job_diagnostic", "holding_run"):
+            del rows[external]
     digests = {EVIDENCE[key]: write(owner, EVIDENCE[key], row) for key, row in rows.items()}
+    if before_delivery:
+        return owner, original, original_sha
     write(
         owner,
         EVIDENCE["outcome"],
@@ -903,3 +921,41 @@ def test_renewed_delivery_tls_requires_a_new_approval_before_cache_update(recove
         recovery["execute"](delivery_tls=renewal)
     assert recovery["calls"] == []
     assert not recovery["entry"].exists()
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+def test_pre_delivery_stop_inherits_history_and_selects_unused_paths(recovery, stopped_attempt, tmp_path):
+    from platform_core.writer_retained_stop import freeze_continuation
+    from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+    parent, parent_sha = save_continuation(stopped_attempt, tmp_path)
+    directory = tmp_path / "before-delivery"
+    directory.mkdir()
+    reader = StoppedPreparationReview(parent, parent_sha)
+    for stopped in recovery_case(recovery["stopped"], directory, reader, "cache", successor=True):
+        evidence, _, _ = make_stopped_attempt(stopped, directory, parent, before_delivery=True)
+        manifest = directory / "continuation.json"
+        durable_save(manifest, freeze_continuation(parent, parent_sha, evidence, before_delivery=True))
+        manifest_sha = _private_json(manifest)[1]
+        renewal = {"certificate_sha256": "a" * 64, "ca_sha256": "b" * 64}
+        scope = prepare_scope(
+            manifest,
+            manifest_sha,
+            source_commit="4" * 40,
+            verify_writers=True,
+            cache_aware=True,
+            delivery_tls=renewal,
+        )
+        assert scope["delivery_tls"] == renewal
+        assert scope["credential_cache"]["default_generation"] == 31
+        assert set(scope["paths"].values()).isdisjoint(map(str, stopped["paths"].values()))
+        assert all(not Path(path).exists() for path in scope["paths"].values())
+        with StoppedPreparationReview(manifest, manifest_sha) as review:
+            assert review.failed_job()["run_id"] == 789
+            assert [run for run, _ in review.failed_deliveries()] == [123, 789]
+            assert review.consumed_body_hashes() == ("b" * 64, "6" * 64)
+            assert not review.plan()["execution_ready"]
+        stopped["paths"]["delivery"].symlink_to(directory / "missing")
+        with pytest.raises(Rejected, match="pre_delivery_paths_changed"):
+            with StoppedPreparationReview(manifest, manifest_sha):
+                pytest.fail("The absent delivery identity must stay absent.")

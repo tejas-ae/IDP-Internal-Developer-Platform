@@ -355,8 +355,9 @@ class StoppedPreparationReview:
         return len(self._attempts)
 
     def failed_job(self):
-        if self._attempts:
-            return deepcopy(self._attempts[-1].job)
+        for attempt in reversed(self._attempts):
+            if attempt.job is not None:
+                return deepcopy(attempt.job)
         return self._json("observed_outcome")["holding_job"]
 
     def default_cache_generation(self):
@@ -367,11 +368,13 @@ class StoppedPreparationReview:
     def failed_deliveries(self):
         original = self._json("delivery")
         previous = ((original["steps"]["dispatch"]["response"]["workflow_run_id"], original["nonce"]),)
-        return previous + tuple(item.delivery for item in self._attempts)
+        return previous + tuple(item.delivery for item in self._attempts if item.delivery is not None)
 
     def consumed_body_hashes(self):
         original = self._json("creation")["slots"]["secret"]["body_sha256"]
-        return (original,) + tuple(item.body_sha256 for item in self._attempts)
+        return (original,) + tuple(
+            item.body_sha256 for item in self._attempts if item.body_sha256 is not None
+        )
 
     def _plan(self, additional_parents=None):
         digests = {

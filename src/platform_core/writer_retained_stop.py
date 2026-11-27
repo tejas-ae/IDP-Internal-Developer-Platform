@@ -39,17 +39,27 @@ def original_manifest(value):
     return Path(original["path"]), original["sha256"]
 
 
-def _layout(plan, evidence, *, acquisition_lock, empty_journals=False):
+def _layout(plan, evidence, *, acquisition_lock, empty_journals=False, before_delivery=False):
     coordinator, configuration, delivery = (
         Path(plan["paths"][name]) for name in ("coordinator", "configuration", "delivery")
     )
     operator = coordinator / "operator"
     prefix = coordinator.parents[1] / f"writer-retained-recovery-{coordinator.name}"
-    files = {key: evidence / value for key, value in EVIDENCE.items()}
+    evidence_keys = ("scope", "approval", "readback", "attempt") if before_delivery else EVIDENCE
+    files = {key: evidence / EVIDENCE[key] for key in evidence_keys}
     files.update(
         entry=prefix.with_suffix(".entry.json"),
         progress=prefix.with_suffix(".progress.json"),
         coordinator=coordinator / "preparation.json",
+    )
+    for action in ("apply", "restore"):
+        files[f"cache_{action}"] = coordinator / f"cache-{action}.json"
+        files[f"cache_{action}_request"] = coordinator / f"cache-{action}-request.json"
+    directories = {"coordinator": coordinator, "operator": operator}
+    if before_delivery:
+        return files, directories
+
+    files.update(
         operator_claim=coordinator / "operator.claim.json",
         operator_lock=operator / "operator.lock",
         operator=operator / "preparation.json",
@@ -68,12 +78,7 @@ def _layout(plan, evidence, *, acquisition_lock, empty_journals=False):
             observations=operator / "holder-observations.json",
             probes=operator / "publisher-probes.json",
         )
-    for action in ("apply", "restore"):
-        files[f"cache_{action}"] = coordinator / f"cache-{action}.json"
-        files[f"cache_{action}_request"] = coordinator / f"cache-{action}-request.json"
-    directories = dict(
-        coordinator=coordinator, operator=operator, configuration=configuration, delivery=delivery
-    )
+    directories.update(configuration=configuration, delivery=delivery)
     return files, directories
 
 
@@ -118,16 +123,19 @@ def _directory_pin(path, files, directories):
     return [info.st_dev, info.st_ino]
 
 
-def freeze_continuation(manifest, manifest_sha256, evidence):
+def freeze_continuation(manifest, manifest_sha256, evidence, *, before_delivery=False):
     """Return an offline manifest value. The caller can save it in a fresh private path."""
+    require(type(before_delivery) is bool, "stopped_retained_attempt_shape")
     evidence = Path(evidence)
     _private_directory(evidence)
     with StoppedPreparationReview(manifest, manifest_sha256) as review:
+        completed_deliveries = len(review.failed_deliveries()) - 1
         files, directories = _layout(
             review.retained_plan(),
             evidence,
-            acquisition_lock=review.continues_stopped_attempt,
-            empty_journals=review.stopped_attempt_count >= 2,
+            acquisition_lock=completed_deliveries > 0,
+            empty_journals=completed_deliveries >= 2,
+            before_delivery=before_delivery,
         )
         expected = {
             "directory": str(evidence),
@@ -136,6 +144,8 @@ def freeze_continuation(manifest, manifest_sha256, evidence):
                 name: _directory_pin(path, files, directories) for name, path in directories.items()
             },
         }
+        if before_delivery:
+            expected["before_delivery"] = True
         for name, path in files.items():
             require(path.resolve() == path, "stopped_retained_original_file_path")
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
@@ -159,20 +169,29 @@ class StoppedRetainedAttempt:
     """Pin the newest consumed claim and its unchanged ancestors before deriving paths."""
 
     def __init__(self, review, expected, parent_digest):
-        require(set(expected) == {"directory", "files", "directories"}, "stopped_retained_attempt_shape")
+        keys = {"directory", "files", "directories"}
+        require(
+            set(expected) == keys
+            or set(expected) == keys | {"before_delivery"}
+            and expected["before_delivery"] is True,
+            "stopped_retained_attempt_shape",
+        )
+        self.before_delivery = expected.get("before_delivery", False)
         self.review = review
         self.expected = deepcopy(expected)
         self._pin = checksum(self.expected)
         self.evidence = Path(expected["directory"])
         self.parent_digest = parent_digest
         self.plan = review.retained_plan()
-        self.acquisition_lock = review.continues_stopped_attempt
-        self.empty_journals = review.stopped_attempt_count >= 2
+        completed_deliveries = len(review.failed_deliveries()) - 1
+        self.acquisition_lock = completed_deliveries > 0
+        self.empty_journals = completed_deliveries >= 2
         self.files, self.directories = _layout(
             self.plan,
             self.evidence,
             acquisition_lock=self.acquisition_lock,
             empty_journals=self.empty_journals,
+            before_delivery=self.before_delivery,
         )
         require(
             set(expected["files"]) == self.files.keys()
@@ -186,11 +205,17 @@ class StoppedRetainedAttempt:
             if not name.endswith("_lock")
         }
         self._validate(rows)
-        self.parents = {
-            "stopped_retained_attempt_sha256": self._pin,
-            "consumed_configuration_sha256": expected["files"]["reservation"]["sha256"],
-            "partial_operator_claim_sha256": expected["files"]["operator_claim"]["sha256"],
-        }
+        self.parents = {"stopped_retained_attempt_sha256": self._pin}
+        if self.before_delivery:
+            self.parents.update(
+                stopped_retained_entry_sha256=expected["files"]["entry"]["sha256"],
+                stopped_retained_cache_restore_sha256=expected["files"]["cache_restore"]["sha256"],
+            )
+        else:
+            self.parents.update(
+                consumed_configuration_sha256=expected["files"]["reservation"]["sha256"],
+                partial_operator_claim_sha256=expected["files"]["operator_claim"]["sha256"],
+            )
         self._selection = checksum(
             [
                 self.parents,
@@ -215,6 +240,7 @@ class StoppedRetainedAttempt:
                 self.evidence,
                 acquisition_lock=self.acquisition_lock,
                 empty_journals=self.empty_journals,
+                before_delivery=self.before_delivery,
             ),
             "stopped_retained_attempt_changed",
         )
@@ -241,6 +267,11 @@ class StoppedRetainedAttempt:
                 _directory_pin(path, self.files, self.directories) == self.expected["directories"][key],
                 "stopped_retained_directory_changed",
             )
+        if self.before_delivery:
+            require(
+                all(not os.path.lexists(self.plan["paths"][name]) for name in ("delivery", "configuration")),
+                "stopped_retained_pre_delivery_paths_changed",
+            )
         for key, path in self.files.items():
             require(path.resolve() == path, "stopped_retained_original_file_path")
             raw = self.review._read_file(f"{self._pin}:{key}", path, self.expected["files"][key])
@@ -256,6 +287,7 @@ class StoppedRetainedAttempt:
         scope, approval, entry, progress = (rows[key] for key in ("scope", "approval", "entry", "progress"))
         expected = _expectations(review, plan)
         scope_sha = checksum(scope)
+        failed_stage = "prepare_delivery" if self.before_delivery else "reserve_configuration"
         source = scope["source_commit"]
         fixture = review._json("review")["scope"]["native"]["fixture_manifest_digest"]
         require(
@@ -306,7 +338,7 @@ class StoppedRetainedAttempt:
             and progress["scope_sha256"] == entry["scope_sha256"]
             and progress["approval_sha256"] == entry["approval_sha256"]
             and progress["state"] == "stopped_requires_review"
-            and progress["failed_stage"] == "reserve_configuration"
+            and progress["failed_stage"] == failed_stage
             and progress["stage"] == "restore_cache"
             and progress["cache_restoration"] == "verified"
             and progress["configuration_send_entered"] is False
@@ -316,10 +348,11 @@ class StoppedRetainedAttempt:
         receipts = progress["receipts"]
         stages = {
             "prepare_coordinator": "coordinator",
-            "prepare_delivery": "delivery",
             "apply_cache": "cache_apply",
             "restore_cache": "cache_restore",
         }
+        if not self.before_delivery:
+            stages["prepare_delivery"] = "delivery"
         require(set(receipts) == stages.keys(), "stopped_retained_partial_receipts")
         for stage, name in stages.items():
             require(
@@ -328,6 +361,22 @@ class StoppedRetainedAttempt:
             )
             _receipt(stage, receipts[stage], scope, expected, receipts)
         self.cache_generation = receipts["restore_cache"]["generation"]
+        if self.before_delivery:
+            coordinator = rows["coordinator"]
+            require(
+                coordinator
+                == {
+                    "path": self.plan["paths"]["coordinator"],
+                    "helper_uid": expected["pod"]["uid"],
+                    "scope_sha256": scope_sha,
+                    "operator_scope_sha256": coordinator.get("operator_scope_sha256"),
+                }
+                and _hash(coordinator["operator_scope_sha256"]),
+                "stopped_retained_partial_coordinator",
+            )
+            self.body_sha256 = self.delivery = self.job = None
+            self._validate_readback(rows, scope_sha, source)
+            return
         self._validate_operator_and_reservation(rows, expected, scope_sha, receipts)
         self._validate_delivery(rows, expected, source, receipts)
         if self.empty_journals:
@@ -460,7 +509,13 @@ class StoppedRetainedAttempt:
         self.delivery = run, delivery["nonce"]
 
     def _validate_readback(self, rows, scope_sha, source):
-        readback, outcome, attempt = (rows[key] for key in ("readback", "outcome", "attempt"))
+        readback, attempt = (rows[key] for key in ("readback", "attempt"))
+        failed_stage = "prepare_delivery" if self.before_delivery else "reserve_configuration"
+        reason = (
+            "retained_native_delivery_connection_changed"
+            if self.before_delivery
+            else "publisher_bootstrap_preparation_expired"
+        )
         expected_cache = dict(mode="default", generation=self.cache_generation, ready=True)
         requests = {
             operation: {
@@ -471,14 +526,12 @@ class StoppedRetainedAttempt:
             for operation in ("apply", "restore")
         }
         require(
-            readback["scope_sha256"] == outcome["scope_sha256"] == scope_sha
+            readback["scope_sha256"] == scope_sha
             and readback["verified"] is True
             and readback["persistent_cloud_writes"] == 0
             and readback["entry_exists"] is True
             and readback["controller_state"] == "stopped_requires_review"
-            and readback["failed_stage"]
-            == outcome["controller_attempt_stopped_at"]
-            == "reserve_configuration"
+            and readback["failed_stage"] == failed_stage
             and readback["configuration_send_entered"] is False
             and readback["configuration_secret_present"] is False
             and readback["writer_verification_complete"] is False
@@ -490,8 +543,7 @@ class StoppedRetainedAttempt:
             and attempt["verified"] is False
             and attempt["failure"] == "retained_recovery_stopped_requires_review"
             and any(
-                row.get("stage") == "reserve_configuration"
-                and row.get("code") == "publisher_bootstrap_preparation_expired"
+                row.get("stage") == failed_stage and row.get("code") == reason
                 for row in attempt["diagnostics"]
             )
             and readback["cache"] == {**expected_cache, "observed_generation": self.cache_generation}
@@ -502,7 +554,15 @@ class StoppedRetainedAttempt:
                     "runner_deny_present",
                     "service_repository_policy_present",
                 )
-            )
+            ),
+            "stopped_retained_readback_mismatch",
+        )
+        if self.before_delivery:
+            return
+        outcome = rows["outcome"]
+        require(
+            outcome["scope_sha256"] == scope_sha
+            and outcome["controller_attempt_stopped_at"] == failed_stage
             and outcome["approved_source"] == source
             and outcome["approval_entry_consumed"] is True
             and outcome["local_secret_slot_send_claimed"] is True
