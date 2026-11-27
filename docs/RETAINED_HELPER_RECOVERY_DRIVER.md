@@ -117,3 +117,13 @@ The second attempt completed journal setup earlier, then spent longer before rec
 An offline trace of operator construction and resource binding identified repeated reads of the original creation record. Each successor check read the original plan directly and again when validating the successor reservation. Two paths also checked the same operator twice before inspecting its empty journals. The release guard now uses the plan selection already verified by the successor read. The final pre-send check still validates the operator and its journals.
 
 The same local fixture went from 232 original-plan reads to 97. Reads before the empty acquisition journal existed fell from 165 to 69. Reads after it existed fell from 67 to 28. The regression checks that each successive guard reads the original plan afresh. The count measures work removed, not seconds saved on the working account. The live startup time remains unverified.
+
+### Renewed TLS must be checked before a cache rollout
+
+Scope `1b5ffd11bca2` stopped before delivery. The renewed local trust material passed the earlier assembly check, but the delivery constructor compared its certificate fingerprint and CA with the expired pair in the retained delivery. No fetch secret, holding job or helper configuration was created. The controller restored default caching, and the independent readback verified generation 37.
+
+The recovery scope can now bind the exact renewed leaf fingerprint and CA SHA-256 through `delivery_tls`. The scope builder, account observer and execution driver must receive the same pins. Any change to either pin changes the scope digest and requires separate approval. The original route, account and bucket must still match. Historical scopes without an explicit renewal retain their original equality check.
+
+Native assembly checks the delivery binding before the launcher can enter a live window. The cache-apply callback checks it again before requesting the rollout. For an explicit renewal, both checks exercise the actual server context using an in-memory TLS handshake with the holder's hostname, trust, protocol and fingerprint checks. The delivery constructor repeats the binding check before preparing a grant. The restoration path remains available after an acknowledged cache change.
+
+The consumed execution entry, partial coordinator, and both sets of certificate files remain separate evidence. Preparing another attempt still requires reviewing that pre-delivery stop and deriving unused paths under a fresh scope.

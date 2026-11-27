@@ -894,3 +894,12 @@ def test_third_stop_requires_all_four_bound_empty_journals(recovery, stopped_att
     path.unlink()
     with pytest.raises(Rejected, match="inventory_changed"):
         freeze_continuation(parent_path, parent_digest, owner)
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+def test_renewed_delivery_tls_requires_a_new_approval_before_cache_update(recovery):
+    renewal = {"certificate_sha256": "a" * 64, "ca_sha256": "b" * 64}
+    with pytest.raises(Rejected, match="approval_mismatch"):
+        recovery["execute"](delivery_tls=renewal)
+    assert recovery["calls"] == []
+    assert not recovery["entry"].exists()

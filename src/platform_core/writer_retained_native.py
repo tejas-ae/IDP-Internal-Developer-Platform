@@ -1,5 +1,6 @@
 """Concrete account composition for one stopped-helper recovery entry."""
 
+import hashlib
 import re
 import ssl
 import time
@@ -19,7 +20,8 @@ from platform_core.writer_attach import PodStdioHoldingReader
 from platform_core.writer_bootstrap import OriginalWriterOperator
 from platform_core.writer_context import REPOSITORY, REPOSITORY_ID, STEP, GithubHoldingReader
 from platform_core.writer_custody_walk import custody_read
-from platform_core.writer_delivery import PublisherDelivery
+from platform_core.writer_delivery import PublisherDelivery, matches_retained_delivery_tls
+from platform_core.writer_exchange import PROTOCOL, _client_endpoint
 from platform_core.writer_kubernetes import OriginalKubernetesClient
 from platform_core.writer_operator import _private_json
 from platform_core.writer_pod import RunnerHolderPod
@@ -178,6 +180,47 @@ class RetainedPreparation(OriginalPreparationContinuation):
             raise
 
 
+def _check_delivery_connection(account, endpoint, ca):
+    identity = account._kube.identity
+    original = account._review._json("delivery")["scope"]
+    require(
+        matches_retained_delivery_tls(original, endpoint, ca, account._scope.get("delivery_tls"))
+        and original["owner"] == identity.context["account_id"]
+        and original["bucket"] == identity.foundation["state_bucket_name"],
+        "retained_native_delivery_connection_changed",
+    )
+
+
+def _check_delivery_certificate(tls_context, endpoint, ca):
+    """Verify the actual server context using the holder's trust rules without a socket."""
+    _, trust = _client_endpoint(endpoint, ca)
+    tls_context.set_alpn_protocols([PROTOCOL])
+    server_in, server_out, client_in, client_out = (ssl.MemoryBIO() for _ in range(4))
+    server = tls_context.wrap_bio(server_in, server_out, server_side=True)
+    client = trust.wrap_bio(client_in, client_out, server_hostname=endpoint["server_name"])
+    pending = [(client, client_out, server_in), (server, server_out, client_in)]
+    for _ in range(12):
+        waiting = []
+        for stream, outgoing, peer in pending:
+            try:
+                stream.do_handshake()
+            except ssl.SSLWantReadError:
+                waiting.append((stream, outgoing, peer))
+            if outgoing.pending:
+                peer.write(outgoing.read())
+        pending = waiting
+        if not pending:
+            break
+    require(
+        not pending
+        and client.version() == server.version() == "TLSv1.3"
+        and client.selected_alpn_protocol() == server.selected_alpn_protocol() == PROTOCOL
+        and hashlib.sha256(client.getpeercert(binary_form=True)).hexdigest()
+        == endpoint["certificate_sha256"],
+        "retained_native_delivery_certificate_changed",
+    )
+
+
 class RetainedPublisherDelivery(PublisherDelivery):
     """Use the original single-send delivery journal at the separately reviewed path."""
 
@@ -186,14 +229,7 @@ class RetainedPublisherDelivery(PublisherDelivery):
         scope = account._scope
         kube = account._kube
         identity = kube.identity
-        old = account._review._json("delivery")
-        require(
-            endpoint == old["scope"]["endpoint"]
-            and ca == old["scope"]["ca_pem"]
-            and old["scope"]["owner"] == identity.context["account_id"]
-            and old["scope"]["bucket"] == identity.foundation["state_bucket_name"],
-            "retained_native_delivery_connection_changed",
-        )
+        _check_delivery_connection(account, endpoint, ca)
         self._entry_scope = checksum(scope)
         self._failed_deliveries = account._review.failed_deliveries()
         super().__init__(
@@ -369,6 +405,7 @@ class RetainedAccountRecovery:
         self._endpoint, self._ca = deepcopy(endpoint), ca
         self._attachment_options = dict(attachment_options)
         self.tls_context = tls_context
+        self._check_delivery_tls()
         self._preparation = self._delivery = self._handoff = self.attachment = self.operator = None
         self.hooks = RetainedRecoveryHooks(
             account.observe,
@@ -380,6 +417,11 @@ class RetainedAccountRecovery:
             self.apply_cache if account._cache_window is not None else None,
             self.restore_cache if account._cache_window is not None else None,
         )
+
+    def _check_delivery_tls(self):
+        _check_delivery_connection(self._account, self._endpoint, self._ca)
+        if "delivery_tls" in self._account._scope:
+            _check_delivery_certificate(self.tls_context, self._endpoint, self._ca)
 
     def _claim(self, scope, name, receipts):
         claim_retained_stage(self._account._review, scope, name, receipts)
@@ -401,6 +443,7 @@ class RetainedAccountRecovery:
         return {**pin, "record_sha256": _private_json(path)[1]}
 
     def apply_cache(self, scope, receipts):
+        self._check_delivery_tls()
         return self._update_cache(scope, receipts, "apply")
 
     def restore_cache(self, scope, receipts):

@@ -66,7 +66,9 @@ ACCOUNT_INPUTS = (
 class RetainedAccountObservations:
     """Read through a fixed-origin, read-only Kubernetes client and original AWS/GitHub owners."""
 
-    def __init__(self, review, code, kube, github, *, verify_writers=False, cache_aware=False):
+    def __init__(
+        self, review, code, kube, github, *, verify_writers=False, cache_aware=False, delivery_tls=None
+    ):
         require(
             type(review) is StoppedPreparationReview
             and type(code) is VerifiedWorkingCode
@@ -86,7 +88,12 @@ class RetainedAccountObservations:
         self._components = review, code, kube, github, kube.reads, kube.identity, kube.catalog
         plan = review.plan()
         self._scope = _scope(
-            review, plan, code.source_commit, verify_writers=verify_writers, cache_aware=cache_aware
+            review,
+            plan,
+            code.source_commit,
+            verify_writers=verify_writers,
+            cache_aware=cache_aware,
+            delivery_tls=delivery_tls,
         )
         self._expected = _expectations(review, plan)
         self._cache = review._json("cache_review")["scope"]

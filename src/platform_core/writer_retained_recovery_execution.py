@@ -92,7 +92,7 @@ def _invoke(review, scope, stage, hooks, receipts):
         _ACTIVE_STAGE.reset(token)
 
 
-def _scope(review, plan, source_commit, *, verify_writers=False, cache_aware=False):
+def _scope(review, plan, source_commit, *, verify_writers=False, cache_aware=False, delivery_tls=None):
     require(
         isinstance(source_commit, str) and re.fullmatch(r"[a-f0-9]{40}", source_commit),
         "retained_recovery_source_commit",
@@ -142,6 +142,14 @@ def _scope(review, plan, source_commit, *, verify_writers=False, cache_aware=Fal
             "runner_state_denials": 2,
             "credential_cache_updates": 2 if cache_aware else 0,
         }
+    if delivery_tls is not None:
+        require(
+            type(delivery_tls) is dict
+            and set(delivery_tls) == {"certificate_sha256", "ca_sha256"}
+            and all(_digest(value) for value in delivery_tls.values()),
+            "retained_recovery_delivery_tls_pin",
+        )
+        scope["delivery_tls"] = dict(delivery_tls)
     if cache_aware:
         scope["credential_cache"] = cache_scope(
             scope, review._json("cache_review")["scope"], _expectations(review, plan)["cache_generation"]
@@ -149,11 +157,18 @@ def _scope(review, plan, source_commit, *, verify_writers=False, cache_aware=Fal
     return scope
 
 
-def prepare_scope(manifest, manifest_sha256, *, source_commit, verify_writers=False, cache_aware=False):
+def prepare_scope(
+    manifest, manifest_sha256, *, source_commit, verify_writers=False, cache_aware=False, delivery_tls=None
+):
     """Read the original custody and derive the scope. No entry is created."""
     with StoppedPreparationReview(manifest, manifest_sha256) as review:
         return _scope(
-            review, review.plan(), source_commit, verify_writers=verify_writers, cache_aware=cache_aware
+            review,
+            review.plan(),
+            source_commit,
+            verify_writers=verify_writers,
+            cache_aware=cache_aware,
+            delivery_tls=delivery_tls,
         )
 
 
@@ -312,7 +327,15 @@ def _absent(paths):
 
 
 def execute_retained_recovery(
-    manifest, manifest_sha256, *, source_commit, approval, hooks, verify_writers=False, cache_aware=False
+    manifest,
+    manifest_sha256,
+    *,
+    source_commit,
+    approval,
+    hooks,
+    verify_writers=False,
+    cache_aware=False,
+    delivery_tls=None,
 ):
     """Wire one approved entry. Tests use simulated hooks. This module has no CLI."""
     require(
@@ -332,7 +355,14 @@ def execute_retained_recovery(
     )
     with StoppedPreparationReview(manifest, manifest_sha256) as review:
         plan = review.plan()
-        scope = _scope(review, plan, source_commit, verify_writers=verify_writers, cache_aware=cache_aware)
+        scope = _scope(
+            review,
+            plan,
+            source_commit,
+            verify_writers=verify_writers,
+            cache_aware=cache_aware,
+            delivery_tls=delivery_tls,
+        )
         scope_sha256 = checksum(scope)
         authority, approval_sha256 = _private_json(approval)
         require(

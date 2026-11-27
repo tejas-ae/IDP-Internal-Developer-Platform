@@ -148,6 +148,25 @@ def frozen_s3(client):
     )
 
 
+def matches_retained_delivery_tls(previous, endpoint, ca, renewal):
+    """Keep the original route and accept only the exact approved trust material."""
+    if renewal is None:
+        return endpoint == previous.get("endpoint") and ca == previous.get("ca_pem")
+    return (
+        isinstance(endpoint, dict)
+        and isinstance(previous.get("endpoint"), dict)
+        and set(endpoint) == set(previous["endpoint"])
+        and all(endpoint[key] == previous["endpoint"][key] for key in ("address", "port", "server_name"))
+        and isinstance(ca, str)
+        and ca.isascii()
+        and renewal
+        == {
+            "certificate_sha256": endpoint["certificate_sha256"],
+            "ca_sha256": hashlib.sha256(ca.encode("ascii")).hexdigest(),
+        }
+    )
+
+
 class PublisherDelivery:
     """One retained delivery directory per original action; never a writer replacement."""
 

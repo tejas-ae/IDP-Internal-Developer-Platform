@@ -411,6 +411,8 @@ class StoppedRetainedAttempt:
 
     def _validate_delivery(self, rows, expected, source, receipts):
         delivery, holding, diagnostic = (rows[key] for key in ("delivery", "holding_run", "job_diagnostic"))
+        from platform_core.writer_delivery import matches_retained_delivery_tls
+
         previous = self.review._json("delivery")
         run = receipts["prepare_delivery"]["run_id"]
         require(
@@ -420,9 +422,12 @@ class StoppedRetainedAttempt:
                 for old_run, nonce in self.review.failed_deliveries()
             )
             and delivery["scope"]["source"] == source
-            and all(
-                delivery["scope"].get(key) == previous["scope"].get(key)
-                for key in ("owner", "bucket", "endpoint", "ca_pem")
+            and all(delivery["scope"].get(key) == previous["scope"].get(key) for key in ("owner", "bucket"))
+            and matches_retained_delivery_tls(
+                previous["scope"],
+                delivery["scope"].get("endpoint"),
+                delivery["scope"].get("ca_pem"),
+                rows["scope"].get("delivery_tls"),
             )
             and set(delivery["steps"]) == {"secret", "dispatch"}
             and all(step["state"] == "checked" for step in delivery["steps"].values())

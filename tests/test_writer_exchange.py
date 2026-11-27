@@ -517,3 +517,60 @@ def test_endpoint_requires_a_concrete_address_and_reviewed_certificate(setup, ce
         HolderTlsClient(
             setup["executor"](), endpoint, certificates["ca"], lambda audience: pytest.fail("no token")
         )
+
+
+@pytest.mark.parametrize("change", [None, "unapproved", "route", "fingerprint", "missing_peer", "drift"])
+def test_retained_delivery_checks_renewal_before_cache_update(certificates, change):
+    from types import SimpleNamespace
+
+    from platform_core.writer_retained_native import RetainedAccountRecovery
+
+    endpoint = {
+        "address": "127.0.0.1",
+        "port": 46443,
+        "server_name": "operator.test",
+        "certificate_sha256": certificates["pin"],
+    }
+    ca = certificates["ca"]
+    previous = {
+        "endpoint": {**endpoint, "certificate_sha256": "1" * 64},
+        "ca_pem": "retained original CA",
+        "owner": "original-account",
+        "bucket": "original-bucket",
+    }
+    selected = dict(endpoint)
+    pin = {"certificate_sha256": certificates["pin"], "ca_sha256": hashlib.sha256(ca.encode()).hexdigest()}
+    if change == "route":
+        selected["port"] += 1
+    if change == "fingerprint":
+        selected["certificate_sha256"] = pin["certificate_sha256"] = "2" * 64
+
+    recovery = object.__new__(RetainedAccountRecovery)
+    recovery._endpoint, recovery._ca = selected, ca
+    recovery.tls_context = certificates["server"]()
+    recovery.tls_context.maximum_version = ssl.TLSVersion.TLSv1_3
+    identity = SimpleNamespace(
+        context={"account_id": previous["owner"]},
+        foundation={"state_bucket_name": previous["bucket"]},
+    )
+    scope = {} if change == "unapproved" else {"delivery_tls": pin}
+    recovery._account = SimpleNamespace(
+        _scope=scope,
+        _review=SimpleNamespace(_json=lambda name: {"scope": previous}),
+        _kube=SimpleNamespace(identity=identity),
+    )
+    if change == "missing_peer":
+        recovery.tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    if change == "drift":
+        recovery._check_delivery_tls()
+        recovery._ca += "\n"
+    applied = []
+    recovery._update_cache = lambda scope, receipts, operation: applied.append(operation)
+    if change is None:
+        recovery.apply_cache(scope, {})
+        assert applied == ["apply"]
+    else:
+        with pytest.raises((Rejected, ssl.SSLError)):
+            recovery.apply_cache(scope, {})
+        assert applied == []
+    assert previous["endpoint"]["certificate_sha256"] == "1" * 64
