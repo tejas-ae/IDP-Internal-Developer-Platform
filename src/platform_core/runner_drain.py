@@ -229,16 +229,45 @@ def runner_work_preconditions(binding, snapshot, physical, now=None, *, holder=N
             "runner_drain_job_not_complete",
         )
     pods = object_map(complete_list(physical["pods"], "Pod"), "Pod", namespace)
-    holder_uid = None
+    holder_uid = retained_uid = None
     if holder is not None:
         # The original holder is deliberately alive while testing its held
         # credentials. Keep it in the raw inventory; never exempt by label/name.
         from platform_core.writer_attach import PodStdioHoldingReader
 
         require(
-            isinstance(holder, PodStdioHoldingReader)
-            and holder.binding == binding
-            and holder.selected["context"]["pod_name"] == "writer-holder-" + binding["action_id"],
+            isinstance(holder, PodStdioHoldingReader) and holder.binding == binding,
+            "runner_drain_original_holder_required",
+        )
+        creation = getattr(holder.client, "creation", None)
+        replacement = getattr(getattr(creation, "plan", None), "preserved_replacement", None)
+        expected_name = "writer-holder-" + binding["action_id"]
+        if replacement is not None:
+            from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
+            from platform_core.holder_creation import HolderCreationJournal
+            from platform_core.writer_successor_secret_review import failed_holder_termination
+
+            require(
+                type(creation) is HolderCreationJournal
+                and type(replacement) is AcknowledgedSuccessorReplacement
+                and creation.binding == binding
+                and creation.replacement is replacement,
+                "runner_drain_preserved_replacement_required",
+            )
+            _, active_plan = creation.read_selected_plan()
+            expected_name, _ = replacement.distinct_names()
+            retained = replacement.review["pod"]
+            retained_uid = retained["uid"]
+            require(
+                active_plan.selected == holder.selected
+                and retained_uid != holder.selected["pod"]["uid"]
+                and retained_uid in pods
+                and object_pin(pods[retained_uid], "Pod", retained["name"], namespace) == retained
+                and failed_holder_termination(pods[retained_uid], now) == replacement.review["termination"],
+                "runner_drain_retained_holder_changed",
+            )
+        require(
+            holder.selected["context"]["pod_name"] == expected_name,
             "runner_drain_original_holder_required",
         )
         holder.collect()
@@ -250,7 +279,7 @@ def runner_work_preconditions(binding, snapshot, physical, now=None, *, holder=N
         )
     owned = {uid: 0 for uid in selected}
     for pod_uid, pod in pods.items():
-        if pod_uid == holder_uid:
+        if pod_uid in (holder_uid, retained_uid):
             continue
         owners = pod["metadata"].get("ownerReferences", [])
         require(
@@ -277,6 +306,7 @@ def runner_work_preconditions(binding, snapshot, physical, now=None, *, holder=N
         "original_jobs": len(after),
         "terminated_pods": len(pods) - int(holder_uid is not None),
         **({"original_live_holder_pods": 1} if holder_uid is not None else {}),
+        **({"retained_failed_holder_pods": 1} if retained_uid is not None else {}),
         "observation_sha256": checksum(physical),
         "checks": {"original_runner_jobs_complete": True, "retained_runner_pods_terminated": True},
     }

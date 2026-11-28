@@ -1660,6 +1660,206 @@ def test_acknowledged_replacement_uses_separate_ack_and_original_creation_gate(
             assert (child.directory / "creation.json").read_bytes() == before
 
 
+def test_distinct_helper_keeps_original_admission_and_configuration(
+    acknowledged_successor_review, runtime_certificates
+):
+    import hashlib
+    import json
+
+    from platform_core.deletion_inventory import checksum
+    from platform_core.holder_acknowledged_replacement import prepare_preserved_helper
+    from platform_core.holder_admission import admitted_holder_labels, holder_admission_revision
+    from platform_core.holder_creation import HolderCreationJournal
+    from platform_core.runner_drain import runner_work_preconditions
+    from platform_core.runner_jobs import admission_objects, job_manifest
+    from platform_core.writer_prepared_recovery import PreparedStartupRecovery
+    from platform_core.writer_successor_secret_review import RetainedSecretAcknowledgment
+
+    s, old_pod, old_secret, args, cls = acknowledged_successor_review
+    original = s["creation"]
+    earlier = cls(original, **args)
+    row = json.loads(earlier.pinned.path.read_bytes())
+    directory = original.selection.root / ".local/cloud/writer-stopped-secret-reservations" / ("f" * 64)
+    directory.mkdir(parents=True, mode=0o700)
+    receipt = {
+        "path": str(directory),
+        "helper_uid": earlier.selected["pod"]["uid"],
+        "configuration_name": original.plan.secret_name,
+        "creation_sha256": args["parent_record_sha256"],
+        "coordinator_sha256": "c" * 64,
+        "delivery_sha256": "d" * 64,
+    }
+    account = "a" * 64
+    row["selection"].update(
+        directory=str(directory), stopped_configuration=receipt, retained_account_sha256=account
+    )
+    row["scope_sha256"] = checksum(row["selection"])
+    path = directory / "reservation.json"
+    raw = json.dumps(row).encode()
+    path.write_bytes(raw)
+    path.chmod(0o600)
+    receipt = {**receipt, "record_sha256": hashlib.sha256(raw).hexdigest()}
+    ack = RetainedSecretAcknowledgment(
+        original, receipt=receipt, account_sha256=account, body_sha256=args["body_sha256"]
+    )
+    with pytest.raises(Rejected, match="successor_ack_record_changed"):
+        RetainedSecretAcknowledgment(
+            original, receipt=receipt, account_sha256="b" * 64, body_sha256=args["body_sha256"]
+        )
+    preserved = (
+        ack.pinned.path.read_bytes(),
+        earlier.pinned.path.read_bytes(),
+        deepcopy(old_pod),
+        deepcopy(old_secret),
+    )
+    cap = object.__new__(PreparedStartupRecovery)
+    cap.create, cap.scope = True, "a" * 64
+    cap.match = lambda selection, catalog, binding: None
+    cap.unprogressed = lambda: None
+    parent_plan = original.plan
+    _, contract = job_manifest(
+        parent_plan.namespace,
+        "example.invalid/runner@sha256:" + "a" * 64,
+        {"service_id": parent_plan.binding["service_id"], "operation_id": str(uuid4()), "generation": 1},
+        "a" * 64,
+    )
+    policy, binding = admission_objects(parent_plan.namespace, uuid4().hex[:12], contract["data"])[2:4]
+    for obj in (policy, binding):
+        obj["metadata"].update(uid=str(uuid4()), resourceVersion="1", generation=1)
+    status = {"observedGeneration": 1, "typeChecking": {}}
+    policy["status"] = status
+
+    def pins(policy):
+        return {
+            key: object_pin(item, item["kind"], item["metadata"]["name"], None)
+            for key, item in (("policy", policy), ("binding", binding))
+        }
+
+    creator = "arn:aws:iam::111122223333:user/holder-test"
+    installed = holder_admission_revision(
+        parent_plan, policy, binding, creator=creator, reviewed_pins=pins(policy)
+    )["policy"]
+    installed["status"] = status
+
+    def prepare(candidate, secret=old_secret, *, predecessor=old_pod):
+        return prepare_preserved_helper(
+            ack,
+            predecessor,
+            secret,
+            writer_preparation=cap,
+            policy=candidate,
+            binding=binding,
+            creator=creator,
+            reviewed_pins=pins(candidate),
+        )
+
+    child, revision = prepare(installed)
+    plan = child.plan
+    assert plan.name != parent_plan.name and plan.secret_name != parent_plan.secret_name
+    assert plan.name == prepare(installed)[0].plan.name
+    assert not child.directory.exists()
+    assert (
+        child.directory
+        == HolderCreationJournal(
+            original.selection,
+            parent_plan,
+            replacement=type(child.replacement)(earlier, old_pod, old_secret, writer_preparation=cap),
+            create=True,
+        ).directory
+    )
+    assert revision["installation_approved"] is False
+    revised = revision["policy"]["spec"]
+    previous = installed["spec"]
+    assert revised["variables"][:-1] == previous["variables"]
+    assert revised["variables"][-1]["name"] == "successorHolderAllowed"
+    assert plan.secret_name in revised["variables"][-1]["expression"]
+    for before, after in zip(previous["validations"], revised["validations"], strict=True):
+        assert after["expression"].endswith(": (" + before["expression"] + ")")
+    child.directory.mkdir(parents=True, mode=0o700)
+    with child:
+        manifest = child.prepare_pod()
+        assert manifest["metadata"]["name"] == plan.name
+        assert any(
+            volume.get("secret", {}).get("secretName") == plan.secret_name
+            for volume in manifest["spec"]["volumes"]
+        )
+        child.dispatch("pod", manifest)
+        child.claim_send("pod", manifest)
+        pending = deepcopy(manifest)
+        pending["metadata"].update(
+            uid=str(uuid4()), labels=admitted_holder_labels(manifest), resourceVersion="1"
+        )
+        pending["spec"] = admitted_holder_spec(manifest)
+        pending["spec"]["nodeName"] = "simulated-selected-node"
+        pending["status"] = {"phase": "Pending", "conditions": [{"type": "PodScheduled", "status": "True"}]}
+        child.acknowledge("pod", manifest, pending)
+        prefix = f"/api/v1/namespaces/{plan.namespace}"
+        selected = plan.select(
+            s["objects"][prefix],
+            s["objects"][prefix + "/serviceaccounts/terraform"],
+            pending,
+            ack.selected["context"]["issuer"],
+            reviewed_pod_pin=object_pin(pending, "Pod", plan.name, plan.namespace),
+        )
+        with pytest.raises(Rejected, match="holder_startup_original_context"):
+            HolderStartupBudget(plan.binding, selected, plan.catalog.guard)
+        startup = HolderStartupBudget(
+            plan.binding, selected, plan.catalog.guard, preserved_replacement=child.replacement
+        )
+        assert startup.state == "prepared"
+        client = s["make"](catalog=plan.catalog, creation=child, startup=startup)
+        holder = PodStdioHoldingReader(
+            plan.binding, selected, client, plan.catalog.guard, clock=plan.catalog.clock
+        )
+        configuration = child.prepare_secret(
+            replace(s["secret_sources"], runner_holder=holder),
+            {
+                "address": "127.0.0.1",
+                "port": 5443,
+                "server_name": "operator.test",
+                "certificate_sha256": runtime_certificates["pin"],
+            },
+            runtime_certificates["ca"],
+        )
+        metadata = configuration["metadata"]
+        assert metadata["name"] == plan.secret_name and configuration["immutable"] is True
+        assert metadata["ownerReferences"] == [
+            {"apiVersion": "v1", "kind": "Pod", "name": plan.name, "uid": selected["pod"]["uid"]}
+        ]
+
+        # Startup auth is tested separately. Feed drain the selected plan and
+        # isolate the fresh exec check to exercise the inventory exceptions.
+        holder.collect = lambda: None
+        snapshot = plan.catalog.guard(plan.binding)
+        physical = s["secret_sources"].jobs.collect(plan.binding["service_id"])
+        physical["pods"]["items"].extend([old_pod, pending])
+        result = runner_work_preconditions(
+            plan.binding, snapshot, physical, plan.catalog.clock(), holder=holder
+        )
+        assert result["retained_failed_holder_pods"] == result["original_live_holder_pods"] == 1
+        orphan = deepcopy(pending)
+        orphan["metadata"].update(name="foreign-holder", uid=str(uuid4()))
+        physical["pods"]["items"].append(orphan)
+        with pytest.raises(Rejected, match="foreign_or_orphan"):
+            runner_work_preconditions(plan.binding, snapshot, physical, plan.catalog.clock(), holder=holder)
+        physical["pods"]["items"][-3:] = [pending]
+        with pytest.raises(Rejected, match="retained_holder_changed"):
+            runner_work_preconditions(plan.binding, snapshot, physical, plan.catalog.clock(), holder=holder)
+    bad_policy = deepcopy(installed)
+    bad_policy["spec"]["validations"].pop()
+    with pytest.raises(Rejected, match="holder_admission_original_policy_changed"):
+        prepare(bad_policy)
+    bad_secret = deepcopy(old_secret)
+    bad_secret["data"].clear()
+    with pytest.raises(Rejected):
+        prepare(installed, bad_secret)
+    restarted = deepcopy(old_pod)
+    restarted["status"]["containerStatuses"][0]["restartCount"] = 1
+    with pytest.raises(Rejected, match="failed_unrestarted_holder"):
+        prepare(installed, predecessor=restarted)
+    assert (ack.pinned.path.read_bytes(), earlier.pinned.path.read_bytes(), old_pod, old_secret) == preserved
+
+
 def test_recovery_controller_prepares_static_attachment_and_tls_before_secret_release(
     secret_case, recovery_controller, monkeypatch
 ):

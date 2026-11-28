@@ -130,51 +130,7 @@ def admitted_holder_spec(manifest, *, identity_token_seconds=IDENTITY_TOKEN_MAX_
     return spec
 
 
-def holder_admission_revision(plan, policy, binding, *, creator, reviewed_pins):
-    """Keep the original branch and reserve one action name for the exact holder.
-
-    The trusted caller reviews both existing objects and the actual IAM username.
-    A supplied username is a proposed filter, not authentication evidence. No
-    uploaded policy/configuration can cause this function to install anything.
-    """
-    require(isinstance(plan, RunnerHolderPod), "holder_admission_original_plan")
-    plan._current()
-    require(
-        isinstance(creator, str)
-        and re.fullmatch(r"arn:aws:iam::[0-9]{12}:user/[A-Za-z0-9+=,.@_/-]{1,512}", creator)
-        and isinstance(reviewed_pins, dict)
-        and set(reviewed_pins) == {"policy", "binding"},
-        "holder_admission_review_selection",
-    )
-    fixture = policy.get("metadata", {}).get("labels", {}).get("fixture")
-    require(isinstance(fixture, str) and bool(fixture), "holder_admission_original_fixture")
-    variables = policy.get("spec", {}).get("variables", [])
-    require(variables and variables[0].get("name") == "approval", "holder_admission_original_approval")
-    approval = json.loads(variables[0]["expression"])
-    originals = admission_objects(plan.namespace, fixture, approval)
-    original_policy, original_binding = originals[2:4]
-    for key, actual, expected in (
-        ("policy", policy, original_policy),
-        ("binding", binding, original_binding),
-    ):
-        require(
-            actual.get("apiVersion") == expected["apiVersion"]
-            and actual.get("metadata", {}).get("labels") == expected["metadata"]["labels"]
-            and object_pin(actual, expected["kind"], expected["metadata"]["name"], None) == reviewed_pins[key]
-            and normalize_admission_defaults(
-                actual["spec"], "matchConstraints" if key == "policy" else "matchResources"
-            )
-            == expected["spec"],
-            "holder_admission_original_policy_changed",
-        )
-    require(
-        type(policy["metadata"].get("generation")) is int
-        and policy["metadata"]["generation"] > 0
-        and policy.get("status", {}).get("observedGeneration") == policy["metadata"]["generation"]
-        and policy.get("status", {}).get("typeChecking") is not None
-        and not policy["status"]["typeChecking"].get("expressionWarnings"),
-        "holder_admission_original_typecheck_required",
-    )
+def _with_holder_rule(plan, policy, creator, variable):
     manifest = plan.manifest()
     expected_spec = admitted_holder_spec(manifest)
     # Only the EKS credential token varies. The separate purpose token stays exact.
@@ -200,12 +156,66 @@ def holder_admission_revision(plan, policy, binding, *, creator, reviewed_pins):
     )
     revised = deepcopy(policy)
     revised.pop("status", None)
-    revised["spec"]["variables"].append(
-        {"name": "holderAllowed", "expression": identity + " && (" + exact + ")"}
-    )
+    revised["spec"]["variables"].append({"name": variable, "expression": identity + " && (" + exact + ")"})
     reserved = "object.metadata.name == " + _literal(plan.name)
     for item in revised["spec"]["validations"]:
-        item["expression"] = reserved + " ? variables.holderAllowed : (" + item["expression"] + ")"
+        item["expression"] = reserved + f" ? variables.{variable} : (" + item["expression"] + ")"
+    return revised
+
+
+def holder_admission_revision(plan, policy, binding, *, creator, reviewed_pins):
+    """Keep the original branch and reserve one action name for the exact holder.
+
+    The trusted caller reviews both existing objects and the actual IAM username.
+    A supplied username is a proposed filter, not authentication evidence. No
+    uploaded policy/configuration can cause this function to install anything.
+    """
+    require(isinstance(plan, RunnerHolderPod), "holder_admission_original_plan")
+    plan._current()
+    require(
+        isinstance(creator, str)
+        and re.fullmatch(r"arn:aws:iam::[0-9]{12}:user/[A-Za-z0-9+=,.@_/-]{1,512}", creator)
+        and isinstance(reviewed_pins, dict)
+        and set(reviewed_pins) == {"policy", "binding"},
+        "holder_admission_review_selection",
+    )
+    fixture = policy.get("metadata", {}).get("labels", {}).get("fixture")
+    require(isinstance(fixture, str) and bool(fixture), "holder_admission_original_fixture")
+    variables = policy.get("spec", {}).get("variables", [])
+    require(variables and variables[0].get("name") == "approval", "holder_admission_original_approval")
+    approval = json.loads(variables[0]["expression"])
+    originals = admission_objects(plan.namespace, fixture, approval)
+    original_policy, original_binding = originals[2:4]
+    previous = plan.preserved_replacement
+    if previous is not None:
+        # Reconstruct the exact installed predecessor exception. A supplied
+        # pin alone cannot adopt unrelated changes to the shared policy.
+        original_policy = _with_holder_rule(previous.parent.plan, original_policy, creator, "holderAllowed")
+    for key, actual, expected in (
+        ("policy", policy, original_policy),
+        ("binding", binding, original_binding),
+    ):
+        require(
+            actual.get("apiVersion") == expected["apiVersion"]
+            and actual.get("metadata", {}).get("labels") == expected["metadata"]["labels"]
+            and object_pin(actual, expected["kind"], expected["metadata"]["name"], None) == reviewed_pins[key]
+            and normalize_admission_defaults(
+                actual["spec"], "matchConstraints" if key == "policy" else "matchResources"
+            )
+            == expected["spec"],
+            "holder_admission_original_policy_changed",
+        )
+    require(
+        type(policy["metadata"].get("generation")) is int
+        and policy["metadata"]["generation"] > 0
+        and policy.get("status", {}).get("observedGeneration") == policy["metadata"]["generation"]
+        and policy.get("status", {}).get("typeChecking") is not None
+        and not policy["status"]["typeChecking"].get("expressionWarnings"),
+        "holder_admission_original_typecheck_required",
+    )
+    revised = _with_holder_rule(
+        plan, policy, creator, "successorHolderAllowed" if previous else "holderAllowed"
+    )
     plan._current()
     return {
         "classification": "Unapplied original-action admission revision; creator identity and installed policy require independent live review",

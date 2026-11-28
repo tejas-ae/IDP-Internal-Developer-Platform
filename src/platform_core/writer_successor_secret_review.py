@@ -4,6 +4,7 @@ import os
 import stat
 from copy import deepcopy
 from datetime import datetime
+from pathlib import Path
 
 from platform_core.deletion_inventory import checksum, object_pin, require
 from platform_core.holder_creation import HolderCreationJournal
@@ -159,6 +160,66 @@ class SuccessorSecretAcknowledgment:
         return deepcopy(pin)
 
 
+class RetainedSecretAcknowledgment(SuccessorSecretAcknowledgment):
+    """Reopen an acknowledged stopped-delivery reservation for offline review."""
+
+    def __init__(self, creation, *, receipt, account_sha256, body_sha256):
+        keys = {
+            "path",
+            "helper_uid",
+            "configuration_name",
+            "creation_sha256",
+            "coordinator_sha256",
+            "delivery_sha256",
+            "record_sha256",
+        }
+        require(
+            type(creation) is HolderCreationJournal
+            and type(receipt) is dict
+            and set(receipt) == keys
+            and isinstance(receipt["path"], str)
+            and all(_hash(receipt[key]) for key in ("coordinator_sha256", "delivery_sha256"))
+            and _hash(account_sha256),
+            "retained_ack_reviewed_receipt_required",
+        )
+        self._receipt = deepcopy(receipt)
+        self._account_sha256 = account_sha256
+        self._receipt_sha256 = checksum([receipt, account_sha256])
+        super().__init__(
+            creation,
+            parent_record_sha256=receipt["creation_sha256"],
+            reservation_sha256=receipt["record_sha256"],
+            body_sha256=body_sha256,
+        )
+
+    def _reservation_directory(self, binding):
+        path = Path(self._receipt["path"])
+        require(
+            path.parent == self.creation.selection.root / ".local/cloud/writer-stopped-secret-reservations"
+            and _hash(path.name)
+            and self._receipt["helper_uid"] == self.selected["pod"]["uid"]
+            and self._receipt["configuration_name"] == self.creation.plan.secret_name,
+            "retained_ack_original_reservation",
+        )
+        return path
+
+    def _selection_additions(self):
+        return {
+            "stopped_configuration": {
+                key: value for key, value in self._receipt.items() if key != "record_sha256"
+            },
+            "retained_account_sha256": self._account_sha256,
+        }
+
+    def _extra_current(self):
+        require(
+            checksum([self._receipt, self._account_sha256]) == self._receipt_sha256
+            and self._reservation_directory(self.creation.binding) == self.directory
+            and all(self.selection.get(key) == value for key, value in self._selection_additions().items()),
+            "retained_ack_receipt_changed",
+        )
+
+
 def failed_holder_termination(pod, now):
     status = pod.get("status", {})
     containers = status.get("containerStatuses", [])
@@ -203,7 +264,12 @@ def review_failed_successor_holder(acknowledgment, pod, secret):
     from platform_core.writer_binding_recovery import BindingSecretAcknowledgment
 
     require(
-        type(acknowledgment) in {SuccessorSecretAcknowledgment, BindingSecretAcknowledgment},
+        type(acknowledgment)
+        in {
+            SuccessorSecretAcknowledgment,
+            BindingSecretAcknowledgment,
+            RetainedSecretAcknowledgment,
+        },
         "successor_ack_concrete_review",
     )
     ack = acknowledgment.current()

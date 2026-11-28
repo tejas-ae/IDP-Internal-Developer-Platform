@@ -34,7 +34,7 @@ class HolderStartupBudget:
     Expiry, a changed selection or an invalid transition permanently refuses.
     """
 
-    def __init__(self, binding, selected, guard, *, clock=None, monotonic=None):
+    def __init__(self, binding, selected, guard, *, clock=None, monotonic=None, preserved_replacement=None):
         validate_binding(binding)
         require(
             binding["evidence_mode"] == "aws" and binding["step"] == "writers_fenced",
@@ -43,6 +43,7 @@ class HolderStartupBudget:
         require(callable(guard), "holder_startup_original_guard")
         self.binding, self.selected = deepcopy(binding), deepcopy(selected)
         self.guard = self._original_guard = guard
+        self.preserved_replacement = self._original_preserved_replacement = preserved_replacement
         self.clock = self._original_clock = clock or (lambda: datetime.now(UTC))
         self.monotonic = self._original_monotonic = monotonic or time.monotonic
         require(callable(self.clock) and callable(self.monotonic), "holder_startup_clock_sources")
@@ -73,6 +74,17 @@ class HolderStartupBudget:
         context = s["context"]
         namespace = "idp-run-" + self.binding["service_id"].replace("-", "")
         pod_name = "writer-holder-" + self.binding["action_id"]
+        if self.preserved_replacement is not None:
+            from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
+
+            replacement = self.preserved_replacement
+            require(
+                type(replacement) is AcknowledgedSuccessorReplacement
+                and replacement.parent.binding == self.binding
+                and replacement.parent.plan.catalog.guard == self.guard,
+                "holder_startup_distinct_recovery_lineage",
+            )
+            pod_name, _ = replacement.distinct_names()
         require(
             isinstance(context, dict)
             and set(context) == {"issuer", "namespace", "service_account_uid", "pod_name", "pod_uid"}
@@ -112,6 +124,7 @@ class HolderStartupBudget:
             self.scope
             == self._original_scope
             == checksum({"binding": self.binding, "selected": self.selected})
+            and self.preserved_replacement is self._original_preserved_replacement
             and self.guard is self._original_guard
             and self.clock is self._original_clock
             and self.monotonic is self._original_monotonic,

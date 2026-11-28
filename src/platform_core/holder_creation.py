@@ -209,6 +209,15 @@ class HolderCreationJournal:
                 and replacement.parent.plan.image == plan.image,
                 "holder_creation_replacement_original_action",
             )
+        require(
+            plan.preserved_replacement
+            is (
+                replacement
+                if replacement is not None and replacement.review.get("preserve_predecessor") is True
+                else None
+            ),
+            "holder_creation_preserved_replacement_mismatch",
+        )
         self.scope = self._scope_value()
         self.directory = self._directory_path()
         self.fd = self.identity = self.pinned = None

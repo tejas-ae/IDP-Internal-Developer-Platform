@@ -5,6 +5,7 @@ from platform_core.holder_creation import HolderReplacementReview
 from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
 from platform_core.writer_prepared_recovery import PreparedStartupRecovery
 from platform_core.writer_successor_secret_review import (
+    RetainedSecretAcknowledgment,
     SuccessorSecretAcknowledgment,
     failed_holder_termination,
     review_failed_successor_holder,
@@ -12,7 +13,16 @@ from platform_core.writer_successor_secret_review import (
 
 
 class AcknowledgedSuccessorReplacement(HolderReplacementReview):
-    def __init__(self, acknowledgment, pod, secret, *, writer_preparation, existing_only=False):
+    def __init__(
+        self,
+        acknowledgment,
+        pod,
+        secret,
+        *,
+        writer_preparation,
+        existing_only=False,
+        preserve_predecessor=False,
+    ):
         from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
         from platform_core.writer_binding_recovery import BindingSecretAcknowledgment
 
@@ -23,13 +33,21 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
             and writer_preparation.context.acknowledgment is acknowledgment
         )
         require(
-            type(acknowledgment) in {SuccessorSecretAcknowledgment, BindingSecretAcknowledgment}
+            type(acknowledgment)
+            in {
+                SuccessorSecretAcknowledgment,
+                BindingSecretAcknowledgment,
+                RetainedSecretAcknowledgment,
+            }
             and (
                 type(acknowledgment) is SuccessorSecretAcknowledgment
+                or type(acknowledgment) is RetainedSecretAcknowledgment
+                and preserve_predecessor is True
                 or existing_only is True
                 or binding_successor
             )
-            and type(existing_only) is bool
+            and type(existing_only) is type(preserve_predecessor) is bool
+            and (not preserve_predecessor or acknowledgment.creation.plan.preserved_replacement is None)
             and isinstance(writer_preparation, OriginalPreparationContinuation)
             and (
                 existing_only
@@ -47,6 +65,7 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
             failed_holder_termination(pod, parent.plan.catalog.clock()),
             writer_preparation,
             existing_only,
+            preserve_predecessor=preserve_predecessor,
         )
 
     @classmethod
@@ -98,7 +117,16 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
         review.current()
         return retained
 
-    def _initialize(self, acknowledgment, pod_pin, termination, writer_preparation, existing_only):
+    def _initialize(
+        self,
+        acknowledgment,
+        pod_pin,
+        termination,
+        writer_preparation,
+        existing_only,
+        *,
+        preserve_predecessor=False,
+    ):
         parent = acknowledgment.creation
         writer_preparation.match(parent.selection, parent.plan.catalog, parent.binding)
         if not existing_only and parent.replacement is not None:
@@ -126,10 +154,18 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
             "successor_ack_scope_sha256": self._ack_scope,
             "successor_ack_record_sha256": self._ack_hash,
         }
+        if preserve_predecessor:
+            self.review["preserve_predecessor"] = True
         self.scope = self._scope = checksum(self.review)
         self.current()
         if not existing_only:
             self.unprogressed()
+
+    def distinct_names(self):
+        self.current()
+        require(self.review.get("preserve_predecessor") is True, "holder_distinct_recovery_required")
+        suffix = checksum([self.parent.scope, self._ack_hash, self.review["pod"]["uid"]])[:10]
+        return self.parent.plan.name + "-" + suffix, self.parent.plan.secret_name + "-" + suffix
 
     def _parent_current(self):
         # The acknowledgment checks the original creation and selected plan,
@@ -144,3 +180,21 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
             and self.acknowledgment.current() == self.review["secret"],
             "acknowledged_replacement_custody_changed",
         )
+
+
+def prepare_preserved_helper(
+    acknowledgment, pod, secret, *, writer_preparation, policy, binding, creator, reviewed_pins
+):
+    """Compose an unapplied admission revision and an unopened successor journal."""
+    from platform_core.holder_admission import holder_admission_revision
+    from platform_core.holder_creation import HolderCreationJournal
+    from platform_core.writer_pod import RunnerHolderPod
+
+    replacement = AcknowledgedSuccessorReplacement(
+        acknowledgment, pod, secret, writer_preparation=writer_preparation, preserve_predecessor=True
+    )
+    parent = replacement.parent
+    plan = RunnerHolderPod(parent.plan.catalog, parent.plan.image, preserved_replacement=replacement)
+    admission = holder_admission_revision(plan, policy, binding, creator=creator, reviewed_pins=reviewed_pins)
+    journal = HolderCreationJournal(parent.selection, plan, replacement=replacement, create=True)
+    return journal, admission

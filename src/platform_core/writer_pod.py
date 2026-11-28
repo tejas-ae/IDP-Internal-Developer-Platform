@@ -146,7 +146,7 @@ class RunnerHolderPod:
     current catalog checks and later running/process/token checks are separate.
     """
 
-    def __init__(self, catalog, image):
+    def __init__(self, catalog, image, *, preserved_replacement=None):
         require(isinstance(catalog, WriterOperatorCatalog), "holder_pod_original_catalog")
         require(catalog.inspect()["current_action_observed"], "holder_pod_original_action_required")
         self.catalog, self.binding = catalog, deepcopy(catalog.binding)
@@ -155,15 +155,36 @@ class RunnerHolderPod:
             "holder_pod_registry_manifest_required",
         )
         self.image = image
-        self.scope = checksum({"binding": self.binding, "image": image})
+        self.preserved_replacement = self._original_preserved_replacement = preserved_replacement
+        self.scope = self._plan_scope()
         self.namespace = "idp-run-" + self.binding["service_id"].replace("-", "")
-        self.name = "writer-holder-" + self.binding["action_id"]
-        self.secret_name = "writer-profile-" + self.binding["action_id"]
+        self.name, self.secret_name = self._names()
         self.selected = self.selection_sha256 = None
         self._current()
 
     def __repr__(self):
         return "RunnerHolderPod(in_memory_only=True, installation_approved=False)"
+
+    def _plan_scope(self):
+        value = {"binding": self.binding, "image": self.image}
+        if self.preserved_replacement is not None:
+            value["preserved_replacement_sha256"] = self.preserved_replacement.scope
+        return checksum(value)
+
+    def _names(self):
+        replacement = self.preserved_replacement
+        if replacement is None:
+            return "writer-holder-" + self.binding["action_id"], "writer-profile-" + self.binding["action_id"]
+        from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
+
+        require(
+            type(replacement) is AcknowledgedSuccessorReplacement
+            and replacement.parent.plan.catalog is self.catalog
+            and replacement.parent.binding == self.binding
+            and replacement.parent.plan.image == self.image,
+            "holder_pod_distinct_recovery_lineage",
+        )
+        return replacement.distinct_names()
 
     def _current(self):
         require(
@@ -171,10 +192,10 @@ class RunnerHolderPod:
             "holder_pod_selection_changed",
         )
         require(
-            checksum({"binding": self.binding, "image": self.image}) == self.scope
+            self.preserved_replacement is self._original_preserved_replacement
+            and self._plan_scope() == self.scope
             and self.namespace == "idp-run-" + self.binding["service_id"].replace("-", "")
-            and self.name == "writer-holder-" + self.binding["action_id"]
-            and self.secret_name == "writer-profile-" + self.binding["action_id"],
+            and (self.name, self.secret_name) == self._names(),
             "holder_pod_proposal_changed",
         )
         validate_snapshot(self.binding, self.catalog.guard(deepcopy(self.binding)), self.catalog.clock())

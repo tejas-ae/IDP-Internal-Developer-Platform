@@ -265,7 +265,12 @@ class OriginalKubernetesClient(httpx.Client):
             )
             creation._guard()
             if startup is not None:
-                startup.match(self.binding, creation.active_plan().selected)
+                plan = creation.active_plan()
+                require(
+                    startup.preserved_replacement is plan.preserved_replacement,
+                    "writer_kube_startup_preserved_replacement_mismatch",
+                )
+                startup.match(self.binding, plan.selected)
             self.creation_selection_scope = creation.selection_scope()
         if image_update is not None:
             require(
@@ -851,7 +856,7 @@ class OriginalKubernetesClient(httpx.Client):
         namespace, account, pod = observed
         # Reuse the complete Pending/never-started validator without changing the
         # original selection. Scheduler/defaulted bytes retain their reviewed pin.
-        check = RunnerHolderPod(plan.catalog, plan.image)
+        check = RunnerHolderPod(plan.catalog, plan.image, preserved_replacement=plan.preserved_replacement)
         selected = check.select(
             namespace,
             account,
