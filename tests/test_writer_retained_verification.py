@@ -13,6 +13,7 @@ from platform_core.runner_contract import Rejected
         None,
         "runner_authentication",
         "bootstrap_deadline",
+        "runner_outlasts_fetch_window",
         "bootstrap_reply",
         "baseline",
         "unexpected_allow",
@@ -28,14 +29,16 @@ def test_writer_verification_uses_the_original_staged_order_and_fails_closed(mon
     runner_reader = object()
     tls = object()
 
+    tick = 113
+
     def deadline(scope):
         assert scope == "publisher"
-        if fault == "bootstrap_deadline" and calls[-1:] == ["runner:open"]:
+        if fault == "bootstrap_deadline" or tick >= 120:
             raise Rejected("publisher_bootstrap_preparation_expired")
 
     budget = SimpleNamespace(remaining=deadline)
     attachment = nullcontext()
-    attachment.reader, attachment.preparation_budget = runner_reader, budget
+    attachment.reader, attachment.preparation_budget = runner_reader, None
     operator = SimpleNamespace(
         binding={"fixture": True},
         catalog=SimpleNamespace(clock=object()),
@@ -62,7 +65,10 @@ def test_writer_verification_uses_the_original_staged_order_and_fails_closed(mon
     )
 
     def publish(selected, mailbox, *, preparation_budget):
+        nonlocal tick
         assert selected is operator and mailbox == "holder-box" and preparation_budget is budget
+        tick += 4
+        preparation_budget.remaining("publisher")
         calls.append("bootstrap:publish")
         if fault == "bootstrap_reply":
             raise TimeoutError("simulated lost bootstrap reply")
@@ -74,7 +80,10 @@ def test_writer_verification_uses_the_original_staged_order_and_fails_closed(mon
             self.kind = kind
 
         def open(self):
+            nonlocal tick
             calls.append(self.kind + ":open")
+            if self.kind == "runner" and fault == "runner_outlasts_fetch_window":
+                tick += 8
             if self.kind == "runner" and fault == "runner_authentication":
                 raise Rejected("holder_runtime_open_unresolved_no_retry")
 
@@ -106,12 +115,6 @@ def test_writer_verification_uses_the_original_staged_order_and_fails_closed(mon
             tls,
         )
         return Connection("publisher")
-
-    def prepare(binding, bucket, account, guard, s3, *, clock):
-        assert (binding, bucket, account) == (operator.binding, "fixture-bucket", "fixture-account")
-        assert (guard, s3, clock) == (operator.guard, delivery.s3, operator.catalog.clock)
-        calls.append("bootstrap:presign")
-        return SimpleNamespace(holder="holder-box", operator="operator-box")
 
     def relay(plan):
         assert plan == ("operator-box", operator.binding, "operator")
@@ -152,7 +155,6 @@ def test_writer_verification_uses_the_original_staged_order_and_fails_closed(mon
     overrides = {
         "prepared_runner_connection": connect_runner,
         "OperatorHolderConnection": connect_publisher,
-        "prepare_mailboxes": prepare,
         "MailboxPlan": lambda *new, **kwargs: new,
         "S3MailboxSocket": relay,
         "OperatorRunnerStateProbe": State,
@@ -171,18 +173,22 @@ def test_writer_verification_uses_the_original_staged_order_and_fails_closed(mon
 
     with ExitStack() as stack:
         args = (stack, operator, attachment, tls, delivery, resources, budget, fixture)
-        kwargs = {"cache_guard": cache_guard} if fault in {"cache_drift", "cache_guard_ok"} else {}
-        if fault in {None, "cache_guard_ok"}:
+        kwargs = {"mailboxes": SimpleNamespace(holder="holder-box", operator="operator-box")}
+        if fault in {"cache_drift", "cache_guard_ok"}:
+            kwargs["cache_guard"] = cache_guard
+        if fault in {None, "cache_guard_ok", "runner_outlasts_fetch_window"}:
             result = verification._verify_retained_writers(*args, **kwargs)
             assert result == {"credential_samples": 4, "publisher_denials": 16, "runner_state_denials": 2}
         else:
             with pytest.raises((Rejected, TimeoutError)):
                 verification._verify_retained_writers(*args, **kwargs)
 
-    if fault in {"runner_authentication", "bootstrap_deadline"}:
-        assert calls == ["runner:open", "runner:close"]
+    if fault == "bootstrap_deadline":
+        assert not calls
+    elif fault == "runner_authentication":
+        assert calls == ["bootstrap:publish", "runner:open", "runner:close"]
     elif fault == "bootstrap_reply":
-        assert calls == ["runner:open", "bootstrap:presign", "bootstrap:publish", "runner:close"]
+        assert calls == ["bootstrap:publish"]
     elif fault == "baseline":
         assert "policy:identity" not in calls
     elif fault == "unexpected_allow":
@@ -199,10 +205,9 @@ def test_writer_verification_uses_the_original_staged_order_and_fails_closed(mon
     elif fault == "cache_reuse":
         assert "policy:runner" in calls and "state:deny:old" not in calls and "barriers:observe" not in calls
     else:
-        assert calls[:7] == [
-            "runner:open",
-            "bootstrap:presign",
+        assert calls[:6] == [
             "bootstrap:publish",
+            "runner:open",
             "publisher:open",
             "publisher:acquire:old",
             "runner:acquire:old",

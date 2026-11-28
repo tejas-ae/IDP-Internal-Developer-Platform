@@ -4742,7 +4742,9 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
         monkeypatch.setattr(
             native,
             "PreparedHolderAttachment",
-            lambda reader, **values: SimpleNamespace(reader=reader, **values),
+            lambda reader, preparation_budget=None, **values: SimpleNamespace(
+                reader=reader, preparation_budget=preparation_budget, **values
+            ),
         )
 
         def publish_fixture(delivery, operator, mailbox, *, preparation_budget):
@@ -4756,13 +4758,36 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
                 payload=mailbox,
             )
 
+        mailboxes = SimpleNamespace(holder={"fixture": True}, operator={"fixture": False})
+        signed = []
+
+        def prepare_local_mailboxes(binding, bucket, owner, guard, sdk, *, clock):
+            assert binding == cap.binding and bucket == resources.backend["bucket"]
+            assert owner == resources.account and sdk is setup["sdk"]
+            assert guard == resources.catalog.guard and clock == resources.catalog.clock
+            signed.append(gh(setup)["dispatches"])
+            return mailboxes
+
+        monkeypatch.setattr(native, "prepare_mailboxes", prepare_local_mailboxes)
+
         def verify_fixture(
-            stack, operator, attachment, tls, delivery, resources, budget, fixture, *, cache_guard
+            stack,
+            operator,
+            attachment,
+            tls,
+            delivery,
+            resources,
+            budget,
+            fixture,
+            *,
+            mailboxes,
+            cache_guard,
         ):
             assert cache_guard is None
             assert _matches_operator_reader(operator.remote, operator.observations, attachment, operator)
             assert fixture == "sha256:" + "d" * 64
-            delivery.publish(operator, {"fixture": True}, preparation_budget=budget)
+            assert attachment.preparation_budget is None
+            delivery.publish(operator, mailboxes.holder, preparation_budget=budget)
             return {"credential_samples": 4, "publisher_denials": 16, "runner_state_denials": 2}
 
         monkeypatch.setattr(PublisherDelivery, "publish", publish_fixture)
@@ -4852,6 +4877,7 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
             budget, publisher = account._prepared
             assert elapsed[0] == 84
             assert budget.remaining(publisher.scope) == 31
+        assert signed == ([] if lost_ack else [before["dispatches"]])
         assert after["dispatches"] == before["dispatches"] + 1
         assert after["secret_writes"] == before["secret_writes"] + 1
         assert len(state["posts"]) == 1

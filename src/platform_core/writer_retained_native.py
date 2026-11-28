@@ -23,6 +23,7 @@ from platform_core.writer_custody_walk import custody_read
 from platform_core.writer_delivery import PublisherDelivery, matches_retained_delivery_tls
 from platform_core.writer_exchange import PROTOCOL, _client_endpoint
 from platform_core.writer_kubernetes import OriginalKubernetesClient
+from platform_core.writer_mailbox_signing import prepare_mailboxes
 from platform_core.writer_operator import _private_json
 from platform_core.writer_pod import RunnerHolderPod
 from platform_core.writer_preparation_continuation import OriginalPreparationContinuation
@@ -407,6 +408,7 @@ class RetainedAccountRecovery:
         self.tls_context = tls_context
         self._check_delivery_tls()
         self._preparation = self._delivery = self._handoff = self.attachment = self.operator = None
+        self._mailboxes = self._mailbox_pin = None
         self.hooks = RetainedRecoveryHooks(
             account.observe,
             self.prepare_coordinator,
@@ -471,6 +473,17 @@ class RetainedAccountRecovery:
         path.mkdir(mode=0o700)
         self._delivery = self._stack.enter_context(delivery)
         delivery.prepare_grant()
+        if "writer_verification" in scope:
+            # Sign locally before starting the holding job's fetch clock.
+            self._mailboxes = prepare_mailboxes(
+                scope["binding"],
+                self._resources.backend["bucket"],
+                self._resources.account,
+                self._resources.catalog.guard,
+                delivery.s3,
+                clock=self._resources.catalog.clock,
+            )
+            self._mailbox_pin = checksum([self._mailboxes.operator, self._mailboxes.holder])
         delivery.install_secret()
         delivery.dispatch()
         run = delivery.checked_run()
@@ -521,7 +534,6 @@ class RetainedAccountRecovery:
         self.attachment = PreparedHolderAttachment(
             runner,
             startup=client.startup,
-            preparation_budget=budget,
             **self._attachment_options,
         )
         self._handoff = PreparedSecretRelease(
@@ -582,7 +594,9 @@ class RetainedAccountRecovery:
             self._handoff is not None
             and self._handoff._phase == "released"
             and self._handoff._operator is self.operator
-            and self._delivery.checked_run() == receipts["prepare_delivery"]["run_id"],
+            and self._delivery.checked_run() == receipts["prepare_delivery"]["run_id"]
+            and self._mailboxes is not None
+            and self._mailbox_pin == checksum([self._mailboxes.operator, self._mailboxes.holder]),
             "retained_native_verification_original_release",
         )
         budget, publisher = self._account._prepared
@@ -603,6 +617,7 @@ class RetainedAccountRecovery:
                 self._resources,
                 budget,
                 verification["fixture_manifest_digest"],
+                mailboxes=self._mailboxes,
                 cache_guard=check_cache if cache_window is not None else None,
             )
         delivery, delivery_sha = _private_json(self._delivery.directory / "delivery.json")
