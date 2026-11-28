@@ -8,6 +8,7 @@ from copy import deepcopy
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
+from threading import Event, Thread
 from uuid import uuid4
 
 import pytest
@@ -260,6 +261,37 @@ def test_later_guard_requires_discovered_binding_and_uses_original_pool(setup, m
     with pytest.raises(Rejected, match="original_binding_required"):
         reader.guard(original)
     assert len(calls) == 1
+
+
+def test_fresh_inspection_keeps_the_original_binding_visible_to_other_readers(setup, monkeypatch):
+    reader = setup["reader"]
+    reader.inspect()
+    binding = deepcopy(reader.binding)
+    observed, release = Event(), Event()
+    fetch = setup["pool"].fetchone
+    failures = []
+
+    def pause_read():
+        observed.set()
+        assert release.wait(5)
+        return fetch()
+
+    def inspect():
+        try:
+            reader.inspect()
+        except BaseException as exc:
+            failures.append(exc)
+
+    monkeypatch.setattr(setup["pool"], "fetchone", pause_read)
+    thread = Thread(target=inspect)
+    thread.start()
+    try:
+        assert observed.wait(5)
+        assert reader.binding == binding
+    finally:
+        release.set()
+        thread.join(5)
+    assert not failures and not thread.is_alive()
 
 
 @pytest.fixture

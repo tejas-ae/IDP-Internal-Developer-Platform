@@ -1832,19 +1832,19 @@ def test_distinct_helper_keeps_original_admission_and_configuration(
         holder.collect = lambda: None
         snapshot = plan.catalog.guard(plan.binding)
         physical = s["secret_sources"].jobs.collect(plan.binding["service_id"])
+        observed = plan.catalog.clock()
+        physical.update(started_at=observed.isoformat(), observed_at=observed.isoformat())
         physical["pods"]["items"].extend([old_pod, pending])
-        result = runner_work_preconditions(
-            plan.binding, snapshot, physical, plan.catalog.clock(), holder=holder
-        )
+        result = runner_work_preconditions(plan.binding, snapshot, physical, observed, holder=holder)
         assert result["retained_failed_holder_pods"] == result["original_live_holder_pods"] == 1
         orphan = deepcopy(pending)
         orphan["metadata"].update(name="foreign-holder", uid=str(uuid4()))
         physical["pods"]["items"].append(orphan)
         with pytest.raises(Rejected, match="foreign_or_orphan"):
-            runner_work_preconditions(plan.binding, snapshot, physical, plan.catalog.clock(), holder=holder)
+            runner_work_preconditions(plan.binding, snapshot, physical, observed, holder=holder)
         physical["pods"]["items"][-3:] = [pending]
         with pytest.raises(Rejected, match="retained_holder_changed"):
-            runner_work_preconditions(plan.binding, snapshot, physical, plan.catalog.clock(), holder=holder)
+            runner_work_preconditions(plan.binding, snapshot, physical, observed, holder=holder)
     bad_policy = deepcopy(installed)
     bad_policy["spec"]["validations"].pop()
     with pytest.raises(Rejected, match="holder_admission_original_policy_changed"):

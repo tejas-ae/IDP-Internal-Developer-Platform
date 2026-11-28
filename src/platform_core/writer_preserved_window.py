@@ -74,7 +74,8 @@ class PreservedWriterWindow:
             and reader.release is None
             and client.creation is delivery.creation
             and reader.identity is client.identity is resources.identity
-            and reader.catalog is client.catalog is resources.catalog is delivery.catalog
+            and reader.catalog is None
+            and client.catalog is resources.catalog is delivery.catalog
             and deployment.client is client
             and reader.authenticated is client.authenticated is True
             and reader.selected_base_url == client.selected_base_url
