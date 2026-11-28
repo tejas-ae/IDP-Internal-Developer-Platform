@@ -243,7 +243,9 @@ def test_configuration_reservation_binds_new_delivery_and_preserves_old_claim(ac
             raise Rejected("publisher_bootstrap_preparation_expired")
 
     holder.bootstrap_budget = lambda: SimpleNamespace(remaining=remaining)
-    sources = WriterBootstrapSources({}, None, {}, None, None, None, holder, None, None, None, {}, None)
+    sources = WriterBootstrapSources(
+        {}, None, {}, None, None, None, holder, SimpleNamespace(selected={}), None, None, {}, None
+    )
     plan.configuration = lambda *args: {"private-profile": "only a fixture"}
     if failure == "same_body":
         import platform_core.writer_retained_account as retained

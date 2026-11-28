@@ -40,6 +40,7 @@ class PreparedSecretRelease:
             "secret_release_original_prepared_components",
         )
         creation = client.creation
+        retained = False
         if successor is not None:
             from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
             from platform_core.writer_binding_successor import BindingPreparationSuccessor
@@ -120,6 +121,12 @@ class PreparedSecretRelease:
         if successor is not None:
             successor.bind(self)
         self._current()
+        if retained:
+            # The retained account rendered this exact body and reserved its hash
+            # after validating publisher and runner observations. Keep the original
+            # sources and clock, and let assembly refresh runner authority as usual.
+            successor.match_render_inputs(sources, preparation_budget)
+            return
         data = self._body.get("data", {})
         try:
             profile = _json(base64.b64decode(data["profile.json"], validate=True))
@@ -327,14 +334,11 @@ class PreparedSecretRelease:
         from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
         from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
         from platform_core.writer_binding_successor import BindingPreparationSuccessor
-        from platform_core.writer_retained_account import _RetainedConfigurationReservation
-        from platform_core.writer_retained_native import RetainedPreparation
         from platform_core.writer_unsent_binding import UnsentBindingSecretReservation
 
         if type(self.preparation) not in {
             BindingPreparationSuccessor,
             AcknowledgedPreparationSuccessor,
-            RetainedPreparation,
         }:
             return self.sources
         require(
@@ -343,8 +347,6 @@ class PreparedSecretRelease:
                 and type(self.successor) in {UnstartedSecretReservation, UnsentBindingSecretReservation}
                 or type(self.preparation) is AcknowledgedPreparationSuccessor
                 and self.successor is None
-                or type(self.preparation) is RetainedPreparation
-                and type(self.successor) is _RetainedConfigurationReservation
             )
             and self._phase == "new",
             "secret_release_configuration_refresh_phase",
@@ -450,9 +452,16 @@ class PreparedSecretRelease:
                 and self.release.state == "waiting",
                 "secret_release_original_send_required",
             )
-            if self.preparation_budget is not None:
-                self.preparation_budget.remaining(self.sources.publisher_holder.scope)
+            self._check_send_budget()
             self._authorized = True
+
+    def _check_send_budget(self):
+        require(
+            self.preparation_budget is self._original_preparation_budget,
+            "secret_release_preparation_budget_changed",
+        )
+        if self.preparation_budget is not None:
+            self.preparation_budget.remaining(self.sources.publisher_holder.scope)
 
     def _acknowledge(self, body, returned):
         require(self._phase == "sending" and self._authorized, "secret_release_send_unclaimed")

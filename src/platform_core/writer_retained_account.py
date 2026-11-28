@@ -279,7 +279,7 @@ class RetainedAccountObservations:
             "coordinator_sha256": coordinator["record_sha256"],
             "delivery_sha256": delivery["record_sha256"],
         }
-        reservation = _RetainedConfigurationReservation(custody, body_hash, pins, self._pin)
+        reservation = _RetainedConfigurationReservation(custody, body_hash, pins, self._pin, sources, budget)
         budget.remaining(publisher.scope)
         reservation.reserve()
         self._current(scope)
@@ -292,11 +292,19 @@ class RetainedAccountObservations:
 class _RetainedConfigurationReservation(UnstartedSecretReservation):
     """Reuse the journal protocol with the stopped attempt's canonical successor path."""
 
-    def __init__(self, custody, body_hash, pins, account_pin):
+    def __init__(self, custody, body_hash, pins, account_pin, sources, budget):
         self._pins, self._account_pin = deepcopy(pins), account_pin
+        self._render_inputs = sources, sources.scope(), budget
         super().__init__(custody, body_hash)
         self.directory = self._directory = Path(pins["path"])
         self.scope = self._scope = checksum(self._selection())
+
+    def match_render_inputs(self, sources, budget):
+        original, source_scope, deadline = self._render_inputs
+        require(
+            sources is original and sources.scope() == source_scope and budget is deadline,
+            "retained_account_configuration_render_inputs_changed",
+        )
 
     def _selection(self):
         return {

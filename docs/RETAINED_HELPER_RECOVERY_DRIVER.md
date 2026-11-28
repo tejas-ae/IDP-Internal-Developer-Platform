@@ -133,3 +133,28 @@ The consumed execution entry, partial coordinator, and both sets of certificate 
 The earlier continuation reader expects a recorded delivery and a consumed configuration reservation from each stop. The stop under `1b5ffd11bca2` occurred before those records existed. The new reader accepts that specific stop only when the approved entry, empty operator, coordinator, cache receipts, and independent restoration readback all match. It also checks that both the delivery and configuration paths remain absent.
 
 This continuation keeps the last real failed holding job and all previously consumed configuration hashes. The new plan derives separate paths from the stopped entry and cache restoration record, uses restored cache generation 37, and can pin the reviewed renewed leaf and CA. The older continuation formats still validate their original records. Local intake and scope derivation grant no execution authority.
+
+### Configuration reached the send stage
+
+Scope `5308ffa82101` completed private delivery and returned the configuration reservation in 125.712 seconds. The controller then entered the send stage and reported `publisher_bootstrap_preparation_expired` after 8.599 seconds. The reservation's send slot is consumed and unacknowledged. Independent readback found the same Pending helper, an absent Secret, the three denies absent, and default caching ready at generation 39.
+
+Local file creation times give these offsets from the final delivery journal update.
+
+| Record | Seconds after delivery |
+| --- | ---: |
+| Configuration reservation | 63.237 |
+| Operator lock | 77.482 |
+| Publisher fence journal | 84.994 |
+| Runner fence journal | 95.058 |
+| Acquisition lock | 99.905 |
+| Empty acquisition journal | 111.191 |
+| Publisher probe journal | 113.387 |
+| Cache restoration request | 138.086 |
+
+The interval before the reservation includes holding-job discovery and configuration input validation. The interval after it includes local operator assembly and binding. The file times locate the work but do not attribute live seconds to individual reads. The 120-second freshness clock starts at the verified holding step. The reservation stage begins earlier, so its wall time is measured from a different origin.
+
+Retained recovery now renders the configuration once. The handoff uses the already validated body hash, exact in-memory sources and original deadline from that reservation. It keeps the separate runner freshness checks during operator assembly. The Kubernetes client checks the same publisher deadline again immediately before transport, including after token preparation. Expiry still leaves a consumed claim and makes no configuration POST.
+
+The send-stage stop has different evidence from the previous pre-delivery and reservation stops. A future recovery must adopt that evidence under a separate scope before attempting another send.
+
+In the simulated end-to-end regression, eliminating the second render reduces holding-job metadata reads from 18 to 10. With a modeled 24 seconds of send preparation, the original deadline would expire with both renders. The corrected path sends once with 31 seconds left on the modeled clock. The separate loopback test advances the clock during POST token signing and verifies zero configuration requests. The model gives no live timing guarantee.

@@ -710,6 +710,8 @@ class OriginalKubernetesClient(httpx.Client):
                 "write": min(5, remaining),
                 "pool": min(1, remaining),
             }
+            if self._pending_secret_release is not None and request.method == "POST":
+                self._pending_secret_release._check_send_budget()
             mark("http_headers")
             response = super().send(request, stream=True, follow_redirects=False)
             mark("response_body")

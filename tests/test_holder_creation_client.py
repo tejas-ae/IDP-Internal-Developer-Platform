@@ -1822,3 +1822,46 @@ def test_successor_guard_reads_the_original_creation_once_per_check(successor_ha
         assert handoff._current()["send_claimed"]
         assert len(calls) == expected
     assert not secret_posts(s)
+
+
+def test_publisher_expiry_during_post_token_signing_blocks_transport(connected_preparation, monkeypatch):
+    from datetime import timedelta
+
+    from platform_core.writer_bootstrap import OriginalWriterOperator
+    from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
+    from platform_core.writer_secret_release import PreparedSecretRelease
+
+    s = connected_preparation
+    sources, client = s["connected_sources"], s["prepared_client"]
+    budget = PublisherBootstrapDeadline(
+        sources.publisher_holder.scope,
+        (s["now"] - timedelta(seconds=118)).isoformat(),
+        lambda: s["now"],
+        monotonic=lambda: s["tick"],
+    )
+    handoff = PreparedSecretRelease(client, sources, s["secret_body"], preparation_budget=budget).reserve()
+    original_token = client._token
+
+    def late_token():
+        token = original_token()
+        if client._pending_secret_release is handoff:
+            s["now"] += timedelta(seconds=3)
+            s["tick"] += 3
+        return token
+
+    monkeypatch.setattr(client, "_token", late_token)
+    with OriginalWriterOperator(
+        s["creation"].selection,
+        s["catalog"],
+        sources,
+        create=True,
+        startup=s["startup"],
+        pre_release=handoff,
+    ):
+        with pytest.raises(Rejected, match="request_unavailable_no_raw_credentials_or_response"):
+            client.release_prepared_holder(handoff)
+    assert client.last_request_diagnostic["stage"] == "request_budget"
+    assert client.last_request_diagnostic["category"] == "guard_rejected"
+    slot = s["creation"]._read()["slots"]["secret"]
+    assert slot["send_claimed"] and slot["dispatched"] and slot["acknowledged"] is None
+    assert not secret_posts(s) and handoff._phase == "failed"

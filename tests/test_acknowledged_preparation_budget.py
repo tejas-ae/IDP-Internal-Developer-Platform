@@ -138,7 +138,7 @@ def test_expired_publisher_cannot_authorize_configuration_at_the_request_boundar
     release._phase, release._authorized, release._body = "sending", False, {"fixture": True}
     release.startup, release.release = SimpleNamespace(state="prepared"), SimpleNamespace(state="waiting")
     release.sources = SimpleNamespace(publisher_holder=SimpleNamespace(scope=budget.selection_scope))
-    release.preparation_budget = budget
+    release.preparation_budget = release._original_preparation_budget = budget
     release._current = lambda: {"dispatched": True, "send_claimed": True, "acknowledged": None}
     tick[0] = 120.0
     with pytest.raises(Rejected, match="publisher_bootstrap_preparation_expired"):

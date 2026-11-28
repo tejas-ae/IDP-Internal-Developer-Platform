@@ -4661,6 +4661,7 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
         if not lost_ack:
             init = deadline.PublisherBootstrapDeadline.__init__
             original_enter = native.OriginalWriterOperator.__enter__
+            original_release = client.release_prepared_holder
 
             def clocked_budget(self, publisher_scope, started_at, wall):
                 # Model discovery five seconds after the holding step begins.
@@ -4679,6 +4680,12 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
                 elapsed[0] += 20
                 return result
 
+            def clocked_release(handoff):
+                # Model the remaining send checks on the same original clock.
+                elapsed[0] += 24
+                return original_release(handoff)
+
+            monkeypatch.setattr(client, "release_prepared_holder", clocked_release)
             monkeypatch.setattr(deadline.PublisherBootstrapDeadline, "__init__", clocked_budget)
             monkeypatch.setattr(native.OriginalWriterOperator, "__enter__", clocked_assembly)
 
@@ -4837,14 +4844,14 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
             assert result["writer_verification_complete"] is True
             assert result["receipts"]["verify_writers"]["publisher_denials"] == 16
         after = gh(setup)
-        # Initial polling followed by one bracket for rendering and a second
-        # when the release verifies the original configuration.
+        # Polling and one render use the same selected publisher. A second
+        # render would add eight 4-second reads and expire the original clock.
         assert selection_dispatches[0] == before["dispatches"]
-        assert len(reads) == 18
+        assert len(reads) == 10
         if not lost_ack:
             budget, publisher = account._prepared
-            assert elapsed[0] == 92
-            assert budget.remaining(publisher.scope) == 23
+            assert elapsed[0] == 84
+            assert budget.remaining(publisher.scope) == 31
         assert after["dispatches"] == before["dispatches"] + 1
         assert after["secret_writes"] == before["secret_writes"] + 1
         assert len(state["posts"]) == 1
