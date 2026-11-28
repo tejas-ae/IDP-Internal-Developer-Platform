@@ -13,6 +13,7 @@ import re
 import stat
 import subprocess
 import tarfile
+from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
@@ -257,6 +258,46 @@ def reviewed_helper(code, maintained, preparation, frame, originals):
     return ReviewedHelper()
 
 
+@contextmanager
+def review_preserved_account(
+    code,
+    stopped,
+    context,
+    retired_pod,
+    *,
+    plan_path,
+    plan_sha256,
+    old_scope,
+    originals,
+    successor_absence,
+    creator,
+):
+    """Working-account entry for the late acknowledged stop, using read-only inputs."""
+    from platform_core.writer_preserved_launch import review_preserved_working_account
+    from platform_core.writer_retained_native import open_stopped_creation
+
+    # This is the earlier, retired Pod used to reopen the stopped owner's
+    # original journal. The failed current Pod and its Secret remain in place.
+    with (
+        open_stopped_creation(
+            stopped, context, retired_pod, None, originals["namespace"], originals["account"]
+        ) as parent,
+        ExitStack() as stack,
+    ):
+        yield review_preserved_working_account(
+            stack,
+            code,
+            stopped,
+            parent,
+            plan_path=plan_path,
+            plan_sha256=plan_sha256,
+            old_scope=old_scope,
+            originals=originals,
+            successor_absence=successor_absence,
+            creator=creator,
+        )
+
+
 class WorkingAccountHooks:
     """Concrete stage wiring. No method is called merely by obtaining hooks."""
 
@@ -277,6 +318,7 @@ class WorkingAccountHooks:
             type(code) is VerifiedWorkingCode
             and type(preparation) is AcknowledgedPreparationSuccessor
             and isinstance(helper, maintained.NativeReplacement)
+            and helper.child.plan.preserved_replacement is None
             and helper.parent is preparation.context.creation
             and helper.review.writer_preparation is preparation
             and helper.child.replacement is helper.review

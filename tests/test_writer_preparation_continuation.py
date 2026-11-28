@@ -4552,9 +4552,9 @@ def stopped_native_manifest(t, stopped):
 
 
 @pytest.mark.parametrize("acknowledged_recovery_case", ["expired"], indirect=True)
-@pytest.mark.parametrize("lost_ack", [False, True])
+@pytest.mark.parametrize("lost_ack,failed_holder", [(False, False), (True, False), (False, True)])
 def test_retained_native_uses_real_delivery_coordinator_and_one_send(
-    acknowledged_successor_case, binding_failed_parent, stopped, monkeypatch, lost_ack
+    acknowledged_successor_case, binding_failed_parent, stopped, monkeypatch, lost_ack, failed_holder
 ):
     from datetime import datetime, timedelta
     from pathlib import Path
@@ -4787,6 +4787,8 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
             assert _matches_operator_reader(operator.remote, operator.observations, attachment, operator)
             assert fixture == "sha256:" + "d" * 64
             assert attachment.preparation_budget is None
+            if failed_holder:
+                raise Rejected("fixture_publisher_deadline")
             delivery.publish(operator, mailboxes.holder, preparation_budget=budget)
             return {"credential_samples": 4, "publisher_denials": 16, "runner_state_denials": 2}
 
@@ -4859,7 +4861,17 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
         try:
             result = execute()
         except Rejected as exc:
-            if not lost_ack or not failures or not isinstance(failures[0], TimeoutError):
+            expected_failure = (
+                (
+                    lost_ack
+                    and isinstance(failures[0], TimeoutError)
+                    or failed_holder
+                    and str(failures[0]) == "fixture_publisher_deadline"
+                )
+                if failures
+                else False
+            )
+            if not expected_failure:
                 if failures:
                     raise AssertionError("retained native stage failed") from failures[0]
                 raise
@@ -4890,3 +4902,202 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
             execute()
         assert len(state["posts"]) == 1 and gh(setup)["dispatches"] == after["dispatches"]
         assert {name: path.read_bytes() for name, path in paths.items()} == original
+        if failed_holder:
+            _check_preserved_working_account(t, review, scope, creation, account._configuration[1], objects)
+
+
+def _check_preserved_working_account(t, review, scope, creation, body, objects):
+    from datetime import timedelta
+    from pathlib import Path
+    from uuid import uuid4
+
+    from platform_core.deletion_inventory import object_pin
+    from platform_core.holder_admission import holder_admission_revision
+    from platform_core.publication_fence import durable_save
+    from platform_core.runner_jobs import admission_objects, job_manifest
+    from platform_core.writer_acknowledged_native import VerifiedWorkingCode, review_preserved_account
+    from platform_core.writer_operator import _private_json
+
+    cloud = review.runtime / ".local/cloud"
+    coordinator = Path(scope["paths"]["coordinator"])
+    entry = cloud / f"writer-retained-recovery-{coordinator.name}.entry.json"
+    progress_path = cloud / f"writer-retained-recovery-{coordinator.name}.progress.json"
+    progress = _private_json(progress_path)[0]
+    # The simulator omits shared cache operations. Model the previously
+    # verified restoration in the fixture's historical readback.
+    durable_save(
+        progress_path, {**progress, "failed_stage": "verify_writers", "cache_restoration": "verified"}
+    )
+    receipts = progress["receipts"]
+    ack_path = Path(scope["paths"]["configuration"]) / "reservation.json"
+    ack_row, ack_sha = _private_json(ack_path)
+    pod = deepcopy(t["native_pod"])
+    now = creation.plan.catalog.clock()
+    pod["status"] = {
+        "phase": "Failed",
+        "containerStatuses": [
+            {
+                "name": "holder",
+                "restartCount": 0,
+                "state": {
+                    "terminated": {
+                        "exitCode": 1,
+                        "reason": "Error",
+                        "startedAt": (now - timedelta(seconds=30)).isoformat(),
+                        "finishedAt": now.isoformat(),
+                    }
+                },
+            }
+        ],
+    }
+    secret = deepcopy(body)
+    secret["metadata"].update(uid=ack_row["slots"]["secret"]["acknowledged"]["uid"], resourceVersion="9")
+    plan = creation.plan
+    _, contract = job_manifest(
+        plan.namespace,
+        "example.invalid/runner@sha256:" + "a" * 64,
+        {"service_id": plan.binding["service_id"], "operation_id": str(uuid4()), "generation": 1},
+        "a" * 64,
+    )
+    policy, binding = admission_objects(plan.namespace, uuid4().hex[:12], contract["data"])[2:4]
+    for obj in (policy, binding):
+        obj["metadata"].update(uid=str(uuid4()), resourceVersion="1", generation=1)
+    status = {"observedGeneration": 1, "typeChecking": {}}
+    policy["status"] = status
+    creator = "arn:aws:iam::111122223333:user/holder-test"
+    policy = holder_admission_revision(
+        plan,
+        policy,
+        binding,
+        creator=creator,
+        reviewed_pins={
+            name: object_pin(obj, obj["kind"], obj["metadata"]["name"], None)
+            for name, obj in (("policy", policy), ("binding", binding))
+        },
+    )["policy"]
+    policy["status"] = status
+    proof_dir = review.ledger / "preserved-launch-fixture"
+    proof_dir.mkdir(mode=0o700)
+    classification = proof_dir / "classification.json"
+    account_review = {
+        "parent_digests": {
+            "entry": _private_json(entry)[1],
+            "progress": _private_json(progress_path)[1],
+            "acknowledgment": ack_sha,
+            "delivery": receipts["prepare_delivery"]["record_sha256"],
+        },
+        "previous_scope_sha256": checksum(scope),
+        "previous_manifest_sha256": review.digest,
+        "retained_helper_pin": plan.selected["pod"],
+        "acknowledged_secret_pin": ack_row["slots"]["secret"]["acknowledged"],
+        "holding_run_id": receipts["prepare_delivery"]["run_id"],
+        "configuration_body_sha256": checksum(body),
+        "paths": {"recovery_classification": str(classification)},
+    }
+    durable_save(
+        classification,
+        {
+            "review_scope_sha256": checksum(account_review),
+            "consumed_configuration_preserved": True,
+            "new_execution_authorized": False,
+        },
+    )
+    account_review_path = proof_dir / "review-scope.json"
+    durable_save(account_review_path, account_review)
+    launch_plan = proof_dir / "failed-helper-recovery-plan.json"
+    durable_save(
+        launch_plan,
+        {
+            "kind": "failed-helper-recovery-plan",
+            "execution_ready": False,
+            "live_retry_authorized": False,
+            "resource_deletions": 0,
+            "cache_changes": 0,
+            "previous_execution_scope_sha256": checksum(scope),
+            "review_scope_sha256": _private_json(account_review_path)[1],
+            "classification_sha256": _private_json(classification)[1],
+            "holding_run_excluded": account_review["holding_run_id"],
+            "parent_digests": {
+                "claim": _private_json(coordinator / "operator.claim.json")[1],
+                "reservation": ack_sha,
+                "delivery": receipts["prepare_delivery"]["record_sha256"],
+            },
+            "preserved_objects": {
+                "pod": account_review["retained_helper_pin"],
+                "secret": account_review["acknowledged_secret_pin"],
+            },
+        },
+    )
+    suffix = "-" + checksum([creation.scope, ack_sha, pod["metadata"]["uid"]])[:10]
+    absence = {
+        kind: (
+            404,
+            {
+                "apiVersion": "v1",
+                "kind": "Status",
+                "reason": "NotFound",
+                "code": 404,
+                "details": {"name": name + suffix, "kind": resource},
+            },
+        )
+        for kind, name, resource in (("Pod", plan.name, "pods"), ("Secret", plan.secret_name, "secrets"))
+    }
+    originals = {
+        "pod": pod,
+        "secret": secret,
+        "namespace": objects["namespace"],
+        "account": objects["service_account"],
+        "policy": policy,
+        "binding": binding,
+    }
+    code = object.__new__(VerifiedWorkingCode)
+    code.source_commit = t["setup"]["source"]
+    code.current = lambda: {"source_commit": code.source_commit}
+    code.file = lambda name: Path(__file__).resolve().parents[1] / name
+    paths = [
+        ack_path,
+        entry,
+        progress_path,
+        coordinator / "operator.claim.json",
+        Path(scope["paths"]["delivery"]) / "delivery.json",
+        creation.pinned.path,
+    ]
+    retained_bytes = [path.read_bytes() for path in paths]
+    creation.close()
+
+    def prepare(*, observed=absence, previous=scope):
+        return review_preserved_account(
+            code,
+            review,
+            t["context"],
+            t["terminal_pod"],
+            plan_path=launch_plan,
+            plan_sha256=_private_json(launch_plan)[1],
+            old_scope=previous,
+            originals=originals,
+            successor_absence=observed,
+            creator=creator,
+        )
+
+    with prepare() as (child, admission, draft):
+        assert child.fd is None and not child.directory.exists()
+        assert child.plan.name == plan.name + suffix
+        assert child.plan.secret_name == plan.secret_name + suffix
+        assert draft["execution_authorized"] is admission["installation_approved"] is False
+        assert draft["preserved_objects"] == {
+            "pod": account_review["retained_helper_pin"],
+            "secret": account_review["acknowledged_secret_pin"],
+        }
+        assert draft["helper_removals"] == draft["cache_changes"] == 0
+        assert draft["shared_teardown"] is False
+    with (
+        pytest.raises(Rejected, match="successor_absence_required"),
+        prepare(observed={**absence, "Secret": (200, secret)}),
+    ):
+        pytest.fail("Refused an occupied successor name too late")
+    with (
+        pytest.raises(Rejected, match="original_acknowledged_stop"),
+        prepare(previous={**scope, "source_commit": "f" * 64}),
+    ):
+        pytest.fail("Changed consumed scope was accepted")
+    assert [path.read_bytes() for path in paths] == retained_bytes

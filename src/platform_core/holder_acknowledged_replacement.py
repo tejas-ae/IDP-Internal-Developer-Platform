@@ -25,12 +25,19 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
     ):
         from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
         from platform_core.writer_binding_recovery import BindingSecretAcknowledgment
+        from platform_core.writer_preserved_launch import PreservedLaunchPreparation
 
         binding_successor = (
             type(acknowledgment) is BindingSecretAcknowledgment
             and type(writer_preparation) is AcknowledgedPreparationSuccessor
             and writer_preparation.create is True
             and writer_preparation.context.acknowledgment is acknowledgment
+        )
+        retained_successor = (
+            type(acknowledgment) is RetainedSecretAcknowledgment
+            and type(writer_preparation) is PreservedLaunchPreparation
+            and writer_preparation.acknowledgment is acknowledgment
+            and preserve_predecessor is True
         )
         require(
             type(acknowledgment)
@@ -54,6 +61,7 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
                 or type(writer_preparation) is PreparedStartupRecovery
                 and writer_preparation.create is True
                 or binding_successor
+                or retained_successor
             ),
             "acknowledged_replacement_original_components",
         )
@@ -130,9 +138,15 @@ class AcknowledgedSuccessorReplacement(HolderReplacementReview):
         parent = acknowledgment.creation
         writer_preparation.match(parent.selection, parent.plan.catalog, parent.binding)
         if not existing_only and parent.replacement is not None:
+            from platform_core.writer_preserved_launch import PreservedLaunchPreparation
+
+            # A stopped-delivery child borrows the original root locks directly
+            # from the exact predecessor coordinator that owns its Pod journal.
+            retained = writer_preparation.retained_preparation
+            if type(writer_preparation) is not PreservedLaunchPreparation:
+                retained = retained.retained_preparation
             require(
-                writer_preparation.retained_preparation.retained_preparation
-                is parent.replacement.writer_preparation,
+                retained is parent.replacement.writer_preparation,
                 "acknowledged_replacement_preparation_lineage",
             )
         self.acknowledgment = self._acknowledgment = acknowledgment

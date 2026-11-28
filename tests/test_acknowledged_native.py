@@ -138,7 +138,7 @@ def wired(case, base_controller, monkeypatch):
                 replacement=self.review,
                 directory=cap.selection.root / "new-helper",
                 fd=None,
-                plan=SimpleNamespace(selected={"same": True}),
+                plan=SimpleNamespace(selected={"same": True}, preserved_replacement=None),
             )
             self.originals, self.paths = {"pod": pod, "secret": secret}, {"pod": "pod", "secret": "secret"}
             self.scope = dict(binding=cap.binding, access_reviews=[{"allowed": True}])
