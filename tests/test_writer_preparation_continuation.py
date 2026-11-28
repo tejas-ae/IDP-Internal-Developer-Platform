@@ -4552,7 +4552,9 @@ def stopped_native_manifest(t, stopped):
 
 
 @pytest.mark.parametrize("acknowledged_recovery_case", ["expired"], indirect=True)
-@pytest.mark.parametrize("lost_ack,failed_holder", [(False, False), (True, False), (False, True)])
+@pytest.mark.parametrize(
+    "lost_ack,failed_holder", [(False, False), (True, False), (False, True), (False, "lost_update")]
+)
 def test_retained_native_uses_real_delivery_coordinator_and_one_send(
     acknowledged_successor_case, binding_failed_parent, stopped, monkeypatch, lost_ack, failed_holder
 ):
@@ -4903,10 +4905,19 @@ def test_retained_native_uses_real_delivery_coordinator_and_one_send(
         assert len(state["posts"]) == 1 and gh(setup)["dispatches"] == after["dispatches"]
         assert {name: path.read_bytes() for name, path in paths.items()} == original
         if failed_holder:
-            _check_preserved_working_account(t, review, scope, creation, account._configuration[1], objects)
+            _check_preserved_working_account(
+                t,
+                review,
+                scope,
+                creation,
+                account._configuration[1],
+                objects,
+                monkeypatch,
+                lose_update=failed_holder == "lost_update",
+            )
 
 
-def _check_preserved_working_account(t, review, scope, creation, body, objects):
+def _check_preserved_working_account(t, review, scope, creation, body, objects, monkeypatch, *, lose_update):
     from datetime import timedelta
     from pathlib import Path
     from uuid import uuid4
@@ -5065,21 +5076,17 @@ def _check_preserved_working_account(t, review, scope, creation, body, objects):
     retained_bytes = [path.read_bytes() for path in paths]
     creation.close()
 
-    def prepare(*, observed=absence, previous=scope):
-        return review_preserved_account(
-            code,
-            review,
-            t["context"],
-            t["terminal_pod"],
-            plan_path=launch_plan,
-            plan_sha256=_private_json(launch_plan)[1],
-            old_scope=previous,
-            originals=originals,
-            successor_absence=observed,
-            creator=creator,
-        )
+    owners = code, review, t["context"], t["terminal_pod"]
+    inputs = {
+        "plan_path": launch_plan,
+        "plan_sha256": _private_json(launch_plan)[1],
+        "old_scope": scope,
+        "originals": originals,
+        "successor_absence": absence,
+        "creator": creator,
+    }
 
-    with prepare() as (child, admission, draft):
+    with review_preserved_account(*owners, **inputs) as (child, admission, draft):
         assert child.fd is None and not child.directory.exists()
         assert child.plan.name == plan.name + suffix
         assert child.plan.secret_name == plan.secret_name + suffix
@@ -5090,14 +5097,164 @@ def _check_preserved_working_account(t, review, scope, creation, body, objects):
         }
         assert draft["helper_removals"] == draft["cache_changes"] == 0
         assert draft["shared_teardown"] is False
+        child_directory = child.directory
     with (
         pytest.raises(Rejected, match="successor_absence_required"),
-        prepare(observed={**absence, "Secret": (200, secret)}),
+        review_preserved_account(
+            *owners, **(inputs | {"successor_absence": {**absence, "Secret": (200, secret)}})
+        ),
     ):
         pytest.fail("Refused an occupied successor name too late")
     with (
         pytest.raises(Rejected, match="original_acknowledged_stop"),
-        prepare(previous={**scope, "source_commit": "f" * 64}),
+        review_preserved_account(*owners, **(inputs | {"old_scope": {**scope, "source_commit": "f" * 64}})),
     ):
         pytest.fail("Changed consumed scope was accepted")
+    _check_preserved_installation(owners, inputs, draft, child_directory, proof_dir, monkeypatch, lose_update)
     assert [path.read_bytes() for path in paths] == retained_bytes
+
+
+def _check_preserved_installation(owners, inputs, draft, child_path, proof_dir, monkeypatch, lose_update):
+    from contextlib import closing
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    import httpx
+
+    from platform_core import writer_preserved_installation as installer
+    from platform_core.holder_admission import admitted_holder_labels, admitted_holder_spec
+    from platform_core.publication_fence import durable_save
+    from platform_core.writer_acknowledged_native import install_preserved_account
+    from platform_core.writer_operator import _private_json
+
+    code, _, context, _ = owners
+    originals, names = inputs["originals"], draft["successor_names"]
+    namespace = originals["namespace"]["metadata"]["name"]
+    base = f"/api/v1/namespaces/{namespace}"
+    pod_path, secret_path = base + "/pods/" + names["Pod"], base + "/secrets/" + names["Secret"]
+    group = "/apis/admissionregistration.k8s.io/v1/"
+    policy_path = group + "validatingadmissionpolicies/" + originals["policy"]["metadata"]["name"]
+    objects = {
+        base: originals["namespace"],
+        base + "/serviceaccounts/terraform": originals["account"],
+        base + "/pods/" + originals["pod"]["metadata"]["name"]: originals["pod"],
+        base + "/secrets/" + originals["secret"]["metadata"]["name"]: originals["secret"],
+        policy_path: deepcopy(originals["policy"]),
+        group + "validatingadmissionpolicybindings/" + originals["binding"]["metadata"]["name"]: originals[
+            "binding"
+        ],
+    }
+    writes = []
+
+    def request(req):
+        path = req.url.path
+        if req.method == "PUT":
+            assert path == policy_path and not writes
+            value = json.loads(req.content)
+            assert value["metadata"]["resourceVersion"] == originals["policy"]["metadata"]["resourceVersion"]
+            assert value["spec"]["variables"][:-1] == originals["policy"]["spec"]["variables"]
+            assert value["spec"]["variables"][-1]["name"] == "successorHolderAllowed"
+            writes.append("policy")
+            value["metadata"].update(resourceVersion="2", generation=2)
+            value["status"] = {"observedGeneration": 2, "typeChecking": {}}
+            objects[path] = value
+            if lose_update:
+                raise httpx.ReadTimeout("simulated lost policy response")
+            return httpx.Response(200, json=value)
+        assert req.method == "GET", "unexpected write method"
+        if path in objects:
+            return httpx.Response(200, json=objects[path])
+        assert path in (pod_path, secret_path)
+        kind = "Pod" if path == pod_path else "Secret"
+        status, value = inputs["successor_absence"][kind]
+        return httpx.Response(status, json=value)
+
+    def client(**kwargs):
+        return ORIGINAL_CLIENT(base_url=kwargs["base_url"], transport=httpx.MockTransport(request))
+
+    def pod_client(stack, reader, creation):
+        assert creation.fd is not None
+
+        def create(kind, body):
+            assert kind == "pod" and body["metadata"]["name"] == names["Pod"]
+            assert writes == ["policy"]
+            writes.append("pod")
+            creation.dispatch(kind, body)
+            creation.claim_send(kind, body)
+            pod = deepcopy(body)
+            pod["metadata"].update(uid=str(uuid4()), resourceVersion="1", labels=admitted_holder_labels(body))
+            pod["spec"] = admitted_holder_spec(body)
+            # The initial create response can precede scheduling.
+            creation.acknowledge(kind, body, pod)
+            pod["spec"]["nodeName"] = "fixture-node"
+            pod["status"] = {"phase": "Pending", "conditions": [{"type": "PodScheduled", "status": "True"}]}
+            objects[pod_path] = pod
+
+        return SimpleNamespace(create_holder=create)
+
+    monkeypatch.setattr(installer, "httpx", SimpleNamespace(Client=client, HTTPTransport=lambda **_: None))
+    monkeypatch.setattr(installer, "_pod_client", pod_client)
+    reader = object.__new__(OriginalKubernetesClient)
+    ORIGINAL_CLIENT.__init__(reader, base_url="https://eks.invalid", transport=httpx.MockTransport(request))
+    reader.authenticated, reader.poisoned = True, False
+    reader.creation = reader.release = reader.startup = None
+    reader.catalog = context.creation.plan.catalog
+    reader.identity = SimpleNamespace(
+        selection=context.creation.selection, context={"principal_arn": draft["creator"]}
+    )
+    reader.selected_base_url, reader.tls = "https://eks.invalid", None
+    reader._current, reader._token = lambda: None, lambda: "fixture-token"
+    approval = proof_dir / "installation-approval.json"
+    receipt = child_path.with_name(child_path.name + ".installation.json")
+    # Match the private creation ancestors of the working account.
+    child_path.parent.parent.chmod(0o700)
+    child_path.parent.chmod(0o700)
+
+    def run():
+        return install_preserved_account(
+            *owners,
+            client=reader,
+            approval_path=approval,
+            approval_sha256=_private_json(approval)[1],
+            **inputs,
+        )
+
+    with closing(reader):
+        durable_save(
+            approval,
+            {
+                "scope_sha256": "a" * 64,
+                "source_commit": code.source_commit,
+                "explicit_owner_approval": True,
+            },
+        )
+        with pytest.raises(Rejected, match="explicit_approval_required"):
+            run()
+        assert not writes and not receipt.exists() and not child_path.exists()
+        durable_save(
+            approval,
+            {
+                "scope_sha256": checksum(draft),
+                "source_commit": code.source_commit,
+                "explicit_owner_approval": True,
+            },
+        )
+        if lose_update:
+            with pytest.raises(httpx.ReadTimeout):
+                run()
+            state = _private_json(receipt)[0]
+            assert state["stage"] == "stopped_requires_review"
+            assert state["failed_stage"] == "policy_send_claimed"
+            assert writes == ["policy"] and state["pod_creates"] == 0
+        else:
+            state = run()
+            assert state == _private_json(receipt)[0]
+            assert state["stage"] == "scheduled_pending_secret_absent"
+            assert state["selected"]["context"]["pod_name"] == names["Pod"]
+            assert writes == ["policy", "pod"]
+            assert state["policy_updates"] == state["pod_creates"] == 1
+        with pytest.raises(Rejected, match="child_already_exists"):
+            run()
+    assert secret_path not in objects
+    assert objects[base + "/pods/" + originals["pod"]["metadata"]["name"]] == originals["pod"]
+    assert objects[base + "/secrets/" + originals["secret"]["metadata"]["name"]] == originals["secret"]

@@ -25,6 +25,19 @@ def _absent(path):
     return not path.exists() and not path.is_symlink()
 
 
+def _require_absence(status, value, resource, name):
+    require(
+        status == 404
+        and value.get("apiVersion") == "v1"
+        and value.get("kind") == "Status"
+        and value.get("reason") == "NotFound"
+        and value.get("code") == 404
+        and value.get("details", {}).get("name") == name
+        and value.get("details", {}).get("kind") == resource,
+        "preserved_launch_successor_absence_required",
+    )
+
+
 class PreservedLaunchPreparation(OriginalPreparationContinuation):
     """Select a fresh coordinator while borrowing the original locked parent."""
 
@@ -255,17 +268,7 @@ def review_preserved_working_account(
     # A permission denial, wrong route or existing object never proves absence.
     names = {"Pod": child.plan.name, "Secret": child.plan.secret_name}
     for kind, name in names.items():
-        status, value = successor_absence[kind]
-        require(
-            status == 404
-            and value.get("apiVersion") == "v1"
-            and value.get("kind") == "Status"
-            and value.get("reason") == "NotFound"
-            and value.get("code") == 404
-            and value.get("details", {}).get("name") == name
-            and value.get("details", {}).get("kind") == {"Pod": "pods", "Secret": "secrets"}[kind],
-            "preserved_launch_successor_absence_required",
-        )
+        _require_absence(*successor_absence[kind], {"Pod": "pods", "Secret": "secrets"}[kind], name)
     require(
         all(_absent(path) for path in (child.directory, preparation.directory, preparation.claim_path)),
         "preserved_launch_child_already_exists",
@@ -280,10 +283,15 @@ def review_preserved_working_account(
         "successor_names": names,
         "creation_scope_sha256": child.scope,
         "preparation_scope_sha256": preparation.scope,
+        "creator": creator,
         "policy_resource_version": policy["metadata"]["resourceVersion"],
+        "admission_pins": deepcopy(reviewed_pins),
         "policy_change_sha256": admission["policy_change_sha256"],
         "pod_manifest_sha256": checksum(child.plan.manifest()),
         "execution_authorized": False,
+        "policy_updates": 1,
+        "successor_pod_creates": 1,
+        "configuration_sends": 0,
         "helper_removals": 0,
         "cache_changes": 0,
         "shared_teardown": False,

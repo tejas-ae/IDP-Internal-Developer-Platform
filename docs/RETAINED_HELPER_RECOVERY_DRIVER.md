@@ -185,4 +185,8 @@ The planner returns an unopened creation journal and an unapplied admission prop
 
 The working-account launcher now has a distinct read-only entry for the late acknowledgment. It reopens the original journal, checks the consumed entry, stopped progress, coordinator claim, delivery and acknowledged reservation, and binds them to the reviewed plan. It uses the existing owner and catalog locks to prepare a fresh coordinator and checks explicit NotFound responses for both successor names. The proposal records the predecessor pins, new names, exact Pod and policy digests, and policy resource version.
 
-The launcher regression simulates a publisher failure after the configuration acknowledgment. It verifies that an occupied successor name or changed prior scope stops the review and that the old files stay byte-for-byte identical. The review produces an unapplied proposal. The separately approved installation and live writer verification remain pending.
+The launcher regression simulates a publisher failure after the configuration acknowledgment. It verifies that an occupied successor name or changed prior scope stops the review and that the old files stay byte-for-byte identical.
+
+The installer takes a separate approval for the exact source and proposal digest. It checks the retained objects, the original admission policy and binding, and the vacant successor names. It claims one installation before making a conditional policy update using the reviewed Kubernetes resource version. After the updated policy passes type checking, it uses the existing creation journal to send one successor Pod create and records the exact scheduled, never-started Pod while its configuration Secret is absent. An uncertain update leaves the claim and stops the installer before Pod creation.
+
+Local tests simulate Kubernetes responses for approval refusal, policy response loss and a successful pending Pod. Live installation and writer verification remain pending.

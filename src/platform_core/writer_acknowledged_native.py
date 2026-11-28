@@ -298,6 +298,21 @@ def review_preserved_account(
         )
 
 
+def install_preserved_account(
+    code, stopped, context, retired_pod, *, client, approval_path, approval_sha256, **review_inputs
+):
+    """Use the distinct-name review while the original owners remain locked."""
+    from platform_core.writer_preserved_installation import install_preserved_helper
+
+    with (
+        review_preserved_account(code, stopped, context, retired_pod, **review_inputs) as reviewed,
+        ExitStack() as stack,
+    ):
+        return install_preserved_helper(
+            stack, code, reviewed, client, approval_path=approval_path, approval_sha256=approval_sha256
+        )
+
+
 class WorkingAccountHooks:
     """Concrete stage wiring. No method is called merely by obtaining hooks."""
 
