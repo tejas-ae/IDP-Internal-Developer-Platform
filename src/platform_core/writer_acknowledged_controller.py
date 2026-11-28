@@ -13,6 +13,7 @@ from platform_core.deletion_inventory import require
 from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
 from platform_core.writer_bootstrap import OriginalWriterOperator
 from platform_core.writer_prepared_stream import PreparedHolderAttachment
+from platform_core.writer_preserved_launch import PreservedLaunchPreparation
 from platform_core.writer_secret_release import PreparedSecretRelease
 from platform_core.writer_sources import OriginalWriterResources
 
@@ -37,10 +38,11 @@ def prepare_acknowledged_holder(
     attachment_options,
     tls_context,
     checkpoint=None,
+    preparation_budget=None,
 ):
     require(
         isinstance(stack, ExitStack)
-        and type(preparation) is AcknowledgedPreparationSuccessor
+        and type(preparation) in {AcknowledgedPreparationSuccessor, PreservedLaunchPreparation}
         and isinstance(resources, OriginalWriterResources)
         and resources.operator is None
         and resources.bundle is sources
@@ -56,7 +58,14 @@ def prepare_acknowledged_holder(
     require(checkpoint is None or callable(checkpoint), "writer_acknowledged_controller_checkpoint")
     preparation.match_creation(client.creation)
     preparation.match_sources(preparation.selection, preparation.catalog, sources)
-    preparation_budget = sources.publisher_holder.bootstrap_budget()
+    require(
+        (preparation_budget is not None) == (type(preparation) is PreservedLaunchPreparation),
+        "writer_acknowledged_controller_original_budget",
+    )
+    if preparation_budget is None:
+        preparation_budget = sources.publisher_holder.bootstrap_budget()
+    else:
+        preparation_budget.remaining(sources.publisher_holder.scope)
     attachment = PreparedHolderAttachment(
         sources.runner_holder,
         startup=client.startup,

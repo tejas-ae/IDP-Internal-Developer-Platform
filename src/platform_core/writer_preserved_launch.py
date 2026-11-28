@@ -58,6 +58,9 @@ class PreservedLaunchPreparation(OriginalPreparationContinuation):
         )
         self.acknowledgment = acknowledgment
         self._owners = review, acknowledgment, previous
+        self._installed = None
+        self._delivery = None
+        self._late_delivery = None
         self._reviewed_parents = claim_sha256, plan_sha256, previous._claim.digest
         super().__init__(previous.resources, previous.hashes, create=True)
         key = checksum({"binding": self.binding, "reservation_sha256": acknowledgment.pinned.digest})
@@ -100,6 +103,55 @@ class PreservedLaunchPreparation(OriginalPreparationContinuation):
         except BaseException:
             self.close()
             raise
+
+    def match_creation(self, creation):
+        self.match(creation.selection, creation.plan.catalog, creation.binding)
+        require(
+            self._installed is not None
+            and creation is self._installed[0]
+            and creation.fd is not None
+            and creation.replacement.writer_preparation is self,
+            "preserved_verification_original_installed_creation",
+        )
+        _, receipt = self._installed
+        state = _read(receipt)
+        row, active = creation.read_selected_plan()
+        require(
+            active.selected == state["selected"]
+            and row["slots"]["pod"]["acknowledged"]["uid"] == state["selected"]["pod"]["uid"],
+            "preserved_verification_installed_selection_changed",
+        )
+
+    def bind_delivery(self, delivery):
+        from platform_core.writer_preserved_verification import PreservedPublisherDelivery
+
+        self.unprogressed()
+        require(
+            self._delivery is None
+            and type(delivery) is PreservedPublisherDelivery
+            and delivery.preparation is self
+            and delivery.fd is not None,
+            "preserved_verification_original_delivery",
+        )
+        self.match_creation(delivery.creation)
+        self._delivery = delivery
+
+    def match_sources(self, selection, catalog, sources):
+        super().match_sources(selection, catalog, sources)
+        self.match_creation(sources.runner_holder.client.creation)
+        delivery = self._delivery
+        require(
+            delivery is not None
+            and sources.runner_holder.selected == delivery.creation.plan.selected
+            and sources.publisher_holder.selected["context"]
+            == {
+                "source": delivery.scope["source"],
+                "run_id": str(delivery.checked_run()),
+                "attempt": "1",
+            }
+            and sources.publisher_holder.selected["workflow_id"] == delivery.workflow_id,
+            "preserved_verification_sources_changed",
+        )
 
 
 def _retained_acknowledgment(review, parent, plan, account_review, old_scope):
@@ -191,7 +243,18 @@ def _retained_acknowledgment(review, parent, plan, account_review, old_scope):
 
 
 def review_preserved_working_account(
-    stack, code, review, parent, *, plan_path, plan_sha256, old_scope, originals, successor_absence, creator
+    stack,
+    code,
+    review,
+    parent,
+    *,
+    plan_path,
+    plan_sha256,
+    old_scope,
+    originals,
+    successor_absence,
+    creator,
+    installed=None,
 ):
     """Compose the account-specific launch proposal from independently supplied snapshots."""
     from platform_core.writer_acknowledged_native import VerifiedWorkingCode
@@ -242,6 +305,13 @@ def review_preserved_working_account(
     preparation = stack.enter_context(
         PreservedLaunchPreparation(review, ack, plan["parent_digests"]["claim"], pin.digest)
     )
+    if installed is not None:
+        preparation._late_delivery = _PinnedFile(
+            Path(old_scope["paths"]["delivery"]) / "delivery.json", plan["parent_digests"]["delivery"]
+        )
+        return _open_installed(
+            stack, preparation, ack, originals, installed, pin.digest, plan["previous_execution_scope_sha256"]
+        )
     policy, binding = originals["policy"], originals["binding"]
     reviewed_pins = {
         key: object_pin(obj, obj["kind"], obj["metadata"]["name"], None)
@@ -299,3 +369,70 @@ def review_preserved_working_account(
     review.current()
     pin.read()
     return child, admission, scope
+
+
+def _open_installed(stack, preparation, ack, originals, installed, plan_digest, old_scope_digest):
+    """Reopen only the acknowledged distinct Pod; the original configuration stays held."""
+    from platform_core.holder_acknowledged_replacement import AcknowledgedSuccessorReplacement
+    from platform_core.writer_pod import RunnerHolderPod
+
+    scope_path, scope_digest, receipt_digest, creation_digest = installed
+    scope = _read(_PinnedFile(Path(scope_path), scope_digest))
+    replacement = AcknowledgedSuccessorReplacement(
+        ack,
+        originals["pod"],
+        originals["secret"],
+        writer_preparation=preparation,
+        preserve_predecessor=True,
+    )
+    parent = ack.creation
+    plan = RunnerHolderPod(parent.plan.catalog, parent.plan.image, preserved_replacement=replacement)
+    child = HolderCreationJournal(parent.selection, plan, replacement=replacement)
+    receipt = _PinnedFile(
+        child.directory.with_name(child.directory.name + ".installation.json"), receipt_digest
+    )
+    state = _read(receipt)
+    policy, binding = originals["policy"], originals["binding"]
+    pins = scope["admission_pins"]
+    require(
+        scope["failed_helper_plan_sha256"] == plan_digest
+        and scope["previous_scope_sha256"] == old_scope_digest
+        and scope["creation_scope_sha256"] == child.scope
+        and scope["preparation_scope_sha256"] == preparation.scope
+        and scope["binding"] == child.binding
+        and scope["preserved_objects"]
+        == {"pod": replacement.review["pod"], "secret": replacement.review["secret"]}
+        and scope["successor_names"] == {"Pod": plan.name, "Secret": plan.secret_name}
+        and scope["pod_manifest_sha256"] == checksum(plan.manifest())
+        and state["scope_sha256"] == checksum(scope)
+        and state["stage"] == "scheduled_pending_secret_absent"
+        and state["policy_updates"] == state["pod_creates"] == 1,
+        "preserved_verification_installation_receipt_changed",
+    )
+    require(
+        object_pin(policy, pins["policy"]["kind"], pins["policy"]["name"], None)["uid"]
+        == pins["policy"]["uid"]
+        and checksum({"before": pins["policy"], "after": policy["spec"]}) == scope["policy_change_sha256"]
+        and policy["metadata"]["generation"] == policy["status"]["observedGeneration"]
+        and isinstance(policy["status"]["typeChecking"], dict)
+        and not policy["status"]["typeChecking"].get("expressionWarnings")
+        and object_pin(binding, pins["binding"]["kind"], pins["binding"]["name"], None) == pins["binding"],
+        "preserved_verification_installed_policy_changed",
+    )
+    selected = plan.select(
+        originals["namespace"],
+        originals["account"],
+        originals["successor_pod"],
+        ack.selected["context"]["issuer"],
+        reviewed_pod_pin=state["selected"]["pod"],
+    )
+    require(selected == state["selected"], "preserved_verification_installed_selection_changed")
+    _require_absence(*originals["successor_secret_absence"], "secrets", plan.secret_name)
+    stack.enter_context(child)
+    require(
+        child.pinned.digest == creation_digest and child._read()["slots"]["secret"] is None,
+        "preserved_verification_configuration_already_prepared",
+    )
+    preparation._installed = child, receipt
+    preparation.match_creation(child)
+    return child, preparation

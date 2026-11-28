@@ -334,18 +334,20 @@ class PreparedSecretRelease:
         from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
         from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
         from platform_core.writer_binding_successor import BindingPreparationSuccessor
+        from platform_core.writer_preserved_launch import PreservedLaunchPreparation
         from platform_core.writer_unsent_binding import UnsentBindingSecretReservation
 
         if type(self.preparation) not in {
             BindingPreparationSuccessor,
             AcknowledgedPreparationSuccessor,
+            PreservedLaunchPreparation,
         }:
             return self.sources
         require(
             (
                 type(self.preparation) is BindingPreparationSuccessor
                 and type(self.successor) in {UnstartedSecretReservation, UnsentBindingSecretReservation}
-                or type(self.preparation) is AcknowledgedPreparationSuccessor
+                or type(self.preparation) in {AcknowledgedPreparationSuccessor, PreservedLaunchPreparation}
                 and self.successor is None
             )
             and self._phase == "new",

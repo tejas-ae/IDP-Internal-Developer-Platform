@@ -5110,11 +5110,15 @@ def _check_preserved_working_account(t, review, scope, creation, body, objects, 
         review_preserved_account(*owners, **(inputs | {"old_scope": {**scope, "source_commit": "f" * 64}})),
     ):
         pytest.fail("Changed consumed scope was accepted")
-    _check_preserved_installation(owners, inputs, draft, child_directory, proof_dir, monkeypatch, lose_update)
+    _check_preserved_installation(
+        owners, inputs, draft, child_directory, proof_dir, monkeypatch, lose_update, t["setup"]
+    )
     assert [path.read_bytes() for path in paths] == retained_bytes
 
 
-def _check_preserved_installation(owners, inputs, draft, child_path, proof_dir, monkeypatch, lose_update):
+def _check_preserved_installation(
+    owners, inputs, draft, child_path, proof_dir, monkeypatch, lose_update, setup
+):
     from contextlib import closing
     from types import SimpleNamespace
     from uuid import uuid4
@@ -5255,6 +5259,58 @@ def _check_preserved_installation(owners, inputs, draft, child_path, proof_dir, 
             assert state["policy_updates"] == state["pod_creates"] == 1
         with pytest.raises(Rejected, match="child_already_exists"):
             run()
+    if not lose_update:
+        from platform_core.writer_acknowledged_native import review_preserved_account
+        from platform_core.writer_preserved_verification import PreservedPublisherDelivery
+        from platform_core.writer_startup import HolderStartupBudget
+
+        scope_path = proof_dir / "installation-scope.json"
+        durable_save(scope_path, draft)
+        journal = child_path / "creation.json"
+        pins = (
+            scope_path,
+            _private_json(scope_path)[1],
+            _private_json(receipt)[1],
+            _private_json(journal)[1],
+        )
+        installed = {
+            **originals,
+            "policy": objects[policy_path],
+            "successor_pod": objects[pod_path],
+            "successor_secret_absence": inputs["successor_absence"]["Secret"],
+        }
+        options = {**inputs, "originals": installed, "successor_absence": None, "installed": pins}
+        before = journal.read_bytes(), receipt.read_bytes()
+        with review_preserved_account(*owners, **options) as (creation, preparation):
+            assert creation.plan.selected == state["selected"]
+            assert creation.plan.name == names["Pod"] and creation.plan.secret_name == names["Secret"]
+            assert creation._read()["slots"]["secret"] is None
+            budget = HolderStartupBudget(
+                creation.binding,
+                creation.plan.selected,
+                preparation.catalog.guard,
+                preserved_replacement=creation.replacement,
+            )
+            assert budget.state == "prepared"
+            delivery = PreservedPublisherDelivery(
+                preparation,
+                creation,
+                setup["github"],
+                setup["sdk"],
+                setup["source"],
+                setup["endpoint"],
+                setup["certificates"]["ca"],
+            )
+            assert delivery._directory_path(creation.binding) != preparation._late_delivery.path.parent
+            old_run = delivery._history[-1][0]
+            with pytest.raises(Rejected, match="preserved_verification_run_reused"):
+                delivery._validate_run_id(old_run)
+        changed = deepcopy(installed)
+        changed["successor_pod"]["metadata"]["uid"] = str(uuid4())
+        with pytest.raises(Rejected, match="holder_pod_reviewed_definition"):
+            with review_preserved_account(*owners, **(options | {"originals": changed})):
+                pytest.fail("Changed successor accepted")
+        assert (journal.read_bytes(), receipt.read_bytes()) == before
     assert secret_path not in objects
     assert objects[base + "/pods/" + originals["pod"]["metadata"]["name"]] == originals["pod"]
     assert objects[base + "/secrets/" + originals["secret"]["metadata"]["name"]] == originals["secret"]

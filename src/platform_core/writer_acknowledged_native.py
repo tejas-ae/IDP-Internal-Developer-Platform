@@ -271,6 +271,7 @@ def review_preserved_account(
     originals,
     successor_absence,
     creator,
+    installed=None,
 ):
     """Working-account entry for the late acknowledged stop, using read-only inputs."""
     from platform_core.writer_preserved_launch import review_preserved_working_account
@@ -295,6 +296,7 @@ def review_preserved_account(
             originals=originals,
             successor_absence=successor_absence,
             creator=creator,
+            installed=installed,
         )
 
 
@@ -311,6 +313,21 @@ def install_preserved_account(
         return install_preserved_helper(
             stack, code, reviewed, client, approval_path=approval_path, approval_sha256=approval_sha256
         )
+
+
+@contextmanager
+def open_preserved_writer_account(code, stopped, context, retired_pod, *, reader, installed, **review_inputs):
+    """Open the exact installed successor for writer startup checks without starting it."""
+    from platform_core.writer_preserved_verification import preserved_startup_client
+
+    require(installed is not None, "preserved_verification_installation_pins_required")
+    with (
+        review_preserved_account(
+            code, stopped, context, retired_pod, installed=installed, **review_inputs
+        ) as (creation, preparation),
+        ExitStack() as stack,
+    ):
+        yield preparation, preserved_startup_client(stack, reader, creation, preparation)
 
 
 class WorkingAccountHooks:
