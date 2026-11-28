@@ -39,13 +39,17 @@ def original_manifest(value):
     return Path(original["path"]), original["sha256"]
 
 
-def _layout(plan, evidence, *, acquisition_lock, empty_journals=False, before_delivery=False):
+def _layout(
+    plan, evidence, *, acquisition_lock, empty_journals=False, before_delivery=False, pending_job=False
+):
     coordinator, configuration, delivery = (
         Path(plan["paths"][name]) for name in ("coordinator", "configuration", "delivery")
     )
     operator = coordinator / "operator"
     prefix = coordinator.parents[1] / f"writer-retained-recovery-{coordinator.name}"
-    evidence_keys = ("scope", "approval", "readback", "attempt") if before_delivery else EVIDENCE
+    evidence_keys = (
+        ("scope", "approval", "readback", "attempt") if before_delivery or pending_job else EVIDENCE
+    )
     files = {key: evidence / EVIDENCE[key] for key in evidence_keys}
     files.update(
         entry=prefix.with_suffix(".entry.json"),
@@ -123,60 +127,94 @@ def _directory_pin(path, files, directories):
     return [info.st_dev, info.st_ino]
 
 
-def freeze_continuation(manifest, manifest_sha256, evidence, *, before_delivery=False):
-    """Return an offline manifest value. The caller can save it in a fresh private path."""
-    require(type(before_delivery) is bool, "stopped_retained_attempt_shape")
-    evidence = Path(evidence)
+def _pin_attempt(review, evidence, *, before_delivery, send_started, pending_job=False):
     _private_directory(evidence)
+    completed_deliveries = len(review.failed_deliveries()) - 1
+    files, directories = _layout(
+        review.retained_plan(),
+        evidence,
+        acquisition_lock=send_started or completed_deliveries > 0,
+        empty_journals=send_started or completed_deliveries >= 2,
+        before_delivery=before_delivery,
+        pending_job=pending_job,
+    )
+    expected = {
+        "directory": str(evidence),
+        "files": {},
+        "directories": {name: _directory_pin(path, files, directories) for name, path in directories.items()},
+    }
+    if before_delivery:
+        expected["before_delivery"] = True
+    if send_started:
+        expected["send_started"] = True
+    for name, path in files.items():
+        require(path.resolve() == path, "stopped_retained_original_file_path")
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        try:
+            info = os.fstat(fd)
+            require(0 <= info.st_size <= 2 * 1024 * 1024, "stopped_retained_file_size")
+            raw = os.pread(fd, info.st_size + 1, 0)
+            expected["files"][name] = file_pin(info, raw)
+        finally:
+            os.close(fd)
+    return StoppedRetainedAttempt(review, expected, review.digest, pending_job=pending_job)
+
+
+def freeze_continuation(manifest, manifest_sha256, evidence, *, before_delivery=False, send_started=False):
+    """Return an offline manifest value. The caller can save it in a fresh private path."""
+    require(
+        type(before_delivery) is type(send_started) is bool and not (before_delivery and send_started),
+        "stopped_retained_attempt_shape",
+    )
     with StoppedPreparationReview(manifest, manifest_sha256) as review:
-        completed_deliveries = len(review.failed_deliveries()) - 1
-        files, directories = _layout(
-            review.retained_plan(),
-            evidence,
-            acquisition_lock=completed_deliveries > 0,
-            empty_journals=completed_deliveries >= 2,
-            before_delivery=before_delivery,
+        attempt = _pin_attempt(
+            review, Path(evidence), before_delivery=before_delivery, send_started=send_started
         )
-        expected = {
-            "directory": str(evidence),
-            "files": {},
-            "directories": {
-                name: _directory_pin(path, files, directories) for name, path in directories.items()
-            },
-        }
-        if before_delivery:
-            expected["before_delivery"] = True
-        for name, path in files.items():
-            require(path.resolve() == path, "stopped_retained_original_file_path")
-            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
-            try:
-                info = os.fstat(fd)
-                require(0 <= info.st_size <= 2 * 1024 * 1024, "stopped_retained_file_size")
-                raw = os.pread(fd, info.st_size + 1, 0)
-                expected["files"][name] = file_pin(info, raw)
-            finally:
-                os.close(fd)
-        StoppedRetainedAttempt(review, expected, manifest_sha256)
         return {
             "schema": 1,
             "purpose": PURPOSE,
             "original_manifest": {"path": str(review.path), "sha256": review.digest},
-            "attempt": expected,
+            "attempt": deepcopy(attempt.expected),
+        }
+
+
+def inspect_send_stop(manifest, manifest_sha256, evidence):
+    """Derive offline candidate paths while terminal holding-job evidence is outstanding."""
+    with StoppedPreparationReview(manifest, manifest_sha256) as review:
+        attempt = _pin_attempt(
+            review, Path(evidence), before_delivery=False, send_started=True, pending_job=True
+        )
+        plan = review._plan(attempt.parents)
+        require(
+            all(not os.path.lexists(path) for path in plan["paths"].values()),
+            "stopped_retained_successor_paths_used",
+        )
+        return {
+            "plan": plan,
+            "holding_run_id": attempt.delivery[0],
+            "default_cache_generation": attempt.cache_generation,
+            "local_file_count": len(attempt.files),
+            "terminal_job_verification_required": True,
         }
 
 
 class StoppedRetainedAttempt:
     """Pin the newest consumed claim and its unchanged ancestors before deriving paths."""
 
-    def __init__(self, review, expected, parent_digest):
+    def __init__(self, review, expected, parent_digest, *, pending_job=False):
         keys = {"directory", "files", "directories"}
         require(
             set(expected) == keys
             or set(expected) == keys | {"before_delivery"}
-            and expected["before_delivery"] is True,
+            and expected["before_delivery"] is True
+            or set(expected) == keys | {"send_started"}
+            and expected["send_started"] is True,
             "stopped_retained_attempt_shape",
         )
         self.before_delivery = expected.get("before_delivery", False)
+        self.send_started = expected.get("send_started", False)
+        self.pending_job = pending_job
+        require(not pending_job or self.send_started, "stopped_retained_attempt_shape")
         self.review = review
         self.expected = deepcopy(expected)
         self._pin = checksum(self.expected)
@@ -184,14 +222,15 @@ class StoppedRetainedAttempt:
         self.parent_digest = parent_digest
         self.plan = review.retained_plan()
         completed_deliveries = len(review.failed_deliveries()) - 1
-        self.acquisition_lock = completed_deliveries > 0
-        self.empty_journals = completed_deliveries >= 2
+        self.acquisition_lock = self.send_started or completed_deliveries > 0
+        self.empty_journals = self.send_started or completed_deliveries >= 2
         self.files, self.directories = _layout(
             self.plan,
             self.evidence,
             acquisition_lock=self.acquisition_lock,
             empty_journals=self.empty_journals,
             before_delivery=self.before_delivery,
+            pending_job=self.pending_job,
         )
         require(
             set(expected["files"]) == self.files.keys()
@@ -205,7 +244,12 @@ class StoppedRetainedAttempt:
             if not name.endswith("_lock")
         }
         self._validate(rows)
-        self.parents = {"stopped_retained_attempt_sha256": self._pin}
+        # A send-stage path is keyed by the original local entry and progress.
+        # Adding terminal GitHub evidence binds the manifest without moving those paths.
+        path_pin = self._pin
+        if self.send_started:
+            path_pin = checksum([parent_digest, expected["files"]["entry"], expected["files"]["progress"]])
+        self.parents = {"stopped_retained_attempt_sha256": path_pin}
         if self.before_delivery:
             self.parents.update(
                 stopped_retained_entry_sha256=expected["files"]["entry"]["sha256"],
@@ -234,6 +278,8 @@ class StoppedRetainedAttempt:
         require(
             checksum(self.expected) == self._pin
             and self.evidence == Path(self.expected["directory"])
+            and self.before_delivery is self.expected.get("before_delivery", False)
+            and self.send_started is self.expected.get("send_started", False)
             and (self.files, self.directories)
             == _layout(
                 self.plan,
@@ -241,6 +287,7 @@ class StoppedRetainedAttempt:
                 acquisition_lock=self.acquisition_lock,
                 empty_journals=self.empty_journals,
                 before_delivery=self.before_delivery,
+                pending_job=self.pending_job,
             ),
             "stopped_retained_attempt_changed",
         )
@@ -287,7 +334,13 @@ class StoppedRetainedAttempt:
         scope, approval, entry, progress = (rows[key] for key in ("scope", "approval", "entry", "progress"))
         expected = _expectations(review, plan)
         scope_sha = checksum(scope)
-        failed_stage = "prepare_delivery" if self.before_delivery else "reserve_configuration"
+        failed_stage = (
+            "send_configuration"
+            if self.send_started
+            else "prepare_delivery"
+            if self.before_delivery
+            else "reserve_configuration"
+        )
         source = scope["source_commit"]
         fixture = review._json("review")["scope"]["native"]["fixture_manifest_digest"]
         require(
@@ -341,7 +394,7 @@ class StoppedRetainedAttempt:
             and progress["failed_stage"] == failed_stage
             and progress["stage"] == "restore_cache"
             and progress["cache_restoration"] == "verified"
-            and progress["configuration_send_entered"] is False
+            and progress["configuration_send_entered"] is self.send_started
             and progress["writer_verification_complete"] is False,
             "stopped_retained_pre_send_stop_required",
         )
@@ -353,6 +406,8 @@ class StoppedRetainedAttempt:
         }
         if not self.before_delivery:
             stages["prepare_delivery"] = "delivery"
+        if self.send_started:
+            stages["reserve_configuration"] = "reservation"
         require(set(receipts) == stages.keys(), "stopped_retained_partial_receipts")
         for stage, name in stages.items():
             require(
@@ -379,7 +434,15 @@ class StoppedRetainedAttempt:
             return
         self._validate_operator_and_reservation(rows, expected, scope_sha, receipts)
         self._validate_delivery(rows, expected, source, receipts)
-        if self.empty_journals:
+        if self.pending_job:
+            for name, key in (
+                ("acquisitions", "slots"),
+                ("observations", "observations"),
+                ("remote", "requests"),
+                ("probes", "requests"),
+            ):
+                require(rows[name][key] == {}, "stopped_retained_empty_journals_changed")
+        elif self.empty_journals:
             selected = review._json("selection")["selected"]
             publisher = {
                 "context": {"source": source, "run_id": str(self.job["run_id"]), "attempt": "1"},
@@ -459,7 +522,7 @@ class StoppedRetainedAttempt:
         )
 
     def _validate_delivery(self, rows, expected, source, receipts):
-        delivery, holding, diagnostic = (rows[key] for key in ("delivery", "holding_run", "job_diagnostic"))
+        delivery = rows["delivery"]
         from platform_core.writer_delivery import matches_retained_delivery_tls
 
         previous = self.review._json("delivery")
@@ -481,7 +544,16 @@ class StoppedRetainedAttempt:
             and set(delivery["steps"]) == {"secret", "dispatch"}
             and all(step["state"] == "checked" for step in delivery["steps"].values())
             and delivery["steps"]["dispatch"]["response"]["workflow_run_id"] == run
-            and holding["databaseId"] == run != expected["run"]["id"]
+            and run != expected["run"]["id"],
+            "stopped_retained_failed_delivery",
+        )
+        self.delivery = run, delivery["nonce"]
+        self.job = None
+        if self.pending_job:
+            return
+        holding, diagnostic = rows["holding_run"], rows["job_diagnostic"]
+        require(
+            holding["databaseId"] == run
             and holding["headSha"] == source
             and holding["headBranch"] == "main"
             and holding["event"] == "workflow_dispatch"
@@ -506,11 +578,16 @@ class StoppedRetainedAttempt:
             "stopped_retained_failed_job",
         )
         self.job = dict(run_id=run, source=source, attempt=1, job_id=job["databaseId"], conclusion="failure")
-        self.delivery = run, delivery["nonce"]
 
     def _validate_readback(self, rows, scope_sha, source):
         readback, attempt = (rows[key] for key in ("readback", "attempt"))
-        failed_stage = "prepare_delivery" if self.before_delivery else "reserve_configuration"
+        failed_stage = (
+            "send_configuration"
+            if self.send_started
+            else "prepare_delivery"
+            if self.before_delivery
+            else "reserve_configuration"
+        )
         reason = (
             "retained_native_delivery_connection_changed"
             if self.before_delivery
@@ -532,7 +609,7 @@ class StoppedRetainedAttempt:
             and readback["entry_exists"] is True
             and readback["controller_state"] == "stopped_requires_review"
             and readback["failed_stage"] == failed_stage
-            and readback["configuration_send_entered"] is False
+            and readback["configuration_send_entered"] is self.send_started
             and readback["configuration_secret_present"] is False
             and readback["writer_verification_complete"] is False
             and readback["helper_same_uid"] is True
@@ -557,7 +634,7 @@ class StoppedRetainedAttempt:
             ),
             "stopped_retained_readback_mismatch",
         )
-        if self.before_delivery:
+        if self.before_delivery or self.pending_job:
             return
         outcome = rows["outcome"]
         require(
@@ -567,7 +644,7 @@ class StoppedRetainedAttempt:
             and outcome["approval_entry_consumed"] is True
             and outcome["local_secret_slot_send_claimed"] is True
             and outcome["local_secret_slot_acknowledged"] is False
-            and outcome["kubernetes_configuration_send_stage_entered"] is False
+            and outcome["kubernetes_configuration_send_stage_entered"] is self.send_started
             and outcome["credential_agent"] == readback["cache"]
             and outcome["publisher_failure_code"] == "profile_fetch_deadline"
             and outcome["holding_job_conclusion"] == "failure"

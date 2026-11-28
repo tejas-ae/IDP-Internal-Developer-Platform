@@ -454,7 +454,14 @@ def stopped_attempt(recovery, tmp_path):
 
 
 def make_stopped_attempt(
-    recovery, tmp_path, original, *, successor=False, journals=False, before_delivery=False
+    recovery,
+    tmp_path,
+    original,
+    *,
+    successor=False,
+    journals=False,
+    before_delivery=False,
+    send_started=False,
 ):
     """Run the existing one-use controller up to the recorded local stop."""
     from platform_core.writer_recovery_driver import _expectations
@@ -465,7 +472,13 @@ def make_stopped_attempt(
     owner = tmp_path / "attempt-evidence"
     owner.mkdir(mode=0o700)
     scope_sha = checksum(scope)
-    failed_stage = "prepare_delivery" if before_delivery else "reserve_configuration"
+    failed_stage = (
+        "send_configuration"
+        if send_started
+        else "prepare_delivery"
+        if before_delivery
+        else "reserve_configuration"
+    )
     operator_scope = "1" * 64
     run_id, job_id = (790, 7900) if successor else (789, 7890)
     body_hash = ("7" if successor else "6") * 64
@@ -603,7 +616,7 @@ def make_stopped_attempt(
                 }
             ),
         }
-        write(
+        digest = write(
             path,
             "reservation.json",
             {
@@ -624,6 +637,12 @@ def make_stopped_attempt(
                 },
             },
         )
+        if send_started:
+            return {**slot, "record_sha256": digest}
+        raise Rejected("publisher_bootstrap_preparation_expired")
+
+    def send_expired(current, prior):
+        assert current == scope and "reserve_configuration" in prior
         raise Rejected("publisher_bootstrap_preparation_expired")
 
     (owner / EVIDENCE["approval"]).write_bytes(recovery["approval"].read_bytes())
@@ -631,9 +650,13 @@ def make_stopped_attempt(
     hooks = replace(
         recovery["hooks"], prepare_coordinator=prepare, prepare_delivery=deliver, reserve_configuration=stop
     )
+    if send_started:
+        hooks = replace(hooks, send_configuration=send_expired)
     with pytest.raises(Rejected, match="stopped_requires_review"):
         recovery["execute"](hooks, approval=owner / EVIDENCE["approval"])
-    assert recovery["calls"] == ["observe", "apply", "restore"]
+    assert recovery["calls"] == (
+        ["observe", "apply", "observe", "restore"] if send_started else ["observe", "apply", "restore"]
+    )
 
     generation = expected["cache_generation"] + 2
     cache = {"mode": "default", "generation": generation, "observed_generation": generation, "ready": True}
@@ -682,7 +705,7 @@ def make_stopped_attempt(
             "entry_exists": True,
             "controller_state": "stopped_requires_review",
             "failed_stage": failed_stage,
-            "configuration_send_entered": False,
+            "configuration_send_entered": send_started,
             "configuration_secret_present": False,
             "writer_verification_complete": False,
             "helper_same_uid": True,
@@ -709,12 +732,12 @@ def make_stopped_attempt(
         EVIDENCE["outcome"],
         {
             "scope_sha256": scope_sha,
-            "controller_attempt_stopped_at": "reserve_configuration",
+            "controller_attempt_stopped_at": failed_stage,
             "approved_source": scope["source_commit"],
             "approval_entry_consumed": True,
             "local_secret_slot_send_claimed": True,
             "local_secret_slot_acknowledged": False,
-            "kubernetes_configuration_send_stage_entered": False,
+            "kubernetes_configuration_send_stage_entered": send_started,
             "credential_agent": cache,
             "publisher_failure_code": "profile_fetch_deadline",
             "holding_job_conclusion": "failure",
@@ -959,3 +982,67 @@ def test_pre_delivery_stop_inherits_history_and_selects_unused_paths(recovery, s
         with pytest.raises(Rejected, match="pre_delivery_paths_changed"):
             with StoppedPreparationReview(manifest, manifest_sha):
                 pytest.fail("The absent delivery identity must stay absent.")
+
+
+@pytest.mark.parametrize("recovery", ["cache"], indirect=True)
+def test_send_stage_stop_pins_claim_and_requires_terminal_job_evidence(recovery, stopped_attempt, tmp_path):
+    from platform_core.writer_retained_stop import freeze_continuation, inspect_send_stop
+    from platform_core.writer_stopped_preparation import StoppedPreparationReview
+
+    parent, parent_sha = save_continuation(stopped_attempt, tmp_path)
+    directory = tmp_path / "send-started"
+    directory.mkdir()
+    reader = StoppedPreparationReview(parent, parent_sha)
+    for stopped in recovery_case(recovery["stopped"], directory, reader, "cache", successor=True):
+        evidence, _, _ = make_stopped_attempt(
+            stopped, directory, parent, successor=True, journals=True, send_started=True
+        )
+        candidate = inspect_send_stop(parent, parent_sha, evidence)
+        assert candidate["holding_run_id"] == 791
+        assert candidate["default_cache_generation"] == 31
+        assert candidate["terminal_job_verification_required"]
+        assert set(candidate["plan"]["paths"].values()).isdisjoint(map(str, stopped["paths"].values()))
+        with pytest.raises(Rejected, match="retained_inventory_changed"):
+            freeze_continuation(parent, parent_sha, evidence)
+
+        holding = evidence / "holding-run.json"
+        original_holding = holding.read_bytes()
+        holding.unlink()
+        with pytest.raises(FileNotFoundError):
+            freeze_continuation(parent, parent_sha, evidence, send_started=True)
+        assert inspect_send_stop(parent, parent_sha, evidence) == candidate
+        holding.write_bytes(original_holding)
+        holding.chmod(0o600)
+        terminal, _ = _private_json(holding)
+        durable_save(holding, {**terminal, "status": "in_progress"})
+        with pytest.raises(Rejected, match="failed_delivery"):
+            freeze_continuation(parent, parent_sha, evidence, send_started=True)
+        holding.write_bytes(original_holding)
+        manifest = directory / "continuation.json"
+        durable_save(manifest, freeze_continuation(parent, parent_sha, evidence, send_started=True))
+        manifest_sha = _private_json(manifest)[1]
+        with StoppedPreparationReview(manifest, manifest_sha) as review:
+            assert review.plan()["paths"] == candidate["plan"]["paths"]
+            assert review.failed_job()["run_id"] == 791
+            assert review.consumed_body_hashes() == ("b" * 64, "6" * 64, "8" * 64)
+        pin = {"certificate_sha256": "a" * 64, "ca_sha256": "b" * 64}
+        scope = prepare_scope(
+            manifest,
+            manifest_sha,
+            source_commit="4" * 40,
+            verify_writers=True,
+            cache_aware=True,
+            delivery_tls=pin,
+        )
+        assert scope["delivery_tls"] == pin
+        assert scope["paths"] == candidate["plan"]["paths"]
+        assert scope["credential_cache"]["default_generation"] == 31
+        reservation = stopped["paths"]["configuration"] / "reservation.json"
+        record, _ = _private_json(reservation)
+        record["slots"]["secret"]["acknowledged"] = {"uid": "unexpected"}
+        durable_save(reservation, record)
+        with pytest.raises(Rejected, match="retained_receipt_changed"):
+            inspect_send_stop(parent, parent_sha, evidence)
+        with pytest.raises(Rejected, match="file_changed"):
+            with StoppedPreparationReview(manifest, manifest_sha):
+                pytest.fail("An altered send claim cannot be adopted.")

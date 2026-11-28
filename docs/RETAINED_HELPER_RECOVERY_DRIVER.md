@@ -158,3 +158,9 @@ Retained recovery now renders the configuration once. The handoff uses the alrea
 The send-stage stop has different evidence from the previous pre-delivery and reservation stops. A future recovery must adopt that evidence under a separate scope before attempting another send.
 
 In the simulated end-to-end regression, eliminating the second render reduces holding-job metadata reads from 18 to 10. With a modeled 24 seconds of send preparation, the original deadline would expire with both renders. The corrected path sends once with 31 seconds left on the modeled clock. The separate loopback test advances the clock during POST token signing and verifies zero configuration requests. The model gives no live timing guarantee.
+
+### Recovering a stop during configuration send
+
+The successor reader can now distinguish a send-stage timeout from an earlier reservation stop. It requires the exact consumed entry, a matching reservation receipt with a consumed and unacknowledged slot, verified cache restoration, the four empty operator journals, and an independent readback of the original Pending helper with no configuration Secret or service denies. The stopped holding run and configuration hash remain excluded from future attempts.
+
+The offline intake can select unused paths from the pinned local entry, progress, and reservation. A final manifest still requires the terminal holding-run and job evidence for that same delivery. Adding those records binds the new scope and verifies the publisher context recorded in the empty journals. It keeps the candidate paths stable. The offline intake does not create an execution entry or confer permission to send.
