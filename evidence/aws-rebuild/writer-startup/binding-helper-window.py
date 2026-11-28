@@ -936,14 +936,16 @@ def prepare_and_release_holder(live, sources, secret):
 
 def open_prepared_runner(live, operator):
     stack = live["stack"]
-    if "publisher_bootstrap_budget" in live:
-        live["publisher_bootstrap_budget"].remaining(live["resources"].bundle.publisher_holder.scope)
     assert live["budget"].state == "prepared" and live["release"].state == "waiting"
     attachment = stack.enter_context(live["prepared_attachment"])
     startup_checkpoint(live, "runner_observed_running")
     startup_checkpoint(live, "attachment_opened")
     runner_connection = prepared_runner_connection(
-        operator.remote, operator.observations, attachment, live["runner_tls_context"]
+        operator.remote,
+        operator.observations,
+        attachment,
+        live["runner_tls_context"],
+        **({"operator": operator} if "publisher_bootstrap_budget" in live else {}),
     )
     live["runner_connection"] = runner_connection
     stack.callback(runner_connection.close)
@@ -953,11 +955,27 @@ def open_prepared_runner(live, operator):
 
 
 def verify_writers(live):
+    from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
+
     c, stack = live["catalog"], live["stack"]
     scope, delivery = live["scope"], live["delivery"]
     native_scope = scope.get("native", scope)
     ca = (CONNECTION / "tls/ca.pem").read_text()
     delivery.prepare_grant()
+    acknowledged = type(live["preparation"]) is AcknowledgedPreparationSuccessor
+    pair = None
+    if acknowledged:
+        # The reviewed signer can prepare these capabilities without S3 writes
+        # or starting the publisher's clock.
+        identity = live["identity"]
+        pair = prepare_mailboxes(
+            c.binding,
+            identity.foundation["state_bucket_name"],
+            identity.context["account_id"],
+            c.guard,
+            delivery.s3,
+            clock=c.clock,
+        )
     delivery.install_secret()
     dispatched = delivery.dispatch()
     reader = live["publications"].reader
@@ -1019,9 +1037,10 @@ def verify_writers(live):
     live["resources"] = resources
     operator = prepare_and_release_holder(live, sources, secret)
     del secret
+    if acknowledged:
+        budget = live["publisher_bootstrap_budget"]
+        delivery.publish(operator, pair.holder, preparation_budget=budget)
     runner_connection = open_prepared_runner(live, operator)
-    if "publisher_bootstrap_budget" in live:
-        live["publisher_bootstrap_budget"].remaining(sources.publisher_holder.scope)
     durable_save(
         FOLDER / "runner-authenticated.json",
         {
@@ -1030,17 +1049,16 @@ def verify_writers(live):
             "selected": live["active"].selected,
         },
     )
-    pair = prepare_mailboxes(
-        c.binding,
-        resources.backend["bucket"],
-        resources.account,
-        operator.guard,
-        live["reads"].clients["s3"],
-        clock=c.clock,
-    )
-    if "publisher_bootstrap_budget" in live:
-        live["publisher_bootstrap_budget"].remaining(sources.publisher_holder.scope)
-    delivery.publish(operator, pair.holder)
+    if not acknowledged:
+        pair = prepare_mailboxes(
+            c.binding,
+            resources.backend["bucket"],
+            resources.account,
+            operator.guard,
+            live["reads"].clients["s3"],
+            clock=c.clock,
+        )
+        delivery.publish(operator, pair.holder)
     relay = stack.enter_context(
         S3MailboxSocket(MailboxPlan(pair.operator, c.binding, "operator", clock=c.clock))
     )

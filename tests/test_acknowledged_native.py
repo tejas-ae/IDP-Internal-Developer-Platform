@@ -745,3 +745,110 @@ def test_archive_or_receipt_replacement_refuses_source_lease(verified_code, name
     p.write_bytes(before + b"\n")
     with pytest.raises((Rejected, ValueError)):
         source.current()
+
+
+@pytest.mark.parametrize("expired", [False, True])
+def test_failed_helper_path_publishes_inside_original_window_before_runner_wait(
+    base_controller, monkeypatch, tmp_path, expired
+):
+    from datetime import UTC, datetime
+
+    from platform_core.writer_acknowledged_successor import AcknowledgedPreparationSuccessor
+    from platform_core.writer_bootstrap_deadline import PublisherBootstrapDeadline
+
+    base = base_controller
+    base.CONNECTION = tmp_path / "connection"
+    (base.CONNECTION / "tls").mkdir(parents=True)
+    (base.CONNECTION / "tls/ca.pem").write_text("test-ca")
+    base.FOLDER = tmp_path
+    calls = []
+    now = datetime(2026, 11, 28, tzinfo=UTC)
+    tick = 0
+    budget = PublisherBootstrapDeadline("publisher", now.isoformat(), lambda: now, monotonic=lambda: tick)
+    operator = object()
+    binding = {"service_id": "fixture"}
+    sdk = object()
+    mailbox = object()
+    catalog = SimpleNamespace(
+        binding=binding,
+        clock=lambda: now,
+        guard=lambda value: {"execution": {"plan": {"ownership": {"branch": "fixture"}}}},
+    )
+    publisher = SimpleNamespace(scope="publisher", selected={"job_id": 1})
+    preparation = object.__new__(AcknowledgedPreparationSuccessor)
+
+    def sign(current, bucket, owner, guard, client, *, clock):
+        assert (current, bucket, owner, guard, client, clock) == (
+            binding,
+            "bucket",
+            "owner",
+            catalog.guard,
+            sdk,
+            catalog.clock,
+        )
+        calls.append("sign")
+        return SimpleNamespace(holder=mailbox)
+
+    def release(live, sources, secret):
+        nonlocal tick
+        calls.append("acknowledge")
+        live["publisher_bootstrap_budget"] = budget
+        tick = 116 if expired else 113
+        return operator
+
+    def publish(selected, payload, *, preparation_budget):
+        nonlocal tick
+        assert (selected, payload, preparation_budget) == (operator, mailbox, budget)
+        tick += 4
+        preparation_budget.remaining(publisher.scope)
+        calls.append("publish")
+
+    def wait_runner(live, selected):
+        nonlocal tick
+        assert selected is operator
+        tick += 8
+        assert tick > 120
+        calls.append("runner")
+        raise Rejected("fixture_stop_after_startup_order")
+
+    delivery = SimpleNamespace(
+        s3=sdk,
+        prepare_grant=lambda: calls.append("grant"),
+        install_secret=lambda: calls.append("install"),
+        dispatch=lambda: calls.append("dispatch") or {"workflow_run_id": 1},
+        publish=publish,
+    )
+    monkeypatch.setattr(base, "prepare_mailboxes", sign)
+    monkeypatch.setattr(base, "wait_for_job", lambda *args: publisher)
+    monkeypatch.setattr(base, "PodStdioHoldingReader", lambda *args, **kwargs: object())
+    monkeypatch.setattr(base, "service_name", lambda value: "fixture")
+    monkeypatch.setattr(base, "object_pin", lambda *args: {})
+    monkeypatch.setattr(
+        base.subprocess,
+        "run",
+        lambda *a, **k: SimpleNamespace(returncode=0, stdout="f" * 40 + "\trefs/heads/fixture\n"),
+    )
+    monkeypatch.setattr(base, "DeploymentWriterReader", lambda *args: SimpleNamespace(collect=lambda: None))
+    monkeypatch.setattr(base, "collect_sources", lambda *args: (object(), object()))
+    monkeypatch.setattr(base, "prepare_and_release_holder", release)
+    monkeypatch.setattr(base, "open_prepared_runner", wait_runner)
+    live = dict(
+        catalog=catalog,
+        stack=object(),
+        scope={"workflow_id": 1},
+        delivery=delivery,
+        preparation=preparation,
+        publications=SimpleNamespace(reader=object()),
+        source="f" * 40,
+        identity=SimpleNamespace(foundation={"state_bucket_name": "bucket"}, context={"account_id": "owner"}),
+        active=SimpleNamespace(selected={}),
+        client=SimpleNamespace(get=lambda route: SimpleNamespace(status_code=200, json=lambda: {})),
+        creation=SimpleNamespace(active_plan=lambda: SimpleNamespace(configuration=lambda *args: {})),
+        tls={"endpoint": {}},
+    )
+    failure = "publisher_bootstrap_preparation_expired" if expired else "fixture_stop_after_startup_order"
+    with pytest.raises(Rejected, match=failure):
+        base.verify_writers(live)
+    assert calls == ["grant", "sign", "install", "dispatch", "acknowledge"] + (
+        [] if expired else ["publish", "runner"]
+    )

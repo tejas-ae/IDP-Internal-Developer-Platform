@@ -15,7 +15,7 @@ from platform_core.writer_secret_release import PreparedSecretRelease
 
 
 @pytest.mark.parametrize("fault", [None, "expired", "operator"])
-def test_acknowledged_path_carries_one_original_budget_to_reservation_and_attachment(monkeypatch, fault):
+def test_acknowledged_path_keeps_publisher_and_runner_budgets_separate(monkeypatch, fault):
     calls = []
     now = [datetime(2026, 11, 21, 18, 0, tzinfo=UTC)]
     budget = PublisherBootstrapDeadline("a" * 64, now[0].isoformat(), lambda: now[0], monotonic=lambda: 0.0)
@@ -56,8 +56,8 @@ def test_acknowledged_path_carries_one_original_budget_to_reservation_and_attach
             calls.append("bind")
 
     class Attachment:
-        def __init__(self, reader, *, startup, preparation_budget, **options):
-            assert preparation_budget is budget and reader is sources.runner_holder
+        def __init__(self, reader, *, startup, **options):
+            assert reader is sources.runner_holder and startup is client.startup and not options
             calls.append("attachment")
 
     class Release:

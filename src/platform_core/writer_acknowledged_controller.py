@@ -60,7 +60,6 @@ def prepare_acknowledged_holder(
     attachment = PreparedHolderAttachment(
         sources.runner_holder,
         startup=client.startup,
-        preparation_budget=preparation_budget,
         **attachment_options,
     )
     handoff = PreparedSecretRelease(
