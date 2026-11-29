@@ -5311,6 +5311,76 @@ def _check_preserved_installation(
             with review_preserved_account(*owners, **(options | {"originals": changed})):
                 pytest.fail("Changed successor accepted")
         assert (journal.read_bytes(), receipt.read_bytes()) == before
+        _check_consumed_successor_reopens_separately(owners, options, pins, setup)
     assert secret_path not in objects
     assert objects[base + "/pods/" + originals["pod"]["metadata"]["name"]] == originals["pod"]
     assert objects[base + "/secrets/" + originals["secret"]["metadata"]["name"]] == originals["secret"]
+
+
+def _check_consumed_successor_reopens_separately(owners, options, pins, setup):
+    from uuid import uuid4
+
+    from platform_core.publication_fence import durable_save
+    from platform_core.writer_acknowledged_native import review_preserved_account
+    from platform_core.writer_attach import _PinnedFile
+    from platform_core.writer_operator import _private_json
+    from platform_core.writer_preserved_stop import PreservedStopCustody
+    from platform_core.writer_preserved_verification import PreservedPublisherDelivery
+
+    def pin(path):
+        return _PinnedFile(path, _private_json(path)[1])
+
+    _, review, _, _ = owners
+    with review_preserved_account(*owners, **options) as (child, preparation):
+        body = {"fixture": "old consumed configuration"}
+        child._prepare("secret", body)
+        child.dispatch("secret", body)
+        child.claim_send("secret", body)
+        old_creation = child.pinned.path
+        preparation.directory.mkdir(mode=0o700, parents=True)
+        preparation.claim_child()
+        durable_save(preparation.directory / "preparation.json", preparation.receipt())
+        old_claim = preparation.claim_path
+        old_directory = preparation.directory
+        old_delivery = old_directory.with_name(old_directory.name + ".delivery")
+        old_delivery.mkdir(mode=0o700)
+        late = _private_json(preparation._late_delivery.path)[0]
+        stopped_run = late["steps"]["dispatch"]["response"]["workflow_run_id"] + 100
+        late["steps"]["dispatch"]["response"]["workflow_run_id"] = stopped_run
+        late["nonce"] = str(uuid4())
+        old_delivery = old_delivery / "delivery.json"
+        durable_save(old_delivery, late)
+    retained = (old_creation, old_claim, old_delivery)
+    original_bytes = [p.read_bytes() for p in retained]
+    # The stop reader is exercised separately against the full stop manifest.
+    # Simulate that reader's already validated pins around the real owners here.
+    stop = object.__new__(PreservedStopCustody)
+    stop._review = review
+    stop._manifest = pin(pins[0])
+    stop.claim, stop.creation, stop.delivery = pin(old_claim), pin(old_creation), pin(old_delivery)
+    stop._progress = stop._manifest
+    stop._pins = stop._manifest, stop.claim, stop.creation, stop.delivery, stop._progress
+    stop._paths = {
+        key: str(old_directory.with_name("recovered-" + key))
+        for key in ("coordinator", "configuration", "delivery")
+    }
+    stop._paths_hash = checksum(stop._paths)
+    options = {**options, "installed": (*pins[:3], stop.creation.digest), "stopped_writer": stop}
+    with review_preserved_account(*owners, **options) as (child, recovered):
+        assert recovered.directory == stop.path("coordinator")
+        assert recovered.recovery_parent.directory == old_directory
+        assert recovered.claim_path != old_claim
+        assert child.pinned.path == old_creation
+        delivery = PreservedPublisherDelivery(
+            recovered,
+            child,
+            setup["github"],
+            setup["sdk"],
+            setup["source"],
+            setup["endpoint"],
+            setup["certificates"]["ca"],
+        )
+        assert delivery._directory_path(child.binding) == stop.path("delivery")
+        with pytest.raises(Rejected, match="preserved_verification_run_reused"):
+            delivery._validate_run_id(stopped_run)
+    assert [p.read_bytes() for p in retained] == original_bytes

@@ -11,7 +11,10 @@ from platform_core.runner_contract import Rejected
 
 
 @pytest.mark.parametrize("expired", [False, True])
-def test_preserved_flow_uses_installed_pod_and_original_publisher_deadline(tmp_path, monkeypatch, expired):
+@pytest.mark.parametrize("recovered", [False, True])
+def test_preserved_flow_uses_installed_pod_and_original_publisher_deadline(
+    tmp_path, monkeypatch, expired, recovered
+):
     work = []
     selection = {"pod": {"name": "distinct"}}
     replacement = object()
@@ -23,6 +26,7 @@ def test_preserved_flow_uses_installed_pod_and_original_publisher_deadline(tmp_p
         binding = {"action_id": "original"}
         directory = tmp_path / "operator"
         catalog = None
+        recovery_parent = None
 
         def unprogressed(self):
             pass
@@ -32,6 +36,9 @@ def test_preserved_flow_uses_installed_pod_and_original_publisher_deadline(tmp_p
 
     preparation = Preparation()
     preparation.catalog = catalog
+    if recovered:
+        preparation.recovery_parent = object()
+        preparation._configuration = None
 
     class Creation:
         plan = SimpleNamespace(selected=selection)
@@ -46,6 +53,10 @@ def test_preserved_flow_uses_installed_pod_and_original_publisher_deadline(tmp_p
 
     creation = Creation()
     creation.replacement = replacement
+    if recovered:
+        active = SimpleNamespace(configuration=creation.prepare_secret)
+        creation.active_plan = lambda: active
+        creation.prepare_secret = lambda *args: pytest.fail("attempted to write the consumed journal")
 
     class Client:
         def _pending_holder(self):
@@ -128,6 +139,14 @@ def test_preserved_flow_uses_installed_pod_and_original_publisher_deadline(tmp_p
     budget = Clock()
     publisher = SimpleNamespace(bootstrap_budget=lambda: budget, scope="publisher", reader=object())
 
+    class Reservation:
+        def __init__(self, owner, sources, body, original_budget):
+            assert owner is preparation and original_budget is budget
+            assert body["name"] == "distinct-secret"
+
+        def reserve(self):
+            work.append("reserve separately")
+
     def wait_for_publisher(account, actual_catalog, run):
         assert actual_catalog is catalog and run == 17
         assert account._expected["run"]["workflow_id"] == 7
@@ -137,6 +156,11 @@ def test_preserved_flow_uses_installed_pod_and_original_publisher_deadline(tmp_p
     def release(**kwargs):
         assert kwargs["configuration"] == {"name": "distinct-secret"}
         assert kwargs["preparation_budget"] is budget
+        if recovered:
+            assert kwargs["successor"] is preparation._configuration
+            assert isinstance(kwargs["successor"], Reservation)
+        else:
+            assert "successor" not in kwargs
         work.append("release")
         return SimpleNamespace(operator="operator", attachment="attachment")
 
@@ -164,6 +188,7 @@ def test_preserved_flow_uses_installed_pod_and_original_publisher_deadline(tmp_p
         "PublicationRunReader": lambda *_: None,
         "RunnerDrainReader": lambda *_: None,
         "prepare_acknowledged_holder": release,
+        "PreservedConfigurationReservation": Reservation,
         "_verify_retained_writers": verify,
     }
     for name, fake in doubles.items():
@@ -191,7 +216,18 @@ def test_preserved_flow_uses_installed_pod_and_original_publisher_deadline(tmp_p
             assert "configuration" not in work and "release" not in work and "verify" not in work
         else:
             assert run() == {"credential_samples": 4}
-            assert work[-4:] == ["deadline", "configuration", "release", "verify"]
+            if recovered:
+                assert work[-7:] == [
+                    "deadline",
+                    "configuration",
+                    "deadline",
+                    "reserve separately",
+                    "deadline",
+                    "release",
+                    "verify",
+                ]
+            else:
+                assert work[-4:] == ["deadline", "configuration", "release", "verify"]
     assert (
         work.index("tls") < work.index("sign_mailboxes") < work.index("fetch_secret") < work.index("dispatch")
     )
@@ -204,7 +240,9 @@ def test_startup_client_uses_installed_selection_and_checks_secret_absence(tmp_p
 
     catalog, selection, replacement = object(), object(), object()
     creation = SimpleNamespace(plan=SimpleNamespace(selected=selection), replacement=replacement)
-    prepared = SimpleNamespace(catalog=SimpleNamespace(guard=catalog), selection=object(), binding={})
+    prepared = SimpleNamespace(
+        catalog=SimpleNamespace(guard=catalog), selection=object(), binding={}, recovery_parent=None
+    )
     prepared.match_creation = lambda actual: actual is creation
     events = []
 
@@ -265,3 +303,66 @@ def test_startup_client_uses_installed_selection_and_checks_secret_absence(tmp_p
         assert preparation is prepared and type(client) is Client
         assert events == ["check reader", "open client", "read pending", "read absence"]
     assert events[-1] == "close client"
+
+
+def test_recovery_reservation_pins_new_body_and_never_changes_consumed_record(tmp_path, monkeypatch):
+    from platform_core import unstarted_secret_reservation as reservation_module
+    from platform_core.deletion_inventory import checksum
+
+    root = tmp_path.resolve()
+    original_body = {"profile": "old"}
+    record = {"slots": {"secret": {"body_sha256": checksum(original_body), "send_claimed": True}}}
+    before = checksum(record)
+    creation = SimpleNamespace(
+        binding={"action": "fixture"},
+        scope="old-creation",
+        selection=SimpleNamespace(root=root),
+        _read=lambda: record,
+    )
+
+    class Custody:
+        expected_record_hash = "a" * 64
+        scope = "fixture-custody"
+        selected = {"pod": {"uid": "installed-pod"}}
+
+        def current(self):
+            assert checksum(record) == before
+
+        def observe(self):
+            self.current()
+            return {"observed_at": "2026-11-28T16:00:00+00:00"}
+
+    custody = Custody()
+    custody.creation = creation
+    monkeypatch.setattr(verification, "UnstartedPodCustody", Custody)
+    monkeypatch.setattr(reservation_module, "UnstartedPodCustody", Custody)
+    path = root / "separate-configuration" / "new"
+    preparation = SimpleNamespace(
+        configuration_custody=custody,
+        recovery_parent=object(),
+        _configuration=None,
+        selection=creation.selection,
+        catalog=object(),
+        scope="new-preparation",
+        stopped=SimpleNamespace(digest="b" * 64, path=lambda name: path),
+        match_creation=lambda candidate: candidate is creation,
+        match_sources=lambda *_: None,
+    )
+    sources = SimpleNamespace(scope=lambda: "new-sources")
+    budget = object()
+
+    with pytest.raises(Rejected, match="configuration_reused"):
+        verification.PreservedConfigurationReservation(preparation, sources, original_body, budget)
+    assert not path.exists()
+    reservation = verification.PreservedConfigurationReservation(
+        preparation, sources, {"profile": "new"}, budget
+    )
+    saved = reservation.reserve()
+    preparation._configuration = reservation
+    reservation.match_render_inputs(sources, budget)
+    assert saved["selection"]["stopped_writer_manifest_sha256"] == "b" * 64
+    assert saved["slots"]["secret"]["send_claimed"] is False
+    assert reservation.pinned.path == path / "reservation.json"
+    assert checksum(record) == before
+    with pytest.raises(Rejected, match="render_changed"):
+        reservation.match_render_inputs(sources, object())

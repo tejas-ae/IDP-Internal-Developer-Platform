@@ -41,11 +41,24 @@ def _require_absence(status, value, resource, name):
 class PreservedLaunchPreparation(OriginalPreparationContinuation):
     """Select a fresh coordinator while borrowing the original locked parent."""
 
-    def __init__(self, review, acknowledgment, claim_sha256, plan_sha256):
+    def __init__(
+        self, review, acknowledgment, claim_sha256, plan_sha256, *, stopped=None, recovery_parent=None
+    ):
+        from platform_core.writer_preserved_stop import PreservedStopCustody
+
         require(
             type(review) is StoppedPreparationReview
             and type(acknowledgment) is RetainedSecretAcknowledgment
-            and acknowledgment.creation.replacement is not None,
+            and acknowledgment.creation.replacement is not None
+            and (stopped is None or type(stopped) is PreservedStopCustody and stopped._review is review)
+            and (
+                recovery_parent is None
+                or type(recovery_parent) is PreservedLaunchPreparation
+                and stopped is not None
+                and recovery_parent.stopped is stopped
+                and recovery_parent.acknowledgment is acknowledgment
+                and not recovery_parent.create
+            ),
             "preserved_launch_original_owners",
         )
         previous = acknowledgment.creation.replacement.writer_preparation
@@ -61,11 +74,19 @@ class PreservedLaunchPreparation(OriginalPreparationContinuation):
         self._installed = None
         self._delivery = None
         self._late_delivery = None
+        self.stopped = self._stopped = stopped
+        self.recovery_parent = self._recovery_parent = recovery_parent
+        self._configuration = None
+        self.configuration_custody = None
         self._reviewed_parents = claim_sha256, plan_sha256, previous._claim.digest
-        super().__init__(previous.resources, previous.hashes, create=True)
+        super().__init__(
+            previous.resources, previous.hashes, create=stopped is None or recovery_parent is not None
+        )
         key = checksum({"binding": self.binding, "reservation_sha256": acknowledgment.pinned.digest})
         self.directory = self.selection.root / ".local/cloud/writer-preserved-preparations" / key
-        self.claim_path = self.directory.with_name(key + ".claim.json")
+        if recovery_parent is not None:
+            self.directory = stopped.path("coordinator")
+        self.claim_path = self.directory.with_name(self.directory.name + ".claim.json")
         self.scope = self._original_scope = checksum(self._scope())
 
     def _scope(self):
@@ -74,6 +95,11 @@ class PreservedLaunchPreparation(OriginalPreparationContinuation):
             "acknowledgment_scope_sha256": self._owners[1].scope,
             "retained_claim_sha256": self._reviewed_parents[0],
             "failed_helper_plan_sha256": self._reviewed_parents[1],
+            **(
+                {"stopped_writer_manifest_sha256": self.stopped.digest}
+                if self.recovery_parent is not None
+                else {}
+            ),
         }
 
     @property
@@ -84,6 +110,8 @@ class PreservedLaunchPreparation(OriginalPreparationContinuation):
         review, acknowledgment, previous = self._owners
         require(
             self.acknowledgment is acknowledgment
+            and self.stopped is self._stopped
+            and self.recovery_parent is self._recovery_parent
             and previous._view is self._view
             and previous._claim.digest == self._reviewed_parents[2]
             and previous.stopped_review is review,
@@ -92,13 +120,26 @@ class PreservedLaunchPreparation(OriginalPreparationContinuation):
         # The acknowledgment reads the exact original creation and therefore
         # traverses the reopened predecessor and its held root locks.
         acknowledgment.current()
+        if self.stopped is not None:
+            self.stopped.current()
+            if self.recovery_parent is not None:
+                self.recovery_parent.current()
 
     def __enter__(self):
         require(not self.used and not self.closed, "writer_continuation_already_used")
         self.used = True
         self._view = self.retained_preparation._view
         try:
-            self.unprogressed()
+            if not self.create:
+                require(
+                    self.stopped.claim.path == self.claim_path,
+                    "preserved_stop_original_claim_path",
+                )
+                self._load_claim()
+                require(self._claim.digest == self.stopped.claim.digest, "preserved_stop_original_claim")
+                self.current()
+            else:
+                self.unprogressed()
             return self
         except BaseException:
             self.close()
@@ -110,7 +151,7 @@ class PreservedLaunchPreparation(OriginalPreparationContinuation):
             self._installed is not None
             and creation is self._installed[0]
             and creation.fd is not None
-            and creation.replacement.writer_preparation is self,
+            and creation.replacement.writer_preparation is (self.recovery_parent or self),
             "preserved_verification_original_installed_creation",
         )
         _, receipt = self._installed
@@ -255,6 +296,7 @@ def review_preserved_working_account(
     successor_absence,
     creator,
     installed=None,
+    stopped=None,
 ):
     """Compose the account-specific launch proposal from independently supplied snapshots."""
     from platform_core.writer_acknowledged_native import VerifiedWorkingCode
@@ -303,15 +345,32 @@ def review_preserved_working_account(
         "preserved_launch_original_object_pins",
     )
     preparation = stack.enter_context(
-        PreservedLaunchPreparation(review, ack, plan["parent_digests"]["claim"], pin.digest)
+        PreservedLaunchPreparation(review, ack, plan["parent_digests"]["claim"], pin.digest, stopped=stopped)
     )
     if installed is not None:
         preparation._late_delivery = _PinnedFile(
             Path(old_scope["paths"]["delivery"]) / "delivery.json", plan["parent_digests"]["delivery"]
         )
-        return _open_installed(
+        child, preparation = _open_installed(
             stack, preparation, ack, originals, installed, pin.digest, plan["previous_execution_scope_sha256"]
         )
+        if stopped is not None:
+            recovered = stack.enter_context(
+                PreservedLaunchPreparation(
+                    review,
+                    ack,
+                    plan["parent_digests"]["claim"],
+                    pin.digest,
+                    stopped=stopped,
+                    recovery_parent=preparation,
+                )
+            )
+            recovered._installed = preparation._installed
+            recovered._late_delivery = preparation._late_delivery
+            recovered.match_creation(child)
+            return child, recovered
+        return child, preparation
+    require(stopped is None, "preserved_stop_installed_pins_required")
     policy, binding = originals["policy"], originals["binding"]
     reviewed_pins = {
         key: object_pin(obj, obj["kind"], obj["metadata"]["name"], None)
@@ -383,6 +442,7 @@ def _open_installed(stack, preparation, ack, originals, installed, plan_digest, 
         originals["pod"],
         originals["secret"],
         writer_preparation=preparation,
+        existing_only=not preparation.create,
         preserve_predecessor=True,
     )
     parent = ack.creation
@@ -429,8 +489,19 @@ def _open_installed(stack, preparation, ack, originals, installed, plan_digest, 
     require(selected == state["selected"], "preserved_verification_installed_selection_changed")
     _require_absence(*originals["successor_secret_absence"], "secrets", plan.secret_name)
     stack.enter_context(child)
+    slot = child._read()["slots"]["secret"]
+    stopped = preparation.stopped
     require(
-        child.pinned.digest == creation_digest and child._read()["slots"]["secret"] is None,
+        child.pinned.digest == creation_digest
+        and (
+            slot is None
+            if stopped is None
+            else child.pinned.path == stopped.creation.path
+            and child.pinned.digest == stopped.creation.digest
+            and slot is not None
+            and slot["dispatched"] is slot["send_claimed"] is True
+            and slot["acknowledged"] is None
+        ),
         "preserved_verification_configuration_already_prepared",
     )
     preparation._installed = child, receipt

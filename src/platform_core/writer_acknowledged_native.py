@@ -272,6 +272,7 @@ def review_preserved_account(
     successor_absence,
     creator,
     installed=None,
+    stopped_writer=None,
 ):
     """Working-account entry for the late acknowledged stop, using read-only inputs."""
     from platform_core.writer_preserved_launch import review_preserved_working_account
@@ -297,6 +298,7 @@ def review_preserved_account(
             successor_absence=successor_absence,
             creator=creator,
             installed=installed,
+            stopped=stopped_writer,
         )
 
 

@@ -8,7 +8,7 @@ import pytest
 from platform_core.deletion_inventory import checksum
 from platform_core.publication_fence import durable_save
 from platform_core.runner_contract import Rejected
-from platform_core.writer_preserved_stop import review_preserved_stop
+from platform_core.writer_preserved_stop import PreservedStopCustody, review_preserved_stop
 from platform_core.writer_stopped_preparation import StoppedPreparationReview
 
 
@@ -141,6 +141,16 @@ def test_read_only_intake_keeps_claim_and_derives_unused_paths(inputs):
     }
     assert creation.read_bytes() == before
     assert all(not Path(p).exists() for p in paths.values())
+
+
+def test_bound_custody_refuses_a_later_change_to_the_consumed_claim(inputs):
+    review, scope, manifest, digest, paths, creation = inputs
+    custody = PreservedStopCustody(review, scope, manifest, digest)
+    assert {name: str(custody.path(name)) for name in paths} == paths
+    custody.current()
+    creation.write_text("{}")
+    with pytest.raises(Rejected, match="holder_attach_file_changed"):
+        custody.current()
 
 
 @pytest.mark.parametrize("change", ["consumed_slot", "occupied_path"])

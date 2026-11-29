@@ -6,6 +6,8 @@ import ssl
 from platform_core.deletion_inventory import checksum, require
 from platform_core.publication_closure import PublicationRunReader
 from platform_core.runner_drain import RunnerDrainReader
+from platform_core.unstarted_pod_custody import UnstartedPodCustody
+from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
 from platform_core.writer_acknowledged_controller import prepare_acknowledged_holder
 from platform_core.writer_acknowledged_window import _private_directory
 from platform_core.writer_attach import PodStdioHoldingReader
@@ -45,6 +47,18 @@ class PreservedPublisherDelivery(PublisherDelivery):
             "preserved_verification_late_delivery_history",
         )
         self._history = (*history, (run, parent["nonce"]))
+        if preparation.recovery_parent is not None:
+            stopped = _read(preparation.stopped.delivery)
+            stopped_run = stopped["steps"]["dispatch"]["response"]["workflow_run_id"]
+            require(
+                stopped_run not in {r for r, _ in self._history}
+                and stopped["nonce"] not in {n for _, n in self._history}
+                and stopped["binding"] == preparation.binding
+                and stopped["scope"]["owner"] == parent["scope"]["owner"]
+                and stopped["scope"]["bucket"] == parent["scope"]["bucket"],
+                "preserved_verification_stopped_delivery_changed",
+            )
+            self._history += ((stopped_run, stopped["nonce"]),)
         self._history_pin = checksum(self._history)
         identity = preparation.resources.identity
         bucket, account = identity.foundation["state_bucket_name"], identity.context["account_id"]
@@ -73,6 +87,9 @@ class PreservedPublisherDelivery(PublisherDelivery):
             workflow_id=self.workflow_id,
         )
         self.scope_hash = checksum(self.scope)
+        if preparation.recovery_parent is not None:
+            self.scope["stopped_delivery_sha256"] = preparation.stopped.delivery.digest
+            self.scope_hash = checksum(self.scope)
 
     def _directory_path(self, binding):
         require(
@@ -86,6 +103,12 @@ class PreservedPublisherDelivery(PublisherDelivery):
         )
         self.preparation._late_delivery.read()
         self.preparation.match_creation(self.creation)
+        if self.preparation.recovery_parent is not None:
+            require(
+                self.scope["stopped_delivery_sha256"] == self.preparation.stopped.delivery.digest,
+                "preserved_verification_stopped_delivery_changed",
+            )
+            return self.preparation.stopped.path("delivery")
         return self.preparation.directory.with_name(self.preparation.directory.name + ".delivery")
 
     def _read(self):
@@ -157,7 +180,70 @@ def preserved_startup_client(stack, reader, creation, preparation):
     )
     client._pending_holder()
     client._absent_creation("secret")
+    if preparation.recovery_parent is not None:
+        custody_reader = stack.enter_context(
+            OriginalKubernetesClient(
+                reader.reads,
+                reader.aws.path,
+                reader.aws.digest,
+                reader.config.digest,
+                catalog=preparation.catalog,
+                creation=creation,
+                local_signing=reader.local_signing,
+            )
+        )
+        require(
+            custody_reader.selected_base_url == reader.selected_base_url
+            and custody_reader.ca_hashes == reader.ca_hashes,
+            "preserved_verification_client_origin_changed",
+        )
+        preparation.configuration_custody = UnstartedPodCustody(
+            creation,
+            custody_reader,
+            preparation.stopped.creation.digest,
+        )
     return client
+
+
+class PreservedConfigurationReservation(UnstartedSecretReservation):
+    """A new body and one send slot, owned by the new coordinator."""
+
+    def __init__(self, preparation, sources, body, budget):
+        custody = preparation.configuration_custody
+        require(
+            preparation.recovery_parent is not None
+            and type(custody) is UnstartedPodCustody
+            and preparation._configuration is None,
+            "preserved_verification_configuration_inputs",
+        )
+        preparation.match_creation(custody.creation)
+        preparation.match_sources(preparation.selection, preparation.catalog, sources)
+        body_sha256 = checksum(body)
+        require(
+            body_sha256 != custody.creation._read()["slots"]["secret"]["body_sha256"],
+            "preserved_verification_configuration_reused",
+        )
+        self.preparation = preparation
+        self._render_inputs = sources, sources.scope(), budget
+        super().__init__(custody, body_sha256)
+        self.directory = self._directory = preparation.stopped.path("configuration")
+        self.scope = self._scope = checksum(self._selection())
+
+    def _selection(self):
+        return {
+            **super()._selection(),
+            "stopped_writer_manifest_sha256": self.preparation.stopped.digest,
+            "new_preparation_scope_sha256": self.preparation.scope,
+        }
+
+    def match_render_inputs(self, sources, budget):
+        require(
+            self.preparation._configuration is self
+            and sources is self._render_inputs[0]
+            and sources.scope() == self._render_inputs[1]
+            and budget is self._render_inputs[2],
+            "preserved_verification_configuration_render_changed",
+        )
 
 
 class _PublisherObservation:
@@ -233,11 +319,11 @@ def verify_preserved_writers(
     client._absent_creation("secret")
     deployment.collect()
     resources.select_publisher()
-    parent = preparation.directory.parent
-    parent.mkdir(mode=0o700, exist_ok=True)
-    _private_directory(parent)
-    preparation.directory.mkdir(mode=0o700)
-    delivery._directory_path(preparation.binding).mkdir(mode=0o700)
+    delivery_path = delivery._directory_path(preparation.binding)
+    for location in (preparation.directory, delivery_path):
+        location.parent.mkdir(mode=0o700, exist_ok=True)
+        _private_directory(location.parent)
+        location.mkdir(mode=0o700)
     stack.enter_context(delivery)
     delivery.prepare_grant()
     mailboxes = prepare_mailboxes(
@@ -272,7 +358,17 @@ def verify_preserved_writers(
         deployment.selected,
         deployment.collect,
     )
-    configuration = creation.prepare_secret(sources, delivery.scope["endpoint"], delivery.scope["ca_pem"])
+    endpoint, ca = delivery.scope["endpoint"], delivery.scope["ca_pem"]
+    reservation = None
+    if preparation.recovery_parent is None:
+        configuration = creation.prepare_secret(sources, endpoint, ca)
+    else:
+        configuration = creation.active_plan().configuration(sources, endpoint, ca)
+        reservation = PreservedConfigurationReservation(preparation, sources, configuration, budget)
+        budget.remaining(publisher.scope)
+        reservation.reserve()
+        preparation._configuration = reservation
+        budget.remaining(publisher.scope)
     handoff = prepare_acknowledged_holder(
         stack=stack,
         client=client,
@@ -283,6 +379,7 @@ def verify_preserved_writers(
         attachment_options=attachment_options,
         tls_context=tls_context,
         preparation_budget=budget,
+        **({"successor": reservation} if reservation is not None else {}),
     )
     return _verify_retained_writers(
         stack,

@@ -9,6 +9,7 @@ from pathlib import Path
 from platform_core.deletion_inventory import checksum, require
 from platform_core.holder_creation import HolderCreationJournal
 from platform_core.writer_attach import _PinnedFile
+from platform_core.writer_custody_walk import custody_read
 from platform_core.writer_partial_successor_review import _hash
 from platform_core.writer_preserved_launch import _absent, _read
 from platform_core.writer_stopped_preparation import StoppedPreparationReview
@@ -146,4 +147,62 @@ def review_preserved_stop(review, scope, manifest_path, manifest_sha256):
     )
     manifest.read()
     review.current()
-    return {"paths": paths, "failed_run": record["failed_holding_run"], "execution_ready": False}
+    return {
+        "paths": paths,
+        "failed_run": record["failed_holding_run"],
+        "execution_ready": False,
+    }
+
+
+class PreservedStopCustody:
+    """Keep the consumed artifacts available to the separate recovery owners."""
+
+    def __init__(self, review, scope, manifest_path, manifest_sha256):
+        self._manifest = _PinnedFile(Path(manifest_path), manifest_sha256)
+        plan = review_preserved_stop(review, scope, self._manifest.path, self._manifest.digest)
+        record = _read(self._manifest)
+        self._review = review
+        self._paths = plan["paths"]
+        self._paths_hash = checksum(self._paths)
+        cloud = review.runtime / ".local/cloud"
+        files = record["pinned_files"]
+        key = "writer-preserved-window-" + scope["installation_receipt_sha256"]
+        operator = next(
+            Path(p).parent
+            for p in files
+            if Path(p).name == "preparation.json"
+            and Path(p).parent.parent == cloud / "writer-preserved-preparations"
+        )
+        creation = (
+            cloud
+            / "holder-creation-replacements"
+            / checksum(review.binding)
+            / review._json("creation")["scope_sha256"]
+            / "creation.json"
+        )
+        delivery = operator.with_name(operator.name + ".delivery") / "delivery.json"
+        claim = operator.with_name(operator.name + ".claim.json")
+        self.claim = _PinnedFile(claim, files[str(claim)])
+        self.creation = _PinnedFile(creation, files[str(creation)])
+        self.delivery = _PinnedFile(delivery, files[str(delivery)])
+        self._progress = _PinnedFile(
+            cloud / (key + ".progress.json"), files[str(cloud / (key + ".progress.json"))]
+        )
+        self._pins = self._manifest, self.claim, self.creation, self.delivery, self._progress
+
+    @property
+    def digest(self):
+        return self._manifest.digest
+
+    def path(self, kind):
+        require(checksum(self._paths) == self._paths_hash, "preserved_stop_paths_changed")
+        return Path(self._paths[kind])
+
+    @custody_read
+    def current(self):
+        require(
+            (self._manifest, self.claim, self.creation, self.delivery, self._progress) == self._pins,
+            "preserved_stop_pins_changed",
+        )
+        for pin in self._pins:
+            pin.read()

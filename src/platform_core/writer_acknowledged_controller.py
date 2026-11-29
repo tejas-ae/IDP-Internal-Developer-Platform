@@ -39,6 +39,7 @@ def prepare_acknowledged_holder(
     tls_context,
     checkpoint=None,
     preparation_budget=None,
+    successor=None,
 ):
     require(
         isinstance(stack, ExitStack)
@@ -59,6 +60,11 @@ def prepare_acknowledged_holder(
     preparation.match_creation(client.creation)
     preparation.match_sources(preparation.selection, preparation.catalog, sources)
     require(
+        (successor is not None)
+        == (type(preparation) is PreservedLaunchPreparation and preparation.recovery_parent is not None),
+        "writer_acknowledged_controller_recovery_reservation",
+    )
+    require(
         (preparation_budget is not None) == (type(preparation) is PreservedLaunchPreparation),
         "writer_acknowledged_controller_original_budget",
     )
@@ -72,7 +78,12 @@ def prepare_acknowledged_holder(
         **attachment_options,
     )
     handoff = PreparedSecretRelease(
-        client, sources, configuration, preparation=preparation, preparation_budget=preparation_budget
+        client,
+        sources,
+        configuration,
+        preparation=preparation,
+        preparation_budget=preparation_budget,
+        **({"successor": successor} if successor is not None else {}),
     ).reserve()
     operator = stack.enter_context(
         OriginalWriterOperator(

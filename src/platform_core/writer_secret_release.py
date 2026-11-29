@@ -41,16 +41,22 @@ class PreparedSecretRelease:
         )
         creation = client.creation
         retained = False
+        preserved = False
         if successor is not None:
             from platform_core.unstarted_secret_reservation import UnstartedSecretReservation
             from platform_core.writer_binding_successor import BindingPreparationSuccessor
+            from platform_core.writer_preserved_launch import PreservedLaunchPreparation
+            from platform_core.writer_preserved_verification import PreservedConfigurationReservation
             from platform_core.writer_retained_account import _RetainedConfigurationReservation
             from platform_core.writer_retained_native import RetainedPreparation
             from platform_core.writer_unsent_binding import UnsentBindingSecretReservation
             from platform_core.writer_unstarted_recovery import UnstartedPreparationSuccessor
 
             retained = type(preparation) is RetainedPreparation
-            if retained or type(preparation) is BindingPreparationSuccessor:
+            preserved = (
+                type(preparation) is PreservedLaunchPreparation and preparation.recovery_parent is not None
+            )
+            if retained or preserved or type(preparation) is BindingPreparationSuccessor:
                 preparation.match_creation(creation)
             require(
                 (
@@ -59,13 +65,17 @@ class PreparedSecretRelease:
                     and preparation.account._configuration is not None
                     and successor is preparation.account._configuration[0]
                     and successor.custody is preparation.custody
-                    or not retained
+                    or preserved
+                    and type(successor) is PreservedConfigurationReservation
+                    and successor is preparation._configuration
+                    and successor.custody is preparation.configuration_custody
+                    or not (retained or preserved)
                     and type(successor) in {UnstartedSecretReservation, UnsentBindingSecretReservation}
                 )
                 and successor.custody.creation is creation,
                 "secret_release_original_successor",
             )
-            if retained:
+            if retained or preserved:
                 preparation.match_sources(creation.selection, creation.plan.catalog, sources)
             if type(successor) is UnsentBindingSecretReservation:
                 successor.recovery.match(preparation, creation)
@@ -78,6 +88,8 @@ class PreparedSecretRelease:
                     and (
                         retained
                         and preparation.predecessor is creation.replacement.writer_preparation
+                        or preserved
+                        and preparation.recovery_parent is creation.replacement.writer_preparation
                         or type(preparation) in {UnstartedPreparationSuccessor, BindingPreparationSuccessor}
                         and preparation.retained_preparation is creation.replacement.writer_preparation
                     )
@@ -121,7 +133,7 @@ class PreparedSecretRelease:
         if successor is not None:
             successor.bind(self)
         self._current()
-        if retained:
+        if retained or preserved:
             # The retained account rendered this exact body and reserved its hash
             # after validating publisher and runner observations. Keep the original
             # sources and clock, and let assembly refresh runner authority as usual.

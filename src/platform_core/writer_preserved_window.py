@@ -147,6 +147,19 @@ class PreservedWriterWindow:
         creation = self.client.creation
         preparation.unprogressed()
         preparation.match_creation(creation)
+        if preparation.recovery_parent is not None:
+            require(
+                proposal.get("stopped_writer_manifest_sha256") == preparation.stopped.digest
+                and proposal["creation_record_sha256"] == preparation.stopped.creation.digest,
+                "preserved_window_stopped_custody_changed",
+            )
+            preparation.configuration_custody.observe()
+        else:
+            require(
+                proposal.get("stopped_writer_manifest_sha256") is None
+                and creation._read()["slots"]["secret"] is None,
+                "preserved_window_configuration_already_claimed",
+            )
         result = self._fresh_scope()
         require(type(result) is dict and result == proposal, "preserved_window_fresh_scope_changed")
         require(
@@ -161,7 +174,6 @@ class PreservedWriterWindow:
             and proposal["delivery_scope_sha256"] == self.delivery.scope_hash
             and proposal["workflow_id"] == self.delivery.workflow_id
             and proposal["deployment_sha256"] == checksum(self.deployment.selected)
-            and creation._read()["slots"]["secret"] is None
             and self.client.startup.state == self.client.release.state == "prepared"
             and not self.delivery.used,
             "preserved_window_fresh_inputs_changed",
@@ -256,6 +268,15 @@ def execute_preserved_window(
     root = prep.selection.root / ".local/cloud"
     _private_directory(root)
     key = "writer-preserved-window-" + proposal["installation_receipt_sha256"]
+    if proposal.get("stopped_writer_manifest_sha256") is not None:
+        require(
+            prep.recovery_parent is not None
+            and proposal["stopped_writer_manifest_sha256"] == prep.stopped.digest,
+            "preserved_window_original_stopped_entry",
+        )
+        # The directory key comes from the consumed records, independent of
+        # the manifest encoding or a later proposal's source or cache generation.
+        key += "-" + prep.stopped.path("coordinator").name
     entry = root / (key + ".entry.json")
     progress = root / (key + ".progress.json")
     cache_dir = root / (key + ".cache")
