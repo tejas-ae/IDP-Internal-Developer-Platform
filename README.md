@@ -1,14 +1,22 @@
 # Internal Developer Platform
 
-**An open-source reference platform for enterprise self-service delivery on Kubernetes.**
+**A free, self-hosted internal developer platform for organizations of any size.**
 
-Give developers a single place to request, release, and inspect a service. Give platform operators the evidence to answer what changed, what is running, and what to do when a deployment is interrupted. The project is MIT-licensed and free to use, adapt, and self-host. Teams can adopt the whole reference stack or reuse individual patterns in their existing platforms.
+Give developers one place to request, release, and inspect a service. Give platform operators a record of what changed, what is running, and how to recover when delivery is interrupted.
 
-[Try the demo](#try-the-demo) · [Explore the architecture](#architecture) · [Review the evidence](#what-we-verified) · [Evaluate for your organization](#adoption-guide)
+[Why this exists](#why-this-exists) · [Try the demo](#try-the-demo) · [Explore the architecture](#architecture) · [Review the evidence](#what-we-verified) · [Evaluate for your organization](#adoption-guide)
 
 ![Developer portal showing a service lifecycle, its accepted request, and the evidence inspector](evidence/developer-portal/screenshots/Screenshot%202026-10-20%20at%2012.16.36%E2%80%AFAM.png)
 
 *The local developer portal in demo mode. The example data works without AWS credentials.*
+
+## Why this exists
+
+Platform teams keep rebuilding the same connections between identity, service templates, infrastructure, CI, and deployment. The hard part shows up after the first successful release, when permissions drift, a worker loses its reply, or the deployment system and the endpoint disagree. A proprietary control plane can also tie that workflow to a vendor's APIs, licensing, and release schedule.
+
+**The goal is to give every organization an end-to-end platform it can own.** This repository connects the developer portal and CLI to durable workflows, reviewed Terraform execution, digest-pinned builds, GitOps delivery, and endpoint verification. It includes a retirement protocol with ordered cleanup and recorded proof. Teams can run the reference stack, integrate individual components, or use the architecture and runbooks to build their own.
+
+The platform code is [MIT-licensed](LICENSE). Organizations can use and adapt it without license or seat fees, with their own infrastructure and operating costs. The verified cloud implementation uses AWS and GitHub Actions, and the local demo is available to anyone with Node.js.
 
 ## What teams can use
 
