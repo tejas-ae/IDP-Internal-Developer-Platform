@@ -16,7 +16,7 @@ Platform teams keep rebuilding the same connections between identity, service te
 
 **The goal is to give every organization an end-to-end platform it can own.** This repository connects the developer portal and CLI to durable workflows, reviewed Terraform execution, digest-pinned builds, GitOps delivery, and endpoint verification. It includes a retirement protocol with ordered cleanup and recorded proof. Teams can run the reference stack, integrate individual components, or use the architecture and runbooks to build their own.
 
-The platform code is [MIT-licensed](LICENSE). Organizations can use and adapt it without license or seat fees, with their own infrastructure and operating costs. The verified cloud implementation uses AWS and GitHub Actions, and the local demo is available to anyone with Node.js.
+The platform code is licensed under [Apache 2.0](LICENSE). Organizations can use and adapt it without license or seat fees, with their own infrastructure and operating costs. The verified cloud implementation uses AWS and GitHub Actions, and the local demo is available to anyone with Node.js.
 
 ## What teams can use
 
@@ -195,4 +195,4 @@ Reproducible issues, improvements to the developer experience, new template prop
 
 ## License
 
-[MIT](LICENSE)
+[Apache License 2.0](LICENSE)
