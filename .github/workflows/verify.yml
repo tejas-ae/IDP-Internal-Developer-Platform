@@ -1,22 +1,9 @@
 name: Verify platform
 
 on:
+  # Every commit of main gets an answer. Usually the files were tested before, and it takes seconds.
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/**'
-      - 'deploy/**'
-      - 'infra/**'
-      - 'migrations/**'
-      - 'scripts/**'
-      - 'src/**'
-      - 'templates/**'
-      - 'tests/**'
-      - 'pyproject.toml'
-      - 'uv.lock'
-      - '.python-version'
-      - '.env.example'
-      - 'Makefile'
   pull_request:
     paths:
       - '.github/workflows/**'
@@ -43,8 +30,8 @@ concurrency:
 
 jobs:
   known:
-    name: Look for a result of this exact content
-    # Only after a merge. A pull request and a run by hand always do the whole work.
+    name: Look for a result of the same files
+    # Only on main. A pull request and a run by hand always do the whole work.
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -59,21 +46,27 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Find the pull request run that tested the same commit and the same files
+      - name: Find a passed run that tested the same files and is part of main
         id: look
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          actions="repos/$GITHUB_REPOSITORY/actions"
-          tree=$(git rev-parse 'HEAD^{tree}')
-          run=$(gh api "$actions/artifacts?name=verified-$tree&per_page=100" --jq "[.artifacts[]
+          repository="repos/$GITHUB_REPOSITORY"
+          key=$(scripts/ci_content_key.sh)
+          found=$(gh api "$repository/actions/artifacts?name=verified-$key&per_page=100" --jq '.artifacts[]
             | select(.expired == false) | .workflow_run
-            | select(.head_sha == \"$GITHUB_SHA\" and .head_repository_id == .repository_id) | .id] | first // empty")
-          test -n "$run" || exit 0
-          passed=$(gh api "$actions/runs/$run" --jq '.path == ".github/workflows/verify.yml" and .status == "completed" and .conclusion == "success"')
-          test "$passed" = true || exit 0
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          echo "This exact content passed every check in [run $run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run)." >> "$GITHUB_STEP_SUMMARY"
+            | select(.head_repository_id == .repository_id) | "\(.id):\(.head_sha)"')
+          for entry in $found; do
+            run=${entry%%:*}
+            passed=$(gh api "$repository/actions/runs/$run" --jq '.path == ".github/workflows/verify.yml" and .status == "completed" and .conclusion == "success"')
+            # Only the workflow of a commit that was merged can have produced this result.
+            place=$(gh api "$repository/compare/${entry##*:}...$GITHUB_SHA" --jq .status)
+            if [ "$passed" = true ] && { [ "$place" = ahead ] || [ "$place" = identical ]; }; then
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              echo "The same files passed every check in [run $run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run)." >> "$GITHUB_STEP_SUMMARY"
+              break
+            fi
+          done
 
   unit:
     name: Unit tests, part ${{ matrix.part }} of 4
@@ -208,11 +201,11 @@ jobs:
         run: |
           uv run --locked python scripts/ci_python_check.py --combine .local/ci/parts
           cp .local/ci/parts/part-checks/*.json .local/ci/
-          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
-      - name: Preserve only verification reports, under the name of the tested files
+          echo "key=$(scripts/ci_content_key.sh)" >> "$GITHUB_OUTPUT"
+      - name: Preserve only verification reports, under the key of the tested files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: verified-${{ steps.result.outputs.tree }}
+          name: verified-${{ steps.result.outputs.key }}
           path: |
             .local/ci/tests.xml
             .local/ci/image-check.json

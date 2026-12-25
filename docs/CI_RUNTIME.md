@@ -8,8 +8,8 @@ flowchart LR
     PR --> D["Catalog, Terraform,<br/>images"]
     U --> C["Proof: every collected test<br/>ran exactly once"]
     D --> C
-    C --> R[("Result, named after<br/>the tested files")]
-    M["Merge to main"] --> K{"Same commit and<br/>same files tested?"}
+    C --> R[("Result, under the key<br/>of the tested files")]
+    M["Every commit on main"] --> K{"Same files tested by a<br/>commit that is in main?"}
     R -.-> K
     K -->|yes| S["Passed, with a link<br/>to that run"]
     K -->|no| U
@@ -17,9 +17,16 @@ flowchart LR
 
 - **Equal parts.** Machine *n* of 4 takes every fourth test. Slow tests are usually neighbours, so each machine gets its share of them.
 - **Nothing gets lost.** The last job counts what pytest collects and compares it with the reports of all machines. One test missing, repeated, failed or skipped, and the result does not exist.
-- **Nothing is tested twice.** The result carries the Git tree of the files that were tested. After a fast-forward merge, `main` has the same commit and the same tree, so it takes over the result. If the pull request was behind `main`, the trees differ and everything runs again. A run that is started by hand always does the whole work.
+- **Nothing is tested twice.** The result is stored under [one key for all files that a check reads](../scripts/ci_content_key.sh). `main` takes it over if its files have the same key and the tested commit is part of its history. A change in the documentation does not change the key, so `main` stays checked and [requests from the portal](SERVICE_REQUESTS.md) can go on. If somebody else's code was merged in between, the key differs and everything runs again. A result expires after 14 days, and a run that is started by hand always does the whole work.
 
-The parts need a few more minutes in total, because each machine prepares itself. The run on `main` that is not needed any more saves much more than that.
+| Same day, nearly the same tests | Waiting | Minutes that GitHub counts |
+| --- | ---: | ---: |
+| One machine, two runs | 51 and 65 min | 52 and 65 |
+| Five machines, two runs | 14.5 and 12.5 min | 56 and 52 |
+| `main` after the merge, before | another 51 to 65 min | another 52 to 65 |
+| `main` after the merge, now | 12 seconds | 1 |
+
+Splitting does not save minutes, because each machine has to prepare itself. Not testing the same files twice does. Before the split, about three quarters of the time went into one old test file. [Runs with five machines](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51818209286) · [first reused result](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51824816636)
 
 [Workflow](../.github/workflows/verify.yml) · [Test runner](../scripts/ci_python_check.py) · [Its tests](../tests/test_ci_python_check.py)
 
