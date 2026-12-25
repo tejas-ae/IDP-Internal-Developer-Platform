@@ -93,7 +93,16 @@ class OperatorWriter:
             and binding["mode"] in {"create", "delete"}
             and isinstance(binding["profile"], str)
             and binding["profile"]
-            in {"identity", "recovery", "publisher", "oidc", "service", "routing-controller", "routing"}
+            in {
+                "identity",
+                "recovery",
+                "publisher",
+                "oidc",
+                "service",
+                "routing-controller",
+                "routing",
+                "template",
+            }
             and (
                 binding["service_id"] is None
                 if binding["profile"] in {"oidc", "routing-controller"}

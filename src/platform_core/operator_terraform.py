@@ -594,7 +594,9 @@ def apply(profile, service_id, checksum, removal=None):
         return admitted_apply(profile, service_id, directory, recovery, record, backend, pool, removal)
 
 
-def admitted_apply(profile, service_id, directory, recovery, record, backend, pool, removal=None):
+def admitted_apply(
+    profile, service_id, directory, recovery, record, backend, pool, removal=None, folder=None
+):
     """Internal launch after source, plan, actor and catalog identity checks."""
     attempt = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     binding = {
@@ -603,7 +605,7 @@ def admitted_apply(profile, service_id, directory, recovery, record, backend, po
     }
     command = [
         "terraform",
-        "-chdir=" + PROFILES[profile],
+        "-chdir=" + (folder or PROFILES[profile]),
         "apply",
         "-input=false",
         "-no-color",
