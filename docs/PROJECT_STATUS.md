@@ -4,13 +4,13 @@
 
 Updated December 25, 2026.
 
-**The platform runs in a new AWS account, without a service so far.** The state bucket, the cluster, Argo CD and routing were created on December 25, 2026 with the [install guide](AWS_INSTALL.md). [Reports and times](../evidence/aws-install/README.md). The first service is next. The earlier demonstration environment was torn down on November 29.
+**The platform runs in a new AWS account, with its first service.** Everything was created on December 25, 2026 with the [install guide](AWS_INSTALL.md), and every step worked on the first attempt. [Reports and times](../evidence/aws-install/README.md). The second release is next. The earlier demonstration environment was torn down on November 29.
 
 | Area | State | Evidence |
 | --- | --- | --- |
 | Identity, API, catalog and workflow recovery | Implemented | Local and automated checks |
 | AWS foundations | Running in the new account since December 25 | [Rebuild](../evidence/aws-install/README.md) |
-| Service create and second release | Verified in two earlier accounts. Next in the new account | [Create](../evidence/aws-rebuild/service-create/README.md) · [Release](../evidence/aws-rebuild/service-release/README.md) |
+| Service create and second release | Verified in two earlier accounts. In the new account the first service is created and verified, and the release is next | [Create](../evidence/aws-rebuild/service-create/README.md) · [Release](../evidence/aws-rebuild/service-release/README.md) |
 | Developer portal | Implemented | [Portal checks](../evidence/developer-portal/README.md) |
 | Writer denial | Implemented and simulated. No live attempt reached a denial check | [Acceptance tracker](COMPLETION.md) |
 | Terraform state-lock handoff | Implemented and tested with a real catalog and a simulated S3 lock. Not used live yet | [Lock handoff](STATE_LOCK_HANDOFF.md) |

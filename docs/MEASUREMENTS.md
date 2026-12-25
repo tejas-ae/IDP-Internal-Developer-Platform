@@ -135,3 +135,16 @@ The local 199-case group ran in 0.631 seconds, including 47 new cases and three 
 ## Approved local admission maintenance interval
 
 One actual controller execution took **6.780 seconds**, from `2026-10-18T13:03:18.341992+00:00` through `2026-10-18T13:03:25.124015+00:00` (monotonic elapsed). It includes fresh backups, two selected worker stops, temporary database admission closure, two additive migrations, reopening, compatible starts, poller/readback gates and selector publication. It excludes code preparation, CI, review and independent postcheck. Exact admission downtime, active human effort and a comparable manual baseline remain unmeasured. It is not service provisioning/deployment/recovery latency, savings or an AWS charge sample. [Bound receipt](../evidence/service-deletions/catalog-adoptions/fb567a64079b.json).
+
+## First service in the third account
+
+Source `6045290`, fixture `9fe8ac1f4aa0`, December 25, 2026. One actual create on the first attempt, without an injected fault.
+
+| Interval | Seconds | Boundary |
+| --- | ---: | --- |
+| Request to verified result | 449.686 | Catalog acceptance through the catalog's successful result, same database clock |
+| Publication to verified result | 316.952 | Before the hosted build is dispatched through the original workflow result |
+| Public address | 16.311 | Waiting for the expected version after the route existed |
+| Whole command | 468 | Including its own preconditions and the report |
+
+The November create has the same first two boundaries with 353.726 and 268.740 seconds. The runs differ in account, date and hosted runner, so they show the range of two samples and no trend. Active human time was not measured. [Report](../evidence/aws-install/aws-create-check.json)

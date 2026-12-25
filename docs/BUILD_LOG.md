@@ -2176,3 +2176,14 @@ The first portal worked, but its most important part, the way of a request, was 
 The request logic, the API contracts and the sign-in did not change. The tests for linked views were adapted to the new markup and still protect the same behavior. New cases check the sentence under the service name and that the scene shows exactly the steps and states of the page.
 
 Two problems only showed up in the running page. On a phone, the button for a new service had lost its name for screen readers together with its text. And on a high-resolution display the scene ran at 39 frames per second, because it drew four times the pixels. It now has a fixed pixel budget and runs at 60 there.
+
+
+## Create the first service in the new account
+
+Date: December 25, 2026, America/New_York.
+
+The complete checks passed on `main` at `6045290` in [65 minutes](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51746973481), and the first service was created from exactly that commit. All five checks passed on the first attempt. [Report](../evidence/aws-install/aws-create-check.json)
+
+It took 7 minutes and 30 seconds from the accepted request to the verified result. The restricted runner created the repository and identities, [GitHub Actions built the image](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51758368804), Git received the digest, Argo CD started the Pod, and a new load balancer made it public. The address answered with the expected version and image. In November the same boundaries took 5 minutes and 54 seconds. Two runs say nothing about a trend.
+
+The portal showed the request while it was running and the recorded result afterwards, signed in through its normal client.

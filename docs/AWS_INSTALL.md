@@ -23,7 +23,7 @@ Every command refuses the root user, because nothing can limit it.
 2. In a terminal, run `aws login --profile idp-rebuild` and sign in as that user in the browser.
 3. Check that `aws sts get-caller-identity --profile idp-rebuild` ends with `user/<name>` and not with `root`.
 
-There is no access key to store. By default the session renews itself for 12 hours, then you sign in again. Steps 2 to 6 [ran with such a profile](../evidence/aws-install/README.md) on December 25, 2026, including Terraform's remote state. The first service and the release are still to come.
+There is no access key to store. By default the session renews itself for 12 hours, then you sign in again. Steps 2 to 7 [ran with such a profile](../evidence/aws-install/README.md) on December 25, 2026, including Terraform's remote state. The second release is still to come.
 
 ## 1. A separate checkout
 

@@ -5,8 +5,8 @@ Full project acceptance is still pending. Keep the existing roadmap order and di
 | Acceptance item | Verified position | Remaining condition |
 | --- | --- | --- |
 | Local development, API, catalog and workflow recovery | Implemented and covered by complete source verification | Preserve reproducible setup and independent learning/reproduction evidence |
-| AWS foundations and delivery | Created and verified in two earlier accounts. [Running in the new account](../evidence/aws-install/README.md) with fresh identities and state | Create the first service there |
-| Actual service create and subsequent release | Verified in both accounts | Repeat in the new account; keep actual facts separate from later removal intent and historical observations |
+| AWS foundations and delivery | Created and verified in two earlier accounts. [Running in the new account](../evidence/aws-install/README.md) with fresh identities and state | Keep it running until the owner decides otherwise |
+| Actual service create and subsequent release | Verified in both earlier accounts. [Created in the new account](../evidence/aws-install/aws-create-check.json) on December 25 | A second release in the new account; keep actual facts separate from later removal intent and historical observations |
 | Developer portal | Implemented, connected read-only workspaces and scoped browser/accessibility checks recorded | Final owner screenshots/video; VoiceOver remains deferred by owner choice |
 | CI runtime | 5,747 Python / 49 Terraform / 28 container checks [pass](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51739240600) at `42d3169`. The earlier `7a764a4` run stopped on one timing-sensitive test, since corrected | Keep `main` green. A second release needs a second verified commit |
 | Retained helper recovery | Closed with the retired environment. The successor never started, and its records are kept as history | A first attempt in the new account with its own identities and records |
