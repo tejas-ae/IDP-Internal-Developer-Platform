@@ -29,7 +29,7 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 | 7 | Requests, **Compare requests** open | Both requests with their commits and image digests | What changed between the two, without calling it faster or slower |
 | 8 | Architecture, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
 | 9 | Overview in the light theme, and once in a narrow window | The same service | Both themes and the phone layout |
-| 10 | Overview after the removal | The delete request with its three steps | The removal was verified by a separate check |
+| 10 | Overview after the deletion | **Deleted**, with its three steps | The removal was verified by a separate check |
 | 11 | Overview of `test-service`, first step chosen, any time | **Completed**, create, generation 1, all shapes filled | A request from the portal that became a running service without a typed command |
 
 ## The video
@@ -45,7 +45,7 @@ About five minutes, in your own words. Say what is recorded and what is not.
 | 5 | Services | Asking for a service and seeing it healthy are two different facts |
 | 6 | Requests, compared | Two generations of the same service, with the same owner and address |
 | 7 | Architecture | The runner may change infrastructure, the publisher may push images, and neither may do both |
-| 8 | Overview after the removal, if it happened | Both writers are blocked first, then things go in order, and a second program looks for leftovers |
+| 8 | The delete dialog, then the overview after the deletion, if it happened | The name has to be typed. Both writers are blocked first, then things go in order, and a second program looks for leftovers |
 
 Chapters and the transcript come from the finished recording, never from this plan. Look through the video for private information before it leaves your Mac.
 

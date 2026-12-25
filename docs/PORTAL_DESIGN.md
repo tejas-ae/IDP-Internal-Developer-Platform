@@ -30,6 +30,8 @@ A shape is filled when the catalog keeps a fact for exactly this step. The API s
 ## Rules
 
 - Color is used for state only. Shape and words always say the same thing.
+- The dark theme is black, not gray, so an OLED screen switches those pixels off. A thin edge separates a surface from the page. Only the current step and the status dots glow.
+- Deleting is easy to find and hard to do by accident. The button is small and quiet, and the dialog waits for the typed name.
 - The shapes are the buttons. There is no second control for the same thing.
 - The page opens on the step that the record names as the current one.
 - Text that explains a limit stays on the page, in plain words and next to the fact it limits.
