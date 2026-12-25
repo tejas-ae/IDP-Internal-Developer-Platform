@@ -32,6 +32,7 @@ import service_removal as command
 
 from platform_core import removal_audit
 from platform_core.delete_execution import STEPS, DeleteCatalog
+from platform_core.deletion_inventory import catalog_boundary
 from platform_core.runner_contract import Rejected
 from platform_core.service_removal import RemovalCatalog
 
@@ -183,6 +184,24 @@ def test_the_commands_remove_the_service_and_keep_its_history(database, service,
     ]
     with pytest.raises(Rejected, match="removal_is_not_running"):
         command.remove(service, checksum)
+
+
+def test_the_inventory_fits_before_and_after_the_real_request(database, created, before):
+    """The catalog changes more than the generation when it accepts a deletion, so it has to say so itself."""
+    operation = created["operation"]
+    journal = {
+        "service_id": created["service"],
+        "denied_service_id": operation,
+        "operation_id": operation,
+        "create_operation_id": operation,
+        "generation": 1,
+    }
+    [result] = [r["result"] for r in before["operations"] if r["id"] == operation]
+    assert catalog_boundary(before, journal, result)["state"] == "provisioned"
+    request_change(database, created["service"], kind="delete")
+    with psycopg.connect(database.conninfo("owner")) as c:
+        asked = command.preparation.catalog_rows(c)
+    assert catalog_boundary(asked, journal, result) == catalog_boundary(before, journal, result)
 
 
 def test_a_deletion_from_the_portal_runs_to_its_end(database, service, monkeypatch, capsys):

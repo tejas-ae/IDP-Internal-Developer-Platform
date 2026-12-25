@@ -213,13 +213,14 @@ def catalog_boundary(rows, journal, previous):
     operations = sorted(
         (r for r in rows["operations"] if r["service_id"] == sid), key=lambda r: r["generation"]
     )
-    # The developer may already have asked for the removal. That changes nothing until somebody starts it.
+    # The developer may already have asked for the removal. Nothing happens until somebody starts it, but
+    # the catalog forgets the health with every new request. The verified result below still proves it.
     asked = bool(operations) and operations[-1]["kind"] == "delete" and operations[-1]["state"] == "accepted"
     finished = operations[:-1] if asked else operations
     require(
         s["generation"] == generation + asked
         and s["desired_state"] == ("absent" if asked else "present")
-        and s["observed_health"] == "healthy",
+        and s["observed_health"] == ("unknown" if asked else "healthy"),
         "delete_inventory_catalog_intent_changed",
     )
     expected = [(journal["create_operation_id"], "create", "succeeded", 1)]
