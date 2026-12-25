@@ -15,6 +15,7 @@ from platform_core.cloud_bootstrap import ROOT
 from platform_core.cloud_foundation import committed
 from platform_core.deletion_inventory import require
 from platform_core.holder_image import COMMAND, LABEL, checksums, dependency_paths, owned_container, stage
+from platform_core.runner_contract import Rejected
 
 PROBE = r"""
 import hashlib,importlib,json,os,pathlib,subprocess,uuid
@@ -274,7 +275,8 @@ def check(output):
         require(checksums(ROOT, inputs) == snapshot, "holder_image_source_changed_after_build")
     except Exception as error:
         report["failure_type"] = type(error).__name__
-        if isinstance(error, RuntimeError):
+        # Both only carry fixed names of steps, never output of a program.
+        if isinstance(error, (RuntimeError, Rejected)):
             report["failure_step"] = str(error)
     finally:
         try:
