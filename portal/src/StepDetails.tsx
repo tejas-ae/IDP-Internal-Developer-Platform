@@ -141,7 +141,7 @@ export function StepDetails({
               <p className="fine">
                 {demo
                   ? "An illustrative example. The timeline belongs to demo playback."
-                  : "A current catalog snapshot. Earlier steps are not inferred as completed."}
+                  : "A current catalog snapshot. A filled step has a record of its own."}
               </p>
             </div>
           ) : tab === "Activity" ? (
