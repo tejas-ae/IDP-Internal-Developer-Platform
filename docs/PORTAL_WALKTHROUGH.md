@@ -16,12 +16,12 @@ Start the portal API and the portal as in [step 9 of the install guide](AWS_INST
 
 On a Mac press **Shift-Command-4**, then the **space bar**, and click the browser window. Move the pointer out of the way first.
 
-Put the files into `evidence/developer-portal/screenshots/` with the names they got. Do not rename, crop or edit them. Two files are better than one that is hard to read. Keep passwords, the sign-in page, account numbers, addresses of the load balancer and other windows out of the picture.
+Put the files into `evidence/developer-portal/screenshots/` with the names they got. Do not rename, crop or edit them. Two files are better than one that is hard to read. Keep passwords, the sign-in page, account numbers, addresses of the load balancer and other windows out of the picture. The address of a service stands below its last step only, so choose another step first.
 
 | # | Page | What must be visible | What it shows |
 | --- | --- | --- | --- |
-| 1 | Overview | Service name, **Completed**, release, generation 2, all shapes filled | Every step of the second release has its own record |
-| 2 | Overview, tab **Evidence** | The recorded outcome with its time and commit | Where the statement comes from |
+| 1 | Overview, first step chosen | Service name, **Completed**, release, generation 2, all shapes filled | Every step of the second release has its own record |
+| 2 | Overview, step **Publish & promote**, tab **Evidence** | The commits and the image digest | Where the statement comes from |
 | 3 | Overview, scrolled down | The four numbers, **What happened** and **Requests** | The first thing a team looks at in the morning |
 | 4 | Services | The cards with **Healthy now** and the time of the last check | The API asks the running services itself and says when it did |
 | 5 | Services, scrolled down | Intent on the left, last observation on the right | What was asked for and what was seen stay apart |
@@ -30,7 +30,7 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 | 8 | Architecture, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
 | 9 | Overview in the light theme, and once in a narrow window | The same service | Both themes and the phone layout |
 | 10 | Overview after the removal | The delete request with its three steps | The removal was verified by a separate check |
-| 11 | Overview of `test-service`, any time | **Completed**, create, generation 1. Not scrolled down, since the address follows there | A request from the portal that became a running service without a typed command |
+| 11 | Overview of `test-service`, first step chosen, any time | **Completed**, create, generation 1, all shapes filled | A request from the portal that became a running service without a typed command |
 
 ## The video
 
