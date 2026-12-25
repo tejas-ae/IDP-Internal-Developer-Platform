@@ -1,0 +1,42 @@
+{
+  "classification": "Real AWS runtime experiment with disposable fixtures",
+  "source_commit": "42d3169d62b7f59cbd7f13bceb9225f66f0a3cb8",
+  "input_checksums": {
+    "scripts/cloud_runtime_check.py": "598667b59552e158be50b5abdf8b3bad284ebcece75cf9da82a9f19c2b95de32",
+    "src/platform_core/cloud_foundation_status.py": "8425e199f81b2ad6c2a7694844bf357b540d9ca34743c10d62b0d88d9141bfcd",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d",
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0"
+  },
+  "fixture_id": "090ce92b4afc",
+  "started_at": "2026-12-25T07:11:23.916381+00:00",
+  "region": "us-east-1",
+  "source_image": "docker.io/library/busybox@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4",
+  "image_registry": "private regional ECR",
+  "regional_manifest_digest": "sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4",
+  "checks": {
+    "restricted_namespace_rejects_privileged_pod": true,
+    "cluster_dns_resolves": true,
+    "allowed_http_returns_exact_fixture": true,
+    "unapproved_http_times_out": true,
+    "ordinary_probe_metadata_http_times_out": true,
+    "one_gib_encrypted_gp3_owned_volume": true,
+    "data_survives_pod_replacement": true,
+    "fixture_ebs_volume_removed": true,
+    "fixture_namespace_and_class_removed": true
+  },
+  "measurements": {
+    "dns_seconds": 1.1470008329997654,
+    "allowed_http_seconds": 1.2192613750012242,
+    "denied_http_seconds": 4.110596375001478,
+    "metadata_denial_seconds": 4.117677916998218,
+    "volume_provision_and_mount_seconds": 14.759950583000318,
+    "pod_replacement_and_data_check_seconds": 8.054676874999132
+  },
+  "success": true,
+  "limits": [
+    "Pod replacement proves retained-volume data, not backup restoration or zone recovery.",
+    "Probe traffic denial does not establish independent IMDS hop-limit enforcement.",
+    "This does not prove service runner IAM boundaries or the full application lifecycle."
+  ],
+  "finished_at": "2026-12-25T07:12:49.262689+00:00"
+}

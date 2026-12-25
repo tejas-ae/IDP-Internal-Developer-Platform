@@ -1,0 +1,26 @@
+{
+  "source_commit": "42d3169d62b7f59cbd7f13bceb9225f66f0a3cb8",
+  "input_checksums": {
+    "scripts/terraform_runner_image.py": "06a1fd09a9031c33e3e39b052577368d2e0abfd564d4dbc5d14519653661164d",
+    "src/platform_core/runner_image.py": "84343429a0a8bf3c9ef8fdd271ac7e3ff4077f706cef813d5f78adae632240a5",
+    "deploy/runner/Dockerfile": "48b49cb16c8ded173b850583f27d08330b46bbc7fe1221292170bc001e6669d9",
+    "deploy/runner/entry.py": "6826a853ac0fff12cbfc75406185e8eaf4571fdb95754b95b2a5d9827b7af6be",
+    "deploy/runner/terraform.rc": "9389c46e1dafdb09aec731506d87e92bf7986e330947faa8949f6b96fbaa4bb3",
+    "src/platform_core/runner_contract.py": "616047432eab04c2439ba766ead46af0eabc0778a3896f9ee069ab021c2d8961",
+    "src/platform_core/writer_samples.py": "ca0e86dd6b21c69d283788e7c85fe8e7325aa58e85b598e393ee4ddb424d8d97",
+    "infra/service/main.tf": "5c40e33204c35f45d0d684486427829954300ee493ec967733e858cc935e0111",
+    "infra/service/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af"
+  },
+  "fixture_id": "a9769c8c4d23",
+  "repository_name": "idp-check/a9769c8c4d23",
+  "created_at": "2026-12-25T07:14:09.477344+00:00",
+  "region": "us-east-1",
+  "platform": "linux/amd64",
+  "terraform_version": "1.15.8",
+  "aws_provider_version": "6.68.0",
+  "release_archives_verified": true,
+  "offline_nonroot_readonly_smoke_passed": true,
+  "repository_removed": false,
+  "image_pushed": true,
+  "image_digest": "sha256:84912becd593e1eeafb9958d1d1cfb27fda7add412c1346b8c43d4aadcaf1909"
+}

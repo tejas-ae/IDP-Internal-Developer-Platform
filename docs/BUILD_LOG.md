@@ -2152,3 +2152,16 @@ Five gaps showed up and are fixed in the guide. The private folder for the cloud
 The simulated answers for the removal were written by hand, so they were compared with the definitions that ship with the AWS CLI. All 25 fields exist there with the right type, and every AWS command in the source uses options that this CLI version knows.
 
 The operator of the new account signs in with `aws login` and is not the root user. The read-only preflight passes there, and the first plan lists six new storage resources.
+
+
+## Rebuild the platform in a new AWS account
+
+Date: December 25, 2026, America/New_York.
+
+The owner approved the rebuild, and steps 2 to 6 of the [install guide](AWS_INSTALL.md) ran in their order. It took 26 minutes from an empty account to a cluster with Argo CD and routing. The cluster and its network took 17 of them. The other parts came up within about a minute each. [Reports and times](../evidence/aws-install/README.md).
+
+All five Terraform plans only added resources. No step failed or had to be repeated. The guide's order was right, and a login session without an access key was enough for every step. The rule that lets the cluster load Argo CD's public images was already part of the first plan. In October it had to be added later.
+
+The optional check passed. Allowed traffic goes through, blocked traffic and the metadata address time out, and data on the encrypted disk is still there after its Pod was replaced. Its own test objects are removed.
+
+Three publishing secrets of the retired environment were still in the GitHub repository. They pointed at the environment that was torn down in November. The create step refuses to overwrite them, so they were deleted first. The next step is the first service. It needs a verified commit on `main`.

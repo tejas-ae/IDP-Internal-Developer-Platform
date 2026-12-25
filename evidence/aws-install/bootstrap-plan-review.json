@@ -1,0 +1,64 @@
+{
+  "classification": "operator plan; apply authorization comes from the task scope and explicit checksum",
+  "planned_at": "2026-12-25T06:45:00.676537+00:00",
+  "review_before": "2026-12-25T07:15:00.676537+00:00",
+  "source_commit": "42d3169d62b7f59cbd7f13bceb9225f66f0a3cb8",
+  "input_checksums": {
+    "infra/bootstrap/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/bootstrap/main.tf": "904ff82398e9a9301b3ceaea8e19f05d91645fab7f8181d55e769569effa2b20",
+    "infra/bootstrap/outputs.tf": "09aee2eb812b0c0aebd240d9aee1189b55df9647989cf56f2a81560e5df71310",
+    "infra/bootstrap/tests/storage.tftest.hcl": "c9e0128fae424f786aa14a29a0bab7d68dab29f107d7e57d39bca4b0020511f0",
+    "infra/bootstrap/variables.tf": "dfa8586094706bc88cf29c6be14b4f51f26506b3725dbae6efe341b76217b2cf",
+    "infra/bootstrap/versions.tf": "f97fe4397a0c6cffd109f0ad6a3369a8b826b937b398a87f419a68787b01e43e",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/tests/isolation.tftest.hcl": "c9ff0ebc6400da43dfbf362119be16514bd39458659df263d3341bfc85b76f12",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "scripts/cloud_bootstrap.py": "0fc1b037031498593c684836d41041633066e8d9213b6200de66474a138f312b",
+    "src/platform_core/cloud_bootstrap.py": "4768b87bbf9a699b0547fd2def9d4bb41bd31d593200008a7506ab7bc3e43ef2"
+  },
+  "region": "us-east-1",
+  "plan_sha256": "9bda473c0639fa1a481485690c6349275e6dc00abae93842afd9fccc9329dece",
+  "changes": [
+    {
+      "address": "aws_s3_bucket.state",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_ownership_controls.state",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_policy.state",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_public_access_block.state",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_server_side_encryption_configuration.state",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_s3_bucket_versioning.state",
+      "actions": [
+        "create"
+      ]
+    }
+  ],
+  "create_count": 6,
+  "update_count": 0,
+  "delete_count": 0,
+  "provider_account_guard_passed": true,
+  "apply_performed": false
+}

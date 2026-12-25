@@ -1,0 +1,35 @@
+{
+  "classification": "Real namespace-scoped headless Argo bootstrap on the retained AWS cluster",
+  "source_commit": "42d3169d62b7f59cbd7f13bceb9225f66f0a3cb8",
+  "input_checksums": {
+    "src/platform_core/cloud_delivery.py": "28a3849e552c2a9327bd4e72a7ce883b0cd966f24e6259aa1b9e8155872c302a",
+    "scripts/cloud_delivery.py": "49ed8de53fcb0b72772b77a8192836a2d7c8c3040e18649d0f620ed8237f573b",
+    "deploy/aws/gitops-lock.json": "75b736973ac8b2ecfd748f3879e9fff648bf48091334ef97fff653dc3d5231ec",
+    "deploy/local/delivery-lock.json": "6a87abe2f590932395a8f87b1c0b19d22e96dda4baf140b4f4e4256f9fff1b73"
+  },
+  "started_at": "2026-12-25T07:14:47.152207+00:00",
+  "finished_at": "2026-12-25T07:15:43.647417+00:00",
+  "argocd_version": "v3.5.5",
+  "controller_workloads": 3,
+  "namespaces": [
+    "argocd",
+    "idp-apps"
+  ],
+  "network_policies": 5,
+  "read_only_deploy_key_registered": true,
+  "deploy_key_public_sha256": "f683e8c13e0d3d747a1b137e5ba7d468026fca81068db995bb7a897a40675149",
+  "server_dry_run_passed": true,
+  "system_policies": {
+    "system_policy_count": 4,
+    "exact_policy_content_verified": true,
+    "dedicated_cluster_context_verified": true,
+    "system_policy_sha256": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0"
+  },
+  "success": true,
+  "limits": [
+    "Namespace permissions and traffic enforcement need the separate real application experiment.",
+    "Three single-replica components run on the retained node; this is not high availability.",
+    "No public UI, load balancer, application endpoint or full lifecycle is established by installation.",
+    "The read-only repository key and controller are retained; final shared teardown requires explicit owner approval."
+  ]
+}

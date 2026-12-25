@@ -1,11 +1,11 @@
 # Completion and retention
 
-Full project acceptance is still pending. Keep the existing roadmap order and distinguish implemented behavior, simulated checks and actual cloud evidence. The AWS demonstration environment was torn down on November 29, 2026, so its results are historical. Earlier one-use writer approvals are consumed. Provisioning a new account, live writer checks, service removal and any later teardown each need their own reviewed scope and explicit approval.
+Full project acceptance is still pending. Keep the existing roadmap order and distinguish implemented behavior, simulated checks and actual cloud evidence. The AWS demonstration environment was torn down on November 29, 2026, so its results are historical. Earlier one-use writer approvals are consumed. Building the platform in a new account was approved on December 25, 2026. Live writer checks, service removal and any later teardown each need their own reviewed scope and explicit approval.
 
 | Acceptance item | Verified position | Remaining condition |
 | --- | --- | --- |
 | Local development, API, catalog and workflow recovery | Implemented and covered by complete source verification | Preserve reproducible setup and independent learning/reproduction evidence |
-| AWS foundations and delivery | Created and verified in two accounts. Nothing is running now | Recreate in a new account with fresh identities and state |
+| AWS foundations and delivery | Created and verified in two earlier accounts. [Running in the new account](../evidence/aws-install/README.md) with fresh identities and state | Create the first service there |
 | Actual service create and subsequent release | Verified in both accounts | Repeat in the new account; keep actual facts separate from later removal intent and historical observations |
 | Developer portal | Implemented, connected read-only workspaces and scoped browser/accessibility checks recorded | Final owner screenshots/video; VoiceOver remains deferred by owner choice |
 | CI runtime | 5,747 Python / 49 Terraform / 28 container checks [pass](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51739240600) at `42d3169`. The earlier `7a764a4` run stopped on one timing-sensitive test, since corrected | Keep `main` green. A second release needs a second verified commit |

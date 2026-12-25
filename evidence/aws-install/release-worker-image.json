@@ -1,0 +1,40 @@
+{
+  "classification": "Actual local release-worker build and offline image checks; no workflow or AWS deployment",
+  "source_commit": "42d3169d62b7f59cbd7f13bceb9225f66f0a3cb8",
+  "input_checksums": {
+    "pyproject.toml": "20cc6f39cdfde39d447eb096f94a95a8a095ab4014787a7a5e7802e993f994d6",
+    "uv.lock": "bef34c4e2e4e0fcb7aeae007287b1244c024b0dd6803dc15193bced05790ba07",
+    "deploy/release-worker/Dockerfile": "eb03c5ae8b84ebb06d8f1a1c0629cd021953d9ae737b4abb2ad094d9c0f5a2c1",
+    "scripts/release_worker_image.py": "63bc2b9f2cf7f5910117c5ed82149321ba83c8e67f7fe50a80f1949313de2d4c",
+    "src/platform_core/__init__.py": "04f1c0d280fd52e878ce69d69c6591d5ff619ca4dc7d02c143b0f824dbd346ad",
+    "src/platform_core/config.py": "377c657041661f1959354181523bb2d5afbdf544391ffca1e4c4dc68a0c0770a",
+    "src/platform_core/telemetry.py": "b46452a427832f5f71ed8f02e1ae0d311af4d18aa9c881a97f02d602c980ee25",
+    "src/platform_core/workflow_catalog.py": "7a13ac66b8f1925c50700f5b1a386ff94af1c92fa5c16e98a45d60cd2bbe2761",
+    "src/platform_core/workflow_models.py": "3094e316126075d81cac7cc004d4366a7a9b48779cb53e854cb59ea2fd77a492",
+    "src/platform_core/release_execution.py": "92c7ecbd8689d2e5d0a84b337248b3acc22f2dfcfe70df187529eb42a5834ca3",
+    "src/platform_worker/__init__.py": "37d0e5fa65530c3b45a01c21731d841104ed57b279d87814d2ddcb3c7197949a",
+    "src/platform_worker/activities.py": "fea1b5ccaf586dc7578745b535903d0d758df5615e8461625ce8256f1f379cb2",
+    "src/platform_worker/release.py": "0d767db84158baa3674a47aaf83c838ef7254ed36456e7ffd360926188a0097a",
+    "src/platform_worker/release_workflow.py": "1f629a964197716b0f2cc2cf825a41efd313e25b04f294452ebde9a4abead650"
+  },
+  "fixture_id": "0d453ed4edca",
+  "image_id": "sha256:ec229cd7fd5bd9543c16caf1db361848810e966a7f0b21ea364bdc8769450bcd",
+  "local_tag": "idp-release-worker:42d3169d62b7-0d453ed4edca",
+  "architecture": "arm64",
+  "requirements_sha256": "d178c3771225b55cb1be855ab5c4ed3648758723efb78cfebb466d23c6958ffc",
+  "checks": {
+    "nonroot_readonly_runtime": true,
+    "release_workflow_and_catalog_import": true,
+    "no_terraform_or_kubernetes_runner_modules": true,
+    "no_operator_or_publication_modules": true,
+    "no_embedded_credentials": true,
+    "explicit_null_cloud_credential_files": true,
+    "unconfigured_profile_refused": true,
+    "selected_profile_without_network": true
+  },
+  "success": true,
+  "limits": [
+    "Offline import/profile/allowlist checks do not establish a running release or continuous isolation.",
+    "The local image cache is retained; no registry upload or AWS resource is created."
+  ]
+}

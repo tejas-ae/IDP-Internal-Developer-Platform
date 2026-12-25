@@ -1,0 +1,15 @@
+{
+  "source_commit": "42d3169d62b7f59cbd7f13bceb9225f66f0a3cb8",
+  "input_checksums": {
+    "scripts/cloud_probe_image.py": "8df88d3c5435e0f03a2466ceff2dc6e29846fa93fd383fdae101325e55305308"
+  },
+  "source_image": "docker.io/library/busybox@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4",
+  "fixture_id": "03e4da7585d4",
+  "repository_name": "idp-check/03e4da7585d4",
+  "region": "us-east-1",
+  "created_at": "2026-12-25T07:10:52.325349+00:00",
+  "repository_removed": true,
+  "image_pushed": true,
+  "regional_manifest_digest": "sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4",
+  "removed_at": "2026-12-25T07:13:28.623210+00:00"
+}

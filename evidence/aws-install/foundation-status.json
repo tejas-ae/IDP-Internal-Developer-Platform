@@ -1,0 +1,95 @@
+{
+  "source_commit": "42d3169d62b7f59cbd7f13bceb9225f66f0a3cb8",
+  "input_checksums": {
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0",
+    "infra/bootstrap/outputs.tf": "09aee2eb812b0c0aebd240d9aee1189b55df9647989cf56f2a81560e5df71310",
+    "infra/foundation/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/foundation/addons.tf": "47b89f76bdbfb85daf69205e7942e6a61820b111b3c9b6c8ff1a6c21ded91c90",
+    "infra/foundation/cluster.tf": "842479fcd837019ae68b620b2473818c17eb876efd33cefac38159a809fefccb",
+    "infra/foundation/identity.tf": "87fa6b8a7d250178544d3305db3069078e9e827c33b363540136317abe2bf18a",
+    "infra/foundation/network.tf": "2d7efa9cd6908ee240dd298261fcb9308a56135f1503e4823ae1eca526e733c1",
+    "infra/foundation/outputs.tf": "982227e03b8b87d593d9e579f91aeee469a8166f36069295b0a4d56f1157269d",
+    "infra/foundation/security.tf": "f6ac9e93d3b03f0b739762e118134546c9dd4031dcafdaca037cabffdfcff7b1",
+    "infra/foundation/tests/cluster.tftest.hcl": "31531c7160322b554ca619958a174c725c6aea4faf5693f8e135a32727248599",
+    "infra/foundation/tests/network.tftest.hcl": "c4d67fd305635b052f0aae0d88e5361d372b5e2b4f2d1e8b660a783fb1959f6b",
+    "infra/foundation/variables.tf": "712c46ed37804accef57aa6c9bad9576f26b71f4b2c88d6171d83555aaea1f83",
+    "infra/foundation/versions.tf": "306f9eeec9bb951f5a75609f678595e60ea67ccb54656403f370abd458c3a621",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/tests/isolation.tftest.hcl": "c9ff0ebc6400da43dfbf362119be16514bd39458659df263d3341bfc85b76f12",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "scripts/cloud_foundation.py": "c39c9afc724a9e0e056c323aa22ca7646cfac71a1d119ee6e359a48d24df5736",
+    "scripts/cloud_system_network.py": "0bcc408c0865fc763900542430a0a24591fe333dfd9247e65715cd40974800cd",
+    "src/platform_core/cloud_bootstrap.py": "4768b87bbf9a699b0547fd2def9d4bb41bd31d593200008a7506ab7bc3e43ef2",
+    "src/platform_core/cloud_foundation.py": "fe1fe8d644363d77fb18747d93a8fc47565e9f817969f754dcfac175035c3601",
+    "src/platform_core/cloud_foundation_status.py": "8425e199f81b2ad6c2a7694844bf357b540d9ca34743c10d62b0d88d9141bfcd",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d"
+  },
+  "observed_at": "2026-12-25T07:09:05.060636+00:00",
+  "region": "us-east-1",
+  "cluster_name": "idp-development",
+  "kubernetes_version": "1.36",
+  "cluster_status": "ACTIVE",
+  "nodegroup_status": "ACTIVE",
+  "node_count": 1,
+  "ready_node_count": 1,
+  "allocatable": [
+    {
+      "cpu": "1930m",
+      "memory": "7276356Ki",
+      "pods": "110"
+    }
+  ],
+  "addons": {
+    "vpc-cni": {
+      "status": "ACTIVE",
+      "version": "v1.23.3-eksbuild.2",
+      "health_issue_codes": []
+    },
+    "kube-proxy": {
+      "status": "ACTIVE",
+      "version": "v1.36.0-eksbuild.71",
+      "health_issue_codes": []
+    },
+    "eks-pod-identity-agent": {
+      "status": "ACTIVE",
+      "version": "v1.4.1-eksbuild.3",
+      "health_issue_codes": []
+    }
+  },
+  "system_pods": [
+    {
+      "name": "aws-node-4pt5z",
+      "ready": true,
+      "host_network": true,
+      "ready_containers": 2,
+      "container_count": 2
+    },
+    {
+      "name": "eks-pod-identity-agent-njwgf",
+      "ready": true,
+      "host_network": true,
+      "ready_containers": 1,
+      "container_count": 1
+    },
+    {
+      "name": "kube-proxy-r4czc",
+      "ready": true,
+      "host_network": true,
+      "ready_containers": 1,
+      "container_count": 1
+    }
+  ],
+  "checks": {
+    "cluster_active": true,
+    "nodegroup_active": true,
+    "one_ready_worker": true,
+    "initial_addons_active": true,
+    "ordinary_addons_still_disabled": true,
+    "no_node_external_ip_reported": true
+  },
+  "success": true,
+  "limits": [
+    "Registration and initial daemon readiness do not prove application capacity, DNS, storage or IAM isolation.",
+    "AWS-created infrastructure dependencies still need a separate owned-resource inventory."
+  ]
+}

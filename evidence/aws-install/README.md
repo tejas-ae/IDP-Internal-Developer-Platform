@@ -1,0 +1,52 @@
+# Rebuild in a new AWS account
+
+On December 25, 2026 the platform was built again in an empty AWS account with the commands of the [install guide](../../docs/AWS_INSTALL.md). These are the reports that the commands wrote. They contain no account number, bucket name or address.
+
+## What is there
+
+| Part | What was checked | Report |
+| --- | --- | --- |
+| State bucket | Versioned, encrypted, closed to the public, TLS only | [Status](storage-status.json) |
+| Network and cluster | A plan with 50 new resources and nothing to change or delete, then one healthy private machine | [Plan](foundation-plan-review.json) · [Apply](foundation-apply.json) · [Status](foundation-status.json) |
+| DNS and storage | Two new agents, all system Pods ready, four network policies with the reviewed content | [Plan](system-addons-plan-review.json) · [Status](system-addons-status.json) · [Policies](system-network-install.json) |
+| Network rules and disk | DNS answers, an allowed request passes, a blocked request and the metadata address time out. Data on the encrypted disk is still there after its Pod was replaced | [Check](runtime-check.json) |
+| Images | Terraform runner, create worker and release worker, each with its offline checks | [Runner](terraform-runner-image.json) · [Create](aws-create-worker-image.json) · [Release](release-worker-image.json) |
+| Argo CD | Three workloads limited to their namespaces, with a read-only deploy key | [Install](aws-gitops-install.json) |
+| Routing | A controller that can register targets but cannot create load balancers or change security groups | [Install](public-routing-install.json) |
+
+The namespace, storage class, disk and image repository of the optional check are removed again.
+
+## How long it took
+
+| Step | Start, UTC | Seconds | Result |
+| --- | --- | ---: | --- |
+| Create the state bucket | 06:51:11 | 5 | done |
+| Read the bucket's settings back | 06:51:16 | 4 | done |
+| Write the foundation inputs | 06:51:28 | 1 | done |
+| Plan the network and the cluster | 06:51:30 | 20 | done |
+| Create the network and the cluster | 06:52:09 | 1007 | done |
+| Read the cluster back | 07:08:58 | 7 | done |
+| Install the system network policies | 07:09:10 | 7 | done |
+| Write the system agent inputs | 07:09:17 | 2 | done |
+| Plan DNS and storage agents | 07:09:19 | 13 | done |
+| Create DNS and storage agents | 07:09:42 | 59 | done |
+| Read the system agents back | 07:10:41 | 9 | done |
+| Publish the test image for the optional check | 07:10:50 | 5 | done |
+| Build and check the release worker image | 07:10:55 | 10 | done |
+| Check network rules and disk recovery | 07:11:12 | 97 | done |
+| Plan the trust for GitHub | 07:12:49 | 18 | done |
+| Create the trust for GitHub | 07:13:20 | 6 | done |
+| Remove the test image | 07:13:26 | 2 | done |
+| Build and publish the Terraform runner image | 07:13:28 | 70 | done |
+| Install Argo CD | 07:14:44 | 58 | done |
+| Build and check the create worker image | 07:15:43 | 12 | done |
+| Write the routing inputs | 07:15:59 | 6 | done |
+| Plan the routing controller's identity | 07:16:05 | 20 | done |
+| Create the routing controller's identity | 07:16:30 | 8 | done |
+| Install the routing controller | 07:16:38 | 30 | done |
+
+It took 26 minutes from creating the bucket to the installed routing controller, 17 of them for the network and the cluster. The 24 commands ran one after another, and each of the five Terraform plans was read before it was applied. The plan for the bucket was made a few minutes earlier and is not in the table. This is one run, not a promise.
+
+## What this does not show
+
+No service runs yet. One machine and single copies of each controller are not high availability. The disk check does not cover restoring a backup or losing a zone. Active human time was not measured.

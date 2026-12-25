@@ -1,0 +1,88 @@
+{
+  "classification": "read-only prerequisites; not a capacity reservation or apply approval",
+  "source_commit": "42d3169d62b7f59cbd7f13bceb9225f66f0a3cb8",
+  "input_checksums": {
+    "scripts/cloud_preflight.py": "4a797e01bceb6d6e410f39aa173aa3cc8b2d86dde394d56713feeaf9481a7893",
+    "src/platform_core/cloud_bootstrap.py": "4768b87bbf9a699b0547fd2def9d4bb41bd31d593200008a7506ab7bc3e43ef2",
+    "infra/foundation/addons.tf": "47b89f76bdbfb85daf69205e7942e6a61820b111b3c9b6c8ff1a6c21ded91c90",
+    "infra/foundation/cluster.tf": "842479fcd837019ae68b620b2473818c17eb876efd33cefac38159a809fefccb",
+    "infra/foundation/identity.tf": "87fa6b8a7d250178544d3305db3069078e9e827c33b363540136317abe2bf18a",
+    "infra/foundation/network.tf": "2d7efa9cd6908ee240dd298261fcb9308a56135f1503e4823ae1eca526e733c1",
+    "infra/foundation/outputs.tf": "982227e03b8b87d593d9e579f91aeee469a8166f36069295b0a4d56f1157269d",
+    "infra/foundation/security.tf": "f6ac9e93d3b03f0b739762e118134546c9dd4031dcafdaca037cabffdfcff7b1",
+    "infra/foundation/variables.tf": "712c46ed37804accef57aa6c9bad9576f26b71f4b2c88d6171d83555aaea1f83",
+    "infra/foundation/versions.tf": "306f9eeec9bb951f5a75609f678595e60ea67ccb54656403f370abd458c3a621"
+  },
+  "started_at": "2026-12-25T06:44:33.063763+00:00",
+  "observed_at": "2026-12-25T06:44:45.294519+00:00",
+  "region": "us-east-1",
+  "kubernetes_version": "1.36",
+  "standard_support_ends_at": "2027-08-01T20:00:00-04:00",
+  "zone_ids": [
+    "use1-az1",
+    "use1-az2"
+  ],
+  "vpc_cidr": "10.42.0.0/16",
+  "node_type": "m7i.large",
+  "node_vcpus": 2,
+  "node_memory_mib": 8192,
+  "node_ami_release": "1.36.8-20261220",
+  "addon_versions": {
+    "vpc-cni": "v1.23.3-eksbuild.2",
+    "kube-proxy": "v1.36.0-eksbuild.71",
+    "coredns": "v1.14.7-eksbuild.42",
+    "eks-pod-identity-agent": "v1.4.1-eksbuild.3",
+    "aws-ebs-csi-driver": "v1.70.0-eksbuild.1"
+  },
+  "quotas": [
+    {
+      "service": "ec2",
+      "name": "Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances",
+      "limit": 16.0,
+      "observed_use": 0,
+      "required_additional": 4,
+      "sufficient_at_observation": true
+    },
+    {
+      "service": "ec2",
+      "name": "EC2-VPC Elastic IPs",
+      "limit": 5.0,
+      "observed_use": 0,
+      "required_additional": 1,
+      "sufficient_at_observation": true
+    },
+    {
+      "service": "vpc",
+      "name": "VPCs per Region",
+      "limit": 5.0,
+      "observed_use": 1,
+      "required_additional": 1,
+      "sufficient_at_observation": true
+    },
+    {
+      "service": "vpc",
+      "name": "NAT gateways per Availability Zone",
+      "limit": 5.0,
+      "observed_use": 0,
+      "required_additional": 1,
+      "sufficient_at_observation": true
+    }
+  ],
+  "checks": {
+    "selected_zones_available": true,
+    "selected_zones_supported": true,
+    "vpc_range_has_no_observed_regional_overlap": true,
+    "kubernetes_version_in_standard_support": true,
+    "selected_node_type_offered_in_primary_zone": true,
+    "sampled_quotas_have_headroom": true,
+    "compatible_addon_versions_selected": true
+  },
+  "success": true,
+  "aws_resources_created": 0,
+  "limits": [
+    "Quotas and offerings can change; this does not reserve EC2 capacity.",
+    "Quota reads cover standard vCPU, EIP, VPC, and primary-zone NAT only.",
+    "Regional VPC overlap does not cover home, VPN, peered, or future networks.",
+    "Pod resource capacity, networking, addon behavior, cluster access, and IAM enforcement require live tests."
+  ]
+}

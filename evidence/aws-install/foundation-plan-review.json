@@ -1,0 +1,349 @@
+{
+  "classification": "operator foundation plan; no apply performed",
+  "operation": "initial",
+  "planned_at": "2026-12-25T06:51:40.191118+00:00",
+  "review_before": "2026-12-25T07:21:40.191118+00:00",
+  "source_commit": "42d3169d62b7f59cbd7f13bceb9225f66f0a3cb8",
+  "input_checksums": {
+    "deploy/aws/system-network.json": "297fccf5ee21a660d86dc1990e0b23590a864cb60e9d03e52b28ef35b12a35a0",
+    "infra/bootstrap/outputs.tf": "09aee2eb812b0c0aebd240d9aee1189b55df9647989cf56f2a81560e5df71310",
+    "infra/foundation/.terraform.lock.hcl": "bcd4f5637be2c154c0d9db2a4f630d13eed11906366dcd04d2fb998fe448b1af",
+    "infra/foundation/addons.tf": "47b89f76bdbfb85daf69205e7942e6a61820b111b3c9b6c8ff1a6c21ded91c90",
+    "infra/foundation/cluster.tf": "842479fcd837019ae68b620b2473818c17eb876efd33cefac38159a809fefccb",
+    "infra/foundation/identity.tf": "87fa6b8a7d250178544d3305db3069078e9e827c33b363540136317abe2bf18a",
+    "infra/foundation/network.tf": "2d7efa9cd6908ee240dd298261fcb9308a56135f1503e4823ae1eca526e733c1",
+    "infra/foundation/outputs.tf": "982227e03b8b87d593d9e579f91aeee469a8166f36069295b0a4d56f1157269d",
+    "infra/foundation/security.tf": "f6ac9e93d3b03f0b739762e118134546c9dd4031dcafdaca037cabffdfcff7b1",
+    "infra/foundation/tests/cluster.tftest.hcl": "31531c7160322b554ca619958a174c725c6aea4faf5693f8e135a32727248599",
+    "infra/foundation/tests/network.tftest.hcl": "c4d67fd305635b052f0aae0d88e5361d372b5e2b4f2d1e8b660a783fb1959f6b",
+    "infra/foundation/variables.tf": "712c46ed37804accef57aa6c9bad9576f26b71f4b2c88d6171d83555aaea1f83",
+    "infra/foundation/versions.tf": "306f9eeec9bb951f5a75609f678595e60ea67ccb54656403f370abd458c3a621",
+    "infra/modules/state-access/main.tf": "b65d742feb65e34b8dd3a65236d368fd66619e4c238d500b15f903722d2ce86d",
+    "infra/modules/state-access/tests/isolation.tftest.hcl": "c9ff0ebc6400da43dfbf362119be16514bd39458659df263d3341bfc85b76f12",
+    "infra/modules/state-access/versions.tf": "cb4924bb0f7e673ccc23db21ddecaa8d00eb2ca9bbe3f9b5c76f945df68f4f42",
+    "scripts/cloud_foundation.py": "c39c9afc724a9e0e056c323aa22ca7646cfac71a1d119ee6e359a48d24df5736",
+    "scripts/cloud_system_network.py": "0bcc408c0865fc763900542430a0a24591fe333dfd9247e65715cd40974800cd",
+    "src/platform_core/cloud_bootstrap.py": "4768b87bbf9a699b0547fd2def9d4bb41bd31d593200008a7506ab7bc3e43ef2",
+    "src/platform_core/cloud_foundation.py": "fe1fe8d644363d77fb18747d93a8fc47565e9f817969f754dcfac175035c3601",
+    "src/platform_core/cloud_foundation_status.py": "8425e199f81b2ad6c2a7694844bf357b540d9ca34743c10d62b0d88d9141bfcd",
+    "src/platform_core/cloud_system_network.py": "504d67d21c9618adde0a46998ed002ccc343f46bc4d9ed40b143fa2379437e9d"
+  },
+  "region": "us-east-1",
+  "plan_sha256": "1c9c22b16b10825bf2ab2a5703b07e3133ad1d6bc6e669052723317ed412cea5",
+  "changes": [
+    {
+      "address": "aws_cloudwatch_log_group.cluster",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_default_security_group.closed",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_eip.nat",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_eks_access_entry.operator",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_eks_access_policy_association.operator",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_eks_addon.cni",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_eks_addon.pod_identity",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_eks_addon.proxy",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_eks_cluster.main",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_eks_node_group.main",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role.addon[\"cni\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role.addon[\"storage\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role.cluster",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role.node",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy_attachment.addon[\"cni\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy_attachment.addon[\"storage\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy_attachment.cluster",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy_attachment.node[\"AmazonEC2ContainerRegistryPullOnly\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_iam_role_policy_attachment.node[\"AmazonEKSWorkerNodePolicy\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_internet_gateway.main",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_launch_template.node",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_nat_gateway.main",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route.private_egress[\"use1-az1\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route.private_egress[\"use1-az2\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route.public_internet",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route_table.private[\"use1-az1\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route_table.private[\"use1-az2\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route_table.public",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route_table_association.private[\"use1-az1\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route_table_association.private[\"use1-az2\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route_table_association.public[\"use1-az1\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_route_table_association.public[\"use1-az2\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_security_group.control_plane",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_security_group.node",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_subnet.private[\"use1-az1\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_subnet.private[\"use1-az2\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_subnet.public[\"use1-az1\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_subnet.public[\"use1-az2\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc.main",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_endpoint.s3",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.control_plane_to_node[\"10250\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.control_plane_to_node[\"443\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.node_dns[\"tcp\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.node_dns[\"udp\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.node_https",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.node_self",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.control_plane_from_node",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.node_from_control_plane[\"10250\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.node_from_control_plane[\"443\"]",
+      "actions": [
+        "create"
+      ]
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.node_self",
+      "actions": [
+        "create"
+      ]
+    }
+  ],
+  "create_count": 50,
+  "update_count": 0,
+  "delete_count": 0,
+  "provider_account_guard_passed": true,
+  "state_destination_checked": true,
+  "operator_identity_and_address_checked": true,
+  "role_cluster_template_and_log_name_collisions": false,
+  "system_addons_enabled": false,
+  "apply_performed": false,
+  "limits": [
+    "A saved plan is not an apply authorization or capacity reservation.",
+    "System network policies must exist before enabling CoreDNS/storage.",
+    "IAM enforcement, networking, node capacity, workload identity and recovery remain live checks."
+  ]
+}
