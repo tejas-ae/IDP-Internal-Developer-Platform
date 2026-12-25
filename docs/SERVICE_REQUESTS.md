@@ -71,6 +71,8 @@ The portal shows **Waiting to be deleted**, **Deleting** and **Deleted**. After 
 
 If a part stops, nothing after it is deleted. Read the log that the program names. When the reason is gone, `service_requests.py delete NAME` continues at the same place.
 
+The [first deletion on AWS](SERVICE_REMOVAL.md#the-first-live-removal) used this on December 25, 2026. It stopped three times before anything was deleted, was killed once on purpose, and continued at the same place each time.
+
 ## The first one
 
 On December 25, 2026 the owner requested `test-service` in the portal, and this program created it on AWS. No command named the service.
@@ -93,9 +95,8 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 ## Limits
 
 - It creates and deletes. A release that is requested in the portal still needs the operator's own commands.
-- No service has been deleted on AWS this way yet. The deletion ran with a real catalog and a simulated account.
 - The name of a deleted service stays reserved.
-- One request at a time, about 7 minutes each. That is a single run and no promise.
+- One request at a time, about 7 minutes for a new service and about 10 for a deletion. These are single runs and no promise.
 - It runs where the operator is signed in. An installation for a team needs a machine that stays on, with an identity of its own.
 - All services share the three publishing secrets on GitHub. They only name the account. Each service has its own role, which can reach its own repository and nothing else.
 

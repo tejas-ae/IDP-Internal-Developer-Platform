@@ -161,6 +161,20 @@ Source `4ca18e8`, service `test-service`, December 25, 2026. One actual create b
 
 The first service in this account needed 449.7 seconds from its request. The two starting points differ, so this is not a comparison of speed. The request itself had waited for two hours, because the program did not exist yet. Active human time was not measured. Nobody typed a command for this service. [Report](../evidence/aws-install/portal-request-check.json)
 
+## First live removal
+
+Source `dcecd2d`, service `test-service`, December 25, 2026. One actual deletion after a confirmation in the portal, with the program killed once on purpose.
+
+| Interval | Seconds | Boundary |
+| --- | ---: | --- |
+| Backups and inventory | 86 | Start of the program through the twentieth check |
+| Block | 211 | Start of the check through the last refused session |
+| Last observation and lock handoff | 41 | Start of the repeated check through the claimed lock |
+| Resources | 270 | First deleted resource through the last one, including 26 seconds in which the program was dead |
+| Search for leftovers | 3 | Start of the search through the recorded result |
+
+These intervals add up to 611 seconds. The service was not deleted in one go. Three attempts stopped before anything was deleted, and hours passed between the block and the rest. The sum describes the work and not a waiting time. From the kill to the finished deletion it took 268 seconds, 26 of them before the program was started again. Active human time was not measured. [Report](../evidence/aws-install/portal-deletion-check.json)
+
 ## Second release in the third account
 
 Source `043addd`, fixture `9fe8ac1f4aa0`, December 25, 2026. One release of the service that the create above left running, with one worker stopped on purpose.
