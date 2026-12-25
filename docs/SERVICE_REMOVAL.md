@@ -53,7 +53,8 @@ A role loses its access policy first and our block 15 seconds later. IAM changes
 
 ## What it checks before it deletes
 
-- An object in the cluster is deleted only if its UID and version are the ones just read, and its UID is the reviewed one. Something new under the same name stops the run.
+- An object in the cluster is deleted only if its UID and version are the ones just read, and its UID and definition are the reviewed ones. Something new under the same name stops the run. Notes that a controller keeps for itself do not count as a change.
+- The inventory is made right before the removal starts, for every service. An older one would describe a cluster that no longer exists.
 - A repository, role or secret with another id or date stops the run.
 - An image that the writer check did not compare with an admitted build stops the run before any image is deleted.
 - Terraform may destroy only resources from the reviewed list. After an interrupted destroy the list may be shorter, never longer.

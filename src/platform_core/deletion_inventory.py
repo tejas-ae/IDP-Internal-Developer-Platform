@@ -90,6 +90,14 @@ def state_resources(state, profile):
     return result
 
 
+# Notes that tools keep on an object for themselves. The load balancer controller renews its own regularly.
+NOTES = {
+    "kubectl.kubernetes.io/last-applied-configuration",
+    "elbv2.k8s.aws/checkpoint",
+    "elbv2.k8s.aws/checkpoint-timestamp",
+}
+
+
 def object_pin(value, kind, name, namespace, uid=None):
     require(isinstance(value, dict), "delete_inventory_object_missing")
     m = value.get("metadata", {})
@@ -106,11 +114,7 @@ def object_pin(value, kind, name, namespace, uid=None):
     # Ignore changing controller status and server bookkeeping, but retain authority/spec changes.
     body = {k: v for k, v in value.items() if k not in {"metadata", "status"}}
     body["metadata"] = {k: m[k] for k in ("labels", "ownerReferences", "finalizers") if k in m}
-    body["metadata"]["annotations"] = {
-        k: v
-        for k, v in m.get("annotations", {}).items()
-        if k != "kubectl.kubernetes.io/last-applied-configuration"
-    }
+    body["metadata"]["annotations"] = {k: v for k, v in m.get("annotations", {}).items() if k not in NOTES}
     return {
         "kind": kind,
         "name": name,

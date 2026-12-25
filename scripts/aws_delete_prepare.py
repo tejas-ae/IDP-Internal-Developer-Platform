@@ -50,6 +50,8 @@ REPORT = ROOT / "evidence/service-deletions/aws-preparation-check.json"
 JOURNAL = PRIVATE / "aws-delete-preparation.json"
 RECOVERY_REPORT = ROOT / "evidence/service-deletions/aws-preparation-recovery-check.json"
 RECOVERY_JOURNAL = PRIVATE / "aws-delete-preparation-recovery.json"
+# The first inventory of the first service is public evidence and stays. A removal needs a fresh one.
+FRESH_JOURNAL = PRIVATE / "aws-delete-preparation-fresh.json"
 INITIAL_CHECKS = (
     "selected_operator_address_cluster_and_system_policies",
     "retained_generation_two_previous_result_and_original_runner",
@@ -78,7 +80,7 @@ def service_folder(service):
 def saved_preparation(service=None):
     """The journal of a service and the folder of its last preparation."""
     if service is None:
-        prepared = [p for p in (RECOVERY_JOURNAL, JOURNAL) if p.exists()]
+        prepared = [p for p in (FRESH_JOURNAL, RECOVERY_JOURNAL, JOURNAL) if p.exists()]
         journal = release.JOURNAL
     else:
         folder = service_folder(service)
@@ -343,9 +345,19 @@ def role_inventory(profile, state, directory):
     return {"role_id": role["RoleId"], "boundary_id": policy["PolicyId"]}
 
 
-def prepare(recovery=False, service=None):
+def numbered(folder, name):
+    return folder / f"{name}-{len(list(folder.glob(name + '-*'))) + 1}"
+
+
+def prepare(recovery=False, service=None, fresh=False):
+    """With `fresh`, the first service gets a new private inventory too, like every other one."""
     first = service is None
-    if first:
+    if first and fresh:
+        journal_file, report_path, journal_path = release.JOURNAL, None, FRESH_JOURNAL
+        journal = json.loads(journal_file.read_text())
+        retained_scope(journal)
+        directory = numbered(PRIVATE, "delete-preparation-" + journal["fixture"] + "-fresh")
+    elif first:
         journal, journal_file = guard(recovery), release.JOURNAL
         report_path = RECOVERY_REPORT if recovery else REPORT
         journal_path = RECOVERY_JOURNAL if recovery else JOURNAL
@@ -357,7 +369,7 @@ def prepare(recovery=False, service=None):
         require(journal["service_id"] == service, "delete_preparation_service_id")
         retained_scope(journal)
         report_path, journal_path = None, folder / "removal-preparation.json"
-        directory = folder / f"removal-preparation-{len(list(folder.glob('removal-preparation-*'))) + 1}"
+        directory = numbered(folder, "removal-preparation")
     released = journal["generation"] == 2
     result_file = Path(journal["directory"]) / ("release-result.json" if released else "create-result.json")
     checksums = inputs(recovery)

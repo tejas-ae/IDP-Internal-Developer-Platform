@@ -122,6 +122,24 @@ def test_delete_precondition_uses_fresh_version_and_fixed_uid(obj):
     assert options["preconditions"] == {"uid": "original", "resourceVersion": "11"}
 
 
+def test_the_notes_of_a_controller_are_not_a_change(obj):
+    """The load balancer controller renews its checkpoint while nobody touches anything."""
+    obj["metadata"]["annotations"] = {
+        "elbv2.k8s.aws/checkpoint": "first",
+        "elbv2.k8s.aws/checkpoint-timestamp": "1798223474",
+        "idp.local/owner": "platform",
+    }
+    pin = object_pin(obj, "Deployment", "sample", "apps")
+    obj["metadata"]["annotations"] |= {
+        "elbv2.k8s.aws/checkpoint": "second",
+        "elbv2.k8s.aws/checkpoint-timestamp": "1798227074",
+    }
+    assert conditional_delete_options(obj, pin)["preconditions"]["uid"] == "original"
+    obj["metadata"]["annotations"]["idp.local/owner"] = "somebody"
+    with pytest.raises(Rejected, match="definition_changed"):
+        conditional_delete_options(obj, pin)
+
+
 @pytest.mark.parametrize("target", ["spec", "labels", "owner", "annotation", "finalizer", "uid"])
 def test_delete_readback_refuses_changed_definition_or_incarnation(obj, target):
     pin = object_pin(obj, "Deployment", "sample", "apps")
@@ -463,6 +481,19 @@ def test_each_service_from_the_portal_has_its_own_journal_and_preparation(
         preparation.saved_preparation(service)
     (folder / "removal-preparation.json").write_text(json.dumps({"directory": str(folder / "second")}))
     assert preparation.saved_preparation(service) == (journal, folder / "second")
+
+
+def test_the_newest_inventory_of_the_first_service_counts(preparation, monkeypatch, tmp_path, journal):
+    monkeypatch.setattr(preparation.release, "JOURNAL", tmp_path / "service.json")
+    (tmp_path / "service.json").write_text(json.dumps(journal))
+    for name in ("JOURNAL", "RECOVERY_JOURNAL", "FRESH_JOURNAL"):
+        record = tmp_path / (name + "-record.json")
+        monkeypatch.setattr(preparation, name, record)
+        record.write_text(json.dumps({"directory": "/" + name}))
+        assert preparation.saved_preparation() == (journal, Path("/" + name))
+    assert preparation.numbered(tmp_path, "kept").name == "kept-1"
+    (tmp_path / "kept-1").mkdir()
+    assert preparation.numbered(tmp_path, "kept").name == "kept-2"
 
 
 @pytest.fixture

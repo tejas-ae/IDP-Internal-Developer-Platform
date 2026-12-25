@@ -427,7 +427,6 @@ def leave(command, ask, owner, client, headers, monkeypatch):
         monkeypatch.setattr(module.removal, name, part(name))
     monkeypatch.setattr(module, "signed_in", lambda: None)
     monkeypatch.setattr(module.release, "JOURNAL", command.folder.parent / "first-service.json")
-    monkeypatch.setattr(module.preparation, "JOURNAL", command.folder.parent / "first-preparation.json")
     return service
 
 
@@ -467,11 +466,16 @@ def test_a_started_removal_keeps_its_plan_and_its_backup(command, leave, owner, 
     assert command.steps == PARTS[1:]
 
 
-def test_the_first_service_uses_the_inventory_that_was_saved_for_it(command, leave):
-    left = leave("first", records=False)
+def test_the_first_service_gets_a_fresh_inventory_too(command, leave, monkeypatch):
+    left, asked = leave("first", records=False), []
     command.module.release.JOURNAL.write_text(json.dumps({"service_id": left["service_id"]}))
-    command.module.preparation.JOURNAL.write_text("{}")
-    assert "deleted after" in command.module.next_step(99) and command.steps == PARTS[1:]
+    monkeypatch.setattr(
+        command.module.preparation,
+        "prepare",
+        lambda **how: asked.append(how) or command.steps.append("backup") or True,
+    )
+    assert "deleted after" in command.module.next_step(99) and command.steps == PARTS
+    assert asked == [{"service": None, "fresh": True}]
 
 
 def test_nothing_is_deleted_without_records_or_without_a_request(command, leave, ask, operation, capsys):
