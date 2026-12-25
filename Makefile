@@ -285,7 +285,7 @@ delete-execution-resume:
 .PHONY: aws-delete-prepare aws-delete-preparation-review aws-delete-prepare-resume
 
 aws-delete-prepare:
-	.venv/bin/python scripts/aws_delete_prepare.py check
+	.venv/bin/python scripts/aws_delete_prepare.py check $(if $(SERVICE),--service $(SERVICE))
 
 aws-delete-preparation-review:
 	.venv/bin/python scripts/aws_delete_prepare.py show

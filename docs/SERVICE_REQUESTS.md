@@ -72,7 +72,7 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 
 ## Limits
 
-- It creates services and never removes one. A release or a removal that is requested in the portal still needs the operator's own commands.
+- It creates services and never removes one. A release that is requested in the portal still needs the operator's own commands, and a [removal](SERVICE_REMOVAL.md) always does.
 - The other kinds than the web service have not been created on AWS yet.
 - One request at a time, about 8 minutes for a web service in the first run.
 - It runs where the operator is signed in. An installation for a team needs a machine that stays on, with an identity of its own.

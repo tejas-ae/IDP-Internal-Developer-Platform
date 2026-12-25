@@ -73,10 +73,14 @@ def test_a_reserved_request_goes_only_to_its_own_dispatcher(ask, owner, catalog_
 
 
 def test_reserving_again_changes_nothing_and_started_requests_leave_the_list(ask, owner, catalog_settings):
-    asked, before = ask(), len(requests.on_aws(owner))
+    def existing():
+        return {row["service_id"] for row in requests.on_aws(owner)}
+
+    asked, before = ask(), existing()
+    assert asked["service_id"] not in before
     assert requests.reserve(owner) == requests.reserve(owner)
     claim(catalog_settings, requests.namespace(asked["service_id"]))
-    assert requests.waiting(owner) == [] and len(requests.on_aws(owner)) == before + 1
+    assert requests.waiting(owner) == [] and existing() == before | {asked["service_id"]}
 
 
 def test_the_portal_sees_when_work_starts_and_when_it_stops(ask, owner, operation):

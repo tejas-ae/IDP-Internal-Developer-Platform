@@ -62,6 +62,21 @@ def test_retained_scope_refuses_auxiliary_alias_and_accepts_original(journal):
         retained_scope(journal | {"denied_service_id": journal["service_id"]})
 
 
+def created_only(journal):
+    """The journal of a service from the portal that was never released again."""
+    kept = {k: v for k, v in journal.items() if k != "release_verified"}
+    return kept | {"generation": 1, "operation_id": journal["create_operation_id"]}
+
+
+def test_a_verified_creation_is_enough(journal):
+    retained_scope(created_only(journal))
+    for wrong in ({"create_verified": False}, {"operation_id": journal["operation_id"]}):
+        with pytest.raises(Rejected):
+            retained_scope(created_only(journal) | wrong)
+    with pytest.raises(Rejected, match="prior_operations"):
+        retained_scope(journal | {"operation_id": journal["create_operation_id"]})
+
+
 @pytest.fixture
 def obj():
     return {
@@ -305,11 +320,39 @@ def test_changed_catalog_boundary_blocks_preparation(journal, rows, change):
     elif change == "writer":
         rows["application_writes"].append({"service_id": journal["service_id"], "state": "writing"})
     elif change == "activation":
-        rows["delete_executions"] = [{"id": "activated"}]
+        rows["delete_executions"] = [{"service_id": journal["service_id"]}]
     else:
         rows["runner_selections"][0]["job_uid"] = None
     with pytest.raises(Rejected):
         catalog_boundary(rows, journal, prior)
+
+
+def asked(rows, journal, generation, state="accepted"):
+    """The developer has requested the removal in the portal."""
+    service = rows["services"][0]
+    service["generation"], service["desired_state"] = generation, "absent"
+    request = {"id": str(uuid4()), "service_id": journal["service_id"], "kind": "delete", "state": state}
+    rows["operations"].append(request | {"generation": generation, "result": None})
+
+
+@pytest.mark.parametrize("requested", [False, True])
+def test_a_service_from_the_portal_fits_before_and_after_the_request(journal, rows, requested):
+    prior, journal = {"status": "verified"}, created_only(journal)
+    del rows["operations"][-1]
+    rows["services"][0]["generation"] = 1
+    # Another service was removed earlier. That is no obstacle.
+    rows["delete_executions"] = [{"service_id": str(uuid4())}]
+    if requested:
+        asked(rows, journal, 2)
+    assert catalog_boundary(rows, journal, prior)["job_uid"] == "original"
+
+
+def test_a_removal_that_already_runs_is_not_prepared_again(journal, rows):
+    asked(rows, journal, 3)
+    catalog_boundary(rows, journal, {"status": "verified"})
+    rows["operations"][-1]["state"] = "running"
+    with pytest.raises(Rejected, match="intent_changed"):
+        catalog_boundary(rows, journal, {"status": "verified"})
 
 
 @pytest.mark.parametrize("seconds", [-6, 121])
@@ -383,6 +426,43 @@ def test_unreconciled_operator_writer_blocks_before_any_state_or_aws_read(
     )
     with pytest.raises(Rejected, match="writer_requires_reconciliation"):
         preparation.states(journal, tmp_path)
+
+
+def test_only_the_first_service_has_a_second_repository(preparation, monkeypatch, tmp_path, journal):
+    read = []
+
+    def snapshot(backend, directory, label):
+        read.append((label, backend["key"]))
+        (directory / (label + ".tfstate")).write_text("{}")
+        return {"state_present": True, "backup_verified": True}
+
+    monkeypatch.setattr(preparation, "paths", lambda *_: (tmp_path, tmp_path))
+    monkeypatch.setattr(preparation, "selected", lambda profile, sid: ({}, {"key": sid, "bucket": "b"}))
+    monkeypatch.setattr(preparation, "state_snapshot", snapshot)
+    monkeypatch.setattr(preparation, "state_resources", lambda state, label: {})
+    monkeypatch.setattr(preparation, "aws", lambda *_, **__: {})
+    four = {"service", "publisher", "identity", "routing"}
+    assert set(preparation.states(journal, tmp_path, auxiliary=False)[1]) == four
+    assert {sid for _, sid in read} == {journal["service_id"]}
+    assert set(preparation.states(journal, tmp_path)[1]) == four | {"auxiliary"}
+    assert ("auxiliary", journal["denied_service_id"]) in read
+
+
+def test_each_service_from_the_portal_has_its_own_journal_and_preparation(
+    preparation, monkeypatch, tmp_path, journal
+):
+    monkeypatch.setattr(preparation, "PRIVATE", tmp_path)
+    service = journal["service_id"]
+    for wrong in (service, "../" + service, service.upper()):
+        with pytest.raises((Rejected, ValueError)):
+            preparation.saved_preparation(wrong)
+    folder = tmp_path / "services" / service
+    folder.mkdir(parents=True)
+    (folder / "journal.json").write_text(json.dumps(journal))
+    with pytest.raises(Rejected, match="run_the_removal_preparation_first"):
+        preparation.saved_preparation(service)
+    (folder / "removal-preparation.json").write_text(json.dumps({"directory": str(folder / "second")}))
+    assert preparation.saved_preparation(service) == (journal, folder / "second")
 
 
 @pytest.fixture

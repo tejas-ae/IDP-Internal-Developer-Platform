@@ -27,7 +27,7 @@ WAITING = """
     ORDER BY o.accepted_at, o.id
 """
 ON_AWS = """
-    SELECT s.template, coalesce((SELECT o.request->'inputs' FROM catalog.operations o
+    SELECT s.id::text AS service_id, s.template, coalesce((SELECT o.request->'inputs' FROM catalog.operations o
         WHERE o.service_id = s.id AND o.kind = 'create'), '{}'::jsonb) AS inputs
     FROM catalog.services s
     WHERE EXISTS (
