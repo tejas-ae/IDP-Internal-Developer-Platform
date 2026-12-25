@@ -3,6 +3,7 @@
   "title": "Python web service",
   "summary": "Your code in a container, with its own address",
   "cost": "About $24 a month for its public load balancer",
+  "monthly": 24,
   "delivery": "application",
   "inputs": [],
   "creates": [],

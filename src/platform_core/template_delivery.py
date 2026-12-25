@@ -200,6 +200,7 @@ def plan(service_id):
         "template": work.template.title,
         "settings": work.request["inputs"] or {},
         "cost": work.template.cost,
+        "dollars_a_month": work.template.price(work.request["inputs"] or {}),
         **({"removal": work.template.removal} if work.mode == "delete" else {}),
         **public(record),
     }

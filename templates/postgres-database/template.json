@@ -3,6 +3,7 @@
   "title": "PostgreSQL database",
   "summary": "A managed database with daily backups, reachable only from inside the platform",
   "cost": "From about $14 a month, also while it is idle",
+  "monthly": 0,
   "delivery": "terraform",
   "inputs": [
     {
@@ -13,15 +14,18 @@
       "options": [
         {
           "value": "db.t4g.micro",
-          "label": "Small, 2 CPU and 1 GB"
+          "label": "Small, 2 CPU and 1 GB",
+          "monthly": 11.68
         },
         {
           "value": "db.t4g.small",
-          "label": "Medium, 2 CPU and 2 GB"
+          "label": "Medium, 2 CPU and 2 GB",
+          "monthly": 23.36
         },
         {
           "value": "db.t4g.medium",
-          "label": "Large, 2 CPU and 4 GB"
+          "label": "Large, 2 CPU and 4 GB",
+          "monthly": 47.45
         }
       ]
     },
@@ -32,7 +36,8 @@
       "type": "number",
       "min": 20,
       "max": 200,
-      "default": 20
+      "default": 20,
+      "monthly": 0.115
     },
     {
       "name": "backup_days",

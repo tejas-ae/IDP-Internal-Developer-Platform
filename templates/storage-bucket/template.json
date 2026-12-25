@@ -3,6 +3,7 @@
   "title": "Storage bucket",
   "summary": "Private, encrypted storage for files",
   "cost": "Pay for what you store, a few cents per GB and month",
+  "monthly": 0,
   "delivery": "terraform",
   "inputs": [
     {

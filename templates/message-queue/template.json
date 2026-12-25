@@ -3,6 +3,7 @@
   "title": "Message queue",
   "summary": "Hands work from one program to another, with a second queue for messages that keep failing",
   "cost": "The first million requests a month are free",
+  "monthly": 0,
   "delivery": "terraform",
   "inputs": [
     {

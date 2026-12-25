@@ -121,6 +121,25 @@ def test_nothing_outside_the_form_gets_through(values):
         check_inputs(TEMPLATES["virtual-machine"], values)
 
 
+def test_the_price_follows_the_settings():
+    machine, database = TEMPLATES["virtual-machine"], TEMPLATES["postgres-database"]
+    assert machine.price({"size": "t4g.small", "disk_gb": 20}) == 13.86
+    assert machine.price({"size": "t4g.large", "disk_gb": 200}) == 65.06
+    assert database.price({"size": "db.t4g.small", "storage_gb": 100, "backup_days": 35}) == 34.86
+    assert TEMPLATES["python-http"].price({}) == 24
+    # What is paid by use costs nothing while nobody uses it.
+    assert TEMPLATES["storage-bucket"].price({}) == TEMPLATES["message-queue"].price({}) == 0
+    # A size that left the form is never counted too low.
+    assert machine.price({"size": "t4g.nano", "disk_gb": 20}) == machine.price({"size": "t4g.large"})
+
+
+@pytest.mark.parametrize("template", TERRAFORM, ids=lambda t: t.name)
+def test_the_sentence_about_the_cost_names_the_cheapest_choice(template):
+    cheapest = template.price(check_inputs(template, {}))
+    named = re.search(r"From about \$(\d+) a month", template.cost)
+    assert (int(named.group(1)) == round(cheapest)) if named else cheapest == 0
+
+
 @pytest.mark.parametrize("template", TERRAFORM, ids=lambda t: t.name)
 @pytest.mark.parametrize("mode", ["create", "delete"])
 def test_a_plan_with_exactly_the_listed_resources_is_accepted(template, mode):
@@ -240,6 +259,17 @@ def test_a_secret_output_stops_the_result():
     [
         lambda d: d.update(name="another-name"),
         lambda d: d.update(extra=1),
+        lambda d: d.pop("monthly"),
+        lambda d: d.update(monthly=-1),
+        lambda d: d["inputs"].append(
+            {
+                "name": "size",
+                "label": "Size",
+                "type": "choice",
+                "default": "a",
+                "options": [{"value": "a", "label": "A", "monthly": "12"}],
+            }
+        ),
         lambda d: d.update(creates=[]),
         lambda d: d.update(creates=["null_resource.x"]),
         lambda d: d.update(delivery="application"),
@@ -253,6 +283,9 @@ def test_a_secret_output_stops_the_result():
     ids=[
         "name differs from the folder",
         "unknown key",
+        "no price",
+        "negative price",
+        "price that is text",
         "creates nothing",
         "not an AWS resource",
         "wrong path",

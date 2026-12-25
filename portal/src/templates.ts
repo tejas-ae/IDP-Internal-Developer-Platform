@@ -5,9 +5,16 @@ export type TemplateInput = Common &
     | {
         type: "choice";
         default: string;
-        options: { value: string; label: string }[];
+        options: { value: string; label: string; monthly?: number }[];
       }
-    | { type: "number"; default: number; min: number; max: number }
+    | {
+        type: "number";
+        default: number;
+        min: number;
+        max: number;
+        /** Dollars a month for one unit. */
+        monthly?: number;
+      }
     | { type: "switch"; default: boolean }
   );
 export type Template = {
@@ -15,6 +22,8 @@ export type Template = {
   title: string;
   summary: string;
   cost: string;
+  /** Dollars a month that do not depend on the settings. */
+  monthly: number;
   removal: string;
   delivery: "application" | "terraform";
   inputs: TemplateInput[];
@@ -33,6 +42,9 @@ export const isApplication = (template: string) => template === APPLICATION;
 const text = (value: unknown, limit = 160): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= limit;
 const whole = (value: unknown): value is number => Number.isSafeInteger(value);
+const money = (value: unknown) =>
+  value === undefined ||
+  (typeof value === "number" && value >= 0 && value <= 100_000);
 
 export function accepts(field: TemplateInput, value: unknown): boolean {
   if (field.type === "switch") return typeof value === "boolean";
@@ -44,10 +56,15 @@ function normalizeInput(value: unknown): TemplateInput {
   const x = value as TemplateInput | null;
   const known =
     x?.type === "switch" ||
-    (x?.type === "number" && whole(x.min) && whole(x.max)) ||
+    (x?.type === "number" &&
+      whole(x.min) &&
+      whole(x.max) &&
+      money(x.monthly)) ||
     (x?.type === "choice" &&
       Array.isArray(x.options) &&
-      x.options.every((o) => text(o?.value, 60) && text(o.label)));
+      x.options.every(
+        (o) => text(o?.value, 60) && text(o.label) && money(o.monthly),
+      ));
   if (
     !x ||
     !known ||
@@ -68,12 +85,24 @@ export function normalizeTemplates(value: unknown): Template[] {
       ![x.title, x.summary, x.cost, x.removal].every((v) => text(v)) ||
       x.delivery !== (isApplication(x.name) ? "application" : "terraform") ||
       !Array.isArray(x.inputs) ||
-      !whole(x.creates)
+      !whole(x.creates) ||
+      typeof x.monthly !== "number" ||
+      !money(x.monthly)
     )
       throw Error("Unsupported template");
-    const { name, title, summary, cost, removal, delivery, creates } = x;
+    const { name, title, summary, cost, monthly, removal, delivery } = x;
     const inputs: TemplateInput[] = x.inputs.map(normalizeInput);
-    return { name, title, summary, cost, removal, delivery, inputs, creates };
+    return {
+      name,
+      title,
+      summary,
+      cost,
+      monthly,
+      removal,
+      delivery,
+      inputs,
+      creates: x.creates,
+    };
   });
   if (new Set(templates.map((t) => t.name)).size !== templates.length)
     throw Error("Repeated template");
@@ -136,4 +165,22 @@ export function settingText(field: TemplateInput, value: Setting) {
   if (field.type === "choice")
     return field.options.find((o) => o.value === value)?.label ?? `${value}`;
   return [value, field.unit].filter((part) => part !== undefined).join(" ");
+}
+/** What these settings cost. Where use decides about the price, the sentence of the template stays. */
+export function costText(template: Template, settings: Settings | null) {
+  let varies = false;
+  let total = template.monthly;
+  for (const field of template.inputs) {
+    const value = settings?.[field.name];
+    if (field.type === "number" && field.monthly) {
+      varies = true;
+      total += Number(value) * field.monthly;
+    } else if (field.type === "choice") {
+      varies ||= field.options.some((option) => option.monthly);
+      total += field.options.find((o) => o.value === value)?.monthly ?? 0;
+    }
+  }
+  return settings && varies
+    ? `About $${Math.round(total)} a month with these settings`
+    : template.cost;
 }

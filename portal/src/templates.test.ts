@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bundledTemplates,
+  costText,
   normalizeTemplates,
   readSetting,
   readSettings,
@@ -59,6 +60,18 @@ describe("Templates and the form built from them", () => {
     expect(settingText(versions, true)).toBe("Yes");
     expect(settingText(versions, false)).toBe("No");
   });
+  it("says what the chosen settings cost", () => {
+    const cost = (size: string, disk_gb: number) =>
+      costText(machine, { size, disk_gb });
+    expect(cost("t4g.small", 20)).toBe("About $14 a month with these settings");
+    expect(cost("t4g.large", 200)).toBe(
+      "About $65 a month with these settings",
+    );
+    // Without a complete form, or where use decides, the general sentence stays.
+    expect(costText(machine, null)).toBe(machine.cost);
+    expect(costText(bucket, { keep_versions: true })).toBe(bucket.cost);
+    expect(costText(webService[0], {})).toBe(webService[0].cost);
+  });
   it("names a service that this portal does not know by its template", () => {
     expect(templateTitle("virtual-machine")).toBe("Virtual machine");
     expect(templateTitle("search-index")).toBe("search-index");
@@ -76,6 +89,18 @@ describe("Templates and the form built from them", () => {
     ["a repeated name", [machine, machine]],
     ["a name with a path", change({ name: "../admin" })],
     ["a missing cost", change({ cost: "" })],
+    ["a missing price", change({ monthly: undefined })],
+    [
+      "a size with a negative price",
+      change({
+        inputs: [
+          {
+            ...size,
+            options: [{ value: "t4g.small", label: "Small", monthly: -1 }],
+          },
+        ],
+      }),
+    ],
     ["a wrong way of delivery", change({ delivery: "application" })],
     [
       "an unknown kind of field",

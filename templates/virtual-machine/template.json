@@ -3,6 +3,7 @@
   "title": "Virtual machine",
   "summary": "A private Linux machine on EC2. You open its shell through AWS, without a key or an open port",
   "cost": "From about $14 a month, also while it is idle",
+  "monthly": 0,
   "delivery": "terraform",
   "inputs": [
     {
@@ -13,15 +14,18 @@
       "options": [
         {
           "value": "t4g.small",
-          "label": "Small, 2 CPU and 2 GB"
+          "label": "Small, 2 CPU and 2 GB",
+          "monthly": 12.26
         },
         {
           "value": "t4g.medium",
-          "label": "Medium, 2 CPU and 4 GB"
+          "label": "Medium, 2 CPU and 4 GB",
+          "monthly": 24.53
         },
         {
           "value": "t4g.large",
-          "label": "Large, 2 CPU and 8 GB"
+          "label": "Large, 2 CPU and 8 GB",
+          "monthly": 49.06
         }
       ]
     },
@@ -32,7 +36,8 @@
       "type": "number",
       "min": 8,
       "max": 200,
-      "default": 20
+      "default": 20,
+      "monthly": 0.08
     }
   ],
   "creates": [

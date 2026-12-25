@@ -5,6 +5,7 @@ import { validCommit, validName } from "./domain";
 import type { Service } from "./domain";
 import { TemplateMark } from "./TemplateMark";
 import {
+  costText,
   isApplication,
   readSetting,
   readSettings,
@@ -238,6 +239,9 @@ export function RequestDialog({
                     }
                   />
                 ))}
+                <p className="form-cost" aria-live="polite">
+                  {costText(template, settings)}
+                </p>
               </div>
             ) : (
               <div className="review">
@@ -261,13 +265,13 @@ export function RequestDialog({
                       </div>
                     ))}
                   <dt>Cost</dt>
-                  <dd>{template.cost}</dd>
+                  <dd>{costText(template, settings)}</dd>
                   <dt>When you remove it</dt>
                   <dd>{template.removal}</dd>
                 </dl>
                 <p>
-                  This saves your request. An operator reads the exact plan
-                  before anything is created.
+                  This saves your request. Nothing is created before its exact
+                  plan has been checked.
                 </p>
               </div>
             )}

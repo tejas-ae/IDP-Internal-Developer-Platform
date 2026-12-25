@@ -27,6 +27,7 @@ class Template:
     title: str
     summary: str
     cost: str
+    monthly: float
     removal: str
     delivery: str
     inputs: tuple
@@ -42,11 +43,25 @@ class Template:
             "title": self.title,
             "summary": self.summary,
             "cost": self.cost,
+            "monthly": self.monthly,
             "removal": self.removal,
             "delivery": self.delivery,
             "inputs": list(self.inputs),
             "creates": len(self.creates),
         }
+
+    def price(self, values: dict) -> float:
+        """Dollars a month while the service exists. What is paid by use is not part of it."""
+        total = self.monthly
+        for field in self.inputs:
+            value = values.get(field["name"], field["default"])
+            if field["type"] == "number":
+                total += value * field.get("monthly", 0)
+            elif field["type"] == "choice":
+                prices = {option["value"]: option.get("monthly", 0) for option in field["options"]}
+                # A size that is not offered any more counts like the largest one.
+                total += prices.get(value, max(prices.values()))
+        return round(total, 2)
 
     def digest(self) -> str:
         """Changes with every file that decides what this template creates."""
@@ -63,11 +78,15 @@ def _text(value, limit=160):
     return isinstance(value, str) and 0 < len(value) <= limit
 
 
+def _money(value):
+    return type(value) in {int, float} and 0 <= value <= 100_000
+
+
 def _field(field):
     _require(isinstance(field, dict), "template_input")
     kind = field.get("type")
     allowed = {"name", "label", "type", "default", "unit"}
-    allowed |= {"choice": {"options"}, "number": {"min", "max"}, "switch": set()}.get(kind, set())
+    allowed |= {"choice": {"options"}, "number": {"min", "max", "monthly"}, "switch": set()}.get(kind, set())
     _require(
         kind in {"choice", "number", "switch"}
         and set(field) <= allowed
@@ -85,7 +104,8 @@ def _field(field):
             and options
             and all(
                 isinstance(o, dict)
-                and set(o) == {"value", "label"}
+                and set(o) in ({"value", "label"}, {"value", "label", "monthly"})
+                and _money(o.get("monthly", 0))
                 and _text(o["value"], 60)
                 and _text(o["label"])
                 for o in options
@@ -95,7 +115,10 @@ def _field(field):
         )
     if kind == "number":
         _require(
-            type(field.get("min")) is int and type(field.get("max")) is int and field["min"] <= field["max"],
+            type(field.get("min")) is int
+            and type(field.get("max")) is int
+            and field["min"] <= field["max"]
+            and _money(field.get("monthly", 0)),
             "template_input_range",
         )
     _require("default" in field and accepts(field, field["default"]), "template_input_default")
@@ -114,13 +137,15 @@ def load_template(folder: Path) -> Template:
     texts = ("title", "summary", "cost", "removal")
     lists = ("inputs", "creates", "reads", "outputs")
     _require(
-        isinstance(data, dict) and set(data) == {"name", "delivery", *texts, *lists}, "template_description"
+        isinstance(data, dict) and set(data) == {"name", "delivery", "monthly", *texts, *lists},
+        "template_description",
     )
     _require(
         isinstance(data["name"], str) and re.fullmatch(NAME, data["name"]) and data["name"] == folder.name,
         "template_name",
     )
     _require(all(_text(data[key]) for key in texts), "template_text")
+    _require(_money(data["monthly"]), "template_price")
     _require(all(isinstance(data[key], list) for key in lists), "template_description")
     _require(data["delivery"] == ("application" if data["name"] == APPLICATION else "terraform"), "delivery")
     for field in data["inputs"]:
@@ -145,7 +170,7 @@ def load_template(folder: Path) -> Template:
     )
     _require(bool(data["creates"]) == (data["delivery"] == "terraform"), "template_creates_nothing")
     return Template(
-        **{key: data[key] for key in ("name", "delivery", *texts)},
+        **{key: data[key] for key in ("name", "delivery", "monthly", *texts)},
         inputs=tuple(data["inputs"]),
         outputs=tuple(data["outputs"]),
         creates=frozenset(data["creates"]),
