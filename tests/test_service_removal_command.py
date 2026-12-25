@@ -121,7 +121,9 @@ def service(database, created, before, shared_reservation_case, monkeypatch, tmp
         "kube",
         lambda args, name: SimpleNamespace(stdout=json.dumps({"items": list(world.objects.values())})),
     )
-    monkeypatch.setattr("platform_core.service_removal.time.sleep", lambda seconds: None)
+    # The pauses are for real AWS delays. Their order is checked in the tests of the single steps.
+    monkeypatch.setattr("platform_core.service_removal.IAM_SECONDS", 0)
+    monkeypatch.setattr("platform_core.service_removal.POLL_SECONDS", 0)
     result = object.__new__(command.RetainedService)
     result.id, result.settings, result.folder = created["service"], database, world.folder
     result.prepared, result.selection, result.world = world.prepared, world.selection, world
@@ -181,6 +183,34 @@ def test_the_commands_remove_the_service_and_keep_its_history(database, service,
     ]
     with pytest.raises(Rejected, match="removal_is_not_running"):
         command.remove(service, checksum)
+
+
+def test_a_deletion_from_the_portal_runs_to_its_end(database, service, monkeypatch, capsys):
+    """The program that watches the portal, in the same simulated account and with the real catalog."""
+    import service_requests as portal
+
+    service.account = "111122223333"
+    for module, name, value in [
+        (portal.removal, "RetainedService", lambda records: service),
+        (portal.removal, "operator", lambda account: None),
+        (portal.preparation, "prepare", lambda service: True),
+        (portal, "wake", lambda service: None),
+        (portal, "is_ours", lambda service_id: service_id == service.id),
+        (portal, "is_first", lambda service_id: False),
+    ]:
+        monkeypatch.setattr(module, name, value)
+    with ConnectionPool(database.conninfo("owner"), min_size=1, max_size=1) as pool:
+        [request] = portal.deletions(pool)
+    # This fixture has activated the removal, so the saved preparation is used and not made again.
+    assert request["service_id"] == service.id and request["activated"] is True
+    assert "deleted after" in portal.delete(request, database)
+    assert service.world.applied == ["routing", "service", "publisher", "identity"]
+    assert service.world.of(simulated.OTHER) == service.world.others
+    assert rows(database, "SELECT desired_state,observed_health FROM catalog.services") == [
+        ("absent", "absent")
+    ]
+    with ConnectionPool(database.conninfo("owner"), min_size=1, max_size=1) as pool:
+        assert portal.deletions(pool) == []
 
 
 def test_the_shared_secrets_go_only_with_the_last_service(service, monkeypatch):

@@ -2264,3 +2264,14 @@ Date: December 25, 2026, America/New_York.
 `test-service`, the request that had started this work, was created on AWS in about seven minutes. The program took it as soon as `main` was checked. The portal showed each state on the way and the address at the end. [Times and checks](SERVICE_REQUESTS.md#the-first-one)
 
 Two things came out of the preparation. A commit that only changes documentation would have left `main` unchecked, and the program would have refused new requests until somebody started a complete check by hand. The result now belongs to a key over the tested files, which documentation does not change. And the program would have ended when the database was not ready yet after the laptop woke up. It now waits and says so.
+
+
+## Delete a service from the portal
+
+Date: December 25, 2026, America/New_York.
+
+The owner could create a service in the portal but looked in vain for a way to delete one. The request existed, at the very bottom of a page, and nothing ever carried it out. Every service now has a delete button, and [the program that creates services](SERVICE_REQUESTS.md#delete-a-service) deletes them too. It uses the five commands of the removal, so the backups, the blocked writers, the order and the separate check at the end are the same.
+
+The typed name in the dialog is the approval. Before, a person confirmed the checksum of a plan. That plan only listed what the preparation had found, and the preparation already refuses anything that does not belong to the service.
+
+On the same day the creation of a third service stopped, and the reason was not in the platform. A merge moved `main` while the infrastructure was prepared, so GitHub built a newer commit than the catalog expected. Nothing wrong was deployed, because the difference was noticed. The program now looks at `main` again right before the build, and it goes on with other requests when one has stopped.

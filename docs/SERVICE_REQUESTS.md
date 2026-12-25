@@ -1,4 +1,4 @@
-# From a request in the portal to a running web service
+# From the portal to AWS: create and delete a web service
 
 A developer requests a Python web service in the portal. A small program on the operator's machine picks the request up and carries it out: infrastructure, image, deployment, load balancer and the final check. The portal shows every step, and at the end the address of the service.
 
@@ -23,7 +23,7 @@ In the [checkout of the installation](AWS_INSTALL.md), signed in with `aws login
 caffeinate -is .venv/bin/python scripts/service_requests.py watch
 ```
 
-`caffeinate` keeps a Mac awake. As long as this program runs, requests are carried out one after the other without anybody typing a command. `list` shows what waits and what is in the way, and `create NAME` carries out a single one.
+`caffeinate` keeps a Mac awake. As long as this program runs, requests are carried out one after the other without anybody typing a command. `list` shows what waits and what is in the way. `create NAME` and `delete NAME` carry out a single one.
 
 ## What has to be true before it starts one
 
@@ -47,7 +47,29 @@ Nothing is started before all of this is true, so a waiting request costs nothin
 
 ## If a step fails
 
-The program stops, also the watch. It removes nothing and never repeats a step on its own, since a second attempt could build on half a result. The private folder `.local/cloud/services/<id>` holds the journal of the service and `failure.log` with the reason.
+The request stops, and the watch goes on with the others. It removes nothing and never repeats a step on its own, since a second attempt could build on half a result. The private folder `.local/cloud/services/<id>` holds the journal of the service and `failure.log` with the reason.
+
+**Do not merge into `main` while a service is created.** GitHub builds from the head of `main`. The program looks at it again right before the build and takes a newer head once it is checked. After that moment the commit is fixed, and a merge within the next seconds stops the request. `list` shows what is at work.
+
+## Delete a service
+
+The delete button is on every card and next to the name of the service. The dialog says what goes and what stays, and it waits until the name is typed. Then the program starts by itself:
+
+1. It saves backups and checks that every resource belongs to this service.
+2. It blocks both writers and proves that they are refused. This part takes the longest.
+3. It deletes the resources [in a fixed order](SERVICE_REMOVAL.md#order).
+4. A separate check looks for anything that is left.
+
+The portal shows **Waiting to be deleted**, **Deleting** and **Deleted**. After that the service is off the page, and a link brings the deleted ones back into view. The history of its requests, the backups and the archived Git branch stay.
+
+| Condition | If it is not true |
+| --- | --- |
+| The latest request of the service has succeeded | There is no delete button. A service that is still created, or stopped halfway, cannot be deleted yet |
+| Somebody with write access to the team asked for it | The API refuses |
+| This installation created the service | The program leaves it alone |
+| There is a valid AWS login | The deletion waits |
+
+If a part stops, nothing after it is deleted. Read the log that the program names. When the reason is gone, `service_requests.py delete NAME` continues at the same place.
 
 ## The first one
 
@@ -70,7 +92,9 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 
 ## Limits
 
-- It creates services. A release that is requested in the portal still needs the operator's own commands, and a [removal](SERVICE_REMOVAL.md) always does.
+- It creates and deletes. A release that is requested in the portal still needs the operator's own commands.
+- No service has been deleted on AWS this way yet. The deletion ran with a real catalog and a simulated account.
+- The name of a deleted service stays reserved.
 - One request at a time, about 7 minutes each. That is a single run and no promise.
 - It runs where the operator is signed in. An installation for a team needs a machine that stays on, with an identity of its own.
 - All services share the three publishing secrets on GitHub. They only name the account. Each service has its own role, which can reach its own repository and nothing else.

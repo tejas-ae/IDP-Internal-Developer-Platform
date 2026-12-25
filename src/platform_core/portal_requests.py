@@ -1,4 +1,4 @@
-"""Find the web services that developers requested in the portal, and keep them apart.
+"""Find what developers requested in the portal, and keep the requests apart.
 
 A dispatcher takes the oldest delivery that belongs to nobody yet. Without a reservation, the dispatcher
 of one service could therefore start the request of another one.
@@ -19,6 +19,18 @@ WAITING = """
         AND b.workflow_type IN ('ServiceRequestWorkflowV1', 'AwsServiceRequestWorkflowV1')
         AND b.attempts = 0 AND b.delivered_at IS NULL AND b.quarantined_at IS NULL
         AND (b.workflow_namespace IS NULL OR b.workflow_namespace = 'complete-' || left(replace(s.id::text, '-', ''), 12))
+    ORDER BY o.accepted_at, o.id
+"""
+DELETIONS = """
+    SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
+           o.state, o.execution_step,
+           EXISTS(SELECT 1 FROM catalog.delete_executions e WHERE e.operation_id = o.id) AS activated
+    FROM catalog.operations o
+    JOIN catalog.services s ON s.id = o.service_id AND s.generation = o.generation
+    JOIN catalog.teams t ON t.id = s.team_id
+    JOIN catalog.outbox b ON b.operation_id = o.id
+    WHERE o.kind = 'delete' AND o.state IN ('accepted', 'running') AND s.desired_state = 'absent'
+        AND b.workflow_type = 'AwsServiceDeleteWorkflowV1' AND b.quarantined_at IS NULL
     ORDER BY o.accepted_at, o.id
 """
 ON_AWS = """
@@ -42,6 +54,12 @@ def waiting(pool) -> list[dict]:
     """Requests that nobody has started, oldest first."""
     with pool.connection() as connection, connection.cursor(row_factory=dict_row) as rows:
         return rows.execute(WAITING).fetchall()
+
+
+def deletions(pool) -> list[dict]:
+    """Every deletion that is not finished. Nobody has started one whose step is still `accepted`."""
+    with pool.connection() as connection, connection.cursor(row_factory=dict_row) as rows:
+        return rows.execute(DELETIONS).fetchall()
 
 
 def reserve(pool) -> list[dict]:
@@ -73,6 +91,12 @@ def _show(pool, operation_id, step, states):
 def begin(pool, operation_id: str) -> None:
     """Show in the portal that the work has started. The workflow takes over from here."""
     _show(pool, operation_id, "preparing", ["accepted"])
+
+
+def begin_deletion(pool, operation_id: str) -> None:
+    """The same for a deletion, also when it continues after an interruption."""
+    _show(pool, operation_id, "preparing", ["accepted"])
+    _show(pool, operation_id, "waiting_deletion", ["running"])
 
 
 def needs_a_look(pool, operation_id: str) -> None:

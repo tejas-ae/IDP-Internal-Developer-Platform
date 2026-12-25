@@ -144,6 +144,8 @@ def command(monkeypatch, tmp_path, catalog_settings, owner):
     def github(path, *_):
         if path.startswith("actions/secrets?"):
             return {"secrets": [{"name": name} for name in world.secrets]}
+        if path == "git/ref/heads/main":
+            return {"object": {"sha": SOURCE}}
         return {"updated_at": "2026-12-25T00:00:00Z"}
 
     monkeypatch.setattr(module.publisher, "api", github)
@@ -187,8 +189,10 @@ def test_a_step_that_fails_ends_the_work_and_is_never_repeated(command, ask, ope
     assert json.loads((folder / "journal.json").read_text())["stopped"]["reason"] == "simulated_" + step
     assert "simulated_" in (folder / "failure.log").read_text()
     command.fail = None
+    # The watch leaves it to a person, and a person who names it learns that it was started.
+    assert command.module.next_step(99) == "Nothing is waiting."
     with pytest.raises(command.module.Stopped, match="was started before"):
-        command.module.next_step(99)
+        command.module.next_step(99, asked["name"])
     assert command.steps == ORDER[: ORDER.index(step) + 1]
 
 
@@ -257,18 +261,29 @@ def test_a_catalog_that_does_not_answer_is_waited_for(monkeypatch):
         module.next_step(3)
 
 
-def test_the_watch_says_each_reason_once_and_ends_with_a_stopped_request(command, ask, capsys):
-    pauses = []
+def test_the_watch_says_each_reason_once_and_goes_on_after_a_stopped_request(command, ask, operation, capsys):
+    pauses, asked = [], {}
+
+    class Enough(Exception):
+        pass
 
     def pause(seconds):
         pauses.append(seconds)
         if len(pauses) == 3:
-            ask("orders")
-            command.fail = "publish"
+            asked["first"], command.fail = ask("orders"), "publish"
+        if len(pauses) == 5:
+            asked["second"], command.fail = ask("later"), None
+        if len(pauses) == 8:
+            raise Enough
 
-    with pytest.raises(command.module.Stopped, match="stopped: simulated publish"):
+    with pytest.raises(Enough):
         command.module.watch(99, 10, pause)
-    assert capsys.readouterr().out.count("Nothing is waiting.") == 1 and pauses == [10, 10, 10]
+    said = capsys.readouterr().out
+    # Once before the first request, once after it stopped, once after the second one was finished.
+    assert said.count("Nothing is waiting.") == 3 and set(pauses) == {10}
+    assert said.count("stopped: simulated publish") == 1
+    assert f"{asked['second']['name']}: finished" in said
+    assert operation(asked["first"])["execution_step"] == "reconciliation_required"
 
 
 def test_the_owner_of_a_role_is_the_service_and_not_the_secret(command):
@@ -297,3 +312,177 @@ def test_the_row_of_the_service_stays_as_the_developer_asked(command, ask, catal
         "present",
         1,
     )
+
+
+@pytest.fixture
+def head(command, monkeypatch):
+    """What GitHub answers about main. Each look takes the next answer."""
+    world = SimpleNamespace(heads=[SOURCE], checked=lambda commit: None, session=None)
+    monkeypatch.setattr(
+        command.module.publisher,
+        "api",
+        lambda path: {"object": {"sha": world.heads.pop(0) if len(world.heads) > 1 else world.heads[0]}},
+    )
+    monkeypatch.setattr(command.module.release.creation, "preflight", lambda commit: world.checked(commit))
+    journal = {"source_commit": SOURCE, "create_source_commit": SOURCE}
+    world.session = SimpleNamespace(journal=journal, save=lambda: None)
+    return world
+
+
+def test_an_unchanged_main_is_built_as_planned(command, head):
+    head.checked = lambda commit: pytest.fail("Nothing has to be checked again")
+    command.module.newest_source(head.session)
+    assert head.session.journal["source_commit"] == SOURCE
+
+
+def test_a_main_that_moved_is_built_only_after_its_checks(command, head):
+    pauses, answers = [], ["wait_for_exact_source_verification_before_completion"] * 2 + [None]
+
+    def checked(commit):
+        assert commit == "e" * 40
+        if answer := answers.pop(0):
+            raise RuntimeError(answer)
+
+    head.heads, head.checked = ["e" * 40], checked
+    command.module.newest_source(head.session, pauses.append)
+    assert head.session.journal == {"source_commit": "e" * 40, "create_source_commit": "e" * 40}
+    assert pauses == [10, 10]
+
+
+def test_a_main_that_never_passes_or_another_problem_ends_the_work(command, head):
+    def fail(reason):
+        def checked(commit):
+            raise RuntimeError(reason)
+
+        return checked
+
+    head.heads, head.checked = ["e" * 40], fail("wait_for_exact_source_verification_before_completion")
+    with pytest.raises(RuntimeError, match="did_not_pass_its_checks_in_time"):
+        command.module.newest_source(head.session, lambda seconds: None)
+    head.checked = fail("refresh_trusted_runner_before_completion")
+    with pytest.raises(RuntimeError, match="refresh_trusted_runner"):
+        command.module.newest_source(head.session, lambda seconds: None)
+    assert head.session.journal["source_commit"] == SOURCE
+
+
+@pytest.fixture
+def leave(command, ask, owner, client, headers, monkeypatch):
+    """A finished service whose deletion was requested in the portal, and notes instead of the removal."""
+    module = command.module
+    command.lock, command.first = [], None
+
+    def service(name, records=True):
+        asked = ask(name)
+        requests.reserve(owner)
+        with owner.connection() as c:
+            # Synthetic result. No workflow or cloud resource is claimed.
+            c.execute(
+                "UPDATE catalog.operations SET state='running',workflow_run_id='run',"
+                "workflow_namespace='test' WHERE id=%s",
+                (asked["operation_id"],),
+            )
+            c.execute(
+                "UPDATE catalog.operations SET state='succeeded',execution_step='complete',"
+                "finished_at=clock_timestamp(),result='{}' WHERE id=%s",
+                (asked["operation_id"],),
+            )
+            c.execute(
+                "UPDATE catalog.outbox SET attempts=1,delivered_at=now() WHERE operation_id=%s",
+                (asked["operation_id"],),
+            )
+        if records:
+            folder = command.folder / asked["service_id"]
+            folder.mkdir(parents=True)
+            (folder / "journal.json").write_text(json.dumps({"service_id": asked["service_id"]}))
+        answer = client.delete(
+            f"/v1/services/{asked['service_id']}?expected_generation=1",
+            headers=headers | {"Idempotency-Key": uuid4().hex},
+        )
+        assert answer.status_code == 202
+        return asked | {"operation_id": answer.json()["operation_id"]}
+
+    def part(name, answer=None):
+        def run(*args, **kwargs):
+            command.steps.append(name)
+            if command.fail == name:
+                raise RuntimeError("simulated_" + name.replace(" ", "_"))
+            return answer
+
+        return run
+
+    retained = SimpleNamespace(folder=command.folder.parent, account="111122223333")
+
+    def start(service, approved):
+        if approved is None:
+            return {"plan_sha256": "f" * 64}
+        assert approved == "f" * 64
+        return part("start")()
+
+    monkeypatch.setattr(module.preparation, "prepare", part("backup", True))
+    monkeypatch.setattr(module.removal, "RetainedService", lambda records: retained)
+    monkeypatch.setattr(module.removal, "operator", lambda account: None)
+    monkeypatch.setattr(module.removal, "start", start)
+    monkeypatch.setattr(module, "wake", lambda service: None)
+    for name in ("block", "remove", "verify"):
+        monkeypatch.setattr(module.removal, name, part(name))
+    monkeypatch.setattr(module, "signed_in", lambda: None)
+    monkeypatch.setattr(module.release, "JOURNAL", command.folder.parent / "first-service.json")
+    monkeypatch.setattr(module.preparation, "JOURNAL", command.folder.parent / "first-preparation.json")
+    return service
+
+
+PARTS = ["backup", "start", "block", "remove", "verify"]
+
+
+def test_a_deletion_goes_first_and_through_every_part_in_order(command, leave, ask, operation):
+    ask("new")
+    left = leave("old")
+    news = command.module.next_step(99)
+    assert command.steps == PARTS and f"demo-team/{left['name']}: deleted after" in news
+    assert operation(left)["execution_step"] == "preparing"
+
+
+@pytest.mark.parametrize("part", PARTS)
+def test_a_deletion_that_stops_waits_for_a_person_and_then_continues(command, leave, operation, part):
+    left, command.fail = leave("old"), part
+    with pytest.raises(
+        command.module.Stopped, match=f"stopped: simulated {part}.*delete {left['name']} continues"
+    ):
+        command.module.next_step(99)
+    assert command.steps == PARTS[: PARTS.index(part) + 1]
+    assert operation(left)["execution_step"] == "reconciliation_required"
+    log = command.folder.parent / "service-removal" / left["service_id"] / "failure.log"
+    assert "simulated_" + part in log.read_text()
+    command.fail, command.steps[:] = None, []
+    # The watch leaves it alone. Only a person who names it continues.
+    assert command.module.next_step(99) == "Nothing is waiting." and command.steps == []
+    assert "deleted after" in command.module.delete_named(left["name"]) and command.steps == PARTS
+
+
+def test_a_started_removal_keeps_its_plan_and_its_backup(command, leave, owner, monkeypatch):
+    left = leave("old")
+    found = requests.deletions(owner)[-1]
+    assert found["operation_id"] == left["operation_id"] and found["activated"] is False
+    command.module.remove(found | {"activated": True})
+    assert command.steps == PARTS[1:]
+
+
+def test_the_first_service_uses_the_inventory_that_was_saved_for_it(command, leave):
+    left = leave("first", records=False)
+    command.module.release.JOURNAL.write_text(json.dumps({"service_id": left["service_id"]}))
+    command.module.preparation.JOURNAL.write_text("{}")
+    assert "deleted after" in command.module.next_step(99) and command.steps == PARTS[1:]
+
+
+def test_nothing_is_deleted_without_records_or_without_a_request(command, leave, ask, operation, capsys):
+    foreign = leave("foreign", records=False)
+    # The watch leaves it alone and is not held up by it.
+    assert command.module.next_step(99) == "Nothing is waiting."
+    with pytest.raises(command.module.Stopped, match="not created by this installation"):
+        command.module.delete_named(foreign["name"])
+    command.module.show(99)
+    assert "deletion, accepted, not created here" in capsys.readouterr().out
+    asked = ask("stays")
+    with pytest.raises(command.module.NotYet, match="Nobody asked for the deletion"):
+        command.module.delete_named(asked["name"])
+    assert command.steps == [] and operation(foreign)["execution_step"] == "accepted"

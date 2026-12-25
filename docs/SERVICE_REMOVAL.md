@@ -1,6 +1,6 @@
 # Remove a service from AWS
 
-A developer asks for the removal. An operator reviews a plan and then runs four commands. Each command records what it proved before the next one may start, and the shared cluster, network and Argo CD are never touched.
+A developer deletes a service in the portal, and the [watching program](SERVICE_REQUESTS.md#delete-a-service) carries it out. This page explains what happens then, and how an operator does the same with single commands. Each part records what it proved before the next one may start, and the shared cluster, network and Argo CD are never touched.
 
 This is implemented and tested with a real PostgreSQL catalog, a real Git repository and a simulated AWS account, cluster and GitHub. It has not removed a live service yet.
 
@@ -14,7 +14,7 @@ This is implemented and tested with a real PostgreSQL catalog, a real Git reposi
 
 ## Commands
 
-The developer uses **Request service deletion** in the portal, or `idp delete`. This only records the request. Then the operator runs:
+The developer uses the delete button in the portal, or `idp delete`. This only records the request. Without the watching program, the operator then runs:
 
 ```bash
 .venv/bin/python scripts/service_removal.py start
