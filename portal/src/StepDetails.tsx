@@ -10,6 +10,7 @@ type Read<T> = { value: T | null; loading: boolean; error: string };
 
 export function StepDetails({
   step,
+  number,
   title,
   system,
   description,
@@ -24,6 +25,8 @@ export function StepDetails({
   onTab,
 }: {
   step: number;
+  /** Its place among the steps that this kind of request has. */
+  number: number;
   title: string;
   system: string;
   description: string;
@@ -44,7 +47,7 @@ export function StepDetails({
   return (
     <div className="details" aria-label="Step details" role="group">
       <div className="details-head">
-        <span className="step-number">Step {step + 1}</span>
+        <span className="step-number">Step {number}</span>
         <h2>{title}</h2>
         <p className="muted">{system}</p>
       </div>

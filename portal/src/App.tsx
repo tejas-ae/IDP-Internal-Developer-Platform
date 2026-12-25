@@ -1149,6 +1149,7 @@ function WorkspaceApp({
           >
             <StepDetails
               step={node}
+              number={visibleNodes.indexOf(node) + 1}
               title={current.title}
               system={current.system}
               description={current.description}
