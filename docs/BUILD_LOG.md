@@ -2200,3 +2200,5 @@ The accepted request had its verified result after 70 seconds. The release provi
 The same path took 68.7 seconds in October and 70.4 in November, in two other accounts.
 
 One thing was not the platform's doing. The laptop that runs the commands fell asleep between the steps. No running step was interrupted, so only waiting time was lost. A permanent installation needs a machine that stays awake.
+
+The inventory for a later removal was taken right after the release. It only reads, and all twenty checks passed: every resource still belongs to this service, and the Terraform states, the catalog and the Git history are backed up. No removal was requested. [Inventory](../evidence/aws-install/removal-inventory.json)

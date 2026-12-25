@@ -15,6 +15,7 @@ On December 25, 2026 the platform was built again in an empty AWS account with t
 | Routing | A controller that can register targets but cannot create load balancers or change security groups | [Install](public-routing-install.json) |
 | First service | Five checks: the runner provisions it, the hosted build is admitted and published to Git, the public address serves exactly that image, and the workflow returns the observed result | [Create](aws-create-check.json) |
 | Second release | Twelve checks: a new commit becomes generation 2 of the same service, the public address serves its image, and a worker that is stopped on purpose finishes its own request after a restart. The repository, roles, service and route are the same as before, and so is the record of the create | [Release](aws-release-check.json) |
+| Inventory before a removal | Twenty checks that only read: every resource still belongs to this service, five Terraform states and the catalog are backed up, and the Git history is saved. No removal was requested and nothing was changed | [Inventory](removal-inventory.json) · [Worker](removal-worker-image.json) |
 
 The namespace, storage class, disk and image repository of the optional check are removed again.
 
