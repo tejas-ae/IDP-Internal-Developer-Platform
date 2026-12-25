@@ -20,7 +20,18 @@ export function Outputs({
         <div key={item.id}>
           <dt>{item.label}</dt>
           <dd>
-            <code>{item.value}</code>
+            {/^https?:\/\//.test(item.value) ? (
+              <a
+                className="link"
+                href={item.value}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {item.value}
+              </a>
+            ) : (
+              <code>{item.value}</code>
+            )}
           </dd>
         </div>
       ))}

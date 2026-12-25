@@ -179,6 +179,8 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
       : o.state === "failed"
         ? { label: "Failed", tone: "failed" }
         : { label: "Cancelled", tone: "unknown" };
+  if (o.state === "accepted" && o.execution_step === "preparing")
+    return { label: "Starting", tone: "active" };
   if (o.delivery_status === "held" || o.dispatch_state === "held")
     return { label: "Awaiting operator", tone: "waiting" };
   if (o.delivery_status === "quarantined")

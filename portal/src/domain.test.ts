@@ -136,6 +136,25 @@ describe("Catalog facts and journey projection", () => {
       expect(describeSteps("delete")[2].title).toBe("Ordered service removal");
     });
   });
+  it("says that the platform has started before its workflow runs", () => {
+    const started = {
+      ...demoOperations[0],
+      state: "accepted",
+      execution_step: "preparing",
+      delivery_status: "pending",
+    };
+    expect(operationStatus(started)).toEqual({
+      label: "Starting",
+      tone: "active",
+    });
+    expect(project(started)[1]).toBe("active");
+    expect(
+      operationStatus({
+        ...started,
+        execution_step: "reconciliation_required",
+      }).label,
+    ).toBe("Needs reconciliation");
+  });
   it("gives terminal failures priority over a stale delivery flag", () =>
     expect(
       operationStatus({

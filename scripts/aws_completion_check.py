@@ -52,6 +52,7 @@ from platform_core.endpoint_verification import (
     verify_release,
 )
 from platform_core.git_delivery import DeliveryCatalog, GitStore, publish_desired
+from platform_core.portal_requests import reserve
 from platform_core.runner_image import selected_receipt
 from platform_core.runner_kube import KubeRunner
 from platform_core.workflow_catalog import WorkflowCatalog
@@ -153,6 +154,11 @@ class CompletionSession:
 
     def save(self):
         write_private(publisher.JOURNAL, self.journal)
+
+    def before_dispatch(self):
+        """The dispatcher takes any delivery without an owner, so requests from the portal get theirs first."""
+        with ConnectionPool(self.settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+            reserve(pool)
 
     def query(self, statement, args=()):
         with psycopg.connect(self.settings.conninfo("owner"), row_factory=dict_row) as c:
@@ -279,6 +285,7 @@ class CompletionSession:
         self.journal["completion_runtime"]["containers"].append(self.worker)
         self.save()
         self.docker(args + [image["image_id"]], "worker-start")
+        self.before_dispatch()
 
         async def dispatch():
             client = await self.client()

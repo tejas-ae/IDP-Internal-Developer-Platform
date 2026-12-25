@@ -249,6 +249,10 @@ release-execution-check:
 release-execution-review:
 	.venv/bin/python scripts/release_execution_check.py show
 
+# Carries out web services that developers request in the portal, until it is stopped.
+portal-requests:
+	.venv/bin/python scripts/service_requests.py watch
+
 aws-release-images:
 	.venv/bin/python scripts/aws_release_check.py images
 

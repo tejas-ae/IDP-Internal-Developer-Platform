@@ -38,6 +38,10 @@ describe("The sentence under the service name", () => {
       `The request is saved. An operator has to start the work. It has been waiting since ${dateLabel(base.accepted_at)}.`,
     );
   });
+  it("tells that the platform took the request", () =>
+    expect(say({ state: "accepted", execution_step: "preparing" })).toMatch(
+      /^The platform has taken this request/,
+    ));
   it("dates a finished request instead of calling the service healthy", () => {
     const text = say({
       state: "succeeded",

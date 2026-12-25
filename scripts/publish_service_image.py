@@ -44,6 +44,14 @@ def require(report, name, condition):
         raise RuntimeError("unproven_" + name)
 
 
+def publisher_role(configured, service_id):
+    """The secret only says which account. The role follows from the service, so several can publish."""
+    match = re.fullmatch(r"arn:aws:iam::([0-9]{12}):role/idp-publish-[0-9a-f]{32}", configured)
+    if not match or not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", service_id):
+        raise RuntimeError("publisher_account_not_configured")
+    return match[1], f"arn:aws:iam::{match[1]}:role/idp-publish-" + service_id.replace("-", "")
+
+
 def check():
     directory = ROOT / ".local/ci"
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -62,13 +70,7 @@ def check():
         contract["ref"] = "refs/heads/idp-publish-denial-" + request["service_id"].replace("-", "")[:12]
     elif mode != "publish":
         raise RuntimeError("unsupported_publication_mode")
-    role = os.environ["IDP_PUBLISH_ROLE_ARN"]
-    match = re.fullmatch(
-        r"arn:aws:iam::([0-9]{12}):role/idp-publish-" + request["service_id"].replace("-", ""), role
-    )
-    if not match:
-        raise RuntimeError("publisher_role_not_bound_to_service")
-    account = match[1]
+    account, role = publisher_role(os.environ["IDP_PUBLISH_ROLE_ARN"], request["service_id"])
     env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
     env.update(
         AWS_CONFIG_FILE=os.devnull,

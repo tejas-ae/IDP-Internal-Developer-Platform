@@ -43,6 +43,7 @@ from platform_core.git_delivery import GitStore
 from platform_core.local_environment import select_profile
 from platform_core.operator_process import launch_lock
 from platform_core.operator_terraform import operator, selected
+from platform_core.portal_requests import reserve
 from platform_core.publication_closure import PublicationRunReader
 from platform_core.publication_fence import durable_save
 from platform_core.removal_audit import RemovalAudit
@@ -227,6 +228,9 @@ def start_worker(service, execution):
 async def dispatch(service, execution):
     """Deliver only this request. Its queue name holds the service id. A second delivery finds nothing."""
     address, client = await service.temporal(execution["workflow_namespace"])
+    with ConnectionPool(service.settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        # A dispatcher takes any delivery without an owner. Requests from the portal get theirs first.
+        reserve(pool)
     with ConnectionPool(service.settings.conninfo("dispatcher"), min_size=1, max_size=1) as pool:
         catalog = WorkflowCatalog(pool)
         catalog.check_revision(CATALOG_REVISION)

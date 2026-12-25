@@ -237,13 +237,14 @@ print(json.dumps({'revision':CATALOG_REVISION,'uid':os.getuid(),'manifest':json.
 class Session(creation.CompletionSession):
     def __init__(self, settings, journal):
         super().__init__(settings, journal)
+        self.path = JOURNAL
         if journal.get("completion_runtime"):
             self.port = journal["completion_runtime"]["port"]
             profile = journal["completion_runtime"].get("observer_profile")
             self.profile = Path(profile) if profile else None
 
     def save(self):
-        save(self.journal)
+        write_private(self.path, self.journal)
 
     def submit(self, snapshot, account):
         if snapshot["generation"] == 1:
@@ -295,7 +296,7 @@ class Session(creation.CompletionSession):
             with psycopg.connect(self.settings.conninfo("owner")) as c:
                 c.execute("SELECT catalog.bind_build_run(%s,%s,'1')", (self.op, str(run_id)))
 
-        publication = publisher.dispatch(self.journal, "main", "publish", on_ack=bind, journal_path=JOURNAL)
+        publication = publisher.dispatch(self.journal, "main", "publish", on_ack=bind, journal_path=self.path)
         receipt, archive = publisher.artifact(publication, self.directory)
         if publication["conclusion"] != "success" or not receipt["success"]:
             raise RuntimeError("reconcile_original_hosted_publication")
@@ -524,6 +525,7 @@ class Session(creation.CompletionSession):
         return name, image["image_id"]
 
     async def dispatch_release(self, queue):
+        self.before_dispatch()
         client = await self.client()
         with ConnectionPool(self.settings.conninfo("dispatcher")) as pool:
             sent = await Dispatcher(

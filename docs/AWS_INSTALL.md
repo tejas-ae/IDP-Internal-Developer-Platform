@@ -156,6 +156,9 @@ If the change touched the worker sources, the command asks for new images first.
 
 ## 9. Look at it in the portal
 
+From here on, developers can request web services in the portal. [Start the program that carries them out](SERVICE_REQUESTS.md).
+
+
 [Start the portal API and the portal](../portal/README.md#connect-a-live-catalog). In `portal/.env.local`, set `VITE_OIDC_URL` to the address of your login server, for example `http://127.0.0.1:58081` when `KEYCLOAK_PORT` is 58081. Sign in as `developer`. The password is in `.local/secrets/developer-password`. The service is in the normal workspace, because step 7 uses the catalog from `.env`.
 
 ## 10. Remove the service
