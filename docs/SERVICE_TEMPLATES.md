@@ -17,7 +17,7 @@ A developer chooses what they need, answers a few questions and sends the reques
 | Storage bucket | Whether earlier versions are kept | A private, encrypted S3 bucket | A few cents per GB and month |
 | Message queue | How long messages wait, and after how many failures they are moved aside | An SQS queue and a second one for failed messages | The first million requests a month are free |
 
-The costs are from the public AWS price list for us-east-1 in December 2026. The web service keeps [its own delivery](RELEASE_EXECUTION.md) with a build, Git and Argo CD. The rest of this page is about the other four.
+The costs are from the public AWS price list for us-east-1 in December 2026. The form in the portal shows the price for the chosen size and disk. The web service keeps [its own delivery](RELEASE_EXECUTION.md) with a build, Git and Argo CD. The rest of this page is about the other four.
 
 ## What happens to a request
 
@@ -25,8 +25,8 @@ The costs are from the public AWS price list for us-east-1 in December 2026. The
 flowchart LR
     Form["Form in the portal<br/>or idp create"] --> API["API checks every setting<br/>against the template"]
     API --> Catalog[("Catalog saves it<br/>and holds it")]
-    Catalog --> Plan["Operator reads<br/>the exact plan"]
-    Plan -->|approves its checksum| Apply["Terraform applies<br/>that plan once"]
+    Catalog --> Plan["The exact plan is checked<br/>and approved by its checksum"]
+    Plan --> Apply["Terraform applies<br/>that plan once"]
     Apply --> Compare["Terraform plans again:<br/>nothing may differ"]
     Compare --> Done["Catalog records the result<br/>and the addresses"]
 ```
@@ -47,7 +47,7 @@ A setting that is left out gets the default of the form.
 
 ## Carry it out
 
-Only the operator has an AWS login, and only for the time of the work. Nothing below runs on its own.
+Only the operator has an AWS login, and only for the time of the work. There are two ways. The [watching program](SERVICE_REQUESTS.md) creates the kinds that it was allowed to create, within a monthly budget. Or a person reads each plan. A first run and every removal belong to a person:
 
 ```sh
 uv run --locked python scripts/template_service.py list
@@ -56,7 +56,7 @@ uv run --locked python scripts/template_service.py apply SERVICE_ID --plan-sha25
 ```
 
 1. `list` shows every request that waits, with its settings.
-2. `plan` changes nothing. It shows who asked for what, the cost, every resource and the checksum of the plan.
+2. `plan` changes nothing. It shows who asked for what, the cost of exactly these settings, every resource and the checksum of the plan.
 3. `apply` takes only that checksum, within 30 minutes. It applies the plan, compares the result with the template and closes the request.
 
 `refuse SERVICE_ID --reason "..."` closes a request that nobody will carry out. The developer sees the reason.
@@ -86,7 +86,8 @@ Three files are enough. The new kind then appears in the portal, the API and the
 | Field | Meaning |
 | --- | --- |
 | `title`, `summary`, `cost`, `removal` | What a developer reads before asking. Say what it costs while idle and what happens to the data |
-| `inputs` | The questions. A `choice` has fixed options, a `number` has a range, a `switch` is yes or no. Free text does not exist |
+| `monthly` | Dollars a month that do not depend on the settings, 0 if there are none |
+| `inputs` | The questions. A `choice` has fixed options, a `number` has a range, a `switch` is yes or no. Free text does not exist. An option, or one unit of a number, can have a `monthly` price of its own |
 | `creates` | Every resource, by its Terraform address |
 | `reads` | Every data source |
 | `outputs` | What the owner needs afterwards. Never a secret, only its name |
@@ -113,6 +114,7 @@ Both find new folders on their own. A drawing in [the portal](../portal/src/Temp
 | A setting carries something unexpected | Only offered values pass, first in the API and again in Terraform |
 | A template creates more than it says | The plan is refused unless it matches the list exactly. Changes to existing resources, modules, provisioners and other providers are refused too |
 | Somebody approves one plan and applies another | The approval names the checksum. The files, the account, the operator and the catalog have to be the same as in the plan |
+| Something expensive is created without a person | The watching program takes only the kinds that it was allowed to create, and only within its monthly budget |
 | Two people work on the same service | [One launch per service](OPERATOR_ADMISSION.md) in the catalog, only with the plan that was approved for its open request, and the state lock in S3 |
 | "Done" is only a claim | The result comes from a second plan or from the AWS tag list, not from the apply |
 

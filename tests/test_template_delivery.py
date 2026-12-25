@@ -1,8 +1,10 @@
 """The operator's way through a template request: real catalog and launcher, simulated Terraform and AWS."""
 
+import importlib
 import json
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -328,3 +330,40 @@ def test_saying_no_closes_the_request(ask, state):
     accepted = ask()
     answer = delivery.refuse(accepted["service_id"], "Use the shared machine instead")
     assert answer["status"] == "refused" and state(accepted)["state"] == "cancelled"
+
+
+@pytest.fixture
+def requests(monkeypatch, tmp_path, catalog_settings, cloud):
+    """The command that carries out requests from the portal, with the real plan and apply behind it."""
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    module = importlib.import_module("service_requests")
+    templates = load_templates(module.ROOT)
+    monkeypatch.setattr(module, "load_templates", lambda root: templates)
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(module, "FOLDER", tmp_path / "services")
+    monkeypatch.setattr(module, "catalog", lambda: (catalog_settings, {}))
+    monkeypatch.setattr(module, "signed_in", lambda: None)
+    return module
+
+
+def test_a_request_from_the_portal_is_carried_out_without_a_person(ask, state, cloud, requests):
+    accepted = ask(disk_gb=50)
+    kinds = ["virtual-machine"]
+    before = requests.look(requests.catalog()[0])[1]
+    news = requests.next_step(1_000_000, kinds, accepted["service_id"])
+    assert "finished after" in news and "Machine ID: i-0123456789abcdef0" in news
+    assert state(accepted)["state"] == "succeeded" and cloud.applies == 1
+    # From now on the machine counts: 12.26 for its size and 50 times 8 cents for its disk.
+    assert round(requests.look(requests.catalog()[0])[1] - before, 2) == 16.26
+
+
+def test_a_person_continues_where_the_command_stopped(ask, state, cloud, requests):
+    accepted = ask()
+    service, cloud.exit_code = accepted["service_id"], 1
+    with pytest.raises(requests.Stopped, match="terraform stopped read its private log"):
+        requests.next_step(1_000_000, ["virtual-machine"], service)
+    seen = state(accepted)
+    assert (seen["state"], seen["execution_step"]) == ("running", "reconciliation_required")
+    cloud.exit_code = 0
+    assert delivery.apply(service, delivery.plan(service)["plan_sha256"])["status"] == "verified"
+    assert state(accepted)["state"] == "succeeded" and cloud.applies == 2

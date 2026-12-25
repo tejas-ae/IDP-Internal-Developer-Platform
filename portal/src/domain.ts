@@ -181,12 +181,13 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
         : { label: "Cancelled", tone: "unknown" };
   if (o.state === "accepted" && o.execution_step === "preparing")
     return { label: "Starting", tone: "active" };
+  if (
+    o.delivery_status === "quarantined" ||
+    o.execution_step === "reconciliation_required"
+  )
+    return { label: "Needs reconciliation", tone: "waiting" };
   if (o.delivery_status === "held" || o.dispatch_state === "held")
     return { label: "Awaiting operator", tone: "waiting" };
-  if (o.delivery_status === "quarantined")
-    return { label: "Needs reconciliation", tone: "waiting" };
-  if (o.execution_step === "reconciliation_required")
-    return { label: "Needs reconciliation", tone: "waiting" };
   return (
     (
       {

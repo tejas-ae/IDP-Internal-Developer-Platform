@@ -1,13 +1,17 @@
-# From a request in the portal to a running web service
+# From a request in the portal to a running service
 
-A developer requests a Python web service in the portal. A small program on the operator's machine picks the request up and carries it out: infrastructure, image, deployment, load balancer and the final check. The portal shows every step, and at the end the address of the service.
+A developer requests a service in the portal. A small program on the operator's machine picks the request up and carries it out. The portal shows every step, and at the end what the developer can use: the address of a web service, or the names of a machine, a database, a bucket or a queue.
+
+A web service goes through infrastructure, image, deployment, load balancer and a final check. Everything else is [one Terraform template](SERVICE_TEMPLATES.md): plan, apply, compare.
 
 ```mermaid
 flowchart LR
     Dev["Developer<br/>New service"] --> API["API saves<br/>the request"]
     API --> Catalog[("Catalog")]
-    Watch["service_requests.py watch<br/>on the operator's machine"] -->|reserves the oldest request| Catalog
-    Watch --> Runner["Runner Job in the cluster<br/>repository and roles"]
+    Watch["service_requests.py watch<br/>on the operator's machine"] -->|takes the oldest request that fits| Catalog
+    Watch -->|any other kind| Terraform["Terraform<br/>plan, apply, compare"]
+    Terraform --> Catalog
+    Watch -->|web service| Runner["Runner Job in the cluster<br/>repository and roles"]
     Runner --> Build["GitHub Actions<br/>image"]
     Build --> Argo["Argo CD<br/>deployment"]
     Argo --> Balancer["Load balancer"]
@@ -23,31 +27,44 @@ In the [checkout of the installation](AWS_INSTALL.md), signed in with `aws login
 caffeinate -is .venv/bin/python scripts/service_requests.py watch
 ```
 
-`caffeinate` keeps a Mac awake. As long as this program runs, requests are carried out one after the other without anybody typing a command. `list` shows what waits and what is in the way, and `create NAME` carries out a single one.
+`caffeinate` keeps a Mac awake. As long as this program runs, requests are carried out one after the other without anybody typing a command. `list` shows what waits, what it would cost and what is in the way. `create NAME` carries out a single one.
+
+On its own the watch creates only web services. Allow another kind after you have watched its first run:
+
+```sh
+caffeinate -is .venv/bin/python scripts/service_requests.py watch --budget 100 \
+  --kinds python-http storage-bucket virtual-machine
+```
 
 ## What has to be true before it starts one
 
 | Condition | If it is not |
 | --- | --- |
 | There is a valid AWS login. It ends after about 12 hours | The request waits. Sign in again |
-| The checkout is at the head of `main`, and that commit passed **Verify platform** | The request waits. The image is built from exactly this commit |
-| Fewer web services exist than `--limit` allows, 3 by default | The request waits. Every service has its own load balancer, about $24 a month |
+| All services together stay within `--budget`, $75 a month by default. That is enough for three web services | The request waits. A smaller one may pass it |
+| Its kind is in `--kinds`, or a person names the request with `create` | The request waits for a person |
+| For a web service: the checkout is at the head of `main`, and that commit passed **Verify platform** | The request waits. The image is built from exactly this commit |
 
 Nothing is started before all of this is true, so a waiting request costs nothing.
+
+The monthly cost comes from the prices in each [template](../templates), for the size and disk that the developer chose. It is what the service costs while nobody uses it. Traffic, stored files and messages come on top. A service counts from its start until its removal is finished.
 
 ## What the developer sees
 
 | Status | Meaning |
 | --- | --- |
 | Accepted | The request is saved. Nobody has started the work yet, with the time since when |
+| Awaiting operator | The same for every kind other than the web service |
 | Starting | The program has taken it and prepares the infrastructure |
-| Running | The workflow is at the step that is shown |
-| Completed | The public address answered with the right version. It is shown under **What you can use** |
+| Running | The work is at the step that is shown |
+| Completed | The public address answered with the right version, or Terraform found no difference. The address or the names are shown under **What you can use** |
 | Needs reconciliation | A step failed or its result is unclear. A person has to look |
 
 ## If a step fails
 
-The program stops, also the watch. It removes nothing and never repeats a step on its own, since a second attempt could build on half a result. The private folder `.local/cloud/services/<id>` holds the journal of the service and `failure.log` with the reason.
+The program stops, also the watch. It removes nothing and never repeats a step on its own, since a second attempt could build on half a result. The private folder `.local/cloud/services/<id>` holds `failure.log` with the reason, and for a web service its journal.
+
+A Terraform kind can continue from there: read the log, then use [`plan` and `apply`](SERVICE_TEMPLATES.md#carry-it-out) of the template command. The new plan contains only what is missing.
 
 ## Why requests are reserved first
 
@@ -55,8 +72,9 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 
 ## Limits
 
-- It creates services. A release or a removal that is requested in the portal still needs the operator's own commands.
-- One request at a time, about 8 minutes each in the first run.
+- It creates services and never removes one. A release or a removal that is requested in the portal still needs the operator's own commands.
+- The other kinds than the web service have not been created on AWS yet.
+- One request at a time, about 8 minutes for a web service in the first run.
 - It runs where the operator is signed in. An installation for a team needs a machine that stays on, with an identity of its own.
 - All services share the three publishing secrets on GitHub. They only name the account. Each service has its own role, which can reach its own repository and nothing else.
 
