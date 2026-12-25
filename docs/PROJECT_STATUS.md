@@ -14,6 +14,7 @@ Updated December 25, 2026.
 | Developer portal | Implemented | [Portal checks](../evidence/developer-portal/README.md) |
 | Writer denial | Implemented and simulated. No live attempt reached a denial check | [Acceptance tracker](COMPLETION.md) |
 | Terraform state-lock handoff | Implemented and tested with a real catalog and a simulated S3 lock. Not used live yet | [Lock handoff](STATE_LOCK_HANDOFF.md) |
+| Other kinds of services | Four reviewed Terraform templates behind one form. Tested with a real catalog and a simulated account, not used on AWS yet | [Service templates](SERVICE_TEMPLATES.md) |
 | Ordered service removal | Implemented for AWS, with a separate check for leftovers. Tested with a real catalog and a simulated account. No live service has been removed | [Service removal](SERVICE_REMOVAL.md) |
 
 The complete hosted checks pass for the current source: 5,747 Python, 49 Terraform and 28 container checks on `main` at `043addd` in run [51759388406](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51759388406), and the [portal checks](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51759374049). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.

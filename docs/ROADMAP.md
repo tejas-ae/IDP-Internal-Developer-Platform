@@ -20,6 +20,7 @@ The [first local portal](../portal/README.md) is now implemented and verified in
 | Operational visibility | Useful diagnostics and current status | Explain slow and failed requests using metrics, logs, traces, and reconciliation |
 | Recovery and cleanup | Broader reliability verification | Fault experiments, restoration, cancellation, stale release rejection, and resource inventories |
 | Developer portal | Interactive, animated portal using the existing API | [Portal plan](DEVELOPER_PORTAL.md): truthful lifecycle Journey, inspector/timeline, recorded replay, live/demo separation, authorized actions and accessible responsive interaction |
+| Any kind of service | Machine, database, bucket and queue from reviewed Terraform templates | [Service templates](SERVICE_TEMPLATES.md): request, approval, comparison and removal pass with a simulated account. Next is one approved run of each kind on AWS |
 | Demonstration and retention | Recorded result; environment available for further features | Narrated video, transcript, reviewed evidence, actual costs and retained-resource inventory; final teardown waits for explicit owner approval |
 
 ## Rules throughout the build
@@ -28,7 +29,7 @@ Measure provisioning, manual effort, deployment speed, and recovery outcomes fro
 
 Introduce failure experiments with every component, then broaden the accumulated experiments as the lifecycle comes together.
 
-Implement the security, logging, reconciliation, and recovery needed for the database-free AWS lifecycle before expanding scope. Additional database options, runtimes and environments wait for that milestone. The owner has separately brought the local portal forward; no broader cloud expansion follows from that change.
+Implement the security, logging, reconciliation, and recovery needed for the database-free AWS lifecycle before expanding scope. Additional database options, runtimes and environments wait for that milestone. The owner has separately brought the local portal forward; no broader cloud expansion follows from that change. On December 25, 2026 the owner asked for a portal that can create any service. The [templates](SERVICE_TEMPLATES.md) were built and tested without AWS. The removal of the first service in the new account still comes before they join `main`, because they change the catalog that this service uses.
 
 Update the build log after meaningful changes with the reason, verification, problems, evidence, and remaining work. Distinguish planned, implemented, and verified behavior.
 

@@ -25,7 +25,7 @@ The platform code is licensed under [Apache 2.0](LICENSE). Organizations can use
 
 | Team | What the platform gives them |
 | --- | --- |
-| Application developers | A team-scoped catalog, a maintained Python HTTP template, and release history that connects a source revision to the observed endpoint |
+| Application developers | A team-scoped catalog, [one form for any kind of service](docs/SERVICE_TEMPLATES.md) from a web service to a machine or a database, and release history that connects a source revision to the observed endpoint |
 | Platform engineers | A transactional request handoff, durable workflows, reviewed Terraform execution, and GitOps reconciliation they can inspect independently |
 | Security and operations | Separate identities for developers, infrastructure runners, artifact publishers, and deployment readers, with scoped permissions and recorded evidence |
 | SRE and incident responders | Stable operation IDs, explicit checks before resuming uncertain work, and timestamped observations that show what was actually verified |
@@ -43,7 +43,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/**. Select **inventory-api**, inspect a step in the service journey, then open **Explore demo replay** to step through the operation. Demo requests live in browser memory and reset on reload.
+Open **http://127.0.0.1:5173/**. Select **inventory-api**, inspect a step in the service journey, then choose **Watch replay** to step through the operation. **New service** shows everything that can be requested. Demo requests live in browser memory and reset on reload.
 
 For an authenticated local catalog, follow the [local prerequisites](docs/LOCAL_SETUP.md), start Docker Desktop, and run `make setup`, `make catalog-init`, and `make identity-up` from the repository root. Follow the [catalog and CLI guide](docs/CATALOG_API.md) for the default API or the [portal connection guide](portal/README.md#connect-a-live-catalog) for browser sign-in.
 
@@ -170,7 +170,8 @@ The removal protocol first blocks new service changes and reconciles outstanding
 | AWS release and recovery | A subsequent generation deployed to the same service. A replacement worker recovered the original workflow result after an interrupted completion. | [Release report](evidence/service-releases/aws-release-check.json) |
 | AWS routing recovery | After a Pod replacement and IP change, the registrar updated the target group and the external endpoint returned the expected version. | [Routing evidence](docs/PUBLIC_ROUTING.md) |
 | Local removal recovery | A replacement worker recovered the original run and committed its tombstone using synthetic cloud removal and absence observations. | [Removal recovery record](evidence/service-deletions/README.md#original-local-deletion-run-recovered) |
-| Portal verification | 298 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
+| Other kinds of services | A machine was requested in the signed-in portal, planned, applied, compared, recorded and removed again, with a real catalog and simulated answers from Terraform and AWS. None of these kinds has run on AWS yet. | [Service templates](docs/SERVICE_TEMPLATES.md) |
+| Portal verification | 351 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
 
 **A release took about 70 seconds** in each of three accounts: 68.7, 70.4 and 69.8 seconds from the accepted request to the recorded result. That includes operator activation, worker setup, publication, deployment and endpoint verification. It ends before the later recovery from a worker that is stopped on purpose, which took 16 seconds each time. Three runs are a consistent path and not a promise, and a comparable manual baseline is still missing. [Measurement definitions and intervals](docs/MEASUREMENTS.md#second-release-in-the-third-account)
 
@@ -180,7 +181,7 @@ The removal protocol first blocks new service changes and reconciles outstanding
 
 1. **Evaluate locally.** Try the sample portal, then connect the authenticated catalog and inspect team access, request generations, and operation history.
 2. **Choose the parts that fit.** Teams can reuse the catalog/outbox contract, workflow recovery pattern, scoped build and Terraform identities, or evidence model independently.
-3. **Pilot in a sandbox.** The reference deployment uses one AWS account and region, a shared EKS cluster, one development environment, and one maintained Python HTTP template. The [installation guide](docs/AWS_INSTALL.md) lists every command in order, with its cost. Operators own any infrastructure and runner costs.
+3. **Pilot in a sandbox.** The reference deployment uses one AWS account and region, a shared EKS cluster, one development environment, and five [kinds of services](docs/SERVICE_TEMPLATES.md), of which the web service has run on AWS. The [installation guide](docs/AWS_INSTALL.md) lists every command in order, with its cost. Operators own any infrastructure and runner costs.
 4. **Review before shared production use.** Establish your requirements for HTTPS and enterprise identity, tenant isolation, backups and restoration, secret rotation, observability, and incident ownership. Verify removal and recovery with your own infrastructure and policies.
 
 [Local setup](docs/LOCAL_SETUP.md) · [AWS installation](docs/AWS_INSTALL.md) · [Cloud background](docs/AWS_SETUP.md) · [Terraform plan and execution](docs/TERRAFORM_JOBS.md) · [Evidence index](docs/EVIDENCE.md)

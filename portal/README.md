@@ -75,8 +75,8 @@ Capture timing: portal screenshots are deferred until the final walkthrough. The
 Use your own original screenshots; keep filename, case and bytes. Destination: **`evidence/developer-portal/screenshots/`** in the main repository. Do not include identity tokens, credentials, private catalog rows or unrelated windows.
 
 1. Open the URL above in a wide browser. Keep **Demo workspace** visible. On **Overview**, select **inventory-api** and the **Provision infrastructure** node, with the inspector's **Overview** tab open. Capture the journey and its demo notice.
-2. Click **New service**, choose the Python template, configure a demo name, continue to **Review**, and capture the review with **Demo action · browser only** visible. Close it without needing a cloud request.
-3. Optional responsive proof: use a narrow browser, open **Architecture**, choose a step and capture its visible inspector below the map. Optional replay proof: **Explore demo replay**, scrub to an early event and capture the labeled event position.
+2. Click **New service**, choose a kind of service, configure a demo name, continue to **Review**, and capture the review with **Demo, nothing leaves this browser** visible. Close it without needing a cloud request.
+3. Optional responsive proof: use a narrow browser, open **Architecture**, choose a step and capture its visible inspector below the map. Optional replay proof: **Watch replay**, scrub to an early event and capture the labeled event position.
 
 Screenshots establish rendered UI only. They do not prove live login, deployment, removal, costs or learner proficiency. Await review before staging originals. The final demonstration video and live end-to-end evidence remain open.
 

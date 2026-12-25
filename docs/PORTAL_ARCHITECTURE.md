@@ -10,6 +10,8 @@ Open **Architecture**, choose a service, then use **Systems**, **Trust boundarie
 | Trust boundaries | Where identity, team scope, durable identity, infrastructure authority, image admission, Git publication and independent verification belong | Actual effective IAM, Kubernetes, database or identity-provider permission checks |
 | Resource scope | Catalog metadata and eight expected service resource categories | Native identifiers, incarnations, owner bindings, observed presence or completed removal |
 
+A [service that only needs Terraform](SERVICE_TEMPLATES.md) has its own shorter map: the catalog, the operator with Terraform, the AWS resources and the comparison afterwards. It shows no build, Git or cluster, because none of them has a part in it.
+
 Release omits the provisioning relationship. Build results enter the workflow through separately admitted proof; the graph does not claim that the workflow dispatches a build. Removal shows a partial separately gated desired-withdrawal and absence-verification design. It is not the full ordered removal protocol, and it authorizes no action. Final shared teardown still requires explicit owner approval.
 
 ## Inspect a component

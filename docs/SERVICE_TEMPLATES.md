@@ -1,0 +1,126 @@
+# Create any kind of service
+
+A developer chooses what they need, answers a few questions and sends the request. That works for a web service, a file store, a queue, a machine and a database. None of the last four is built into the platform. Each one is a folder under `templates/`, and the portal, the API and the operator command all read that folder.
+
+"Any service" therefore means anything that Terraform can create, once somebody has described it in such a folder and somebody else has reviewed it. Developers choose from reviewed kinds. They cannot send Terraform of their own.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/templates-light.jpg">
+  <img src="images/templates-dark.jpg" alt="The first step of a request in the portal: five kinds of services, each with a flat shape, one sentence and its cost">
+</picture>
+
+| Kind | What the developer chooses | What the owner gets | Cost |
+| --- | --- | --- | --- |
+| Python web service | Nothing, the code decides | A container with its own public address | About $24 a month for the load balancer |
+| Virtual machine | Size and disk | A private Linux machine on EC2, opened through AWS Session Manager without a key or an open port | From about $14 a month |
+| PostgreSQL database | Size, storage and how long backups are kept | A private RDS database. AWS creates the password and keeps it in Secrets Manager | From about $14 a month |
+| Storage bucket | Whether earlier versions are kept | A private, encrypted S3 bucket | A few cents per GB and month |
+| Message queue | How long messages wait, and after how many failures they are moved aside | An SQS queue and a second one for failed messages | The first million requests a month are free |
+
+The costs are from the public AWS price list for us-east-1 in December 2026. The web service keeps [its own delivery](RELEASE_EXECUTION.md) with a build, Git and Argo CD. The rest of this page is about the other four.
+
+## What happens to a request
+
+```mermaid
+flowchart LR
+    Form["Form in the portal<br/>or idp create"] --> API["API checks every setting<br/>against the template"]
+    API --> Catalog[("Catalog saves it<br/>and holds it")]
+    Catalog --> Plan["Operator reads<br/>the exact plan"]
+    Plan -->|approves its checksum| Apply["Terraform applies<br/>that plan once"]
+    Apply --> Compare["Terraform plans again:<br/>nothing may differ"]
+    Compare --> Done["Catalog records the result<br/>and the addresses"]
+```
+
+The portal shows three steps for this: accepted, provisioned, verified. When the request is finished, the owner finds the names and addresses under **What you can use**. If an operator refuses it, the reason is the first sentence on the page.
+
+## Ask for one
+
+In the portal, choose **New service**. On the command line:
+
+```sh
+uv run --locked idp templates
+uv run --locked idp create build-machine --team demo-team \
+  --template virtual-machine --set size=t4g.small --set disk_gb=50
+```
+
+A setting that is left out gets the default of the form.
+
+## Carry it out
+
+Only the operator has an AWS login, and only for the time of the work. Nothing below runs on its own.
+
+```sh
+uv run --locked python scripts/template_service.py list
+uv run --locked python scripts/template_service.py plan SERVICE_ID
+uv run --locked python scripts/template_service.py apply SERVICE_ID --plan-sha256 CHECKSUM
+```
+
+1. `list` shows every request that waits, with its settings.
+2. `plan` changes nothing. It shows who asked for what, the cost, every resource and the checksum of the plan.
+3. `apply` takes only that checksum, within 30 minutes. It applies the plan, compares the result with the template and closes the request.
+
+`refuse SERVICE_ID --reason "..."` closes a request that nobody will carry out. The developer sees the reason.
+
+The commands need the same private files as the [installation](AWS_INSTALL.md), and `OPERATOR_CATALOG_DB` names the catalog. An existing installation has to migrate its catalog first and build its worker images from the same commit. [Catalog rollout](CATALOG_ROLLOUT.md)
+
+| If this happens | Do this |
+| --- | --- |
+| The terminal closed after the apply | Run the same `apply` again. It skips what is done and only checks the result |
+| Terraform stopped halfway | Read its private log, then `plan` again. The new plan contains only what is missing |
+| The comparison finds a difference | The request stays open. Look at the difference in `comparison.log`, then repeat `apply` |
+| It says that a writer is not resolved | Terraform may still be running. [Do not unlock anything](OPERATOR_ADMISSION.md) before that is clear |
+
+## Remove one
+
+The developer requests the deletion in the portal. The commands stay the same, and `plan` now lists what will go. A removal is finished when the saved state is empty and AWS lists nothing with the service's tag any more.
+
+Data gets special care. A bucket that still holds files is not removed. A database leaves one last snapshot, which stays until somebody deletes it. The disk of a machine is removed with it, and the form says so before anybody asks for one.
+
+## Add a kind
+
+Three files are enough. The new kind then appears in the portal, the API and the command line.
+
+**1. `templates/<name>/template.json`** is the form and the promise.
+
+| Field | Meaning |
+| --- | --- |
+| `title`, `summary`, `cost`, `removal` | What a developer reads before asking. Say what it costs while idle and what happens to the data |
+| `inputs` | The questions. A `choice` has fixed options, a `number` has a range, a `switch` is yes or no. Free text does not exist |
+| `creates` | Every resource, by its Terraform address |
+| `reads` | Every data source |
+| `outputs` | What the owner needs afterwards. Never a secret, only its name |
+| `delivery` | `terraform` |
+
+**2. `templates/<name>/main.tf`** creates it. Start from [the queue](../templates/message-queue/main.tf), the smallest one. It has to keep the fixed versions, the S3 backend, the `account_id` and `service_id` variables and the default tags. Derive names from the service ID, and repeat every limit of the form as a `validation`, since Terraform should not trust a form.
+
+**3. `templates/<name>/tests/template.tftest.hcl`** proves the parts that matter: private, encrypted, tagged, and that wrong values are refused.
+
+Copy `.terraform.lock.hcl` from another template, then check both sides without an AWS login:
+
+```sh
+uv run --locked pytest tests/test_templates.py
+uv run --locked python scripts/terraform_check.py --output .local/ci/terraform-check.json
+```
+
+Both find new folders on their own. A drawing in [the portal](../portal/src/TemplateMark.tsx) is optional.
+
+## What keeps this safe
+
+| Risk | What prevents it |
+| --- | --- |
+| A developer asks for something that nobody reviewed | The API knows only the folders of its own commit |
+| A setting carries something unexpected | Only offered values pass, first in the API and again in Terraform |
+| A template creates more than it says | The plan is refused unless it matches the list exactly. Changes to existing resources, modules, provisioners and other providers are refused too |
+| Somebody approves one plan and applies another | The approval names the checksum. The files, the account, the operator and the catalog have to be the same as in the plan |
+| Two people work on the same service | One launch per service in the catalog, and the state lock in S3 |
+| "Done" is only a claim | The result comes from a second plan or from the AWS tag list, not from the apply |
+
+## Limits
+
+- **Not used on AWS yet.** The request, the catalog and the operator commands were run together against a real PostgreSQL server, with simulated answers from Terraform and AWS. The Terraform files pass their own tests with a simulated provider.
+- Settings cannot be changed after the creation. Remove the service and ask for a new one.
+- These plans run with the operator's own rights, on the operator's machine. The web service uses a [restricted runner](RUNNER_PERMISSIONS.md) in the cluster.
+- A web service does not learn the address of a database by itself, and nothing gives it access to a bucket or a queue yet.
+- One region and one development environment.
+
+[Templates](../templates) · [Reading and checking them](../src/platform_core/templates.py) · [Operator commands](../src/platform_core/template_delivery.py) · [Catalog](../migrations/versions/catalog_service_templates.py) · [Request form](../portal/src/RequestDialog.tsx)

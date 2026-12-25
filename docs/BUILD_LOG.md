@@ -2211,3 +2211,20 @@ Date: December 25, 2026, America/New_York.
 The owner tried the 3D portal with the real service and asked for something simple that is still beautiful. The scene, the tilted cards and the tilted map are gone. [One line through six flat shapes](PORTAL_DESIGN.md) now shows the journey, and the shapes themselves are the buttons, so the second control below the picture was no longer needed.
 
 What the 3D version had taught stayed: the page opens on the current step, a step that nobody recorded looks unrecorded, and long names and phones are part of the checks. The script of the portal went from 266 to 113 kB, because the 3D library is not needed any more. All request logic, contracts and sign-in are unchanged.
+
+
+## Create any kind of service from a reviewed folder
+
+Date: December 25, 2026, America/New_York.
+
+The owner asked how to get something like an EC2 machine from the portal, and then for a portal that can create any service. Until now the only choice was the Python web service, and its name was fixed in the database, the API and the portal. A second kind would have meant changes in all three.
+
+A kind of service is now [a folder with a form, a Terraform file and a list of what it may create](SERVICE_TEMPLATES.md). The API, the portal, the command line and the operator command read that folder. Machine, database, bucket and queue are the first four. To test the promise, a fifth one, an SNS topic, was added in a throwaway copy with only those files. Every check found it, and no line of the platform had to change.
+
+Two rules make "any" safe. Developers choose from folders that somebody reviewed, and a plan is refused unless it creates exactly what the folder lists. The result does not come from the apply either: Terraform plans once more and has to find nothing left to do. That check is the same for every kind, so a new one does not need its own verifier.
+
+The complete way was tried in the browser with the real sign-in, API and catalog, and with simulated answers from Terraform and AWS: a machine was requested, approved, recorded with its address and removed again, and a queue was refused with a reason that the developer sees. During that run the operator command stopped once, correctly. The simulation had answered with another machine size than the one requested.
+
+Older checks found two things that the new tests had not. The backup and upgrade checks of the catalog knew exactly which tables and functions may change, and now name the reviewed ones. And the read-only view of a retained catalog tried to load the templates, although it accepts no requests. A third thing only showed up on the running page: the architecture map drew a build and Argo CD for a machine that has neither.
+
+Nothing was created on AWS for this.

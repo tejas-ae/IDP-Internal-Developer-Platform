@@ -78,7 +78,8 @@ Inspection on October 16 confirms these routes in `src/platform_api/app.py` and 
 | `GET /v1/operations/{id}` | One operation's state/step, generation, accepted/finished times, result, workflow IDs, handoff/attempt/error fields and selected source. It does not expose a complete chronological event stream. |
 | `GET /v1/services/{id}/operations?limit=&before_generation=` | Newest-first team-scoped operation snapshots, bounded generation cursor and explicit observation/coverage. |
 | `GET /v1/operations/{id}/evidence` | Allowlisted catalog timestamps and validated references; executor source links are fixed to the platform repository. No raw worker results or arbitrary artifact URLs. |
-| `POST /v1/services` | Current `python-http` template and `dev` environment with real team/name validation and `Idempotency-Key`. No unsupported template options. |
+| `GET /v1/templates` | The kinds of services that can be requested. The portal builds its form from this list. An older API without it still offers the web service. |
+| `POST /v1/services` | One of those templates with checked settings, the `dev` environment, real team/name validation and `Idempotency-Key`. No unsupported template options. |
 | `POST /v1/services/{id}/releases` | Exact expected generation, full lowercase 40-character source commit and `Idempotency-Key`; acceptance is distinct from activation/execution. |
 | `DELETE /v1/services/{id}?expected_generation=` | Exact current generation and `Idempotency-Key`; never label accepted intent as confirmed removal. |
 

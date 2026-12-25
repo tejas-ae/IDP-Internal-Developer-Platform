@@ -7,7 +7,7 @@ The portal can now inspect earlier requests for a selected service through the r
 | Route | Behavior |
 | --- | --- |
 | `GET /v1/services/{id}/operations?limit=25&before_generation=` | Newest generation first; maximum API page size 100. Returns safe operation fields, `next_before_generation`, observation time and `operation_snapshots` coverage. The browser requests 25 rows per page. |
-| `GET /v1/operations/{id}/evidence` | Returns acceptance/terminal timestamps and validated source/image references with `catalog_summary` coverage. No raw worker result, arbitrary URL or private log is returned. |
+| `GET /v1/operations/{id}/evidence` | Returns acceptance/terminal timestamps and validated source/image references with `catalog_summary` coverage. A finished [service from a template](SERVICE_TEMPLATES.md) adds the names and addresses that its template lists, and a refused one the operator's reason. No raw worker result, arbitrary URL or private log is returned. |
 
 Both routes require read scope and current catalog membership. Another team's record and a missing record return 404. An authorized empty history page returns 200 with no items. Membership checks and the empty-page decision share one SQL statement. No schema or privilege changes are required.
 

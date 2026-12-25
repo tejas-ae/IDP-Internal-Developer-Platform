@@ -45,7 +45,7 @@ Reuse the same request key when a response is lost. The CLI prints it before sen
 | Ownership | Current catalog membership checked on each request; token-supplied team and role claims confer no permission |
 | Roles | Readers inspect their team's records; writers also create |
 | Isolation | Lists include caller-visible teams only; another team's service or operation returns 404 |
-| Inputs | One `python-http` template and `dev` environment; names trimmed and converted to lowercase; unsupported choices and fields rejected |
+| Inputs | A [reviewed template](SERVICE_TEMPLATES.md) with only the settings and values that its form offers, `python-http` when none is named; `dev` environment; names trimmed and converted to lowercase; unsupported choices and fields rejected |
 | Acceptance | Service, operation, and outbox insert commit together; failure rolls back all three |
 | Runtime permissions | API reads memberships and records and inserts acceptance fields; it cannot alter ownership, schema, execution results, or delivery acknowledgments |
 
@@ -58,7 +58,8 @@ The demo `outsider` belongs to `other-team`. The demo `reader` can read `demo-te
 | Method and path | Result |
 | --- | --- |
 | `GET /v1/teams` | Caller memberships |
-| `POST /v1/services` | Durable acceptance, HTTP 202; requires `Idempotency-Key` |
+| `GET /v1/templates` | Every kind of service with its form, cost and what a removal does |
+| `POST /v1/services` | Durable acceptance, HTTP 202; requires `Idempotency-Key`. Templates other than `python-http` wait for an operator |
 | `GET /v1/services?limit=50&offset=0` | Caller-visible services; maximum page size 100 |
 | `GET /v1/services/{id}` | Desired state, observation, and current operation |
 | `GET /v1/operations/{id}` | Historical operation status and workflow identity |

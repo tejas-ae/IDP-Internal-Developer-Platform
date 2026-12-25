@@ -25,7 +25,9 @@ The portal has one story to tell: a request goes through six steps, and each ste
 | Needs attention | Filled in red | Diamond |
 | Not established | Dotted | Dotted circle |
 
-A finished service shows two filled shapes and dotted ones between them, because the catalog records the start and the end and does not claim the steps in the middle. The line works the same way. It is only solid between two steps that are both on record. A release has five steps and a removal three, since the others have no part in them.
+A finished service shows two filled shapes and dotted ones between them, because the catalog records the start and the end and does not claim the steps in the middle. The line works the same way. It is only solid between two steps that are both on record. A release has five steps and a removal three, since the others have no part in them. A service that only needs Terraform has three as well.
+
+The [kinds of services](SERVICE_TEMPLATES.md) have flat shapes in the same square, such as a window, a bucket or a screen with a prompt. A new kind works without a drawing and shows a plain hexagon until somebody makes one.
 
 ## Rules
 
@@ -37,7 +39,7 @@ A finished service shows two filled shapes and dotted ones between them, because
 
 ## Why it is not in 3D
 
-A first redesign showed the steps as six moving 3D instruments. It was impressive for a minute and then in the way: the eye went to the scene and not to the record. The flat shapes say the same with less, and the page needs 113 kB of compressed script where the 3D version needed 266. Two open typefaces are part of the build, so the portal asks no other server for anything.
+A first redesign showed the steps as six moving 3D instruments. It was impressive for a minute and then in the way: the eye went to the scene and not to the record. The flat shapes say the same with less, and the page needs 118 kB of compressed script where the 3D version needed 266. Two open typefaces are part of the build, so the portal asks no other server for anything.
 
 ## Checks
 
@@ -45,4 +47,4 @@ A first redesign showed the steps as six moving 3D instruments. It was impressiv
 
 ## Code
 
-[Shapes](../portal/src/StepMark.tsx) · [First screen](../portal/src/Journey.tsx) · [Details of a step](../portal/src/StepDetails.tsx) · [Sentence](../portal/src/summary.ts) · [Styles](../portal/src/style.css)
+[Shapes](../portal/src/StepMark.tsx) · [First screen](../portal/src/Journey.tsx) · [Details of a step](../portal/src/StepDetails.tsx) · [Sentence](../portal/src/summary.ts) · [Request form](../portal/src/RequestDialog.tsx) · [Styles](../portal/src/style.css)
