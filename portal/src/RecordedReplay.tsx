@@ -30,7 +30,6 @@ export function RecordedReplay({
     <section className="panel recorded-replay" aria-label="Recorded replay">
       <div className="panel-head">
         <div>
-          <span className="eyebrow">TIME MACHINE</span>
           <h2>Recorded replay</h2>
         </div>
         <span className="badge unknown">Historical · read only</span>
@@ -195,8 +194,8 @@ function ReplayControls({
             this tab is hidden.
           </p>
           <div className="replay-current" aria-label="Selected recorded event">
-            <span className="eyebrow">
-              SAVED WORKFLOW · EVENT #{frame.number}
+            <span className="inspector-step">
+              Saved workflow, event #{frame.number}
             </span>
             <h3>{frame.event.title}</h3>
             <time dateTime={frame.event.time}>{frame.event.time}</time>

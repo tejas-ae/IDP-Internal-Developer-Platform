@@ -66,7 +66,7 @@ describe("Rendered view boundaries and document identity", () => {
       service: "ffffffff-ffff-4fff-8fff-ffffffffffff",
     });
     expect(html).toContain("Linked service unavailable");
-    expect(html).not.toContain('class="panel journey-panel"');
+    expect(html).not.toContain('class="hero"');
     expect(html).not.toContain("Interactive request journey");
   });
   it("does not fall back to current when the linked request is missing", () => {
@@ -104,7 +104,8 @@ describe("Rendered view boundaries and document identity", () => {
       tab: "Evidence",
     });
     expect(html).toContain("Demo workspace.");
-    expect(html).toContain("STEP 6 / INSPECTOR");
+    expect(html).toContain('<span class="inspector-step">Step 6</span>');
+    expect(html).toContain('<h1 tabindex="-1">inventory-api</h1>');
     expect(html).toMatch(/aria-selected="true"[^>]*>Evidence<\/button>/);
     expect(html).toContain('id="step-tab-evidence"');
     expect(html).toContain('aria-controls="step-detail-panel"');

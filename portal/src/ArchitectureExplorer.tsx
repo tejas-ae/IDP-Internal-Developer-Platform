@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Boxes, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { dateLabel, operationStatus } from "./domain";
 import type { Operation, Service } from "./domain";
 import type { OperationEvidence } from "./history";
@@ -15,6 +15,7 @@ import {
   scopedArchitectureRequest,
 } from "./architectureModel";
 import type { ArchitectureMode } from "./architectureModel";
+import { useTilt } from "./ui";
 
 const perspectives: [ArchitectureMode, string][] = [
   ["systems", "Systems"],
@@ -28,6 +29,7 @@ export function ArchitectureExplorer({
   evidence,
   history,
   demo,
+  still,
   onService,
   onHistory,
   onEvidence,
@@ -39,6 +41,7 @@ export function ArchitectureExplorer({
   evidence: OperationEvidence | null;
   history: WorkflowEvents | null;
   demo: boolean;
+  still: boolean;
   onService: (service: Service) => void;
   onHistory: () => void;
   onEvidence: () => void;
@@ -47,6 +50,8 @@ export function ArchitectureExplorer({
   const [mode, setMode] = useState<ArchitectureMode>("systems"),
     [selected, setSelected] = useState("api"),
     [relation, setRelation] = useState<number | null>(null);
+  const map = useRef<HTMLElement>(null);
+  useTilt(map, ".architecture-map-viewport", still);
   const inspector = useRef<HTMLHeadingElement>(null),
     [inspection, setInspection] = useState(0);
   const nodes = architectureNodes(mode),
@@ -85,7 +90,6 @@ export function ArchitectureExplorer({
       <div className="panel architecture-context">
         <div className="panel-head">
           <div>
-            <span className="eyebrow">PLATFORM EXPLORER</span>
             <h2>Roles, boundaries and evidence</h2>
           </div>
           <span className="badge unknown">
@@ -156,12 +160,12 @@ export function ArchitectureExplorer({
       <div className="architecture-layout">
         <section
           className="panel architecture-map"
+          ref={map}
           data-mode={mode}
           aria-label={label}
         >
           <div className="panel-head">
             <h2>{label}</h2>
-            <Boxes size={18} />
           </div>
           <div className="architecture-map-viewport">
             <div className="architecture-canvas">
@@ -270,7 +274,7 @@ export function ArchitectureExplorer({
           className="panel architecture-inspector"
           aria-label="Component inspector"
         >
-          <span className="eyebrow">{node.group}</span>
+          <span className="inspector-step">{node.group}</span>
           <h2 ref={inspector} tabIndex={-1}>
             {node.title}
           </h2>

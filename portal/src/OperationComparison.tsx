@@ -73,7 +73,6 @@ export function OperationComparison({
         onToggle={(event) => setOpen(event.currentTarget.open)}
       >
         <summary>
-          <span className="eyebrow">RECORDED DIFFERENCES</span>
           <strong>Compare requests</strong>
           <span className="muted small">
             Same service · loaded history only

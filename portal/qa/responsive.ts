@@ -38,7 +38,7 @@ document.querySelector("#measure")!.addEventListener("click", () => {
   status.textContent = `Measured ${viewport}px demo layout. Results describe this frame, not a physical device.`;
   const dialog = doc.querySelector<HTMLDialogElement>("dialog[open]");
   const bounds = dialog?.getBoundingClientRect();
-  const sidebar = doc.querySelector<HTMLElement>(".sidebar");
+  const navigation = doc.querySelector<HTMLElement>(".navigation");
   const active = doc.activeElement as HTMLElement | null;
   const focusedBounds = active?.getBoundingClientRect();
   report.textContent = JSON.stringify(
@@ -51,12 +51,13 @@ document.querySelector("#measure")!.addEventListener("click", () => {
       page_horizontal_overflow: doc.documentElement.scrollWidth > viewport,
       heading: doc.querySelector("main h1")?.textContent ?? null,
       theme: doc.documentElement.dataset.theme,
-      sidebar: sidebar
+      navigation: navigation
         ? {
-            open: sidebar.classList.contains("open"),
-            visibility: child.getComputedStyle(sidebar).visibility,
+            open: navigation.classList.contains("open"),
+            display: child.getComputedStyle(navigation).display,
           }
         : null,
+      stage: doc.querySelector<HTMLElement>(".stage")?.dataset.state ?? null,
       focused: active
         ? {
             tag: active.tagName,
@@ -74,9 +75,10 @@ document.querySelector("#measure")!.addEventListener("click", () => {
         .getAnimations()
         .filter((animation) => animation.playState === "running").length,
       computed_motion: [
-        ".edges .signal",
-        ".sidebar",
-        ".journey-node",
+        ".step.active .step-track i",
+        ".navigation",
+        ".step",
+        ".inspector",
         ".architecture-node",
       ].flatMap((selector) => {
         const element = doc.querySelector(selector);

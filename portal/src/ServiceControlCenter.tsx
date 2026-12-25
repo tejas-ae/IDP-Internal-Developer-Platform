@@ -48,8 +48,7 @@ export function ServiceControlCenter({
     >
       <div className="panel-head">
         <div>
-          <span className="eyebrow">SELECTED SERVICE</span>
-          <h2>{service.name} · Control center</h2>
+          <h2>{service.name}</h2>
         </div>
         <select
           aria-label="Control center service"

@@ -30,6 +30,11 @@ export default defineConfig(({ mode }) => {
       },
       fs: { strict: true },
     },
-    build: { target: "es2022", sourcemap: false },
+    build: {
+      target: "es2022",
+      sourcemap: false,
+      // The 3D stage is one library in one file. It loads after the page is usable.
+      chunkSizeWarningLimit: 640,
+    },
   };
 });

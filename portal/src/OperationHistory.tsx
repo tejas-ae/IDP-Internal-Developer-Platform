@@ -33,7 +33,6 @@ export function OperationHistory({
     >
       <div className="panel-head">
         <div>
-          <span className="eyebrow">RECORDED REQUESTS</span>
           <h2>Service operation history</h2>
         </div>
         <button

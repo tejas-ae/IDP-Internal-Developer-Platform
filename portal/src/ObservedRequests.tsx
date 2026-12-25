@@ -28,7 +28,6 @@ export function ObservedRequests({
     >
       <div className="panel-head">
         <div>
-          <span className="eyebrow">OBSERVED REQUESTS</span>
           <h2>{demo ? "Demo current requests" : "Loaded current requests"}</h2>
         </div>
         <select
@@ -57,7 +56,6 @@ export function ObservedRequests({
               className="event"
               onClick={() => onSelect(service)}
             >
-              <span className={"event-dot " + status.tone} />
               <span>
                 <strong>
                   {service.name} · {o.kind} · g{o.generation}
