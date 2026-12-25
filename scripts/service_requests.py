@@ -321,10 +321,10 @@ def remove(request):
         apply(request["service_id"], review["plan_sha256"])
         return
     records = None if is_first(request["service_id"]) else request["service_id"]
-    # The first service was prepared right after its last release. Once started, a removal keeps its plan.
-    if not request["activated"] and not (records is None and preparation.JOURNAL.exists()):
+    # Once started, a removal keeps its plan and the inventory that belongs to it.
+    if not request["activated"]:
         say("Saving backups and checking that everything belongs to this service")
-        if not preparation.prepare(service=records):
+        if not preparation.prepare(service=records, fresh=True):
             raise RuntimeError("the_backup_before_the_removal_is_incomplete")
     service = removal.RetainedService(records)
     with launch_lock(service.folder):
