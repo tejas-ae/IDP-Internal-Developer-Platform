@@ -45,6 +45,8 @@ LISTS = {
 ROOTS = ("routing", "service", "publisher", "identity")
 # These rows describe the present, so the removal itself changes them. Everything else is history.
 CURRENT_TABLES = {"services", "outbox"}
+# A removal writes its own progress into the request that asked for it. The request itself has to stay.
+PROGRESS = {"state", "execution_step", "workflow_run_id", "workflow_namespace", "finished_at", "result"}
 
 
 def cluster_objects():
@@ -100,7 +102,10 @@ class RemovalAudit:
         found = set()
         for root in ROOTS:
             for row in json.loads((self.prepared / (root + ".tfstate")).read_text())["resources"]:
-                found.update(i["attributes"].get("arn") for i in row["instances"])
+                # The link between a cluster account and its role has no plain "arn".
+                found.update(
+                    i["attributes"].get(name) for i in row["instances"] for name in ("arn", "association_arn")
+                )
         return found
 
     def cluster_left(self):
@@ -137,9 +142,13 @@ class RemovalAudit:
         before = json.loads((self.prepared / "catalog-before.json").read_text())
         after = self.catalog()
         operations = {r["id"] for r in before["operations"] if r["service_id"] == self.service_id}
+
+        def lasting(row):
+            return {k: v for k, v in row.items() if row.get("kind") != "delete" or k not in PROGRESS}
+
         lost = []
         for table in sorted(set(before) - CURRENT_TABLES):
-            kept = {checksum(row) for row in after.get(table, [])}
+            kept = {checksum(lasting(row)) for row in after.get(table, [])}
             lost += [
                 table
                 for row in before[table]
@@ -148,7 +157,7 @@ class RemovalAudit:
                     or row.get("operation_id") in operations
                     or row.get("id") in operations
                 )
-                and checksum(row) not in kept
+                and checksum(lasting(row)) not in kept
             ]
         return lost
 

@@ -32,6 +32,7 @@ import service_removal as command
 
 from platform_core import removal_audit
 from platform_core.delete_execution import STEPS, DeleteCatalog
+from platform_core.deletion_inventory import catalog_boundary
 from platform_core.runner_contract import Rejected
 from platform_core.service_removal import RemovalCatalog
 
@@ -48,6 +49,13 @@ def before(database, created):
 @pytest.fixture
 def requested(database, created, before):
     return request_change(database, created["service"], kind="delete")
+
+
+@pytest.fixture
+def asked(database, requested):
+    """Every catalog row, saved after the request and before anybody started the removal."""
+    with psycopg.connect(database.conninfo("owner")) as c:
+        return command.preparation.catalog_rows(c)
 
 
 @pytest.fixture
@@ -185,10 +193,31 @@ def test_the_commands_remove_the_service_and_keep_its_history(database, service,
         command.remove(service, checksum)
 
 
-def test_a_deletion_from_the_portal_runs_to_its_end(database, service, monkeypatch, capsys):
-    """The program that watches the portal, in the same simulated account and with the real catalog."""
+def test_the_inventory_fits_before_and_after_the_real_request(created, before, asked):
+    """The catalog changes more than the generation when it accepts a deletion, so it has to say so itself."""
+    operation = created["operation"]
+    journal = {
+        "service_id": created["service"],
+        "denied_service_id": operation,
+        "operation_id": operation,
+        "create_operation_id": operation,
+        "generation": 1,
+    }
+    [result] = [r["result"] for r in before["operations"] if r["id"] == operation]
+    assert catalog_boundary(before, journal, result)["state"] == "provisioned"
+    assert catalog_boundary(asked, journal, result) == catalog_boundary(before, journal, result)
+
+
+def test_a_deletion_from_the_portal_runs_to_its_end(database, asked, service, monkeypatch, capsys):
+    """The program that watches the portal, in the same simulated account and with the real catalog.
+
+    From the portal, the request comes first and the inventory second. The saved rows hold it already.
+    """
     import service_requests as portal
 
+    [saved] = [row for row in asked["operations"] if row["kind"] == "delete"]
+    assert saved["state"] == "accepted"
+    (service.prepared / "catalog-before.json").write_text(json.dumps(asked))
     service.account = "111122223333"
     for module, name, value in [
         (portal.removal, "RetainedService", lambda records: service),

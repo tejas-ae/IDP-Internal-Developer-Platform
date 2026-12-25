@@ -348,7 +348,8 @@ def test_changed_catalog_boundary_blocks_preparation(journal, rows, change):
 def asked(rows, journal, generation, state="accepted"):
     """The developer has requested the removal in the portal."""
     service = rows["services"][0]
-    service["generation"], service["desired_state"] = generation, "absent"
+    # The same three changes that catalog.accept_service_change makes.
+    service |= {"generation": generation, "desired_state": "absent", "observed_health": "unknown"}
     request = {"id": str(uuid4()), "service_id": journal["service_id"], "kind": "delete", "state": state}
     rows["operations"].append(request | {"generation": generation, "result": None})
 
