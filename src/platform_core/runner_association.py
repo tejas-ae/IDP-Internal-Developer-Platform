@@ -6,9 +6,11 @@ Stable inventory is not a lease, credential enforcement or global role-use proof
 import re
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from functools import partial
 
 from platform_core.delete_guard import canonical_uuid, fresh
 from platform_core.deletion_inventory import require
+from platform_core.parallel import together
 from platform_core.publication import comparable_policy
 
 CLUSTER = "idp-development"
@@ -254,27 +256,28 @@ class RunnerAssociationReader:
         require(False, "runner_association_page_limit")
 
     def details(self, rows):
-        result = []
-        for row in rows:
-            aid = summary_pin(row, self.account)["associationId"]
-            body = self.call(
-                [
-                    "eks",
-                    "describe-pod-identity-association",
-                    "--cluster-name",
-                    CLUSTER,
-                    "--association-id",
-                    aid,
-                    "--region",
-                    REGION,
-                ]
-            )
-            require(isinstance(body, dict), "runner_association_detail")
-            value = body.get("association")
-            pin = detail_pin(value, self.account)
-            require(pin["associationId"] == aid, "runner_association_detail_identity")
-            result.append(value)
-        return result
+        """Ask for every link at once. Each service adds one, and their answers have to be fresh together."""
+        return together(*(partial(self.detail, row) for row in rows))
+
+    def detail(self, row):
+        aid = summary_pin(row, self.account)["associationId"]
+        body = self.call(
+            [
+                "eks",
+                "describe-pod-identity-association",
+                "--cluster-name",
+                CLUSTER,
+                "--association-id",
+                aid,
+                "--region",
+                REGION,
+            ]
+        )
+        require(isinstance(body, dict), "runner_association_detail")
+        value = body.get("association")
+        pin = detail_pin(value, self.account)
+        require(pin["associationId"] == aid, "runner_association_detail_identity")
+        return value
 
     def collect(self):
         started = datetime.now(UTC).isoformat()

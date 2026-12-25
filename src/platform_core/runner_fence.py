@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 
 from platform_core.delete_guard import canonical_uuid, fresh, validate_binding, validate_snapshot
 from platform_core.deletion_inventory import checksum, require, state_resources
+from platform_core.parallel import together
 from platform_core.publication import comparable_policy
 from platform_core.publication_fence import AwsFenceApi
 from platform_core.runner_association import (
@@ -289,7 +290,8 @@ class RunnerFence:
 
     def read(self):
         self._guard()
-        current = self.api.snapshot()
+        # Three independent reads of several calls each. One after another they would not stay fresh.
+        current, state, associations = together(self.api.snapshot, self.state_reader, self.association_reader)
         _fresh_read(current, datetime.now(UTC))
         require(current["role"] == self.selected["role"], "runner_fence_role_or_authority_changed")
         actual = current["runner_fence"]
@@ -301,7 +303,6 @@ class RunnerFence:
             )
         elif self.journal["state"] == "observed":
             require(False, "runner_fence_observed_policy_disappeared")
-        state = self.state_reader()
         _fresh_read(state, datetime.now(UTC))
         original = self.selected["state_observation"]
         require(
@@ -309,7 +310,6 @@ class RunnerFence:
             and all(state[k] == original[k] for k in ("backend_sha256", "state_sha256", "version_id")),
             "runner_fence_current_state_changed",
         )
-        associations = self.association_reader()
         rows = association_read(associations, self.selected["backend"]["allowed_account_ids"][0])
         no_reuse(rows, self.selected["association"])
         self._guard()

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from platform_core.cloud_delivery import kube
 from platform_core.deletion_inventory import checksum, object_pin, require
-from platform_core.writer_barriers import together
+from platform_core.parallel import together
 
 KINDS = (
     "applications.argoproj.io",

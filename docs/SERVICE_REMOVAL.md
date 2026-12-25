@@ -2,7 +2,7 @@
 
 A developer deletes a service in the portal, and the [watching program](SERVICE_REQUESTS.md#delete-a-service) carries it out. This page explains what happens then, and how an operator does the same with single commands. Each part records what it proved before the next one may start, and the shared cluster, network and Argo CD are never touched.
 
-This is implemented and tested with a real PostgreSQL catalog, a real Git repository and a simulated AWS account, cluster and GitHub. It has not removed a live service yet.
+On December 25, 2026 it [removed its first live service](#the-first-live-removal). The tests use a real PostgreSQL catalog, a real Git repository and a simulated AWS account, cluster and GitHub.
 
 ## Before you start
 
@@ -70,6 +70,36 @@ Run the same command again. Recorded steps are skipped. The open step looks at e
 The removal asks for each resource by its exact identity. The final check uses other questions: it lists every repository, load balancer, target group, security group, role, policy and cluster object, and searches the lists for the service. A mistake in one of the two therefore does not hide in the other.
 
 It also confirms that the old state versions, the backups, the archive tag and every earlier catalog row are still there, and that the shared objects are unchanged. The findings are saved in `audit.json` in the private removal folder, also when something is left. Fix the leftover and run `verify` again.
+
+## The first live removal
+
+On December 25, 2026 the owner typed the name of `test-service` in the portal. Two other services kept running next to it. The work took about ten minutes, without the breaks between the attempts.
+
+| Part | Seconds |
+| --- | ---: |
+| Backups and twenty checks | 86 |
+| Block, until both writers were refused | 211 |
+| Last observation and lock handoff | 41 |
+| Delivery branch | 2 |
+| Application, with the program killed on purpose | 100 |
+| Load balancer, target groups, firewall rules | 35 |
+| Images and repository | 32 |
+| Namespace and both roles | 101 |
+| Search for leftovers | 3 |
+
+**The interruption.** The program was killed three seconds after it began to delete the application. The target binding was gone, everything else was still there. Started again with the same command, it recognized the recorded steps in less than a second and finished. Every step has exactly one record.
+
+**What was left:** nothing. No resource in AWS, no object in the cluster, four empty Terraform states. The archive tag, all earlier state versions, every catalog row and the backups are still there.
+
+**It needed five attempts, and three of them stopped by themselves.** None of these three deleted anything.
+
+| It stopped | Because | Now |
+| --- | --- | --- |
+| During the backup | The inventory expected a healthy service. The catalog forgets the health when it accepts a deletion | The inventory follows the catalog |
+| During the backup | Fetching the Git history took longer than a minute on a slow line | Requests to GitHub get five minutes |
+| After both writers had been refused | The last observation took 32 seconds, and it counts as one moment only within 30. It asked about each service one after another | Independent questions are asked at the same time. It takes 17 seconds |
+
+The first two came from the order in the portal, where the request comes before the inventory, and from the network. The third came from the number of services. No test had more than one. [Report](../evidence/aws-install/portal-deletion-check.json)
 
 ## Left on purpose
 

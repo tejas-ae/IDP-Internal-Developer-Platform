@@ -24,6 +24,7 @@ import httpx
 from platform_core.delete_execution import CHECKS
 from platform_core.deletion_inventory import checksum, object_pin, require
 from platform_core.local_manifests import service_name
+from platform_core.parallel import together
 from platform_core.publication_action import ActionPublicationFence
 from platform_core.publication_fence import AwsFenceApi, durable_save, target
 from platform_core.runner_association import RunnerAssociationReader
@@ -33,7 +34,6 @@ from platform_core.runner_jobs import job_manifest
 from platform_core.shared_state_reservation import open_shared_reservation
 from platform_core.state_reservation import AwsStateReservationApi, state_target
 from platform_core.web_identity import AwsFailure
-from platform_core.writer_barriers import together
 from platform_core.writer_readers import RunnerIdentityStateReader
 from platform_core.writer_samples import ROUNDS, runner_requests, stamp
 

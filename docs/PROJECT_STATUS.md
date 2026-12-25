@@ -4,21 +4,21 @@
 
 Updated December 25, 2026.
 
-**The platform runs in a new AWS account with two services.** One is in its second release. The other one was [requested in the portal](SERVICE_REQUESTS.md#the-first-one) and created without a typed command. Everything was built on December 25, 2026 with the [install guide](AWS_INSTALL.md), and every step worked on the first attempt. [Reports and times](../evidence/aws-install/README.md). Next are the live writer check and the ordered removal. Each needs its own approval. The earlier demonstration environment was torn down on November 29.
+**The complete lifecycle of a service has now run on AWS: create, release, recover, delete.** Two services are running in the new account. One is in its second release, the other one was requested in the portal. A third one was [deleted from the portal](SERVICE_REMOVAL.md#the-first-live-removal), with both writers refused by AWS first. Everything was built on December 25, 2026 with the [install guide](AWS_INSTALL.md). [Reports and times](../evidence/aws-install/README.md). Next are the final pictures, the recording and the other kinds of services. The earlier demonstration environment was torn down on November 29.
 
 | Area | State | Evidence |
 | --- | --- | --- |
 | Identity, API, catalog and workflow recovery | Implemented | Local and automated checks |
 | AWS foundations | Running in the new account since December 25 | [Rebuild](../evidence/aws-install/README.md) |
 | Service create and second release | Verified in the new account, as in the two before it | [Create](../evidence/aws-install/aws-create-check.json) · [Release](../evidence/aws-install/aws-release-check.json) |
-| Web service from a request in the portal | Created automatically on AWS | [Report](../evidence/aws-install/portal-request-check.json) |
+| Web service from a request in the portal | Created and deleted automatically on AWS | [Create](../evidence/aws-install/portal-request-check.json) · [Delete](../evidence/aws-install/portal-deletion-check.json) |
 | Developer portal | Implemented, with an [automatic health check](HEALTH_CHECK.md) | [Portal checks](../evidence/developer-portal/README.md) |
-| Writer denial | Implemented and simulated. No live attempt reached a denial check | [Acceptance tracker](COMPLETION.md) |
-| Terraform state-lock handoff | Implemented and tested with a real catalog and a simulated S3 lock. Not used live yet | [Lock handoff](STATE_LOCK_HANDOFF.md) |
+| Writer denial | Verified live. AWS refused both writers, in running and in new sessions | [Writer check](WRITER_CHECK.md#the-first-live-check) |
+| Terraform state-lock handoff | Used live once, also across a killed program | [Lock handoff](STATE_LOCK_HANDOFF.md) |
+| Ordered service removal | Verified live with one service, one deliberate kill and a separate search for leftovers | [Service removal](SERVICE_REMOVAL.md#the-first-live-removal) |
 | Other kinds of services | Four reviewed Terraform templates behind one form. Tested with a real catalog and a simulated account, not used on AWS yet | [Service templates](SERVICE_TEMPLATES.md) |
-| Ordered service removal | Implemented for AWS, with a separate check for leftovers. Tested with a real catalog and a simulated account. No live service has been removed | [Service removal](SERVICE_REMOVAL.md) |
 
-The complete hosted checks pass for the current source: 5,747 Python, 49 Terraform and 28 container checks on `main` at `043addd` in run [51759388406](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51759388406), and the [portal checks](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51759374049). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
+The complete hosted checks pass for the source that deleted the service, `main` at `dcecd2d`, in run [51838958439](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51838958439). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
 
 ## Checkpoints before the teardown
 
