@@ -2,7 +2,7 @@ import { ArrowRight, Moon, Sun } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { portalPath } from "../entry";
 import { Timeline, Trace } from "./charts";
-import { costs, created, owned, released } from "./facts";
+import { costs, created, owned, released, removed } from "./facts";
 import { Studio } from "./Studio";
 import "./home.css";
 
@@ -32,6 +32,15 @@ const rules = [
     "If it cannot tell what happened, it changes nothing more and says why.",
   ],
 ];
+
+const after = [
+  ["Resources in AWS", "0"],
+  ["Objects in the cluster", "0"],
+  ["Delivery branch in Git", "Archived"],
+  ["History and backups", "Kept"],
+  ["The other two services", "Healthy"],
+];
+const longest = Math.max(...removed.parts.map((part) => part.seconds));
 
 function Section({
   id,
@@ -89,6 +98,7 @@ export default function Home() {
             <a href="#drawings">Architecture</a>
             <a href="#how-it-works">How it works</a>
             <a href="#recovery">Recovery</a>
+            <a href="#removal">Deleting</a>
             <a href="#ownership">What you need</a>
           </nav>
           <button
@@ -213,8 +223,66 @@ export default function Home() {
         </Section>
 
         <Section
-          id="ownership"
+          id="removal"
           no="3.0"
+          label="Deleting a service"
+          title="Deleted means that a search found nothing."
+        >
+          <div className="panels">
+            <div>
+              <p className="caption">
+                <b>{created.service}</b>
+                <span>Deleted {created.day}</span>
+              </p>
+              <ol className="bars">
+                {removed.parts.map(({ name, seconds }) => (
+                  <li key={name}>
+                    <span>{name}</span>
+                    <i
+                      aria-hidden="true"
+                      style={{ width: `${(seconds / longest) * 100}%` }}
+                    />
+                    <b>{seconds} s</b>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div>
+              <p className="caption">
+                <span>After the last step</span>
+              </p>
+              <dl className="after">
+                {after.map(([what, answer]) => (
+                  <div key={what}>
+                    <dt>{what}</dt>
+                    <dd>{answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+          <div className="pair">
+            <div>
+              <h3>Blocked before anything is deleted</h3>
+              <p>
+                Nobody can put a deleted part back. AWS has to refuse everyone
+                who could write to the service, in their running sessions and in
+                new ones.
+              </p>
+            </div>
+            <div>
+              <h3>Killed halfway, on purpose</h3>
+              <p>
+                The program was ended while it deleted the application. Started
+                again, it went on at the same place, and no step ran twice.
+              </p>
+            </div>
+          </div>
+        </Section>
+
+        <Section
+          id="ownership"
+          no="4.0"
           label="What you need"
           title="Your server, your Git, your AWS account."
         >

@@ -553,6 +553,48 @@
   margin-top: 8px;
   color: var(--ink-2);
 }
+/* Seconds of each part, as bars on one scale */
+.home .caption b {
+  color: var(--draw);
+  font-weight: 600;
+}
+.home .bars li {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 11px 0;
+  border-top: 1px solid var(--hair);
+}
+.home .bars i {
+  height: 12px;
+  min-width: 2px;
+  border: 1px solid var(--draw);
+  background: color-mix(in srgb, var(--draw) 22%, transparent);
+}
+.home .bars b,
+.home .after dd {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 460;
+  text-align: right;
+}
+.home .after > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 17px 0;
+  border-top: 1px solid var(--hair);
+}
+.home .after dt {
+  font-weight: 560;
+}
+.home .after dd {
+  color: var(--good);
+  font-weight: 600;
+}
+
 /* Signals */
 .home .grid path {
   fill: none;
@@ -734,9 +776,15 @@
   .home :is(.panels > *, .pair > div, .owners > div, .terms > div) {
     padding: 20px;
   }
-  .home figcaption {
+  .home :is(figcaption, .caption) {
     flex-direction: column;
     gap: 4px;
+  }
+  .home .bars li {
+    grid-template-columns: minmax(0, 1fr) 52px;
+  }
+  .home .bars span {
+    grid-column: 1 / -1;
   }
   .home footer p {
     margin-left: 0;
