@@ -150,6 +150,25 @@ describe("Rendered view boundaries and document identity", () => {
       expect(html).toContain("platform / Virtual machine");
     },
   );
+  it.each([
+    [1, "verify", 5],
+    [1, "publish", 3],
+    [2, "provision", 2],
+    [2, "verify", 3],
+  ] as const)(
+    "counts only the steps that a request has: service %i, %s",
+    (service, step, number) =>
+      expect(
+        render({
+          workspace: "local",
+          mode: "demo",
+          page: "Overview",
+          service: demoServices[service].id,
+          operation: demoOperations[service].id,
+          step,
+        }),
+      ).toContain(`<span class="step-number">Step ${number}</span>`),
+  );
   it("renders the exact supported demo step/tab with its illustrative context", () => {
     const html = render({
       workspace: "local",
