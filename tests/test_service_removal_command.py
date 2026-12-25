@@ -242,6 +242,51 @@ def test_a_deletion_from_the_portal_runs_to_its_end(database, asked, service, mo
         assert portal.deletions(pool) == []
 
 
+@pytest.mark.parametrize("kind", ["TargetGroupBinding", "Application", "Namespace"])
+def test_a_killed_deletion_continues_from_the_portal(database, asked, service, monkeypatch, capsys, kind):
+    """The program dies right after it sent one delete. Started again, it finishes without repeating a step."""
+    import service_requests as portal
+
+    (service.prepared / "catalog-before.json").write_text(json.dumps(asked))
+    service.account = "111122223333"
+    prepared = []
+    for module, name, value in [
+        (portal.removal, "RetainedService", lambda records: service),
+        (portal.removal, "operator", lambda account: None),
+        (portal.preparation, "prepare", lambda service, fresh: prepared.append(service) or True),
+        (portal, "wake", lambda service: None),
+        (portal, "is_ours", lambda found: found["service_id"] == service.id),
+        (portal, "is_first", lambda service_id: False),
+        # A killed process has no time to tell the portal anything.
+        (portal, "needs_a_look", lambda pool, operation_id: None),
+    ]:
+        monkeypatch.setattr(module, name, value)
+    world, delete = service.world, service.world.delete
+
+    def killed(pin, options):
+        delete(pin, options)
+        if pin["kind"] == kind:
+            raise KeyboardInterrupt
+
+    def request():
+        with ConnectionPool(database.conninfo("owner"), min_size=1, max_size=1) as pool:
+            return portal.deletions(pool)
+
+    monkeypatch.setattr(world, "delete", killed)
+    with pytest.raises(portal.Stopped):
+        portal.delete(request()[0], database)
+    [open_request] = request()
+    assert open_request["state"] == "running" and open_request["activated"]
+    before_continuing = list(world.applied)
+
+    monkeypatch.setattr(world, "delete", delete)
+    assert "deleted after" in portal.delete(open_request, database)
+    assert world.applied == ["routing", "service", "publisher", "identity"]
+    assert world.applied[: len(before_continuing)] == before_continuing
+    assert request() == [] and prepared == []
+    assert world.of(simulated.OTHER) == world.others
+
+
 def test_the_shared_secrets_go_only_with_the_last_service(service, monkeypatch):
     """They name the account and nothing else, so the other services publish with them too."""
     running = {service.id: "python-http", "another": "python-http"}
