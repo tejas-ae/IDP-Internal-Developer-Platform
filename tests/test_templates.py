@@ -1,0 +1,257 @@
+import copy
+import json
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+
+from platform_core.runner_contract import Rejected
+from platform_core.templates import (
+    check_inputs,
+    load_template,
+    load_templates,
+    shown_outputs,
+    validate_template_plan,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+SERVICE = "f4f61d41-83c1-4a7f-a332-28bf685b0797"
+TEMPLATES = load_templates(ROOT)
+TERRAFORM = [t for t in TEMPLATES.values() if t.delivery == "terraform"]
+TAGS = {"Project": "idp", "ManagedBy": "terraform", "ServiceId": SERVICE}
+
+
+def plan_for(template, mode="create"):
+    """The smallest plan that this template may produce."""
+    side = "before" if mode == "delete" else "after"
+    rows = [
+        {
+            "address": address,
+            "mode": "managed",
+            "change": {"actions": [mode], "before": None, "after": None, side: {"tags_all": dict(TAGS)}},
+        }
+        for address in sorted(template.creates)
+    ]
+    rows += [
+        {"address": "data." + address, "mode": "data", "change": {"actions": ["read"]}}
+        for address in sorted(template.reads)
+    ]
+    variables = {"account_id": "111122223333", "service_id": SERVICE, **check_inputs(template, {})}
+    return (
+        {
+            "terraform_version": "1.15.8",
+            "variables": {k: {"value": v} for k, v in variables.items()},
+            "configuration": {
+                "provider_config": {"aws": {"name": "aws"}},
+                "root_module": {"resources": [{"address": a} for a in template.creates]},
+            },
+            "resource_changes": rows,
+        },
+        variables,
+    )
+
+
+def test_the_web_service_comes_first_and_every_folder_is_offered():
+    assert next(iter(TEMPLATES)) == "python-http"
+    assert set(TEMPLATES) == {p.parent.name for p in (ROOT / "templates").glob("*/template.json")}
+    assert {"virtual-machine", "storage-bucket", "message-queue", "postgres-database"} <= set(TEMPLATES)
+
+
+@pytest.mark.parametrize("template", TERRAFORM, ids=lambda t: t.name)
+def test_the_description_matches_the_terraform_file(template):
+    source = (template.folder / "main.tf").read_text()
+    declared = {
+        f"{line.split('"')[1]}.{line.split('"')[3]}"
+        for line in source.splitlines()
+        if line.startswith("resource ")
+    }
+    read = {
+        f"{line.split('"')[1]}.{line.split('"')[3]}"
+        for line in source.splitlines()
+        if line.startswith("data ")
+    }
+    outputs = {line.split('"')[1] for line in source.splitlines() if line.startswith("output ")}
+    variables = {line.split('"')[1] for line in source.splitlines() if line.startswith("variable ")}
+    assert declared == template.creates
+    assert read == template.reads
+    assert outputs == {o["name"] for o in template.outputs}
+    assert variables == {"account_id", "service_id"} | {f["name"] for f in template.inputs}
+    # Everything a developer sees is public. A template never hands out a password.
+    assert "sensitive" not in source and not re.search(r"^\s*password\s*=", source, re.M)
+
+
+def test_the_form_fills_in_what_was_left_out():
+    machine = TEMPLATES["virtual-machine"]
+    assert check_inputs(machine, {}) == {"size": "t4g.small", "disk_gb": 20}
+    assert check_inputs(machine, {"disk_gb": 50}) == {"size": "t4g.small", "disk_gb": 50}
+    assert check_inputs(TEMPLATES["python-http"], {}) == {}
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"size": "p5.48xlarge"},
+        {"disk_gb": 4000},
+        {"disk_gb": 20.0},
+        {"disk_gb": True},
+        {"disk_gb": "20"},
+        {"account_id": "999999999999"},
+        {"ami": "ami-0123456789abcdef0"},
+    ],
+)
+def test_nothing_outside_the_form_gets_through(values):
+    with pytest.raises(Rejected):
+        check_inputs(TEMPLATES["virtual-machine"], values)
+
+
+@pytest.mark.parametrize("template", TERRAFORM, ids=lambda t: t.name)
+@pytest.mark.parametrize("mode", ["create", "delete"])
+def test_a_plan_with_exactly_the_listed_resources_is_accepted(template, mode):
+    plan, variables = plan_for(template, mode)
+    changes = validate_template_plan(plan, template, variables, mode)
+    assert {c["address"] for c in changes} == template.creates
+
+
+def test_a_stopped_apply_and_a_stopped_removal_can_continue():
+    bucket = TEMPLATES["storage-bucket"]
+    plan, variables = plan_for(bucket)
+    plan["resource_changes"][0]["change"]["actions"] = ["no-op"]
+    assert len(validate_template_plan(plan, bucket, variables, "create")) == len(bucket.creates)
+    plan, variables = plan_for(bucket, "delete")
+    del plan["resource_changes"][0]
+    assert len(validate_template_plan(plan, bucket, variables, "delete")) == len(bucket.creates) - 1
+
+
+def one_more(plan):
+    plan["resource_changes"].append(
+        {"address": "aws_iam_user.extra", "mode": "managed", "change": {"actions": ["create"], "after": {}}}
+    )
+
+
+def one_missing(plan):
+    plan["resource_changes"] = [r for r in plan["resource_changes"] if r["address"] != "aws_instance.machine"]
+
+
+def change(plan, actions):
+    row = next(r for r in plan["resource_changes"] if r["address"] == "aws_instance.machine")
+    row["change"]["actions"] = actions
+
+
+def foreign(plan):
+    row = next(r for r in plan["resource_changes"] if r["address"] == "aws_instance.machine")
+    row["change"]["after"]["tags_all"]["ServiceId"] = "another"
+
+
+def reads(plan):
+    plan["resource_changes"].append(
+        {
+            "address": "data.aws_secretsmanager_secret_version.x",
+            "mode": "data",
+            "change": {"actions": ["read"]},
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        one_more,
+        one_missing,
+        foreign,
+        reads,
+        lambda p: change(p, ["update"]),
+        lambda p: change(p, ["delete", "create"]),
+        lambda p: change(p, ["delete"]),
+        lambda p: p.update(terraform_version="1.16.0"),
+        lambda p: p.update(errored=True),
+        lambda p: p["variables"]["disk_gb"].update(value=200),
+        lambda p: p["configuration"]["provider_config"].update(http={"name": "http"}),
+        lambda p: p["configuration"]["root_module"].update(module_calls={"x": {}}),
+        lambda p: p["configuration"]["root_module"]["resources"][0].update(
+            provisioners=[{"type": "local-exec"}]
+        ),
+    ],
+    ids=[
+        "one more resource",
+        "one resource missing",
+        "belongs to another service",
+        "reads a secret",
+        "changes a resource",
+        "replaces a resource",
+        "deletes in a create",
+        "another Terraform",
+        "a failed plan",
+        "other settings",
+        "another provider",
+        "calls a module",
+        "runs a program",
+    ],
+)
+def test_any_other_plan_is_refused(spoil):
+    machine = TEMPLATES["virtual-machine"]
+    plan, variables = plan_for(machine)
+    spoil(plan)
+    with pytest.raises(Rejected):
+        validate_template_plan(plan, machine, variables, "create")
+
+
+def test_a_removal_never_removes_more_than_the_template_created():
+    machine = TEMPLATES["virtual-machine"]
+    plan, variables = plan_for(machine, "delete")
+    plan["resource_changes"].append(copy.deepcopy(plan["resource_changes"][0]) | {"address": "aws_vpc.main"})
+    with pytest.raises(Rejected):
+        validate_template_plan(plan, machine, variables, "delete")
+
+
+def test_a_secret_output_stops_the_result():
+    queue = TEMPLATES["message-queue"]
+    outputs = {
+        "queue_url": {"value": "https://sqs/queue", "sensitive": False},
+        "failed_queue_url": {"value": "https://sqs/failed", "sensitive": False},
+    }
+    assert [o["label"] for o in shown_outputs(queue, outputs)] == [
+        "Queue address",
+        "Address for failed messages",
+    ]
+    outputs["queue_url"]["sensitive"] = True
+    with pytest.raises(Rejected):
+        shown_outputs(queue, outputs)
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda d: d.update(name="another-name"),
+        lambda d: d.update(extra=1),
+        lambda d: d.update(creates=[]),
+        lambda d: d.update(creates=["null_resource.x"]),
+        lambda d: d.update(delivery="application"),
+        lambda d: d["inputs"].append({"name": "service_id", "label": "x", "type": "switch", "default": True}),
+        lambda d: d["inputs"].append({"name": "x", "label": "x", "type": "text", "default": ""}),
+        lambda d: d["inputs"].append(
+            {"name": "x", "label": "x", "type": "number", "min": 1, "max": 2, "default": 3}
+        ),
+        lambda d: d["inputs"].append(dict(d["inputs"][0])),
+    ],
+    ids=[
+        "name differs from the folder",
+        "unknown key",
+        "creates nothing",
+        "not an AWS resource",
+        "wrong path",
+        "reserved setting",
+        "free text setting",
+        "default outside the range",
+        "same setting twice",
+    ],
+)
+def test_a_careless_description_is_not_loaded(tmp_path, spoil):
+    folder = tmp_path / "storage-bucket"
+    shutil.copytree(ROOT / "templates/storage-bucket", folder)
+    assert load_template(folder).title == "Storage bucket"
+    data = json.loads((folder / "template.json").read_text())
+    spoil(data)
+    (folder / "template.json").write_text(json.dumps(data))
+    with pytest.raises(Rejected):
+        load_template(folder)

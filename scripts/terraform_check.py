@@ -25,13 +25,15 @@ MODULES = (
     "infra/publisher-identity",
     "infra/routing-controller",
     "infra/routing",
+    *(str(p.parent.relative_to(ROOT)) for p in sorted((ROOT / "templates").glob("*/main.tf"))),
 )
 
 
 def inputs() -> dict[str, str]:
     paths = {
         p
-        for p in (ROOT / "infra").rglob("*")
+        for folder in ("infra", "templates")
+        for p in (ROOT / folder).rglob("*")
         if p.is_file()
         and ".terraform" not in p.parts
         and (p.name.endswith((".tf", ".tftest.hcl")) or p.name == ".terraform.lock.hcl")
@@ -89,7 +91,8 @@ def main(destination: Path | None = None) -> None:
         report["terraform_version"] = json.loads(run(["terraform", "version", "-json"], "version"))[
             "terraform_version"
         ]
-        run(["terraform", "fmt", "-check", "-recursive", "infra"], "format")
+        for folder in ("infra", "templates"):
+            run(["terraform", "fmt", "-check", "-recursive", folder], f"format-{folder}")
         for index, module in enumerate(MODULES):
             prefix = ["terraform", f"-chdir={module}"]
             run(

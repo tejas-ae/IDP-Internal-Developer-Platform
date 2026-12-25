@@ -1,0 +1,31 @@
+{
+  "name": "storage-bucket",
+  "title": "Storage bucket",
+  "summary": "Private, encrypted storage for files",
+  "cost": "Pay for what you store, a few cents per GB and month",
+  "delivery": "terraform",
+  "inputs": [
+    {
+      "name": "keep_versions",
+      "label": "Keep earlier versions of a file",
+      "type": "switch",
+      "default": true
+    }
+  ],
+  "creates": [
+    "aws_s3_bucket.files",
+    "aws_s3_bucket_ownership_controls.files",
+    "aws_s3_bucket_public_access_block.files",
+    "aws_s3_bucket_server_side_encryption_configuration.files",
+    "aws_s3_bucket_versioning.files",
+    "aws_s3_bucket_policy.files"
+  ],
+  "reads": [],
+  "outputs": [
+    {
+      "name": "bucket",
+      "label": "Bucket name"
+    }
+  ],
+  "removal": "A bucket that still holds files is not removed. Empty it first."
+}

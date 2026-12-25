@@ -1,0 +1,43 @@
+{
+  "name": "message-queue",
+  "title": "Message queue",
+  "summary": "Hands work from one program to another, with a second queue for messages that keep failing",
+  "cost": "The first million requests a month are free",
+  "delivery": "terraform",
+  "inputs": [
+    {
+      "name": "keep_days",
+      "label": "Keep unread messages for",
+      "unit": "days",
+      "type": "number",
+      "min": 1,
+      "max": 14,
+      "default": 4
+    },
+    {
+      "name": "attempts",
+      "label": "Move a message aside after",
+      "unit": "failed attempts",
+      "type": "number",
+      "min": 1,
+      "max": 20,
+      "default": 5
+    }
+  ],
+  "creates": [
+    "aws_sqs_queue.failed",
+    "aws_sqs_queue.messages"
+  ],
+  "reads": [],
+  "outputs": [
+    {
+      "name": "queue_url",
+      "label": "Queue address"
+    },
+    {
+      "name": "failed_queue_url",
+      "label": "Address for failed messages"
+    }
+  ],
+  "removal": "Unread messages are removed with the queue."
+}

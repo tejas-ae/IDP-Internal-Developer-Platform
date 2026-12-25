@@ -1,0 +1,71 @@
+{
+  "name": "postgres-database",
+  "title": "PostgreSQL database",
+  "summary": "A managed database with daily backups, reachable only from inside the platform",
+  "cost": "From about $14 a month, also while it is idle",
+  "delivery": "terraform",
+  "inputs": [
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "choice",
+      "default": "db.t4g.micro",
+      "options": [
+        {
+          "value": "db.t4g.micro",
+          "label": "Small, 2 CPU and 1 GB"
+        },
+        {
+          "value": "db.t4g.small",
+          "label": "Medium, 2 CPU and 2 GB"
+        },
+        {
+          "value": "db.t4g.medium",
+          "label": "Large, 2 CPU and 4 GB"
+        }
+      ]
+    },
+    {
+      "name": "storage_gb",
+      "label": "Storage",
+      "unit": "GB",
+      "type": "number",
+      "min": 20,
+      "max": 200,
+      "default": 20
+    },
+    {
+      "name": "backup_days",
+      "label": "Keep daily backups for",
+      "unit": "days",
+      "type": "number",
+      "min": 1,
+      "max": 35,
+      "default": 7
+    }
+  ],
+  "creates": [
+    "aws_db_subnet_group.database",
+    "aws_security_group.database",
+    "aws_db_instance.database"
+  ],
+  "reads": [
+    "aws_vpc.platform",
+    "aws_subnets.private"
+  ],
+  "outputs": [
+    {
+      "name": "address",
+      "label": "Address"
+    },
+    {
+      "name": "database",
+      "label": "Database name"
+    },
+    {
+      "name": "password_secret",
+      "label": "Password, by its name in Secrets Manager"
+    }
+  ],
+  "removal": "AWS keeps one last snapshot of the data. It stays until somebody deletes it."
+}

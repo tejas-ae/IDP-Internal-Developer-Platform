@@ -1,0 +1,61 @@
+{
+  "name": "virtual-machine",
+  "title": "Virtual machine",
+  "summary": "A private Linux machine on EC2. You open its shell through AWS, without a key or an open port",
+  "cost": "From about $14 a month, also while it is idle",
+  "delivery": "terraform",
+  "inputs": [
+    {
+      "name": "size",
+      "label": "Size",
+      "type": "choice",
+      "default": "t4g.small",
+      "options": [
+        {
+          "value": "t4g.small",
+          "label": "Small, 2 CPU and 2 GB"
+        },
+        {
+          "value": "t4g.medium",
+          "label": "Medium, 2 CPU and 4 GB"
+        },
+        {
+          "value": "t4g.large",
+          "label": "Large, 2 CPU and 8 GB"
+        }
+      ]
+    },
+    {
+      "name": "disk_gb",
+      "label": "Disk",
+      "unit": "GB",
+      "type": "number",
+      "min": 8,
+      "max": 200,
+      "default": 20
+    }
+  ],
+  "creates": [
+    "aws_iam_role.machine",
+    "aws_iam_role_policy_attachment.shell",
+    "aws_iam_instance_profile.machine",
+    "aws_security_group.machine",
+    "aws_instance.machine"
+  ],
+  "reads": [
+    "aws_vpc.platform",
+    "aws_subnets.private",
+    "aws_ssm_parameter.image"
+  ],
+  "outputs": [
+    {
+      "name": "instance_id",
+      "label": "Machine ID"
+    },
+    {
+      "name": "private_address",
+      "label": "Private address"
+    }
+  ],
+  "removal": "The disk is removed with the machine. Copy what you want to keep first."
+}
