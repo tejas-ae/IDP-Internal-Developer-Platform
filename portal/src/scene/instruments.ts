@@ -45,7 +45,12 @@ function outline() {
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { ink: { value: new Color() }, strength: { value: 0.5 } },
+    uniforms: {
+      ink: { value: new Color() },
+      strength: { value: 0.5 },
+      fill: { value: 0.025 },
+      sharpness: { value: 2.4 },
+    },
     vertexShader: `
       varying float rim;
       void main() {
@@ -60,9 +65,11 @@ function outline() {
     fragmentShader: `
       uniform vec3 ink;
       uniform float strength;
+      uniform float fill;
+      uniform float sharpness;
       varying float rim;
       void main() {
-        gl_FragColor = vec4(ink, pow(rim, 2.4) * strength + 0.025);
+        gl_FragColor = vec4(ink, pow(rim, sharpness) * strength + fill);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -177,6 +184,8 @@ export class Instrument {
     this.film.color.set(palette.film);
     this.ghost.uniforms.ink.value.set(palette.outline);
     this.ghost.uniforms.strength.value = palette.outlineStrength;
+    this.ghost.uniforms.fill.value = palette.outlineFill;
+    this.ghost.uniforms.sharpness.value = palette.outlineSharpness;
     this.ghost.blending = palette.glowing ? AdditiveBlending : NormalBlending;
     this.signal.set(palette.status[this.state]);
   }

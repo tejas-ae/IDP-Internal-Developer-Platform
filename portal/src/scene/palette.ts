@@ -12,6 +12,10 @@ export type Palette = {
   film: string;
   outline: string;
   outlineStrength: number;
+  /** How much of an unknown step is filled in between its outlines. */
+  outlineFill: number;
+  /** High for a thin bright edge, low for a soft one. */
+  outlineSharpness: number;
   fibre: string;
   status: Record<Status, string>;
   dimmest: number;
@@ -29,6 +33,8 @@ export const palettes: Record<Theme, Palette> = {
     film: "#a9b8ff",
     outline: "#93a5d8",
     outlineStrength: 0.55,
+    outlineFill: 0.025,
+    outlineSharpness: 2.4,
     fibre: "#39415a",
     status: {
       complete: "#4ce0a4",
@@ -49,7 +55,9 @@ export const palettes: Record<Theme, Palette> = {
     glassTint: "#b9c5ff",
     film: "#8fa2ff",
     outline: "#27304a",
-    outlineStrength: 0.42,
+    outlineStrength: 0.62,
+    outlineFill: 0.07,
+    outlineSharpness: 1.35,
     fibre: "#b3bac8",
     status: {
       complete: "#0c9b61",

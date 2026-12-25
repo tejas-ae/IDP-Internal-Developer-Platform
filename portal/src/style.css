@@ -489,7 +489,7 @@ button.mobile-menu {
   color: var(--ink);
 }
 .hero-sentence {
-  max-width: 34ch;
+  max-width: 44ch;
   margin-top: 14px;
   font-size: 1.1875rem;
   line-height: 1.45;
