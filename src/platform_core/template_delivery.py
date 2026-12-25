@@ -16,6 +16,7 @@ from psycopg_pool import ConnectionPool
 
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, run, write_private
 from platform_core.cloud_foundation import committed, serialized, state_snapshot
+from platform_core.local_environment import select_profile
 from platform_core.operator_process import no_unresolved_writer
 from platform_core.operator_terraform import (
     admitted_apply,
@@ -27,6 +28,7 @@ from platform_core.operator_terraform import (
     validate_selection,
 )
 from platform_core.runner_contract import Rejected, digest
+from platform_core.state_handoff import close_interrupted
 from platform_core.templates import load_templates, shown_outputs, validate_template_plan
 
 SOURCES = (
@@ -35,6 +37,7 @@ SOURCES = (
     "src/platform_core/operator_terraform.py",
     "src/platform_core/operator_process.py",
     "src/platform_core/operator_admission.py",
+    "src/platform_core/state_handoff.py",
     "src/platform_core/cloud_bootstrap.py",
     "src/platform_core/cloud_foundation.py",
     "src/platform_core/runner_contract.py",
@@ -42,6 +45,7 @@ SOURCES = (
     "migrations/versions/catalog_service_templates.py",
     "scripts/template_service.py",
 )
+RECOVERY = ROOT.parent / ".private-recovery"
 REQUEST = """
     SELECT o.id::text AS operation_id, o.service_id::text, o.kind, o.state, o.generation, o.accepted_at,
            t.slug AS team, s.name, s.template,
@@ -82,7 +86,9 @@ class Work:
         self.request = request
         self.service_id = request["service_id"]
         self.mode = request["kind"]
-        self.template = load_templates(ROOT)[request["template"]]
+        self.template = load_templates(ROOT).get(request["template"])
+        if self.template is None:
+            raise Rejected("this_version_has_no_such_template")
         self.folder = str(self.template.folder.relative_to(ROOT))
         foundation = json.loads((PRIVATE / "foundation.tfvars.json").read_text())
         self.variables = {
@@ -100,7 +106,7 @@ class Work:
             "allowed_account_ids": [foundation["account_id"]],
         }
         self.directory = PRIVATE / "operator/template" / self.service_id
-        self.recovery = ROOT.parent / ".private-recovery/operator/template" / self.service_id
+        self.recovery = RECOVERY / "operator/template" / self.service_id
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.prefix = ["terraform", "-chdir=" + self.folder]
         self.env = environment(self.directory)
@@ -138,12 +144,15 @@ class Work:
 @serialized
 def plan(service_id):
     """Write a plan for the open request and show what it would do. Nothing is created or removed."""
+    select_profile(ROOT)
     settings, pool = owner_pool()
     with pool:
         catalog = catalog_identity(pool, settings)
         work = Work(request_for(pool, service_id))
-    if work.request["state"] not in {"accepted", "running"}:
-        raise Rejected("this_request_is_already_finished")
+        if work.request["state"] not in {"accepted", "running"}:
+            raise Rejected("this_request_is_already_finished")
+        # An earlier run that nobody watched to its end is closed here, unless it is still working.
+        close_interrupted(pool, work.backend, None, lambda profile: work.directory)
     no_unresolved_writer(work.directory)
     snapshot = work.checksums()
     revision = committed(snapshot)
@@ -200,8 +209,9 @@ def plan(service_id):
 def apply(service_id, checksum):
     """Apply exactly the plan that was read, check the result and tell the catalog.
 
-    Running it again after an interruption is safe. What is already done is only checked again.
+    Running it again after it has finished is safe. What is already done is only checked again.
     """
+    select_profile(ROOT)
     settings, pool = owner_pool()
     with pool:
         work = Work(request_for(pool, service_id))
@@ -215,7 +225,10 @@ def apply(service_id, checksum):
             raise Rejected("this_plan_belongs_to_another_request")
         if checksum != record["plan_sha256"]:
             raise Rejected("use_the_checksum_of_the_plan_you_read")
-        no_unresolved_writer(work.directory)
+        try:
+            no_unresolved_writer(work.directory)
+        except Rejected:
+            raise Rejected("an_earlier_run_was_interrupted_plan_again") from None
         last = work.directory / "last-result.json"
         done = json.loads(last.read_text()) if last.exists() else {}
         if not (done.get("success") and done.get("plan_sha256") == checksum):

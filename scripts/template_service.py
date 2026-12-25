@@ -44,5 +44,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Rejected as stop:
+    except (Rejected, RuntimeError) as stop:
         raise SystemExit(f"Stopped: {str(stop).replace('_', ' ')}") from None

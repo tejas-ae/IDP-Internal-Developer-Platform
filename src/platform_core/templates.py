@@ -211,7 +211,13 @@ def validate_template_plan(plan: dict, template: Template, variables: dict, mode
             )
             continue
         _require(address in template.creates and address not in managed, "template_plan_addresses")
-        _require(change["actions"] in [[mode], ["no-op"]], "template_plan_update_or_replacement")
+        # A resource that failed while it was created is made again. Nobody has used it yet.
+        half_made = (
+            mode == "create"
+            and change["actions"] == ["delete", "create"]
+            and row.get("action_reason") == "replace_because_tainted"
+        )
+        _require(change["actions"] in [[mode], ["no-op"]] or half_made, "template_plan_update_or_replacement")
         managed.add(address)
         values = change["before" if mode == "delete" else "after"] or {}
         if "tags_all" in values:

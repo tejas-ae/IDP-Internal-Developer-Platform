@@ -52,6 +52,22 @@ def plan_for(template, mode="create"):
     )
 
 
+def test_only_a_half_made_resource_may_be_replaced():
+    machine = TEMPLATES["virtual-machine"]
+    for mode, accepted in (("create", True), ("delete", False)):
+        plan, variables = plan_for(machine, mode)
+        row = next(r for r in plan["resource_changes"] if r["address"] == "aws_instance.machine")
+        row["change"]["actions"] = ["delete", "create"]
+        with pytest.raises(Rejected, match="update_or_replacement"):
+            validate_template_plan(plan, machine, variables, mode)
+        row["action_reason"] = "replace_because_tainted"
+        if accepted:
+            assert len(validate_template_plan(plan, machine, variables, mode)) == len(machine.creates)
+        else:
+            with pytest.raises(Rejected, match="update_or_replacement"):
+                validate_template_plan(plan, machine, variables, mode)
+
+
 def test_the_web_service_comes_first_and_every_folder_is_offered():
     assert next(iter(TEMPLATES)) == "python-http"
     assert set(TEMPLATES) == {p.parent.name for p in (ROOT / "templates").glob("*/template.json")}

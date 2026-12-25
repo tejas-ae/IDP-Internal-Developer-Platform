@@ -85,12 +85,12 @@ def release_lock(api, journal, attempts=3):
     require(current["lock_before"] is None, "state_handoff_lock_still_present")
 
 
-@serialized
-def settle(pool, backend, removal, folder):
-    """Finish the records of a removal launch whose observer was interrupted.
+def close_interrupted(pool, backend, removal, folder):
+    """Finish the records of a launch whose observer was interrupted.
 
     `backend` is the service's own state backend and `folder` maps a profile to its private
     directory. The caller plans again afterwards, from the state that Terraform left behind.
+    Without a removal, the catalog accepts this only for a service that comes from a template.
     """
     launch = OperatorAdmission.reopen(pool, backend, removal)
     if launch is None:
@@ -113,3 +113,6 @@ def settle(pool, backend, removal, folder):
             )
             launch.abandon()
     return launch.journal["status"]
+
+
+settle = serialized(close_interrupted)

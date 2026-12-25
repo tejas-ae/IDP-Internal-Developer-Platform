@@ -132,7 +132,7 @@ def upgrade():
         END $$;
         REVOKE ALL ON FUNCTION catalog.refuse_terraform(uuid,text) FROM PUBLIC;
     """)
-    # Two functions learn the new kind and stay the same otherwise.
+    # Three functions learn the new kind and stay the same otherwise.
     connection = op.get_bind()
     for name, changes in {
         "accept_service_change": [
@@ -145,6 +145,30 @@ def upgrade():
         "operator_launch_key": [
             ("'routing-controller','routing')", "'routing-controller','routing','template')"),
             ("IF profile='service' THEN", "IF profile IN ('service','template') THEN"),
+        ],
+        "save_operator_launch": [
+            (
+                "OR (status='abandoned' AND removal IS NULL)",
+                "OR (status='abandoned' AND removal IS NULL AND profile<>'template')",
+            ),
+            (
+                "            PERFORM pg_advisory_xact_lock(hashtextextended(",
+                """            -- A template starts only with the plan that was approved for its open request.
+            IF profile='template' AND status='starting' AND NOT EXISTS(
+                SELECT 1 FROM catalog.terraform_executions e
+                    JOIN catalog.operations o ON o.id=e.operation_id AND o.state='running'
+                    JOIN catalog.services s ON s.id=o.service_id AND s.generation=o.generation
+                    WHERE s.id::text=p_journal->'binding'->>'service_id'
+                        AND o.kind=p_journal->'binding'->>'mode'
+                        AND e.plan_sha256=p_journal->'binding'->>'plan_sha256' AND e.result IS NULL)
+                THEN RAISE EXCEPTION 'OPERATOR_TEMPLATE_PLAN_NOT_APPROVED'; END IF;
+            PERFORM pg_advisory_xact_lock(hashtextextended(""",
+            ),
+            (
+                "AND current.journal->>'removal_id' IS NOT DISTINCT FROM removal))",
+                "AND current.journal->>'removal_id' IS NOT DISTINCT FROM removal)"
+                " AND NOT(profile='template' AND current.journal->>'status' IN ('failed','abandoned')))",
+            ),
         ],
     }.items():
         definition = connection.exec_driver_sql(

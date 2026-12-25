@@ -10,6 +10,8 @@ An empty native lock is a momentary observation. Another launcher could start be
 4. Start the existing durable local launcher with native locking enabled. Save `running` only after obtaining the original child's PID. A crash between these steps leaves `starting`, which remains a blocker without needing the PID.
 5. Observe the original child through `wait()`, save the existing result and state observations, then append `completed` for exit zero or `failed` otherwise. No cleanup occurs in a `finally` block. A missing result, failed apply or uncertain database acknowledgement stays blocked for reviewed reconciliation; there is no expiry, automatic retry or clearing command.
 
+[Service templates](SERVICE_TEMPLATES.md) use the same admission with one difference. A failed or interrupted launch may be followed by another one, if the old process has ended and a new plan was approved for the same open request.
+
 A new successful attempt can follow `completed`, but cannot reuse any earlier attempt identity. A lost commit acknowledgement poisons the controller: it cannot advance from memory or resend. A fresh attempt sees the committed state. Rollback keeps the original SQL rows unchanged.
 
 ## What shares a lock

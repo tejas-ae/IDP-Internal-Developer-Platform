@@ -1,12 +1,18 @@
-"""The operator's way through a template request, with a real catalog and a simulated Terraform and AWS."""
+"""The operator's way through a template request: real catalog and launcher, simulated Terraform and AWS."""
 
 import json
+import subprocess
+import sys
 from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from psycopg.errors import RaiseException
 from test_templates import plan_for
 
+from platform_core import cloud_foundation as foundation
+from platform_core import operator_process as process
+from platform_core import operator_terraform as launcher
 from platform_core import template_delivery as delivery
 from platform_core.runner_contract import Rejected
 from platform_core.templates import load_templates
@@ -24,16 +30,21 @@ class Cloud:
         self.mode = "create"
         self.tracked = 5
         self.difference = 0
-        self.apply_works = True
-        self.applies = 0
+        self.exit_code = 0
+        self.children = []
         self.listed = []
         self.machine_state = "terminated"
         self.disks = []
         self.service = None
         self.disk = 20
 
+    @property
+    def applies(self):
+        return len(self.children)
+
     def run(self, arguments, *, env, name, allowed=(0,)):
         step = arguments[2]
+        assert env["AWS_PROFILE"] == "idp-test"
         assert arguments[:2] == ["terraform", "-chdir=templates/virtual-machine"]
         folder = self.private / "operator/template" / self.service
         if step == "init":
@@ -62,13 +73,16 @@ class Cloud:
         assert "-detailed-exitcode" in arguments and "-out" not in " ".join(arguments)
         return SimpleNamespace(returncode=self.difference, stdout="", stderr="")
 
-    def apply(self, profile, service, directory, recovery, record, backend, pool, folder):
-        assert (profile, folder) == ("template", "templates/virtual-machine")
-        assert backend["key"] == f"services/{service}/terraform.tfstate" and backend["use_lockfile"] is True
-        self.applies += 1
-        report = {"success": self.apply_works, "plan_sha256": record["plan_sha256"]}
-        (directory / "last-result.json").write_text(json.dumps(report))
-        return report
+    def spawn(self, command, *, real=subprocess.Popen, **options):
+        """A small program in the place of Terraform. Without an exit code it works until it is stopped."""
+        assert command[:3] == ["terraform", "-chdir=templates/virtual-machine", "apply"]
+        assert command[-1].endswith(f"template/{self.service}/selected.tfplan")
+        assert options["env"]["AWS_PROFILE"] == "idp-test"
+        work = (
+            "import time;time.sleep(60)" if self.exit_code is None else f"raise SystemExit({self.exit_code})"
+        )
+        self.children.append(real([sys.executable, "-c", work], **options))
+        return self.children[-1]
 
     def aws(self, arguments, *, name):
         if arguments[0] == "ec2":
@@ -85,19 +99,29 @@ class Cloud:
 def cloud(tmp_path, monkeypatch, catalog_settings):
     private = tmp_path / "cloud"
     private.mkdir()
-    foundation = {"account_id": ACCOUNT, "state_bucket_name": "idp-state-abcdefghijkl"}
-    (private / "foundation.tfvars.json").write_text(json.dumps(foundation))
+    selected = {"account_id": ACCOUNT, "state_bucket_name": "idp-state-abcdefghijkl"}
+    (private / "foundation.tfvars.json").write_text(json.dumps(selected))
     fake = Cloud(private)
     monkeypatch.setattr(delivery, "PRIVATE", private)
+    monkeypatch.setattr(delivery, "RECOVERY", tmp_path / "recovery")
+    monkeypatch.setattr(foundation, "PRIVATE", private)
+    monkeypatch.setattr(
+        delivery, "select_profile", lambda root: monkeypatch.setenv("AWS_PROFILE", "idp-test")
+    )
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
     monkeypatch.setattr(delivery, "run", fake.run)
     monkeypatch.setattr(delivery, "aws", fake.aws)
-    monkeypatch.setattr(delivery, "admitted_apply", fake.apply)
+    monkeypatch.setattr(launcher, "state_snapshot", lambda *_: {"state_present": False})
     monkeypatch.setattr(delivery, "operator", lambda account: ACTOR)
     monkeypatch.setattr(delivery, "committed", lambda snapshot: "d" * 40)
     monkeypatch.setattr(delivery, "operator_catalog", lambda: catalog_settings)
     monkeypatch.setattr(delivery, "subprocess", SimpleNamespace(run=fake.compare))
     monkeypatch.setattr(delivery, "state_snapshot", lambda *_: {"tracked_resource_count": fake.tracked})
-    return fake
+    monkeypatch.setattr(process, "subprocess", SimpleNamespace(Popen=fake.spawn))
+    yield fake
+    for child in fake.children:
+        child.kill()
+        child.wait()
 
 
 @pytest.fixture
@@ -177,14 +201,72 @@ def test_a_stopped_apply_needs_a_new_plan(ask, state, cloud):
     accepted = ask()
     service = accepted["service_id"]
     checksum = delivery.plan(service)["plan_sha256"]
-    cloud.apply_works = False
+    cloud.exit_code = 1
     stops("terraform_stopped", delivery.apply, service, checksum)
     assert state(accepted)["state"] == "running"
-    cloud.apply_works = True
+    cloud.exit_code = 0
     again = delivery.plan(service)["plan_sha256"]
     assert again != checksum
     stops("checksum", delivery.apply, service, checksum)
     assert delivery.apply(service, again)["status"] == "verified"
+    assert cloud.applies == 2
+
+
+class ClosedTerminal(Exception):
+    pass
+
+
+def close_the_terminal(monkeypatch, service, checksum):
+    def stop(self):
+        raise ClosedTerminal
+
+    with monkeypatch.context() as patch:
+        patch.setattr(process.OperatorWriter, "wait", stop)
+        with pytest.raises(ClosedTerminal):
+            delivery.apply(service, checksum)
+
+
+def test_a_closed_terminal_does_not_lose_the_request(ask, state, cloud, monkeypatch):
+    accepted = ask()
+    service = accepted["service_id"]
+    checksum = delivery.plan(service)["plan_sha256"]
+    cloud.exit_code = None
+    close_the_terminal(monkeypatch, service, checksum)
+    # Terraform is still working. Neither the old plan nor a new one may start next to it.
+    stops("interrupted_plan_again", delivery.apply, service, checksum)
+    stops("still_running", delivery.plan, service)
+    assert cloud.applies == 1
+    cloud.children[0].kill()
+    cloud.children[0].wait()
+    cloud.exit_code = 0
+    again = delivery.plan(service)["plan_sha256"]
+    assert delivery.apply(service, again)["status"] == "verified"
+    assert state(accepted)["state"] == "succeeded" and cloud.applies == 2
+
+
+def test_the_catalog_starts_only_what_was_approved(ask, cloud, monkeypatch):
+    service = ask()["service_id"]
+    checksum = delivery.plan(service)["plan_sha256"]
+    real = delivery.admitted_apply
+
+    def with_another_approval(profile, service_id, directory, recovery, record, backend, pool, folder):
+        with pool.connection() as c:
+            c.execute(
+                "UPDATE catalog.terraform_executions SET plan_sha256=%s WHERE operation_id=%s",
+                ("0" * 64, record["operation_id"]),
+            )
+        return real(profile, service_id, directory, recovery, record, backend, pool, folder=folder)
+
+    monkeypatch.setattr(delivery, "admitted_apply", with_another_approval)
+    with pytest.raises(RaiseException, match="PLAN_NOT_APPROVED"):
+        delivery.apply(service, checksum)
+    assert cloud.applies == 0
+
+
+def test_a_template_that_left_this_version_is_named(ask, cloud, monkeypatch):
+    service = ask()["service_id"]
+    monkeypatch.setattr(delivery, "load_templates", lambda root: {})
+    stops("no_such_template", delivery.plan, service)
 
 
 def test_missing_resources_are_noticed(ask, cloud):
