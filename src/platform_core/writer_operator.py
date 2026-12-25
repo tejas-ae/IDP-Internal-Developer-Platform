@@ -12,6 +12,7 @@ import stat
 from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import RLock
 
 from platform_core.config import CATALOG_REVISION
 from platform_core.delete_guard import (
@@ -241,13 +242,23 @@ class WriterOperatorCatalog:
         self.scope = checksum(expected)
         self.clock = clock or (lambda: datetime.now(UTC))
         self.binding = None
+        # Held for a whole read or guard. Other callers see the last validated binding
+        # instead of a gap while the catalog is being re-read.
+        self._observation_lock = RLock()
 
     def _current(self):
         require(checksum(self.expected) == self.scope, "writer_operator_scope_changed")
         self.check_selection()
 
     def inspect(self):
-        self.binding = None
+        with self._observation_lock:
+            try:
+                return self._observe_current_action()
+            except BaseException:
+                self.binding = None
+                raise
+
+    def _observe_current_action(self):
         self._current()
         started = self.clock()
         with self.pool.connection() as c, c.transaction():
@@ -389,14 +400,16 @@ class WriterOperatorCatalog:
 
     def guard(self, binding):
         """Trusted bootstrap callback for later controllers; recheck the original catalog."""
-        self._current()
-        require(
-            self.binding is not None and binding == self.binding, "writer_operator_original_binding_required"
-        )
-        original = deepcopy(self.binding)
-        self.inspect()
-        require(self.binding == original, "writer_operator_original_binding_required")
-        snapshot = DeleteGuardCatalog(self.pool).snapshot(deepcopy(binding))
-        self.inspect()
-        require(self.binding == original, "writer_operator_original_binding_required")
-        return snapshot
+        with self._observation_lock:
+            self._current()
+            require(
+                self.binding is not None and binding == self.binding,
+                "writer_operator_original_binding_required",
+            )
+            original = deepcopy(self.binding)
+            self.inspect()
+            require(self.binding == original, "writer_operator_original_binding_required")
+            snapshot = DeleteGuardCatalog(self.pool).snapshot(deepcopy(binding))
+            self.inspect()
+            require(self.binding == original, "writer_operator_original_binding_required")
+            return snapshot

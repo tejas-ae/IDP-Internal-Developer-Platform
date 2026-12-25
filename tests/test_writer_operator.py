@@ -3,11 +3,13 @@
 
 import importlib.util
 import json
+from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
+from threading import Event, Thread
 from uuid import uuid4
 
 import pytest
@@ -260,6 +262,73 @@ def test_later_guard_requires_discovered_binding_and_uses_original_pool(setup, m
     with pytest.raises(Rejected, match="original_binding_required"):
         reader.guard(original)
     assert len(calls) == 1
+
+
+def test_fresh_inspection_keeps_the_original_binding_visible_to_other_readers(setup, monkeypatch):
+    reader = setup["reader"]
+    reader.inspect()
+    binding = deepcopy(reader.binding)
+    observed, release = Event(), Event()
+    fetch = setup["pool"].fetchone
+    failures = []
+
+    def pause_read():
+        observed.set()
+        assert release.wait(5)
+        return fetch()
+
+    def inspect():
+        try:
+            reader.inspect()
+        except BaseException as exc:
+            failures.append(exc)
+
+    monkeypatch.setattr(setup["pool"], "fetchone", pause_read)
+    thread = Thread(target=inspect)
+    thread.start()
+    try:
+        assert observed.wait(5)
+        assert reader.binding == binding
+    finally:
+        release.set()
+        thread.join(5)
+    assert not failures and not thread.is_alive()
+
+
+def test_guard_during_another_read_still_finds_the_current_action(setup, monkeypatch):
+    reader, fetch = setup["reader"], setup["pool"].fetchone
+    reader.inspect()
+    binding = deepcopy(reader.binding)
+    reading, release = Event(), Event()
+
+    def pause_first_read():
+        if not reading.is_set():
+            reading.set()
+            assert release.wait(5)
+        return fetch()
+
+    class Guard:
+        def __init__(self, pool):
+            assert pool is setup["pool"]
+
+        def snapshot(self, value):
+            assert value == binding
+            return {"fresh": "guard result"}
+
+    monkeypatch.setattr(setup["pool"], "fetchone", pause_first_read)
+    monkeypatch.setattr(operator, "DeleteGuardCatalog", Guard)
+    with ThreadPoolExecutor(2) as threads:
+        inspection = threads.submit(reader.inspect)
+        try:
+            assert reading.wait(5)
+            guarded = threads.submit(reader.guard, binding)
+            # Let the guard run while the read is still paused. It may wait, but not fail.
+            wait([guarded], timeout=0.2)
+        finally:
+            release.set()
+        assert guarded.result(5) == {"fresh": "guard result"}
+        assert inspection.result(5)["status"] == "current_action_observed"
+    assert reader.binding == binding
 
 
 @pytest.fixture
