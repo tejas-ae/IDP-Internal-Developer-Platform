@@ -244,6 +244,17 @@ def test_exact_publisher_plans(mode):
     assert len(validate_plan(p, "publisher", v, mode)) == 3
 
 
+def test_a_removal_may_destroy_a_role_that_already_lost_its_access_policy():
+    p, v = publisher_plan("delete")
+    del p["resource_changes"][2]
+    with pytest.raises(Rejected, match="operator_plan_addresses"):
+        validate_plan(p, "publisher", v, "delete")
+    assert len(validate_plan(p, "publisher", v, "delete", partial=True)) == 2
+    p["resource_changes"][1]["change"]["before"]["name"] = "another"
+    with pytest.raises(Rejected, match="operator_identity_resource_scope"):
+        validate_plan(p, "publisher", v, "delete", partial=True)
+
+
 @pytest.mark.parametrize(
     "change", ["wrong_boundary", "no_boundary", "extra_policy", "wrong_trust", "replacement"]
 )

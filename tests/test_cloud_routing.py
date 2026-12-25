@@ -208,6 +208,50 @@ def test_plans_cannot_expand_privileges(profile, fault):
         validate_plan(value, profile, variables, "create")
 
 
+def destroy_plan(*addresses):
+    value, variables = plan("routing")
+    value["resource_changes"] = [r for r in value["resource_changes"] if r["address"] in addresses]
+    for row in value["resource_changes"]:
+        row["change"]["actions"] = ["delete"]
+    return value, variables
+
+
+@pytest.mark.parametrize("gone", sorted(ADDRESSES["routing"]))
+def test_a_removal_may_destroy_what_an_earlier_run_left_of_a_route(gone):
+    value, variables = destroy_plan(*(ADDRESSES["routing"] - {gone}))
+    with pytest.raises(Rejected, match="routing_plan_addresses"):
+        validate_plan(value, "routing", variables, "delete")
+    assert len(validate_plan(value, "routing", variables, "delete", partial=True)) == 7
+
+
+@pytest.mark.parametrize(
+    "left,field,foreign",
+    [
+        ("aws_security_group.frontend", "vpc_id", "vpc-foreign"),
+        ("aws_lb.public", "name", "foreign"),
+        ("aws_lb_target_group.application", "tags", {}),
+        ("aws_lb_target_group.denial", "name", name(SID)),
+        ("aws_lb_listener.http", "port", 443),
+        ("aws_vpc_security_group_ingress_rule.http", "to_port", 65535),
+        ("aws_vpc_security_group_ingress_rule.application", "security_group_id", "sg-foreign"),
+        ("aws_vpc_security_group_egress_rule.application", "cidr_ipv4", "0.0.0.0/0"),
+    ],
+)
+def test_the_last_route_resource_still_has_to_belong_to_the_service(left, field, foreign):
+    value, variables = destroy_plan(left)
+    assert len(validate_plan(value, "routing", variables, "delete", partial=True)) == 1
+    value["resource_changes"][0]["change"]["before"][field] = foreign
+    with pytest.raises(Rejected, match="routing_resource_scope"):
+        validate_plan(value, "routing", variables, "delete", partial=True)
+
+
+def test_a_partial_route_can_only_be_destroyed():
+    value, variables = plan("routing")
+    value["resource_changes"].pop()
+    with pytest.raises(Rejected, match="routing_plan_addresses"):
+        validate_plan(value, "routing", variables, "create", partial=True)
+
+
 def test_unknown_listener_target_requires_exact_terraform_reference():
     value, variables = plan("routing", unknown=True)
     validate_plan(value, "routing", variables, "create")

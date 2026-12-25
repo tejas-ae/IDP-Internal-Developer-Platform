@@ -1,6 +1,6 @@
 # Deletion plans, proof and tombstones
 
-A delete request changes intent to absent; it does not prove removal. The dedicated completion protocol now pins a reviewed service ownership plan, records ordered external-action intents, admits separate postcondition evidence and completes one original Temporal run. The actual AWS removal adapter and live deletion observation are still pending. Shared project teardown is a separate, unapproved action.
+A delete request changes intent to absent; it does not prove removal. The dedicated completion protocol now pins a reviewed service ownership plan, records ordered external-action intents, admits separate postcondition evidence and completes one original Temporal run. The [AWS removal](SERVICE_REMOVAL.md) is implemented and tested against a simulated account. A live removal is still pending. Shared project teardown is a separate, unapproved action.
 
 ## Bind publisher policy changes to the active action
 

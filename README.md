@@ -157,7 +157,7 @@ flowchart TD
     Verify --> Result["Record verified result on the original operation"]
 ```
 
-The removal protocol first blocks new service changes and reconciles outstanding work. It then orders deployment cleanup, resource removal, and independent absence checks before retaining a catalog tombstone. [Recovery contracts](docs/WORKFLOWS.md) · [Removal and proof protocol](docs/DELETION_EXECUTION.md)
+The removal protocol first blocks new service changes and reconciles outstanding work. It then orders deployment cleanup, resource removal, and independent absence checks before retaining a catalog tombstone. [Recovery contracts](docs/WORKFLOWS.md) · [Removal guide](docs/SERVICE_REMOVAL.md) · [Proof protocol](docs/DELETION_EXECUTION.md)
 
 ## What we verified
 
@@ -171,7 +171,7 @@ The removal protocol first blocks new service changes and reconciles outstanding
 
 **One measured release took 68.7 seconds** from accepted request to recorded catalog result. That interval includes operator activation, worker setup, publication, deployment, and endpoint verification. It ends before the later reply-loss recovery. A comparable manual baseline and representative distribution remain unmeasured. [Measurement definitions and intervals](docs/MEASUREMENTS.md#actual-subsequent-aws-release-verified)
 
-**Deployment status.** The AWS demonstration infrastructure was torn down on November 29, 2026. The linked AWS reports are historical, and the local demo is available for evaluation. Service removal has been verified only with simulated cloud results, and its steps are not yet connected to AWS. [Project checkpoints](docs/PROJECT_STATUS.md)
+**Deployment status.** The AWS demonstration infrastructure was torn down on November 29, 2026. The linked AWS reports are historical, and the local demo is available for evaluation. Service removal is implemented for AWS but has been verified only against a simulated account. [Project checkpoints](docs/PROJECT_STATUS.md)
 
 ## Adoption guide
 

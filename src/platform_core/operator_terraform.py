@@ -165,7 +165,16 @@ def operator(account):
     return current
 
 
-def validate_plan(plan, profile, variables, mode):
+def expected_addresses(changes, expected, mode, partial):
+    """A plan names every reviewed resource once. A partial destroy may name fewer, never others."""
+    addresses = {row["address"] for row in changes}
+    return len(changes) == len(addresses) and (
+        addresses <= expected if partial and mode == "delete" else addresses == expected
+    )
+
+
+def validate_plan(plan, profile, variables, mode, partial=False):
+    """Accept only the reviewed resources. `partial` accepts what an earlier destroy left behind."""
     if (
         mode not in {"create", "delete"}
         or plan.get("terraform_version") != "1.15.8"
@@ -178,7 +187,7 @@ def validate_plan(plan, profile, variables, mode):
     if profile in {"routing", "routing-controller"}:
         from platform_core.routing_contract import validate
 
-        return validate(plan, profile, variables, mode)
+        return validate(plan, profile, variables, mode, partial)
     expected = {
         "identity": IDENTITY_ADDRESSES,
         "publisher": {"aws_iam_policy.boundary", "aws_iam_role.publisher", "aws_iam_role_policy.access"},
@@ -187,7 +196,7 @@ def validate_plan(plan, profile, variables, mode):
         "recovery": {"aws_ecr_repository.probe"},
     }[profile]
     changes = plan.get("resource_changes", [])
-    if len(changes) != len(expected) or {row["address"] for row in changes} != expected:
+    if not expected_addresses(changes, expected, mode, partial):
         raise Rejected("operator_plan_addresses")
     if any(row["type"] != row["address"].split(".")[0] for row in changes):
         raise Rejected("operator_resource_type")
@@ -449,7 +458,7 @@ def catalog_identity(pool, settings):
 
 
 @serialized
-def plan(profile, service_id, mode, inject_failure=False):
+def plan(profile, service_id, mode, inject_failure=False, partial=False):
     if profile in {"oidc", "routing-controller"} and mode != "create":
         raise Rejected("shared_provider_teardown_requires_owner_approval")
     variables, backend = selected(profile, service_id, inject_failure)
@@ -505,7 +514,7 @@ def plan(profile, service_id, mode, inject_failure=False):
     )
     saved.chmod(0o600)
     raw = json.loads(run(prefix + ["show", "-json", str(saved)], env=env, name="operator-plan-inspection"))
-    changes = validate_plan(raw, profile, variables, mode)
+    changes = validate_plan(raw, profile, variables, mode, partial)
     if mode == "create":
         check_collisions(profile, variables, changes, directory)
     if snapshot != inputs(profile):
@@ -525,6 +534,7 @@ def plan(profile, service_id, mode, inject_failure=False):
         "operator_arn": actor["Arn"],
         "operator_id": actor["UserId"],
         "changes": changes,
+        **({"partial": True} if partial else {}),
     }
     write_private(directory / "review.json", record)
     return public(record)
@@ -545,6 +555,8 @@ def apply(profile, service_id, checksum, removal=None):
     record = json.loads((directory / "review.json").read_text())
     if profile in {"oidc", "routing-controller"} and record["mode"] != "create":
         raise Rejected("shared_provider_teardown_requires_owner_approval")
+    if record.get("partial") and removal is None:
+        raise Rejected("only_a_removal_may_apply_a_partial_destroy")
     stored = json.loads((directory / "variables.json").read_text())
     variables, backend = selected(profile, service_id, stored.get("inject_failure", False))
     if stored != variables or json.loads((directory / "backend.json").read_text()) != backend:

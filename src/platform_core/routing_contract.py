@@ -138,11 +138,13 @@ def tags(variables, service=True):
     return result
 
 
-def validate(plan, profile, variables, mode):
+def validate(plan, profile, variables, mode, partial=False):
+    from platform_core.operator_terraform import expected_addresses
+
     if profile == SHARED and mode != "create":
         raise Rejected("shared_routing_teardown_requires_owner_approval")
     rows = plan.get("resource_changes", [])
-    if len(rows) != len(ADDRESSES[profile]) or {x["address"] for x in rows} != ADDRESSES[profile]:
+    if not expected_addresses(rows, ADDRESSES[profile], mode, partial):
         raise Rejected("routing_plan_addresses")
     if any(
         x["type"] != x["address"].split(".")[0] or x["change"]["actions"] not in [[mode], ["no-op"]]
@@ -163,7 +165,9 @@ def validate(plan, profile, variables, mode):
 
     def ref(address, key, target, attribute="id", singleton=False):
         value = values[address].get(key)
-        if mode != "delete" and by_address[address]["change"].get("after_unknown", {}).get(key):
+        if target not in values:  # Only possible in a partial destroy.
+            require(value)
+        elif mode != "delete" and by_address[address]["change"].get("after_unknown", {}).get(key):
             references = expressions.get(address, {}).get(key, {}).get("references", [])
             require(target + "." + attribute in references)
         else:
@@ -213,79 +217,90 @@ def validate(plan, profile, variables, mode):
     else:
         expected_name = name(variables["service_id"])
         expected_tags = tags(variables)
-        sg = values["aws_security_group.frontend"]
-        lb = values["aws_lb.public"]
-        tg = values["aws_lb_target_group.application"]
-        denied = values["aws_lb_target_group.denial"]
-        listener = values["aws_lb_listener.http"]
-        require(sg["name"] == lb["name"] == tg["name"] == expected_name)
-        require(sg["vpc_id"] == tg["vpc_id"] == denied["vpc_id"] == variables["vpc_id"])
-        require(sg["tags"] == lb["tags"] == tg["tags"] == expected_tags)
-        for key, port, cidrs, groups in [
-            ("ingress", 80, ["0.0.0.0/0"], []),
-            ("egress", 8080, [], [variables["node_security_group_id"]]),
-        ]:
-            for rule in sg.get(key) or []:
-                require(
-                    rule["protocol"] == "tcp"
-                    and rule["from_port"] == rule["to_port"] == port
-                    and rule.get("cidr_blocks", []) == cidrs
-                    and rule.get("security_groups", []) == groups
-                    and not rule.get("ipv6_cidr_blocks")
-                    and not rule.get("prefix_list_ids")
-                    and not rule.get("self")
-                )
-        require(
-            denied["name"] == "idp-public-deny-" + variables["service_id"].replace("-", "")[:16]
-            and denied["tags"] == expected_tags | {"Cluster": "idp-denial"}
-        )
-        require(
-            lb["internal"] is False
-            and lb["load_balancer_type"] == "application"
-            and lb["ip_address_type"] == "ipv4"
-            and lb["enable_deletion_protection"] is False
-            and lb["drop_invalid_header_fields"] is True
-            and lb["desync_mitigation_mode"] == "strictest"
-        )
-        require(set(lb["subnets"]) == set(variables["public_subnet_ids"]) and len(lb["subnets"]) == 2)
-        ref("aws_lb.public", "security_groups", "aws_security_group.frontend", singleton=True)
-        for group in [tg, denied]:
-            require(group["target_type"] == "ip" and group["port"] == 8080 and group["protocol"] == "HTTP")
-        health = tg["health_check"][0]
-        require(
-            tg["deregistration_delay"] == "5"
-            and health["path"] == "/health/ready"
-            and health["matcher"] == "200"
-            and health["interval"] == 5
-            and health["timeout"] == 2
-            and health["healthy_threshold"] == health["unhealthy_threshold"] == 2
-        )
-        require(listener["port"] == 80 and listener["protocol"] == "HTTP")
-        ref("aws_lb_listener.http", "load_balancer_arn", "aws_lb.public", "arn")
-        action = listener["default_action"][0]
-        require(len(listener["default_action"]) == 1 and action["type"] == "forward")
-        unknown = (
-            by_address["aws_lb_listener.http"]["change"]
-            .get("after_unknown", {})
-            .get("default_action", [{}])[0]
-            .get("target_group_arn")
-            if mode != "delete"
-            else False
-        )
-        require(
-            (
-                unknown
-                and "aws_lb_target_group.application.arn"
-                in json.dumps(expressions.get("aws_lb_listener.http", {}))
+        # A partial destroy lists fewer resources. Whatever it lists still has to pass its own checks.
+        if sg := values.get("aws_security_group.frontend"):
+            require(sg["name"] == expected_name and sg["tags"] == expected_tags)
+            require(sg["vpc_id"] == variables["vpc_id"])
+            for key, port, cidrs, groups in [
+                ("ingress", 80, ["0.0.0.0/0"], []),
+                ("egress", 8080, [], [variables["node_security_group_id"]]),
+            ]:
+                for rule in sg.get(key) or []:
+                    require(
+                        rule["protocol"] == "tcp"
+                        and rule["from_port"] == rule["to_port"] == port
+                        and rule.get("cidr_blocks", []) == cidrs
+                        and rule.get("security_groups", []) == groups
+                        and not rule.get("ipv6_cidr_blocks")
+                        and not rule.get("prefix_list_ids")
+                        and not rule.get("self")
+                    )
+        if lb := values.get("aws_lb.public"):
+            require(lb["name"] == expected_name and lb["tags"] == expected_tags)
+            require(
+                lb["internal"] is False
+                and lb["load_balancer_type"] == "application"
+                and lb["ip_address_type"] == "ipv4"
+                and lb["enable_deletion_protection"] is False
+                and lb["drop_invalid_header_fields"] is True
+                and lb["desync_mitigation_mode"] == "strictest"
             )
-            or (not unknown and action.get("target_group_arn") == tg.get("arn") and tg.get("arn") is not None)
-        )
+            require(set(lb["subnets"]) == set(variables["public_subnet_ids"]) and len(lb["subnets"]) == 2)
+            ref("aws_lb.public", "security_groups", "aws_security_group.frontend", singleton=True)
+        denied_name = "idp-public-deny-" + variables["service_id"].replace("-", "")[:16]
+        for address, group_name, group_tags in [
+            ("aws_lb_target_group.application", expected_name, expected_tags),
+            ("aws_lb_target_group.denial", denied_name, expected_tags | {"Cluster": "idp-denial"}),
+        ]:
+            if group := values.get(address):
+                require(group["name"] == group_name and group["tags"] == group_tags)
+                require(group["vpc_id"] == variables["vpc_id"])
+                require(
+                    group["target_type"] == "ip" and group["port"] == 8080 and group["protocol"] == "HTTP"
+                )
+        if tg := values.get("aws_lb_target_group.application"):
+            health = tg["health_check"][0]
+            require(
+                tg["deregistration_delay"] == "5"
+                and health["path"] == "/health/ready"
+                and health["matcher"] == "200"
+                and health["interval"] == 5
+                and health["timeout"] == 2
+                and health["healthy_threshold"] == health["unhealthy_threshold"] == 2
+            )
+        if listener := values.get("aws_lb_listener.http"):
+            require(listener["port"] == 80 and listener["protocol"] == "HTTP")
+            ref("aws_lb_listener.http", "load_balancer_arn", "aws_lb.public", "arn")
+            action = listener["default_action"][0]
+            require(len(listener["default_action"]) == 1 and action["type"] == "forward")
+            unknown = (
+                by_address["aws_lb_listener.http"]["change"]
+                .get("after_unknown", {})
+                .get("default_action", [{}])[0]
+                .get("target_group_arn")
+                if mode != "delete"
+                else False
+            )
+            require(
+                (
+                    unknown
+                    and "aws_lb_target_group.application.arn"
+                    in json.dumps(expressions.get("aws_lb_listener.http", {}))
+                )
+                or (
+                    not unknown
+                    and action.get("target_group_arn") is not None
+                    and (tg is None or action["target_group_arn"] == tg.get("arn"))
+                )
+            )
         for kind, suffix, port in [
             ("ingress", "http", 80),
             ("ingress", "application", 8080),
             ("egress", "application", 8080),
         ]:
             address = f"aws_vpc_security_group_{kind}_rule.{suffix}"
+            if address not in values:
+                continue
             rule = values[address]
             require(
                 rule["ip_protocol"] == "tcp"

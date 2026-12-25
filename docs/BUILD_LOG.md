@@ -2102,3 +2102,18 @@ The writer check holds the service's Terraform lock, and destroying the service 
 An interrupted operator used to leave its launch blocked for good. Terraform now inherits a file lock that the kernel drops when its last process ends. The same removal can then close the interrupted launch and plan again from the real state. Ordinary launches keep the earlier rule and stay blocked for review.
 
 The catalog revision is now `catalog_state_handoffs`. It adds one function and replaces another, and no table or saved row changes. 38 cases against a real PostgreSQL server cover two competing claims, lost replies, every step with every Terraform root, and real child processes that outlive their observer. The S3 lock is simulated. No AWS request occurs.
+
+
+## Connect the removal steps to AWS
+
+Date: December 25, 2026, America/New_York.
+
+The catalog has known the seven steps of a removal for a while, but only simulated results could complete them. One operator command now does the real work: it starts the reviewed plan, blocks the writers, deletes the resources step by step and looks for leftovers. [Commands, order and recovery](SERVICE_REMOVAL.md).
+
+Each step reads before it deletes and again afterwards. Objects are deleted by UID and version, so a repeated request cannot hit a replacement. The delivery branch is replaced by an archive tag in one push. Terraform may now plan what is left of a half-destroyed root, but only for the removal that owns the lock, and an ordinary run still needs the complete list.
+
+The order of the last step came from a simulation. Deleting the access policy and our block together could leave a role allowed for a few seconds, because IAM changes do not arrive everywhere at once. The access policy now goes first and the block 15 seconds later.
+
+The final check does not reuse the removal's lookups. It lists everything in the account and the cluster and searches for the service, and it compares every earlier catalog row with the copy saved before the request.
+
+A simulated removal makes 99 outside calls. It is stopped before and after each of them and finishes when it is started again, while a second service in the same account never changes. The operator command also runs from the first plan to the finished workflow against a real PostgreSQL catalog. All 4,932 unit cases outside the slow continuation file pass offline. No AWS request occurs.

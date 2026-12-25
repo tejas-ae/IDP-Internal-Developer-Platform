@@ -179,6 +179,38 @@ class GitStore:
             check=False,
         )
 
+    def retired_refs(self):
+        """Where the delivery branch and its archive tag point now. None means that the ref is absent."""
+        branch, archive = "refs/heads/" + self.branch, "refs/tags/archive/" + self.branch
+        listed = self.run("ls-remote", self.remote, branch, archive).stdout.splitlines()
+        refs = {name: oid(value) for value, name in (line.split("\t") for line in listed)}
+        return {"branch": refs.get(branch), "archive": refs.get(archive)}
+
+    def retire(self, parent):
+        """Delete one service's delivery branch and keep its history under a tag.
+
+        Both changes travel in one atomic push. It is refused as a whole if the branch moved or if
+        the tag already names another commit, so sending it again after a lost reply is safe.
+        """
+        if self.branch == "delivery-development":
+            raise ValueError("The shared delivery branch does not belong to one service")
+        with self.locked():
+            refs = self.retired_refs()
+            if refs == {"branch": None, "archive": oid(parent)}:
+                return
+            if refs["branch"] != parent or refs["archive"] not in {None, parent}:
+                raise RuntimeError("git_branch_or_archive_changed")
+            self.head()
+            self.run(
+                "push",
+                "--atomic",
+                "--force-with-lease=refs/heads/" + self.branch + ":" + parent,
+                self.remote,
+                parent + ":refs/tags/archive/" + self.branch,
+                ":refs/heads/" + self.branch,
+                check=False,
+            )
+
     def contains(self, candidate, head):
         result = self.run("merge-base", "--is-ancestor", oid(candidate), oid(head), check=False)
         if result.returncode not in (0, 1):

@@ -2,7 +2,7 @@
 
 ## Current state
 
-Updated December 24, 2026.
+Updated December 25, 2026.
 
 **Nothing is deployed on AWS.** The demonstration environment was torn down on November 29, 2026. The platform will be recreated in a new account after the remaining local work and a new owner approval.
 
@@ -13,7 +13,7 @@ Updated December 24, 2026.
 | Developer portal | Implemented | [Portal checks](../evidence/developer-portal/README.md) |
 | Writer denial | Implemented and simulated. No live attempt reached a denial check | [Acceptance tracker](COMPLETION.md) |
 | Terraform state-lock handoff | Implemented and tested with a real catalog and a simulated S3 lock. Not used live yet | [Lock handoff](STATE_LOCK_HANDOFF.md) |
-| Ordered service removal | The request, the seven recorded steps and the completion workflow run locally with synthetic cloud results. No AWS command is connected to the steps | [Removal protocol](DELETION_EXECUTION.md) |
+| Ordered service removal | Implemented for AWS, with a separate check for leftovers. Tested with a real catalog and a simulated account. No live service has been removed | [Service removal](SERVICE_REMOVAL.md) |
 
 The last complete hosted run on `main` is [46102652704](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46102652704) at `56c9bc0`: 5,249 Python, 49 Terraform and 28 container checks. The next run, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had one timing-sensitive failure and 4,729 passes, so its database, Terraform and container checks did not run. That test is corrected. The current source still needs a complete run.
 

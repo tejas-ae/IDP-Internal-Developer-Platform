@@ -1,0 +1,78 @@
+# Remove a service from AWS
+
+A developer asks for the removal. An operator reviews a plan and then runs four commands. Each command records what it proved before the next one may start, and the shared cluster, network and Argo CD are never touched.
+
+This is implemented and tested with a real PostgreSQL catalog, a real Git repository and a simulated AWS account, cluster and GitHub. It has not removed a live service yet.
+
+## Before you start
+
+- The service was created and has at least one verified release after that. `make aws-delete-prepare` has saved its inventory, state copies, catalog backup and Git history.
+- `make delete-worker-image` has built the worker from the current commit.
+- [`writer-check.yml`](../.github/workflows/writer-check.yml) is on `main`, because GitHub starts workflows by hand only from there.
+- You are signed in with the operator's own AWS profile. The root account is refused.
+
+## Commands
+
+The developer uses **Request service deletion** in the portal, or `idp delete`. This only records the request. Then the operator runs:
+
+```bash
+.venv/bin/python scripts/service_removal.py start
+.venv/bin/python scripts/service_removal.py start  --plan-sha256 <checksum>
+.venv/bin/python scripts/service_removal.py block  --plan-sha256 <checksum>
+.venv/bin/python scripts/service_removal.py remove --plan-sha256 <checksum>
+.venv/bin/python scripts/service_removal.py verify --plan-sha256 <checksum>
+.venv/bin/python scripts/service_removal.py show
+```
+
+The first `start` changes nothing. It prints the plan and its checksum. Read the plan, then pass the checksum to the other commands. A different plan has a different checksum and is refused.
+
+| Command | What it does |
+| --- | --- |
+| `start` | Activates the request and starts its workflow. Everything happens on the operator's machine |
+| `block` | Runs the [writer check](WRITER_CHECK.md), records its proof and [takes over the Terraform lock](STATE_LOCK_HANDOFF.md) |
+| `remove` | Deletes the resources in the order below |
+| `verify` | Looks for leftovers and finishes the workflow |
+| `show` | Prints each step with its times |
+
+## Order
+
+| Recorded step | What goes | Why at this point |
+| --- | --- | --- |
+| `writers_fenced` | Nothing. Both writers are refused by AWS | Nobody can put anything back |
+| `git_retired` | The delivery branch. A tag `archive/<branch>` keeps its commits | Argo CD must not deploy the service again |
+| `application_removed` | Target binding, Argo CD application, Deployment, Service, network policy, helper role | The binding goes first, so the load balancer stops sending requests to a Pod that is ending |
+| `route_removed` | Load balancer, target groups, security group | AWS keeps a target group while a binding still uses it |
+| `registry_removed` | Images, then the repository | Only images that the catalog admitted are deleted. This is where the reserved lock object goes too |
+| `identities_removed` | Runner namespace, admission rules, both roles, the publisher's GitHub secrets | The roles carry the blocks, so they go last |
+| `absence_verified` | Nothing | A second program looks for leftovers |
+
+A role loses its access policy first and our block 15 seconds later. IAM changes take a moment to spread, and the role must not be allowed again in between.
+
+## What it checks before it deletes
+
+- An object in the cluster is deleted only if its UID and version are the ones just read, and its UID is the reviewed one. Something new under the same name stops the run.
+- A repository, role or secret with another id or date stops the run.
+- An image that the writer check did not compare with an admitted build stops the run before any image is deleted.
+- Terraform may destroy only resources from the reviewed list. After an interrupted destroy the list may be shorter, never longer.
+
+## Continue after an interruption
+
+Run the same command again. Recorded steps are skipped. The open step looks at each resource again and deletes only what is still there. If Terraform was running, the command first makes sure that it has ended.
+
+`block` can also need a new attempt. If it stops with `sessions_are_too_old_to_block` or `publisher_ended_early`, add `--attempt 2`. This starts new writer sessions and keeps the records of the first attempt. The [other reasons](WRITER_CHECK.md#when-it-stops) need a look before anything else happens.
+
+## The final check
+
+The removal asks for each resource by its exact identity. The final check uses other questions: it lists every repository, load balancer, target group, security group, role, policy and cluster object, and searches the lists for the service. A mistake in one of the two therefore does not hide in the other.
+
+It also confirms that the old state versions, the backups, the archive tag and every earlier catalog row are still there, and that the shared objects are unchanged. The findings are saved in `audit.json` in the private removal folder, also when something is left. Fix the leftover and run `verify` again.
+
+## Left on purpose
+
+- The catalog history, all state versions and all backups stay.
+- The publisher test uses a second, empty repository with its own service id. It is not part of this service. Remove it with `scripts/operator_terraform.py --profile service --mode delete` and its own reviewed plan.
+- The shared environment stays. Taking it down is a separate decision.
+
+## Code
+
+[Operator command](../scripts/service_removal.py) · [Removal steps](../src/platform_core/service_removal.py) · [Final check](../src/platform_core/removal_audit.py) · [Simulated runs](../tests/test_service_removal.py) · [Run with a real catalog](../tests/test_service_removal_command.py)

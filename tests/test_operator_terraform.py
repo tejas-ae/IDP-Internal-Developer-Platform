@@ -1,8 +1,10 @@
+import json
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from platform_core import operator_terraform
 from platform_core.operator_terraform import no_unresolved_writer, paths, validate_plan, validate_selection
 from platform_core.runner_contract import Rejected
 
@@ -111,6 +113,52 @@ def test_recovery_cannot_expand_scope(mutation):
         validate_plan(plan, "recovery", variables, "create")
 
 
+def service_destroy(*addresses):
+    variables = {"account_id": ACTOR["Account"], "service_id": SERVICE}
+    repository = {
+        "name": "idp/services/" + SERVICE,
+        "image_tag_mutability": "IMMUTABLE",
+        "force_delete": False,
+        "encryption_configuration": [{"encryption_type": "AES256"}],
+        "tags": {"Project": "idp", "ServiceId": SERVICE, "ManagedBy": "terraform"},
+    }
+    return {
+        "terraform_version": "1.15.8",
+        "variables": {k: {"value": v} for k, v in variables.items()},
+        "resource_changes": [
+            {
+                "address": address,
+                "type": address.split(".")[0],
+                "change": {"actions": ["delete"], "before": deepcopy(repository)},
+            }
+            for address in addresses
+        ],
+    }, variables
+
+
+def test_a_removal_may_plan_a_root_whose_resources_are_already_gone():
+    whole, variables = service_destroy("aws_ecr_repository.service")
+    assert len(validate_plan(whole, "service", variables, "delete")) == 1
+    empty, _ = service_destroy()
+    with pytest.raises(Rejected, match="operator_plan_addresses"):
+        validate_plan(empty, "service", variables, "delete")
+    assert validate_plan(empty, "service", variables, "delete", partial=True) == []
+    for addresses in [
+        ("aws_ecr_repository.other",),
+        ("aws_ecr_repository.service", "aws_ecr_repository.other"),
+        ("aws_ecr_repository.service", "aws_ecr_repository.service"),
+    ]:
+        with pytest.raises(Rejected, match="operator_plan_addresses"):
+            validate_plan(service_destroy(*addresses)[0], "service", variables, "delete", partial=True)
+
+
+def test_an_ordinary_run_cannot_apply_a_partial_destroy(monkeypatch, tmp_path):
+    monkeypatch.setattr(operator_terraform, "paths", lambda *_: (tmp_path, tmp_path))
+    (tmp_path / "review.json").write_text(json.dumps({"mode": "delete", "partial": True}))
+    with pytest.raises(Rejected, match="only_a_removal_may_apply_a_partial_destroy"):
+        operator_terraform.apply("service", SERVICE, "a" * 64)
+
+
 @pytest.mark.parametrize(
     "profile,service", [("foundation", SERVICE), ("identity", "../../state"), ("identity", SERVICE.upper())]
 )
@@ -120,8 +168,6 @@ def test_operator_paths_cannot_escape(profile, service):
 
 
 def test_an_unresolved_writer_blocks_another_apply(tmp_path):
-    import json
-
     no_unresolved_writer(tmp_path)
     (tmp_path / "process.json").write_text(json.dumps({"status": "running", "pid": 12345}))
     with pytest.raises(Rejected, match="original_operator_writer"):
