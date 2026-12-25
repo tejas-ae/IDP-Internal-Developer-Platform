@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -118,6 +119,20 @@ def test_without_the_complete_list_nothing_is_accepted(tmp_path):
 
     with pytest.raises(ValueError, match="complete list"):
         combine(tmp_path, tmp_path, tmp_path / "tests.xml", execute=execute)
+
+
+def test_a_result_belongs_to_every_file_that_starts_a_check():
+    root = Path(__file__).resolve().parents[1]
+    workflow = (root / ".github/workflows/verify.yml").read_text()
+    listed = set(
+        re.search(r"paths=\((.*?)\)", (root / "scripts/ci_content_key.sh").read_text(), re.S)[1].split()
+    )
+    # The pull request starts for these files, so a change in one of them must not find an old result.
+    watched = {path.removesuffix("/**") for path in re.findall(r"^      - '(.+)'$", workflow, re.M)}
+    assert len(watched) > 10 and watched <= listed
+    # A path that no longer exists would silently watch nothing.
+    assert all((root / path).exists() for path in listed)
+    assert workflow.count("scripts/ci_content_key.sh") == 2
 
 
 def test_the_parts_share_the_tests_without_a_gap(request):

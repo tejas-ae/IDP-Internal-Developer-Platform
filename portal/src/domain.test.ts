@@ -38,6 +38,48 @@ describe("Catalog facts and journey projection", () => {
       "complete",
     ]);
   });
+  it("fills a step only when the catalog keeps a record for it", () => {
+    const done = {
+      ...demoOperations[0],
+      state: "succeeded",
+      execution_step: "complete",
+    };
+    expect(project({ ...done, recorded_steps: [0, 1, 3, 4, 5] })).toEqual([
+      "complete",
+      "complete",
+      "unknown",
+      "complete",
+      "complete",
+      "complete",
+    ]);
+    // The current step says more than its record. A failed one is never painted over.
+    const stopped = { ...done, state: "failed", recorded_steps: [0, 1, 5] };
+    expect(project(stopped)[5]).toBe("failed");
+    const running = {
+      ...demoOperations[0],
+      execution_step: "waiting_deployment",
+      recorded_steps: [0, 1],
+    };
+    expect(project(running).slice(0, 5)).toEqual([
+      "complete",
+      "complete",
+      "unknown",
+      "unknown",
+      "active",
+    ]);
+  });
+  it("reads recorded steps from the API and ignores anything else", () => {
+    const raw = { ...demoOperations[0], recorded_steps: [0, 3, 6, -1, "2"] };
+    expect(normalizeOperation(raw).recorded_steps).toEqual([0, 3]);
+    expect(
+      normalizeOperation({ ...raw, recorded_steps: "all" }).recorded_steps,
+    ).toEqual([]);
+    const service = normalizeService({
+      ...demoServices[0],
+      operation_recorded_steps: [0, 1],
+    });
+    expect(service.operation_recorded_steps).toEqual([0, 1]);
+  });
   it("records acceptance without claiming held work started", () => {
     expect(
       project({

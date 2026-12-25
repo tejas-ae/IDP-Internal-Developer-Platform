@@ -206,5 +206,6 @@ def safe_operation(operation: dict) -> dict:
         "dispatch_state",
         "delivery_status",
         "requested_source_commit",
+        "recorded_steps",
     }
     return {key: value for key, value in operation.items() if key in fields}

@@ -19,6 +19,7 @@ import traceback
 from datetime import UTC, datetime
 
 import aws_release_check as release
+import psycopg
 import public_routing_fixture as routing
 import publisher_check as publisher
 from aws_delivery_fixture import wait_ready
@@ -67,7 +68,11 @@ def catalog():
     """The catalog of this installation, which also records every Terraform launch."""
     settings = Settings.load(ROOT)
     os.environ.setdefault("OPERATOR_CATALOG_DB", settings.database)
-    return release.select_existing_catalog(settings, settings.database)
+    try:
+        return release.select_existing_catalog(settings, settings.database)
+    except psycopg.OperationalError:
+        # A laptop that wakes up is often faster than its database.
+        raise NotYet("The catalog does not answer. Is Docker running?") from None
 
 
 def signed_in():

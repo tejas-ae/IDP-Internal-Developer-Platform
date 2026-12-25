@@ -36,6 +36,7 @@ export function listedRequest(service: Service): Operation | null {
         workflow_id: null,
         workflow_run_id: null,
         requested_source_commit: null,
+        recorded_steps: service.operation_recorded_steps,
       }
     : null;
 }

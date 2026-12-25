@@ -4,14 +4,15 @@
 
 Updated December 25, 2026.
 
-**The platform runs in a new AWS account, with a service in its second release.** Everything was created on December 25, 2026 with the [install guide](AWS_INSTALL.md), and every step worked on the first attempt. [Reports and times](../evidence/aws-install/README.md). Next are the live writer check and the ordered removal. Each needs its own approval. The earlier demonstration environment was torn down on November 29.
+**The platform runs in a new AWS account with two services.** One is in its second release. The other one was [requested in the portal](SERVICE_REQUESTS.md#the-first-one) and created without a typed command. Everything was built on December 25, 2026 with the [install guide](AWS_INSTALL.md), and every step worked on the first attempt. [Reports and times](../evidence/aws-install/README.md). Next are the live writer check and the ordered removal. Each needs its own approval. The earlier demonstration environment was torn down on November 29.
 
 | Area | State | Evidence |
 | --- | --- | --- |
 | Identity, API, catalog and workflow recovery | Implemented | Local and automated checks |
 | AWS foundations | Running in the new account since December 25 | [Rebuild](../evidence/aws-install/README.md) |
 | Service create and second release | Verified in the new account, as in the two before it | [Create](../evidence/aws-install/aws-create-check.json) · [Release](../evidence/aws-install/aws-release-check.json) |
-| Developer portal | Implemented | [Portal checks](../evidence/developer-portal/README.md) |
+| Web service from a request in the portal | Created automatically on AWS | [Report](../evidence/aws-install/portal-request-check.json) |
+| Developer portal | Implemented, with an [automatic health check](HEALTH_CHECK.md) | [Portal checks](../evidence/developer-portal/README.md) |
 | Writer denial | Implemented and simulated. No live attempt reached a denial check | [Acceptance tracker](COMPLETION.md) |
 | Terraform state-lock handoff | Implemented and tested with a real catalog and a simulated S3 lock. Not used live yet | [Lock handoff](STATE_LOCK_HANDOFF.md) |
 | Other kinds of services | Four reviewed Terraform templates behind one form. Tested with a real catalog and a simulated account, not used on AWS yet | [Service templates](SERVICE_TEMPLATES.md) |

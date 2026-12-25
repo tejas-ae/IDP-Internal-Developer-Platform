@@ -251,6 +251,19 @@ def test_half_a_configuration_is_not_completed_by_guessing(command, ask):
         command.module.next_step(LARGE, WEB)
 
 
+def test_a_catalog_that_does_not_answer_is_waited_for(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    module = importlib.import_module("service_requests")
+
+    def unreachable(*_):
+        raise psycopg.OperationalError("connection refused")
+
+    monkeypatch.setattr(module.release, "select_existing_catalog", unreachable)
+    monkeypatch.setenv("OPERATOR_CATALOG_DB", "a_catalog")
+    with pytest.raises(module.NotYet, match="does not answer"):
+        module.next_step(3)
+
+
 def test_the_watch_says_each_reason_once_and_ends_with_a_stopped_request(command, ask, capsys):
     pauses = []
 

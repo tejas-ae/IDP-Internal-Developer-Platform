@@ -27,6 +27,7 @@ export type Service = {
   operation_accepted_at?: string;
   operation_finished_at?: string;
   operation_delivery?: string;
+  operation_recorded_steps?: number[];
 };
 export type Operation = {
   id: string;
@@ -44,6 +45,8 @@ export type Operation = {
   workflow_id: string | null;
   workflow_run_id: string | null;
   requested_source_commit: string | null;
+  /** The steps for which the catalog keeps a fact of its own. An older API does not say. */
+  recorded_steps?: number[];
 };
 export type Status = "complete" | "active" | "waiting" | "failed" | "unknown";
 export type JourneyEvent = {
@@ -232,6 +235,9 @@ export function project(o: Operation | null, template = APPLICATION): Status[] {
   // The catalog takes a result only for a plan that was approved and applied.
   if (!isApplication(template) && o.state === "succeeded")
     result[2] = "complete";
+  // A record fills its own step. What is known about the current step stays.
+  for (const step of o.recorded_steps ?? [])
+    if (result[step] === "unknown") result[step] = "complete";
   return result;
 }
 export function snapshotEvents(o: Operation): JourneyEvent[] {
@@ -300,6 +306,10 @@ function normalizeHealthCheck(v: unknown): HealthCheck | null {
       }
     : null;
 }
+const steps = (v: unknown): number[] =>
+  Array.isArray(v)
+    ? v.filter((x) => Number.isInteger(x) && x >= 0 && x < stages.length)
+    : [];
 export function normalizeService(v: unknown): Service {
   if (!v || typeof v !== "object") throw Error("Invalid service response");
   const x = v as Record<string, unknown>;
@@ -330,6 +340,7 @@ export function normalizeService(v: unknown): Service {
     observed_at: typeof x.observed_at === "string" ? x.observed_at : null,
     created_at: x.created_at as string,
     health_check: normalizeHealthCheck(x.health_check),
+    operation_recorded_steps: steps(x.operation_recorded_steps),
     ...Object.fromEntries(
       [
         "operation_id",
@@ -369,6 +380,7 @@ export function normalizeOperation(v: unknown): Operation {
     accepted_at: x.accepted_at as string,
     execution_step: x.execution_step as string,
     generation: x.generation as number,
+    recorded_steps: steps(x.recorded_steps),
     dispatch_state:
       typeof x.dispatch_state === "string" ? x.dispatch_state : "unknown",
     delivery_status:

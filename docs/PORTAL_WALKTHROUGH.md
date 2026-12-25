@@ -20,30 +20,32 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 
 | # | Page | What must be visible | What it shows |
 | --- | --- | --- | --- |
-| 1 | Overview | Service name, **Completed**, release, generation 2, the filled shapes at both ends | The recorded end of the second release |
+| 1 | Overview | Service name, **Completed**, release, generation 2, all shapes filled | Every step of the second release has its own record |
 | 2 | Overview, tab **Evidence** | The recorded outcome with its time and commit | Where the statement comes from |
 | 3 | Overview, scrolled down | The four numbers, **What happened** and **Requests** | The first thing a team looks at in the morning |
-| 4 | Services | The card with **Last seen healthy** and its date | A dated observation, not a live health check |
+| 4 | Services | The cards with **Healthy now** and the time of the last check | The API asks the running services itself and says when it did |
 | 5 | Services, scrolled down | Intent on the left, last observation on the right | What was asked for and what was seen stay apart |
 | 6 | Requests | The history with generation 2 and generation 1 | The first request is still there after the release |
 | 7 | Requests, **Compare requests** open | Both requests with their commits and image digests | What changed between the two, without calling it faster or slower |
 | 8 | Architecture, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
 | 9 | Overview in the light theme, and once in a narrow window | The same service | Both themes and the phone layout |
 | 10 | Overview after the removal | The delete request with its three steps | The removal was verified by a separate check |
+| 11 | Overview of `test-service`, any time | **Completed**, create, generation 1. Not scrolled down, since the address follows there | A request from the portal that became a running service without a typed command |
 
 ## The video
 
-About four minutes, in your own words. Say what is recorded and what is not.
+About five minutes, in your own words. Say what is recorded and what is not.
 
 | Part | Screen | What to explain |
 | --- | --- | --- |
 | 1 | Overview | One request goes through six steps. A filled shape is recorded, a dotted one means the catalog does not know |
 | 2 | Overview, step by step | Which system does each step, and what must be true before it counts |
 | 3 | Evidence tab | A result names its commit and image, so it can be checked later |
-| 4 | Services | Asking for a service and seeing it healthy are two different facts |
-| 5 | Requests, compared | Two generations of the same service, with the same owner and address |
-| 6 | Architecture | The runner may change infrastructure, the publisher may push images, and neither may do both |
-| 7 | Overview after the removal, if it happened | Both writers are blocked first, then things go in order, and a second program looks for leftovers |
+| 4 | **New service**, up to the review | A developer asks here and nowhere else. The [watching program](SERVICE_REQUESTS.md) carries it out within its limits. Close the form without sending it, or send it and show the status moving. A real service costs about $24 a month |
+| 5 | Services | Asking for a service and seeing it healthy are two different facts |
+| 6 | Requests, compared | Two generations of the same service, with the same owner and address |
+| 7 | Architecture | The runner may change infrastructure, the publisher may push images, and neither may do both |
+| 8 | Overview after the removal, if it happened | Both writers are blocked first, then things go in order, and a second program looks for leftovers |
 
 Chapters and the transcript come from the finished recording, never from this plan. Look through the video for private information before it leaves your Mac.
 

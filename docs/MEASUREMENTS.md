@@ -149,6 +149,18 @@ Source `6045290`, fixture `9fe8ac1f4aa0`, December 25, 2026. One actual create o
 
 The November create has the same first two boundaries with 353.726 and 268.740 seconds. The runs differ in account, date and hosted runner, so they show the range of two samples and no trend. Active human time was not measured. [Report](../evidence/aws-install/aws-create-check.json)
 
+## First service from a request in the portal
+
+Source `4ca18e8`, service `test-service`, December 25, 2026. One actual create by the [watching program](SERVICE_REQUESTS.md), on the first attempt.
+
+| Interval | Seconds | Boundary |
+| --- | ---: | --- |
+| Start to recorded result | 414.9 | The program takes the request through the catalog's successful result |
+| Delivery to recorded result | 342.7 | The workflow is delivered through the same result |
+| Load balancer | 189 | The step in the program's log, with the wait until the address answers |
+
+The first service in this account needed 449.7 seconds from its request. The two starting points differ, so this is not a comparison of speed. The request itself had waited for two hours, because the program did not exist yet. Active human time was not measured. Nobody typed a command for this service. [Report](../evidence/aws-install/portal-request-check.json)
+
 ## Second release in the third account
 
 Source `043addd`, fixture `9fe8ac1f4aa0`, December 25, 2026. One release of the service that the create above left running, with one worker stopped on purpose.
