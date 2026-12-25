@@ -1,19 +1,19 @@
 # Completion and retention
 
-Full project acceptance is still pending. Keep the existing roadmap order and distinguish implemented behavior, simulated checks and actual cloud evidence. The owner requests continued completion and permits removal only of resources proven no longer needed, with no effect on the live working project. Shared teardown is not approved. Previous one-use writer approvals remain consumed; any new live writer retry requires an exact reviewed scope and explicit approval.
+Full project acceptance is still pending. Keep the existing roadmap order and distinguish implemented behavior, simulated checks and actual cloud evidence. The AWS demonstration environment was torn down on November 29, 2026, so its results are historical. Earlier one-use writer approvals are consumed. Provisioning a new account, live writer checks, service removal and any later teardown each need their own reviewed scope and explicit approval.
 
 | Acceptance item | Verified position | Remaining condition |
 | --- | --- | --- |
 | Local development, API, catalog and workflow recovery | Implemented and covered by complete source verification | Preserve reproducible setup and independent learning/reproduction evidence |
-| Current-account AWS foundations and delivery | Actual account recreation, runtime checks and delivery restoration recorded | Preserve required foundations and pinned state/backups |
-| Actual service create and subsequent release | New-account create and release records verified | Keep actual facts separate from later removal intent and historical observations |
+| AWS foundations and delivery | Created and verified in two accounts. Nothing is running now | Recreate in a new account with fresh identities and state |
+| Actual service create and subsequent release | Verified in both accounts | Repeat in the new account; keep actual facts separate from later removal intent and historical observations |
 | Developer portal | Implemented, connected read-only workspaces and scoped browser/accessibility checks recorded | Final owner screenshots/video; VoiceOver remains deferred by owner choice |
-| CI runtime | Full 4,990 Python / 49 Terraform / 28 container checks; 480 inputs matched; 40m39s | Maintain complete source/report binding for subsequent code changes |
-| Retained helper recovery | Installation passed independent readback. The distinct successor is scheduled Pending without its Secret. Local regressions bind the writer flow to that exact Pod and the original publisher deadline | Fresh account review and a separately approved writer window; actual startup and denial results remain open |
-| Physical writer barriers | Implementation and simulated tests exist; retained credential/probe journals are empty | Actual authenticated holder samples, effective service-only deny probes and accepted-work reconciliation |
-| Ordered service removal and recovery | Local simulations and completion protocol exist | Continuous native lock handoff, actual approved ordered removal/recovery and independent absence proof |
+| CI runtime | Last complete run on `main`: 5,249 Python / 49 Terraform / 28 container checks at `56c9bc0`. The `7a764a4` run stopped on one timing-sensitive test, since corrected | A complete run of the current source |
+| Retained helper recovery | Closed with the retired environment. The successor never started, and its records are kept as history | A first attempt in the new account with its own identities and records |
+| Physical writer barriers | Implementation and simulated tests exist. No live attempt reached a denial check | Actual authenticated holder samples, effective service-only deny probes and accepted-work reconciliation |
+| Ordered service removal and recovery | The request, the seven recorded steps and the completion workflow run locally with synthetic cloud results. [No AWS command is connected to the steps](DELETION_EXECUTION.md) | Continuous native lock handoff, an AWS executor for each step, then approved ordered removal/recovery and independent absence proof |
 | Demonstration and learning | Evidence/capture instructions and separate learning repository exist | Actual owner recording, derived transcript/chapters, final original captures and independent exercises/reproduction |
-| Resource retention and costs | Read-only audit finds no safe cost-saving deletion candidates; working and recovery resources retained | Recheck dependencies before any future cleanup; separate approval for live/removal/teardown scope |
+| Resource retention and costs | The [retention audit](RESOURCE_RETENTION.md) describes the retired environment before its teardown | Set spending limits and retention rules for the new account; separate approval for any cleanup or teardown |
 
 Optional application database, expanded runtime/environment support and broader hosting scope remain deferred under the existing priority to finish the database-free lifecycle first. Do not call the project complete merely because CI is green or a recovery review passes. Destructive acceptance work is pending approval, not passed or silently waived.
 

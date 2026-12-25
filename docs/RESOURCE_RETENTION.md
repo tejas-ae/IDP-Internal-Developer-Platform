@@ -1,5 +1,7 @@
 # Retain working resources and verify cleanup candidates
 
+This audit describes the demonstration environment on November 20, 2026. That environment was torn down on November 29, 2026, so the resources listed below no longer exist. The rules for proving that a resource is safe to remove still apply.
+
 The owner permits deletion only when a resource is no longer needed and removal cannot affect the working project. Age, an expired tag, a Failed Pod or an empty repository is not sufficient proof. Preserve recovery inputs, original ownership references, state/backup evidence and shared runtime dependencies. This cleanup permission does not authorize a live writer retry, a service-removal acceptance test or shared teardown.
 
 ## Observed inventory

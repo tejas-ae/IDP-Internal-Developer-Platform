@@ -14,7 +14,7 @@ Give developers one place to request, release, and inspect a service. Give platf
 
 Platform teams keep rebuilding the same connections between identity, service templates, infrastructure, CI, and deployment. The hard part shows up after the first successful release, when permissions drift, a worker loses its reply, or the deployment system and the endpoint disagree. A proprietary control plane can also tie that workflow to a vendor's APIs, licensing, and release schedule.
 
-**The goal is to give every organization an end-to-end platform it can own.** This repository connects the developer portal and CLI to durable workflows, reviewed Terraform execution, digest-pinned builds, GitOps delivery, and endpoint verification. It includes a retirement protocol with ordered cleanup and recorded proof. Teams can run the reference stack, integrate individual components, or use the architecture and runbooks to build their own.
+**The goal is to give every organization an end-to-end platform it can own.** This repository connects the developer portal and CLI to durable workflows, reviewed Terraform execution, digest-pinned builds, GitOps delivery, and endpoint verification. It also includes an ordered service-removal protocol, verified locally with simulated cloud results. Teams can run the reference stack, integrate individual components, or use the architecture and runbooks to build their own.
 
 The platform code is licensed under [Apache 2.0](LICENSE). Organizations can use and adapt it without license or seat fees, with their own infrastructure and operating costs. The verified cloud implementation uses AWS and GitHub Actions, and the local demo is available to anyone with Node.js.
 
@@ -171,7 +171,7 @@ The removal protocol first blocks new service changes and reconciles outstanding
 
 **One measured release took 68.7 seconds** from accepted request to recorded catalog result. That interval includes operator activation, worker setup, publication, deployment, and endpoint verification. It ends before the later reply-loss recovery. A comparable manual baseline and representative distribution remain unmeasured. [Measurement definitions and intervals](docs/MEASUREMENTS.md#actual-subsequent-aws-release-verified)
 
-**Deployment status.** The AWS demonstration infrastructure was torn down on November 29, 2026. The linked AWS reports are historical, and the local demo is available for evaluation. Live end-to-end service removal through the platform remains unverified. [Project checkpoints](docs/PROJECT_STATUS.md)
+**Deployment status.** The AWS demonstration infrastructure was torn down on November 29, 2026. The linked AWS reports are historical, and the local demo is available for evaluation. Service removal has been verified only with simulated cloud results, and its steps are not yet connected to AWS. [Project checkpoints](docs/PROJECT_STATUS.md)
 
 ## Adoption guide
 

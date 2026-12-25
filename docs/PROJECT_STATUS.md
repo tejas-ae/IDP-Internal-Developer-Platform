@@ -1,5 +1,26 @@
 # Project status
 
+## Current state
+
+Updated December 24, 2026.
+
+**Nothing is deployed on AWS.** The demonstration environment was torn down on November 29, 2026. The platform will be recreated in a new account after the remaining local work and a new owner approval.
+
+| Area | State | Evidence |
+| --- | --- | --- |
+| Identity, API, catalog and workflow recovery | Implemented | Local and automated checks |
+| AWS foundations, service create and second release | Verified in two accounts, both historical | [Create](../evidence/aws-rebuild/service-create/README.md) · [Release](../evidence/aws-rebuild/service-release/README.md) |
+| Developer portal | Implemented | [Portal checks](../evidence/developer-portal/README.md) |
+| Writer denial | Implemented and simulated. No live attempt reached a denial check | [Acceptance tracker](COMPLETION.md) |
+| Terraform state-lock handoff | The reservation is implemented. Passing the lock to a removal run is not | [Operator admission](OPERATOR_ADMISSION.md) |
+| Ordered service removal | The request, the seven recorded steps and the completion workflow run locally with synthetic cloud results. No AWS command is connected to the steps | [Removal protocol](DELETION_EXECUTION.md) |
+
+The last complete hosted run on `main` is [46102652704](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46102652704) at `56c9bc0`: 5,249 Python, 49 Terraform and 28 container checks. The next run, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had one timing-sensitive failure and 4,729 passes, so its database, Terraform and container checks did not run. That test is corrected. The current source still needs a complete run.
+
+## Checkpoints before the teardown
+
+These entries are kept as they were written. Where they describe running, retained or pending AWS resources, they refer to environments that have since been retired.
+
 Reader-fix source `d546ec2` passes **5,080 Python / 49 Terraform / 28 container checks**, with four original reports and **487 inputs** verified. Final read-only timing/scope review passes: original helper/configuration and permissions match, cache remains default at generation **25**, eleven historical failed jobs are checked, and all **25 catalog snapshots / 162 retained pins / 418 runtime inputs** remain unchanged. The twelve-GET model is **19.16 seconds**; live startup remains unproven. The exact proposed scope is on a separate review branch while `main` stays pinned. No approval, launcher entry, live execution, resource deletion or teardown occurs. A reviewed execution entry and explicit owner approval remain before any attempt. [Scope, timing and limits](FINAL_WRITER_REVIEW.md).
 
 Current result: corrected source `f9a1f92` passes **5,080 Python / 49 Terraform / 28 container checks**, with four reports and **487 inputs** verified. Its fresh read-only account frame reopens the original coordinator/six creation predecessors, checks the Failed helper's full immutable configuration, default cache generation **25**, eleven failed holding jobs, resource targets and fixture digest. All **25 table snapshots / 162 retained pins / 418 runtime inputs** match. No native hook or live claim runs. A narrow `_call` reader-API correction passes **86 offline cases**; its hosted verification and final timing/scope review remain before any owner decision. No live retry, cloud write, resource deletion or teardown occurs. [Actual frame review and current gates](ACCOUNT_INPUT_REVIEW.md).
