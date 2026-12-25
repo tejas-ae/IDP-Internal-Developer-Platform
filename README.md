@@ -177,10 +177,10 @@ The removal protocol first blocks new service changes and reconciles outstanding
 
 1. **Evaluate locally.** Try the sample portal, then connect the authenticated catalog and inspect team access, request generations, and operation history.
 2. **Choose the parts that fit.** Teams can reuse the catalog/outbox contract, workflow recovery pattern, scoped build and Terraform identities, or evidence model independently.
-3. **Pilot in a sandbox.** The reference deployment uses one AWS account and region, a shared EKS cluster, one development environment, and one maintained Python HTTP template. Follow the cloud setup and plan review guides before provisioning. Operators own any infrastructure and runner costs.
+3. **Pilot in a sandbox.** The reference deployment uses one AWS account and region, a shared EKS cluster, one development environment, and one maintained Python HTTP template. The [installation guide](docs/AWS_INSTALL.md) lists every command in order, with its cost. Operators own any infrastructure and runner costs.
 4. **Review before shared production use.** Establish your requirements for HTTPS and enterprise identity, tenant isolation, backups and restoration, secret rotation, observability, and incident ownership. Verify removal and recovery with your own infrastructure and policies.
 
-[Local setup](docs/LOCAL_SETUP.md) · [Cloud prerequisites](docs/AWS_SETUP.md) · [Terraform plan and execution](docs/TERRAFORM_JOBS.md) · [Evidence index](docs/EVIDENCE.md)
+[Local setup](docs/LOCAL_SETUP.md) · [AWS installation](docs/AWS_INSTALL.md) · [Cloud background](docs/AWS_SETUP.md) · [Terraform plan and execution](docs/TERRAFORM_JOBS.md) · [Evidence index](docs/EVIDENCE.md)
 
 ## Contributing
 

@@ -2117,3 +2117,14 @@ The order of the last step came from a simulation. Deleting the access policy an
 The final check does not reuse the removal's lookups. It lists everything in the account and the cluster and searches for the service, and it compares every earlier catalog row with the copy saved before the request.
 
 A simulated removal makes 99 outside calls. It is stopped before and after each of them and finishes when it is started again, while a second service in the same account never changes. The operator command also runs from the first plan to the finished workflow against a real PostgreSQL catalog. All 4,932 unit cases outside the slow continuation file pass offline. No AWS request occurs.
+
+
+## List the AWS steps in order
+
+Date: December 25, 2026, America/New_York.
+
+The commands for a new account were spread over several pages, mixed with the history of earlier runs. [One guide](AWS_INSTALL.md) now lists them from the empty account to the second release, with cost, time and what to do when a step stops. The order comes from the November 1 and 2 deployment and from the checks that each command makes before it starts.
+
+Writing it down showed two things that would have stopped a new installation. The create step refuses to overwrite publishing secrets that an earlier environment left in the repository, so the guide names them. And a new login server knew only the command line client, so nobody could sign in to the portal without manual work. `make identity-up` now adds the portal's client to a new realm. An existing realm is not changed.
+
+The new realm was imported into a separate Keycloak 26.6.4. The portal's client gets a login page with PKCE, and is refused without PKCE or with another return address. No AWS request occurs.

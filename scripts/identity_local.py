@@ -28,6 +28,8 @@ COMPOSE = [
 
 def prepare() -> None:
     realm = json.loads((ROOT / "deploy/local/realm.json").read_text())
+    # Keycloak imports a realm only once, so an existing realm keeps the clients it has.
+    realm["clients"].append(json.loads((ROOT / "portal/identity/platform-portal.example.json").read_text()))
     for user in realm["users"]:
         password = (ROOT / ".local/secrets" / f"{user['username']}-password").read_text().strip()
         user["credentials"] = [{"type": "password", "value": password, "temporary": False}]
