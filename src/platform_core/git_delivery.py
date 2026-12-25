@@ -74,6 +74,10 @@ def bundle_sha256(files):
     return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+# A new cache fetches the whole history of the repository, about 60 MB. On a slow line that is a minute.
+NETWORK_SECONDS = 300
+
+
 class GitStore:
     """Private object cache. Caller serializes cache access for the entire publication."""
 
@@ -105,7 +109,7 @@ class GitStore:
             capture_output=True,
             text=True,
             env=self.env | (env or {}),
-            timeout=60,
+            timeout=NETWORK_SECONDS if args[0] in {"fetch", "push", "ls-remote"} else 60,
         )
         if check and result.returncode:
             raise RuntimeError("git_delivery_step_failed_outcome_requires_reconciliation")
