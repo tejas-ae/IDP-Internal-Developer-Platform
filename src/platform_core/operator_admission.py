@@ -1,7 +1,9 @@
 """Durable admission for cooperating operator Terraform launches in one catalog.
 
 There is no timeout, clearing or PID-based recovery. An uncertain launch or failed
-apply remains blocked. Native Terraform locking stays enabled independently.
+apply remains blocked. Only the removal run that claimed a service's reserved lock can
+close its own interrupted launch and plan again. Native Terraform locking stays enabled
+independently.
 """
 
 from copy import deepcopy
@@ -12,7 +14,7 @@ from platform_core.deletion_inventory import checksum, require
 
 
 class OperatorAdmission:
-    def __init__(self, pool, backend, binding, attempt, command):
+    def __init__(self, pool, backend, binding, attempt, command, *, removal=None):
         self.pool, self.revision, self.poisoned = pool, None, False
         self.journal = {
             "schema": 1,
@@ -23,8 +25,26 @@ class OperatorAdmission:
             "status": "starting",
             "pid": None,
             "returncode": None,
+            **({} if removal is None else {"removal_id": removal}),
         }
         self._save(self.journal)
+
+    @classmethod
+    def reopen(cls, pool, backend, removal):
+        """Return this removal's unfinished launch for the service state key, or None."""
+        with pool.connection() as c, c.transaction():
+            row = c.execute(
+                "SELECT revision,journal FROM catalog.operator_launch_journals "
+                "WHERE bucket=%s AND state_key=%s ORDER BY revision DESC LIMIT 1",
+                (backend["bucket"], backend["key"]),
+            ).fetchone()
+        if row is None or row[1]["status"] not in {"starting", "running"}:
+            return None
+        require(row[1].get("removal_id") == removal, "operator_admission_reconciliation_required")
+        launch = cls.__new__(cls)
+        launch.pool, launch.poisoned = pool, False
+        launch.revision, launch.journal = row
+        return launch
 
     def _save(self, journal):
         require(not self.poisoned, "operator_admission_reconciliation_required")
@@ -57,3 +77,7 @@ class OperatorAdmission:
                 "returncode": returncode,
             }
         )
+
+    def abandon(self):
+        """The launch has ended, or never began, and nobody saw its result."""
+        self._save({**self.journal, "status": "abandoned"})

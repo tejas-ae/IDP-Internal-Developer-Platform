@@ -26,7 +26,7 @@ The additive `catalog_operator_launches` migration adds an owner-only immutable 
 
 Do not rerun the consumed catalog maintenance controller. Before a new rollout, reconcile existing operator journals across participating hosts, verify backups/restoration and original data/ACLs, prepare compatible images and review a new maintenance window. A test-catalog pass grants no live update or removal authority.
 
-This does not release the original native lock or allow a later Terraform removal to pass it. Native handoff must first establish a reviewed continuous barrier. Never force-unlock or disable native locking. A successful local process exit is not proof that all provider descendants or accepted cloud requests have ended; complete physical writer fencing remains separate.
+A reserved lock is passed on only through the [lock handoff](STATE_LOCK_HANDOFF.md): one removal run claims it after both writers are proven blocked, and only that run may launch Terraform for the service afterwards. Never force-unlock or disable native locking. A successful local process exit is not proof that all provider descendants or accepted cloud requests have ended; complete physical writer fencing remains separate.
 
 ## Reproduce and capture
 

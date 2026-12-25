@@ -167,8 +167,8 @@ def apply_case(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     class Admission:
-        def __init__(self, *args):
-            pass
+        def __init__(self, *args, removal=None):
+            assert removal is None
 
         def running(self, pid):
             pass

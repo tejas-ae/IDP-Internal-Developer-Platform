@@ -2091,3 +2091,14 @@ Earlier attempts at the live writer check started a helper Pod, carried credenti
 Reading the final state one call at a time would have made about sixty AWS requests, longer than the thirty seconds in which an observation counts as fresh. Independent reads now run at the same time. The freshness limit is unchanged. Runner admission rules are now updated in place when the next Job is selected.
 
 A simulated run uses the real lock, policy and inventory code. It is stopped at each of its 46 outside calls, before the call and after a lost reply, and continues without repeating a write. The other cases cover a block that never works, one refusal while a change still spreads, an expired session, another role, an unknown image or Job, and a lost lock. All 4,656 unit cases outside the slow continuation file pass offline. No AWS request, workflow dispatch or cluster change occurs.
+
+
+## Hand the held Terraform lock to one removal run
+
+Date: December 25, 2026, America/New_York.
+
+The writer check holds the service's Terraform lock, and destroying the service needs the same lock. A removal run now claims the held lock in the catalog under its own id. The claim is refused until both writers are proven blocked, and only one run can ever hold it. After that the catalog accepts Terraform launches for the service only with that id and only for the step that is due. The lock object is deleted right before the service's own state is destroyed, and only if it is exactly the reserved one. [Order, refusals and recovery](STATE_LOCK_HANDOFF.md).
+
+An interrupted operator used to leave its launch blocked for good. Terraform now inherits a file lock that the kernel drops when its last process ends. The same removal can then close the interrupted launch and plan again from the real state. Ordinary launches keep the earlier rule and stay blocked for review.
+
+The catalog revision is now `catalog_state_handoffs`. It adds one function and replaces another, and no table or saved row changes. 38 cases against a real PostgreSQL server cover two competing claims, lost replies, every step with every Terraform root, and real child processes that outlive their observer. The S3 lock is simulated. No AWS request occurs.

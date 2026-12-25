@@ -316,6 +316,8 @@ Exact-source hosted verification now passes **1,556 Python / 49 Terraform mock /
 
 ## Share the reservation journal before native lock handoff
 
+The handoff itself is described in [Hand the Terraform lock to one removal run](STATE_LOCK_HANDOFF.md). This section covers the reservation that comes before it.
+
 The new owner-only catalog store keeps immutable reservation checkpoints under the physical `(bucket, state key)` and a monotonically increasing revision. A transaction locks the current service/deletion action and serializes that backend, then appends only when the expected revision matches. The saved original binding, selection and native lock identity cannot change. Concurrent initial creators and stale controllers cannot replace each other's records.
 
 `open_shared_reservation` wires this compare-and-set save callback into the existing native reservation controller. It loads the original selection and journal on restart; it never imports a file journal or invents a replacement ID. Commit acknowledgement loss poisons the in-memory store/controller until a fresh instance reads the committed record. A dispatched record with an absent native lock remains unresolved and never resends. SQL rechecks the original AWS-mode reserved action and current operation/run, rather than trusting an old Python snapshot.

@@ -16,7 +16,7 @@ from platform_core.cloud_foundation import committed, serialized, state_snapshot
 from platform_core.cloud_system_network import PREFIX
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.operator_admission import OperatorAdmission
-from platform_core.operator_process import OperatorWriter, no_unresolved_writer
+from platform_core.operator_process import OperatorWriter, launch_lock, no_unresolved_writer
 from platform_core.publication import validate_publisher_contract
 from platform_core.runner_contract import UUID, Rejected, digest
 from platform_core.runner_kube import KubeRunner
@@ -123,6 +123,7 @@ def inputs(profile):
             "src/platform_core/operator_admission.py",
             "src/platform_core/config.py",
             "migrations/versions/catalog_operator_launches.py",
+            "migrations/versions/catalog_state_handoffs.py",
             "src/platform_core/publication_fence.py",
             "src/platform_core/deletion_inventory.py",
             "src/platform_core/runner_contract.py",
@@ -538,7 +539,7 @@ def public(record):
 
 
 @serialized
-def apply(profile, service_id, checksum):
+def apply(profile, service_id, checksum, removal=None):
     directory, recovery = paths(profile, service_id)
     no_unresolved_writer(directory)
     record = json.loads((directory / "review.json").read_text())
@@ -578,10 +579,10 @@ def apply(profile, service_id, checksum):
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
         if record.get("admission_catalog") != catalog_identity(pool, settings):
             raise Rejected("operator_admission_catalog_changed")
-        return admitted_apply(profile, service_id, directory, recovery, record, backend, pool)
+        return admitted_apply(profile, service_id, directory, recovery, record, backend, pool, removal)
 
 
-def admitted_apply(profile, service_id, directory, recovery, record, backend, pool):
+def admitted_apply(profile, service_id, directory, recovery, record, backend, pool, removal=None):
     """Internal launch after source, plan, actor and catalog identity checks."""
     attempt = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     binding = {
@@ -597,49 +598,52 @@ def admitted_apply(profile, service_id, directory, recovery, record, backend, po
         "-lock-timeout=5s",
         str(directory / "selected.tfplan"),
     ]
-    admission = OperatorAdmission(pool, backend, binding, attempt, command)
-    backup = recovery / attempt
-    backup.mkdir(parents=True, mode=0o700)
-    before = state_snapshot(backend, backup, "before")
-    if before["state_present"] and not before["backup_verified"]:
-        raise Rejected("operator_initial_backup_failed")
-    report = {
-        **public(record),
-        "started_at": datetime.now(UTC).isoformat(),
-        "before_state": before,
-        "success": False,
-        "writer_stopped": False,
-        "state_history_deleted": False,
-    }
-    log = backup / "apply.log"
-    write_private(log, "")
-    writer = OperatorWriter(directory, attempt, binding)
-    with log.open("w") as output:
-        child = writer.start(
-            command,
-            cwd=ROOT,
-            env=environment(directory),
-            stdout=output,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
-        admission.running(child.pid)
-        started = time.monotonic()
-        try:
-            code = writer.wait()
-            report.update(
-                success=code == 0,
-                writer_stopped=True,
-                returncode=code,
-                apply_seconds=time.monotonic() - started,
+    # Taken before anything is recorded, and inherited by Terraform and its providers.
+    with launch_lock(directory) as running:
+        admission = OperatorAdmission(pool, backend, binding, attempt, command, removal=removal)
+        backup = recovery / attempt
+        backup.mkdir(parents=True, mode=0o700)
+        before = state_snapshot(backend, backup, "before")
+        if before["state_present"] and not before["backup_verified"]:
+            raise Rejected("operator_initial_backup_failed")
+        report = {
+            **public(record),
+            "started_at": datetime.now(UTC).isoformat(),
+            "before_state": before,
+            "success": False,
+            "writer_stopped": False,
+            "state_history_deleted": False,
+        }
+        log = backup / "apply.log"
+        write_private(log, "")
+        writer = OperatorWriter(directory, attempt, binding)
+        with log.open("w") as output:
+            child = writer.start(
+                command,
+                cwd=ROOT,
+                env=environment(directory),
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+                pass_fds=(running.fileno(),),
             )
-        finally:
-            # An interrupted observer leaves the original process and journal for reconciliation.
-            if child.poll() is not None:
-                report["after_state"] = state_snapshot(backend, backup, "after")
-            report["finished_at"] = datetime.now(UTC).isoformat()
-            write_private(directory / "last-result.json", report)
-            write_private(backup / "result.json", report)
-    # Never clear an uncertain launch from a finally block or a PID probe.
-    admission.finish(code)
-    return report
+            admission.running(child.pid)
+            started = time.monotonic()
+            try:
+                code = writer.wait()
+                report.update(
+                    success=code == 0,
+                    writer_stopped=True,
+                    returncode=code,
+                    apply_seconds=time.monotonic() - started,
+                )
+            finally:
+                # An interrupted observer leaves the original process and journal for reconciliation.
+                if child.poll() is not None:
+                    report["after_state"] = state_snapshot(backend, backup, "after")
+                report["finished_at"] = datetime.now(UTC).isoformat()
+                write_private(directory / "last-result.json", report)
+                write_private(backup / "result.json", report)
+        # Never clear an uncertain launch from a finally block or a PID probe.
+        admission.finish(code)
+        return report

@@ -28,7 +28,7 @@ These answers rely on AWS checking permission before it looks for the collision.
 
 ## When it stops
 
-Every stop keeps the lock, the policies, the Jobs and the saved records. Running the check again continues from them.
+Every stop keeps the lock, the policies, the Jobs and the saved records. Running the check again continues from them. After a complete check, [one removal run takes over the lock](STATE_LOCK_HANDOFF.md).
 
 | Reason | Meaning |
 | --- | --- |

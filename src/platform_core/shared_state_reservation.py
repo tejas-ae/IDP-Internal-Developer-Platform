@@ -1,8 +1,9 @@
 """Use append-only owner SQL journals for one reservation shared across hosts.
 
 The operator launcher shares the catalog admission lock and durable journals.
-Lock release/handoff, credential enforcement and SQL fencing admission remain
-separate. All participating controllers must use the same durable catalog.
+state_handoff gives a held reservation to one removal run. Credential enforcement
+and SQL fencing admission remain separate. All participating controllers must use
+the same durable catalog.
 """
 
 from copy import deepcopy
@@ -79,6 +80,7 @@ def open_shared_reservation(pool, binding, backend, api, guard, *, selected=None
     store = SharedReservationJournal(pool, binding, backend)
     journal = store.load()
     if journal is not None:
+        require(journal["status"] != "claimed", "shared_reservation_already_handed_over")
         require(selected is None or selected == journal["selected"], "shared_reservation_selection_changed")
         selected = journal["selected"]
     require(

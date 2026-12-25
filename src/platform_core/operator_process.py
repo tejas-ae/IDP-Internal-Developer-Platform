@@ -5,7 +5,9 @@ blocked for explicit reconciliation; this journal never kills or relaunches work
 It complements Terraform backend locking and does not replace it.
 """
 
+import fcntl
 import json
+import os
 import re
 import subprocess
 from copy import deepcopy
@@ -29,22 +31,39 @@ def process_record(directory):
         raise Rejected("original_operator_writer_requires_reconciliation") from None
 
 
+def launch_lock(directory):
+    """Take the lock that every process of the last launch in this directory shares.
+
+    The launched program inherits the open file, and so do the programs it starts. The kernel
+    drops the lock when the last of them ends, also after a crash or a restart of the machine.
+    """
+    handle = os.fdopen(os.open(Path(directory) / "launch.lock", os.O_RDWR | os.O_CREAT, 0o600), "r+b")
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        raise Rejected("original_operator_writer_is_still_running") from None
+    return handle
+
+
 def no_unresolved_writer(directory):
     record = process_record(directory)
     if record is None:
         return
     require(
         isinstance(record, dict)
-        and record.get("status") == "stopped"
-        and type(record.get("returncode")) is int,
+        and (
+            (record.get("status") == "stopped" and type(record.get("returncode")) is int)
+            # Written only after the launch lock was free, for a removal that may plan again.
+            or (record.get("status") == "lost" and record.get("schema") == 2)
+        ),
         "original_operator_writer_requires_reconciliation",
     )
     if "schema" in record:
         require(
             type(record["schema"]) is int
             and record["schema"] == 2
-            and type(record.get("pid")) is int
-            and record["pid"] > 0
+            and (record["status"] == "lost" or (type(record.get("pid")) is int and record["pid"] > 0))
             and isinstance(record.get("binding"), dict)
             and isinstance(record.get("attempt"), str)
             and bool(record["attempt"]),
