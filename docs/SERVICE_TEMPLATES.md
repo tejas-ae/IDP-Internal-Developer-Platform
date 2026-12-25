@@ -65,10 +65,11 @@ The commands need the same private files as the [installation](AWS_INSTALL.md), 
 
 | If this happens | Do this |
 | --- | --- |
-| The terminal closed after the apply | Run the same `apply` again. It skips what is done and only checks the result |
-| Terraform stopped halfway | Read its private log, then `plan` again. The new plan contains only what is missing |
-| The comparison finds a difference | The request stays open. Look at the difference in `comparison.log`, then repeat `apply` |
-| It says that a writer is not resolved | Terraform may still be running. [Do not unlock anything](OPERATOR_ADMISSION.md) before that is clear |
+| Terraform stopped halfway | Read its private log, then `plan` again. The new plan contains only what is missing, and makes again what was half made |
+| The terminal closed or the laptop slept during an apply | `plan` again. It refuses as long as the old Terraform is still working. Afterwards it closes that run and continues from what is there |
+| The comparison finds a difference | The request stays open. Look at the difference in `comparison.log`, then repeat the same `apply`. It only checks |
+| AWS still lists something after a removal | Repeat the same `apply` a few minutes later, since that list is slow. If something stays, it needs a person |
+| Terraform was killed and its lock in S3 stayed | This needs a person too. Compare the owner and time of the lock with the stopped run before anybody removes it |
 
 ## Remove one
 
@@ -112,13 +113,14 @@ Both find new folders on their own. A drawing in [the portal](../portal/src/Temp
 | A setting carries something unexpected | Only offered values pass, first in the API and again in Terraform |
 | A template creates more than it says | The plan is refused unless it matches the list exactly. Changes to existing resources, modules, provisioners and other providers are refused too |
 | Somebody approves one plan and applies another | The approval names the checksum. The files, the account, the operator and the catalog have to be the same as in the plan |
-| Two people work on the same service | One launch per service in the catalog, and the state lock in S3 |
+| Two people work on the same service | [One launch per service](OPERATOR_ADMISSION.md) in the catalog, only with the plan that was approved for its open request, and the state lock in S3 |
 | "Done" is only a claim | The result comes from a second plan or from the AWS tag list, not from the apply |
 
 ## Limits
 
-- **Not used on AWS yet.** The request, the catalog and the operator commands were run together against a real PostgreSQL server, with simulated answers from Terraform and AWS. The Terraform files pass their own tests with a simulated provider.
+- **Not used on AWS yet.** The request, the catalog and the operator commands were run together against a real PostgreSQL server, with simulated answers from Terraform and AWS. The Terraform files went through the real Terraform and AWS provider against a local imitation of AWS: created, compared without a difference and removed.
 - Settings cannot be changed after the creation. Remove the service and ask for a new one.
+- If a template changes later, remove an older service from the commit that created it. The catalog records that commit.
 - These plans run with the operator's own rights, on the operator's machine. The web service uses a [restricted runner](RUNNER_PERMISSIONS.md) in the cluster.
 - A web service does not learn the address of a database by itself, and nothing gives it access to a bucket or a queue yet.
 - One region and one development environment.

@@ -2227,4 +2227,8 @@ The complete way was tried in the browser with the real sign-in, API and catalog
 
 Older checks found two things that the new tests had not. The backup and upgrade checks of the catalog knew exactly which tables and functions may change, and now name the reviewed ones. And the read-only view of a retained catalog tried to load the templates, although it accepts no requests. A third thing only showed up on the running page: the architecture map drew a build and Argo CD for a machine that has neither.
 
+A second look at the operator command, with the question "what would happen on real AWS?", found two mistakes that the simulation had hidden. Terraform was started without the AWS profile of this installation. And after a stopped apply the catalog would have refused every further launch for that service, on purpose, so the promised second plan was impossible. The tests now run the real launcher and the real admission rules, with a small program only in the place of Terraform. A failed or interrupted launch may be followed by another one, once the old process has ended and a new plan was approved.
+
+Then the four templates went through the real Terraform and the real AWS provider, against a local imitation of AWS. For each of them the plan was accepted, everything was created, the second plan was empty, the promised names came back, and after the removal nothing was left in the state or in the tag list. The imitation needed four small corrections first, because it ignored the tags of a new bucket, reformatted the queue's settings and described a machine's network differently from AWS. So this is a strong hint and not a proof.
+
 Nothing was created on AWS for this.
