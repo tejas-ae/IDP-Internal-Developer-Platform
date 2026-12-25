@@ -49,6 +49,21 @@ Nothing is started before all of this is true, so a waiting request costs nothin
 
 The program stops, also the watch. It removes nothing and never repeats a step on its own, since a second attempt could build on half a result. The private folder `.local/cloud/services/<id>` holds the journal of the service and `failure.log` with the reason.
 
+## The first one
+
+On December 25, 2026 the owner requested `test-service` in the portal, and this program created it on AWS. No command named the service.
+
+| Step | Seconds |
+| --- | ---: |
+| Infrastructure and workflow | 88 |
+| Publisher role | 36 |
+| Image on GitHub | 79 |
+| Deployment with Argo CD | 21 |
+| Load balancer | 189 |
+| Public address and recorded result | 6 |
+
+About seven minutes, almost half of it waiting for AWS to start the load balancer. The service that was already running was not touched. [Report with seven checks](../evidence/aws-install/portal-request-check.json)
+
 ## Why requests are reserved first
 
 A dispatcher takes the oldest delivery that belongs to nobody. With one waiting request from the portal, the release or removal of another service would have started that request by mistake. Every waiting request therefore gets its own workflow namespace before any dispatcher runs. The release and the removal do the same.
@@ -56,7 +71,7 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 ## Limits
 
 - It creates services. A release that is requested in the portal still needs the operator's own commands, and a [removal](SERVICE_REMOVAL.md) always does.
-- One request at a time, about 8 minutes each in the first run.
+- One request at a time, about 7 minutes each. That is a single run and no promise.
 - It runs where the operator is signed in. An installation for a team needs a machine that stays on, with an identity of its own.
 - All services share the three publishing secrets on GitHub. They only name the account. Each service has its own role, which can reach its own repository and nothing else.
 

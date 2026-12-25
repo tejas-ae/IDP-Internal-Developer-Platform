@@ -2235,3 +2235,32 @@ The owner requested a web service in the portal and nothing happened. The comman
 [A program on the operator's machine](SERVICE_REQUESTS.md) now takes the oldest request and carries it out with the steps that were proven with the first service. Each service has its own journal, and the publishing role follows from the service instead of a secret. The owner wanted it to be automatic, so nobody reads the plan any more. The exact list of allowed resources, the scoped roles and the final check stay, and a limit keeps the number of load balancers small.
 
 While reading the old steps, a trap showed up. A dispatcher takes the oldest delivery without an owner, so the waiting request would have been started by the next release or removal of another service. Requests are now reserved before any dispatcher runs, and a test shows both cases.
+
+
+## Let the removal know more than one service
+
+Date: December 25, 2026, America/New_York.
+
+With a second service, two assumptions of the removal were wrong. Its preparation knew only the journal of the first service and insisted on a second release, so a service from the portal could have been created but not removed. And it deleted the three publishing secrets on GitHub together with the first service. All web services use the same secrets, so the others could not have published any more.
+
+Both commands now take the ID of a service, and the secrets go with the last one. The writer check takes the publisher role from the service, like the publication. This was found by reading the steps before the second service existed, not by a failure.
+
+
+## Check every commit once, on several machines
+
+Date: December 25, 2026, America/New_York.
+
+Every merge waited for the complete check twice, about an hour each time. A request from the portal needs a checked `main`, so each merge also stopped new services for an hour. And the repository is private, which means that the minutes on GitHub are limited.
+
+[The tests now run on five machines](CI_RUNTIME.md), and a last job proves that none was lost. The result belongs to the tested files. When `main` gets exactly these files with the same commit, it takes the result over. The first merge with it needed 12 seconds on `main`.
+
+One detail would have broken it silently. GitHub skips a job when any job before it in the chain was skipped, even two steps earlier. The proof at the end has its condition written out for that reason. Otherwise a pull request would have been green without it.
+
+
+## The first service from the portal
+
+Date: December 25, 2026, America/New_York.
+
+`test-service`, the request that had started this work, was created on AWS in about seven minutes. The program took it as soon as `main` was checked. The portal showed each state on the way and the address at the end. [Times and checks](SERVICE_REQUESTS.md#the-first-one)
+
+Two things came out of the preparation. A commit that only changes documentation would have left `main` unchecked, and the program would have refused new requests until somebody started a complete check by hand. The result now belongs to a key over the tested files, which documentation does not change. And the program would have ended when the database was not ready yet after the laptop woke up. It now waits and says so.

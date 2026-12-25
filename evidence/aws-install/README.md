@@ -15,6 +15,7 @@ On December 25, 2026 the platform was built again in an empty AWS account with t
 | Routing | A controller that can register targets but cannot create load balancers or change security groups | [Install](public-routing-install.json) |
 | First service | Five checks: the runner provisions it, the hosted build is admitted and published to Git, the public address serves exactly that image, and the workflow returns the observed result | [Create](aws-create-check.json) |
 | Second release | Twelve checks: a new commit becomes generation 2 of the same service, the public address serves its image, and a worker that is stopped on purpose finishes its own request after a restart. The repository, roles, service and route are the same as before, and so is the record of the create | [Release](aws-release-check.json) |
+| Service from the portal | Seven checks: the request was delivered and published once, the running image is the published one, the service has a repository, roles, a route and a branch of its own, and the first service was not touched | [Request](portal-request-check.json) |
 | Inventory before a removal | Twenty checks that only read: every resource still belongs to this service, five Terraform states and the catalog are backed up, and the Git history is saved. No removal was requested and nothing was changed | [Inventory](removal-inventory.json) · [Worker](removal-worker-image.json) |
 
 The namespace, storage class, disk and image repository of the optional check are removed again.
@@ -49,6 +50,7 @@ The namespace, storage class, disk and image repository of the optional check ar
 | Install the routing controller | 07:16:38 | 30 | done |
 | Create the first service, from the request to the verified endpoint | 08:49:33 | 468 | done |
 | Ship the second release, with a worker stopped on purpose | 10:31:55 | 105 | done |
+| Create a second service from a request in the portal | 17:53:02 | 419 | done |
 
 It took 26 minutes from creating the bucket to the installed routing controller, 17 of them for the network and the cluster. The 24 commands up to that point ran one after another, and each of the five Terraform plans was read before it was applied. The plan for the bucket was made a few minutes earlier and is not in the table. The first service then had to wait until the checks of `main` were finished.
 
@@ -56,4 +58,4 @@ From the accepted request to the verified result, the first service took 7 minut
 
 ## What this does not show
 
-One service runs, over plain HTTP and with one copy. One machine and single copies of each controller are not high availability. The disk check does not cover restoring a backup or losing a zone. Active human time was not measured.
+Two services run, over plain HTTP and with one copy each. One machine and single copies of each controller are not high availability. The disk check does not cover restoring a backup or losing a zone. Active human time was not measured.
