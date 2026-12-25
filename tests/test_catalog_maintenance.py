@@ -105,6 +105,7 @@ def empty_catalog(settings, request):
             control.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(name)))
 
 
+@pytest.mark.integration
 def test_preopened_owner_migrates_while_every_new_connection_is_denied(empty_catalog):
     settings, control, identity = empty_catalog
     engine = owner_engine(settings)
@@ -131,6 +132,7 @@ def test_preopened_owner_migrates_while_every_new_connection_is_denied(empty_cat
         engine.dispose()
 
 
+@pytest.mark.integration
 def test_failed_migration_rolls_back_without_opening_admission(empty_catalog):
     settings, control, identity = empty_catalog
     engine = owner_engine(settings)
@@ -158,6 +160,7 @@ def test_failed_migration_rolls_back_without_opening_admission(empty_catalog):
         engine.dispose()
 
 
+@pytest.mark.integration
 def test_wrong_migration_destination_is_refused_without_changing_schema(empty_catalog):
     settings, control, identity = empty_catalog
     engine = owner_engine(settings)
@@ -175,6 +178,7 @@ def test_wrong_migration_destination_is_refused_without_changing_schema(empty_ca
         engine.dispose()
 
 
+@pytest.mark.integration
 def test_active_transaction_is_refused(empty_catalog):
     settings, _, _ = empty_catalog
     engine = owner_engine(settings)
@@ -186,6 +190,7 @@ def test_active_transaction_is_refused(empty_catalog):
         engine.dispose()
 
 
+@pytest.mark.integration
 def test_replaced_database_identity_and_unknown_session_are_refused(empty_catalog):
     settings, control, identity = empty_catalog
     with pytest.raises(RuntimeError, match="identity_or_admission_changed"):
@@ -196,6 +201,7 @@ def test_replaced_database_identity_and_unknown_session_are_refused(empty_catalo
     assert database_identity(control, settings.database) == identity
 
 
+@pytest.mark.integration
 def test_admission_control_cannot_disable_its_own_database(empty_catalog):
     settings, _, identity = empty_catalog
     with psycopg.connect(settings.conninfo("admin"), autocommit=True) as same_database:
@@ -204,6 +210,7 @@ def test_admission_control_cannot_disable_its_own_database(empty_catalog):
         assert database_identity(same_database, settings.database) == identity
 
 
+@pytest.mark.integration
 def test_controller_uses_separate_maintenance_database_for_admission(empty_catalog):
     from platform_core.catalog_maintenance import maintenance_control
 
@@ -230,6 +237,7 @@ def test_controller_uses_separate_maintenance_database_for_admission(empty_catal
         engine.dispose()
 
 
+@pytest.mark.integration
 def test_real_startup_denial_is_bound_without_requiring_sqlstate(empty_catalog):
     from platform_core.catalog_maintenance import verify_admission_denial
 
@@ -244,6 +252,7 @@ def test_real_startup_denial_is_bound_without_requiring_sqlstate(empty_catalog):
         verify_admission_denial(caught.value, control, settings.database, (identity[0] + 1, *identity[1:]))
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("message", ["password authentication failed", "connection timed out"])
 def test_other_connection_failure_is_not_admission_evidence(empty_catalog, message):
     from platform_core.catalog_maintenance import verify_admission_denial
