@@ -14,6 +14,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, field_validator
 
 from platform_api.auth import Principal, TokenVerifier
+from platform_api.health_monitor import HealthMonitor, configured_seconds
 from platform_api.report_artifacts import ReportArtifacts
 from platform_api.retained import RetainedBinding, RetainedCatalog, RetainedUnavailable, safe_operation
 from platform_api.saved_history import SavedHistories
@@ -47,7 +48,11 @@ class ReleaseService(BaseModel):
     source_commit: str = Field(pattern=r"^[a-f0-9]{40}$")
 
 
-def create_app(settings: Settings | None = None, verifier: TokenVerifier | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    verifier: TokenVerifier | None = None,
+    monitor: HealthMonitor | None = None,
+) -> FastAPI:
     settings = settings or Settings.load()
     configure_logging()
     verifier = verifier or TokenVerifier(settings)
@@ -68,6 +73,9 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
     templates = {} if aws_only else load_templates(settings.root)
     if aws_only not in {None, "1"} or (aws_only and retained is None):
         raise RuntimeError("AWS-only API requires a reviewed retained catalog binding")
+    # A retained catalog describes the past, so its services are not asked.
+    if not aws_only:
+        monitor = monitor or HealthMonitor(pool, configured_seconds())
     history_path = os.environ.get("PORTAL_HISTORY_MANIFEST")
     if history_path and retained is None:
         raise RuntimeError("Saved AWS histories require the fixed retained catalog")
@@ -90,6 +98,7 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
                     ).fetchone()
                     if revision is None or revision["version_num"] != CATALOG_REVISION:
                         raise RuntimeError("Run catalog migrations before starting the API")
+                monitor.start()
             if retained:
                 retained.pool.open()
                 retained.pool.wait(timeout=10)
@@ -99,9 +108,11 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
             if retained:
                 retained.pool.close()
             if not aws_only:
+                monitor.stop()
                 pool.close()
 
     app = FastAPI(title="Internal Developer Platform", version="0.1.0", lifespan=lifespan)
+    app.state.monitor = monitor
     bearer = HTTPBearer(auto_error=False)
 
     if aws_only:
@@ -300,7 +311,8 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
         limit: Annotated[int, Query(ge=1, le=100)] = 50,
         offset: Annotated[int, Query(ge=0)] = 0,
     ):
-        return catalog.services(user.issuer, user.subject, limit, offset)
+        found = catalog.services(user.issuer, user.subject, limit, offset)
+        return [{**row, "health_check": monitor.state(row["id"])} for row in found]
 
     @app.post("/v1/services/{service_id}/releases", status_code=202)
     def release(
@@ -352,7 +364,8 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
 
     @app.get("/v1/services/{service_id}")
     def service(service_id: UUID, user: Annotated[Principal, Depends(reader)]):
-        return catalog.service(user.issuer, user.subject, service_id)
+        found = catalog.service(user.issuer, user.subject, service_id)
+        return {**found, "health_check": monitor.state(service_id)}
 
     @app.get("/v1/operations/{operation_id}")
     def operation(operation_id: UUID, user: Annotated[Principal, Depends(reader)]):

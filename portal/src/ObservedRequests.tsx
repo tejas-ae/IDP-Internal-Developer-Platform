@@ -28,25 +28,23 @@ export function ObservedRequests({
     >
       <div className="panel-head">
         <div>
-          <h2>{demo ? "Demo current requests" : "Loaded current requests"}</h2>
+          <h2>Current requests</h2>
         </div>
         <select
           aria-label="Loaded request filter"
           value={filter}
           onChange={(e) => onFilter(e.target.value as RequestFilter)}
         >
-          <option value="all">All loaded</option>
-          <option value="operator">Awaiting operator</option>
+          <option value="all">All</option>
+          <option value="operator">Waiting to start</option>
           <option value="attention">Needs attention</option>
         </select>
       </div>
       <p className="panel-foot">
         {demo && "Illustrative demo records. "}
-        {loaded.length} current request{" "}
-        {loaded.length === 1 ? "snapshot" : "snapshots"} loaded for{" "}
-        {services.length} {services.length === 1 ? "service" : "services"} on
-        this catalog page. Other services may have unread requests. This is not
-        a global request feed.
+        The latest request of each of the {services.length}{" "}
+        {services.length === 1 ? "service" : "services"} on this page. Earlier
+        ones are in the history of a service.
       </p>
       <div className="events">
         {shown.map((o) => {
@@ -70,10 +68,7 @@ export function ObservedRequests({
           );
         })}
         {!shown.length && (
-          <p className="empty">
-            No matching loaded request snapshots. This does not establish that
-            the team has no matching requests.
-          </p>
+          <p className="empty">No request on this page matches.</p>
         )}
       </div>
     </section>

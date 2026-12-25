@@ -1,4 +1,5 @@
 import json
+import os
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -10,6 +11,9 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from psycopg import sql
+
+# Tests that want the automatic check bring their own. No other test may ask an address from its data.
+os.environ["HEALTH_CHECK_SECONDS"] = "0"
 
 from platform_api.app import create_app
 from platform_api.auth import TokenVerifier

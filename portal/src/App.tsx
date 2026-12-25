@@ -50,6 +50,7 @@ import { ServiceGrid } from "./ServiceGrid";
 import { StepDetails } from "./StepDetails";
 import { TopBar } from "./TopBar";
 import { Badge, Modal } from "./ui";
+import { seemsHealthy } from "./health";
 import { requestSentence } from "./summary";
 import {
   APPLICATION,
@@ -70,6 +71,7 @@ import {
 import type { ParsedLink, ViewLink } from "./navigationModel";
 import {
   currentOutputs,
+  currentRequests,
   loadedRequests,
   matchesRequest,
 } from "./controlCenter";
@@ -302,7 +304,8 @@ function WorkspaceApp({
     !demo && connected && page === "Services",
     api,
   );
-  const observedRequests = loadedRequests(services, operations);
+  const requests = currentRequests(services, operations);
+  const observedRequests = loadedRequests(services, requests);
   const workflowEvents = useOperationEvents(operation, !demo && connected, api);
   const artifacts = useOperationArtifacts(
     operation,
@@ -435,6 +438,15 @@ function WorkspaceApp({
                 ...s,
                 observed_health: done.kind === "delete" ? "absent" : "healthy",
                 observed_at: time,
+                health_check:
+                  done.kind !== "delete" && isApplication(s.template)
+                    ? {
+                        status: "healthy",
+                        checked_at: time,
+                        since: time,
+                        generation: done.generation,
+                      }
+                    : null,
               }
             : s;
         }),
@@ -443,6 +455,21 @@ function WorkspaceApp({
     }, 2500);
     return () => clearTimeout(timer);
   }, [demo, operations]);
+  useEffect(() => {
+    // The demo asks nobody. It only shows how the automatic check looks.
+    if (!demo) return;
+    const id = setInterval(() => {
+      const checked_at = new Date().toISOString();
+      setServices((all) =>
+        all.map((s) =>
+          s.health_check
+            ? { ...s, health_check: { ...s.health_check, checked_at } }
+            : s,
+        ),
+      );
+    }, 15000);
+    return () => clearInterval(id);
+  }, [demo]);
   useEffect(() => {
     // The details follow the replay from one step to the next.
     const at = demoEvents[cursor]?.node;
@@ -935,7 +962,9 @@ function WorkspaceApp({
             : `Last list observation: ${dateLabel(observed)}.`}{" "}
           {recorded
             ? "Read only. Health and outcomes retain their recorded dates; current AWS health has not been checked."
-            : "Catalog connectivity does not establish current workload health."}
+            : services.some((s) => s.health_check)
+              ? "Web services are asked for their health automatically."
+              : "Catalog connectivity does not establish current workload health."}
         </>
       )}{" "}
       <button className="link" onClick={() => setModal("connect")}>
@@ -1069,15 +1098,15 @@ function WorkspaceApp({
       onOpen: () => go("Services"),
     },
     {
-      value: services.filter((s) => s.observed_health === "healthy").length,
-      label: "Healthy when last seen",
-      note: "Each observation has its own date",
+      value: services.filter(seemsHealthy).length,
+      label: "Healthy",
+      note: "Asked just now where possible, recorded otherwise",
       onOpen: () => go("Services"),
     },
     {
       value: count("operator"),
-      label: "Awaiting operator",
-      note: "Accepted, with delivery held",
+      label: "Waiting to start",
+      note: "Saved, but nobody has started the work",
       onOpen: () => {
         setRequestFilter("operator");
         go("Requests");
@@ -1296,7 +1325,7 @@ function WorkspaceApp({
                     </button>
                   </div>
                   <div className="events">
-                    {operations.slice(0, 5).map((o) => {
+                    {requests.slice(0, 5).map((o) => {
                       const s = services.find((x) => x.id === o.service_id);
                       const st = operationStatus(o);
                       return (
@@ -1319,7 +1348,7 @@ function WorkspaceApp({
                         </button>
                       );
                     })}
-                    {!operations.length && (
+                    {!requests.length && (
                       <div className="empty">No request is loaded yet.</div>
                     )}
                   </div>
@@ -1331,7 +1360,7 @@ function WorkspaceApp({
             <>
               <ServiceGrid
                 services={services}
-                operations={operations}
+                operations={requests}
                 selected={service?.id}
                 recorded={recorded}
                 demo={demo}
@@ -1415,7 +1444,7 @@ function WorkspaceApp({
             <>
               <ObservedRequests
                 services={services}
-                operations={operations}
+                operations={requests}
                 filter={requestFilter}
                 onFilter={setRequestFilter}
                 onSelect={openJourney}

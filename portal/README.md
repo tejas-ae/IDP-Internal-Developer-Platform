@@ -48,7 +48,7 @@ The SDK keeps tokens in memory. No CLI session file is read, and no token is sto
 | Experience | Current implementation |
 | --- | --- |
 | Catalog | Team-scoped list, 50 records per page; detail on selection |
-| Dashboard cards | Open Services or filtered loaded current requests; counts do not imply a global feed |
+| Dashboard cards | Open Services or the filtered current requests of the services on this page |
 | Service control center | Current intent/ownership, dated health and age, current request/source/image references, proof navigation and explicit missing observation fields |
 | Current request | Selected current or historical operation snapshot; unknown states remain unknown |
 | Operation history | Per-service stored requests, 25 per page, up to 200 loaded; explicit refresh and generation cursor |

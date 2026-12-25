@@ -1,5 +1,12 @@
 import { APPLICATION, isApplication } from "./templates";
 
+/** The last answer of the service itself. The API asks for it, the catalog does not store it. */
+export type HealthCheck = {
+  status: "healthy" | "unhealthy";
+  checked_at: string;
+  since: string;
+  generation: number | null;
+};
 export type Service = {
   id: string;
   name: string;
@@ -11,10 +18,15 @@ export type Service = {
   observed_health: string | null;
   observed_at: string | null;
   created_at: string;
+  /** Null when this service cannot be asked, or an older API does not ask. */
+  health_check?: HealthCheck | null;
   operation_id?: string;
   operation_kind?: string;
   operation_state?: string;
   operation_step?: string;
+  operation_accepted_at?: string;
+  operation_finished_at?: string;
+  operation_delivery?: string;
 };
 export type Operation = {
   id: string;
@@ -269,6 +281,22 @@ export function duration(o: Operation) {
     ? `${Math.floor(seconds / 60)}m ${seconds % 60}s`
     : "Unavailable";
 }
+const moment = (v: unknown): v is string =>
+  typeof v === "string" && Number.isFinite(Date.parse(v));
+function normalizeHealthCheck(v: unknown): HealthCheck | null {
+  const x = v as HealthCheck | null | undefined;
+  return x &&
+    (x.status === "healthy" || x.status === "unhealthy") &&
+    moment(x.checked_at) &&
+    moment(x.since)
+    ? {
+        status: x.status,
+        checked_at: x.checked_at,
+        since: x.since,
+        generation: Number.isSafeInteger(x.generation) ? x.generation : null,
+      }
+    : null;
+}
 export function normalizeService(v: unknown): Service {
   if (!v || typeof v !== "object") throw Error("Invalid service response");
   const x = v as Record<string, unknown>;
@@ -298,8 +326,17 @@ export function normalizeService(v: unknown): Service {
       typeof x.observed_health === "string" ? x.observed_health : null,
     observed_at: typeof x.observed_at === "string" ? x.observed_at : null,
     created_at: x.created_at as string,
+    health_check: normalizeHealthCheck(x.health_check),
     ...Object.fromEntries(
-      ["operation_id", "operation_kind", "operation_state", "operation_step"]
+      [
+        "operation_id",
+        "operation_kind",
+        "operation_state",
+        "operation_step",
+        "operation_accepted_at",
+        "operation_finished_at",
+        "operation_delivery",
+      ]
         .filter((k) => typeof x[k] === "string")
         .map((k) => [k, x[k]]),
     ),

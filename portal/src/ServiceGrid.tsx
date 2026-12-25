@@ -1,6 +1,7 @@
 import { ArrowRight, Plus } from "lucide-react";
-import { dateLabel, operationStatus } from "./domain";
+import { operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
+import { currentHealth, healthLine } from "./health";
 import { templateTitle } from "./templates";
 import type { Template } from "./templates";
 import { Badge, StepGlyph } from "./ui";
@@ -69,10 +70,12 @@ export function ServiceGrid({
                     <Badge tone={status.tone}>{status.label}</Badge>
                     <span>{recorded ? "AWS (recorded)" : "Development"}</span>
                   </span>
-                  <span className="card-health">
-                    {s.observed_health && s.observed_at
-                      ? `${recorded ? "Recorded" : "Last seen"} ${s.observed_health}, ${dateLabel(s.observed_at)}`
-                      : "No health observation"}
+                  <span
+                    className={
+                      "card-health " + (currentHealth(s)?.tone ?? "recorded")
+                    }
+                  >
+                    {healthLine(s, recorded)}
                     {s.desired_state === "absent" && " · Absence requested"}
                   </span>
                 </button>

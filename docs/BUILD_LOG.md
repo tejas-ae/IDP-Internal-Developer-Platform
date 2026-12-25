@@ -2234,3 +2234,16 @@ Then the four templates went through the real Terraform and the real AWS provide
 The owner tried the form in the demo and saw a request that never went further than "Awaiting operator". That was correct and useless, since a demo has no operator. A request sent there now takes its steps by itself and ends with made-up results. The examples also begin ten minutes before the page is opened, so they do not look forgotten.
 
 Nothing was created on AWS for this.
+
+
+## Show the current health and status of every service
+
+Date: December 25, 2026, America/New_York.
+
+The portal still said "Last seen healthy, 5:33 AM" five hours later. That was the last thing a finished request had recorded, and nothing asked the service again. The API now [asks every web service every 30 seconds](HEALTH_CHECK.md), and the portal shows the answer with its time.
+
+The answers stay in the memory of the API. Writing them into the catalog would have mixed them with the recorded results, needed a new permission and changed rows of a service whose removal is already prepared.
+
+A second gap was larger. The owner had requested a service in the portal, and its card only said "Select to inspect". Opened, it said "Work has not started yet", without saying that nothing would start it. Now the list carries the state of each current request, and a waiting one says since when.
+
+What it does not solve: a web service requested in the portal still needs an operator, and the command that created the first service makes its own request. Carrying out a request from the portal is the next step.

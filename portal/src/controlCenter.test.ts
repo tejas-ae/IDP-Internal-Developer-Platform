@@ -4,6 +4,8 @@ import type { OperationEvidence } from "./history";
 import {
   currentReferences,
   currentRequest,
+  currentRequests,
+  listedRequest,
   loadedRequests,
   matchesRequest,
   observationAge,
@@ -81,6 +83,39 @@ describe("Current service facts and bounded request coverage", () => {
     expect(
       loadedRequests([{ ...service, generation: 1 }], [operation]),
     ).toEqual([]));
+  describe("The status in the list of services", () => {
+    const listed = {
+      ...service,
+      generation: 1,
+      operation_id: "listed",
+      operation_kind: "create",
+      operation_state: "accepted",
+      operation_step: "accepted",
+      operation_accepted_at: "2026-12-25T15:46:41Z",
+      operation_delivery: "pending",
+    };
+    it("shows a request that nobody opened yet", () => {
+      const [request] = currentRequests([listed], []);
+      expect(request).toMatchObject({ id: "listed", state: "accepted" });
+      expect(matchesRequest(request, "operator")).toBe(true);
+    });
+    it("prefers the complete request and puts the newest first", () => {
+      const opened = {
+        ...operation,
+        service_id: "b",
+        generation: 1,
+        accepted_at: "2026-12-24T10:00:00Z",
+      };
+      const other = { ...service, id: "b", generation: 1 };
+      expect(
+        currentRequests([other, listed], [opened]).map((o) => o.id),
+      ).toEqual(["listed", opened.id]);
+    });
+    it("claims nothing when an older API does not say it", () => {
+      expect(listedRequest(service)).toBeNull();
+      expect(currentRequests([service], [])).toEqual([]);
+    });
+  });
   it("includes held requests only in the operator category", () => {
     expect(matchesRequest(operation, "operator")).toBe(true);
     expect(matchesRequest(operation, "attention")).toBe(false);

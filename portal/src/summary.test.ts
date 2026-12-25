@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoOperations } from "./demo";
-import { project, stages } from "./domain";
+import { dateLabel, project, stages } from "./domain";
 import type { Operation, Status } from "./domain";
 import { lineBetween } from "./Journey";
 import { requestSentence } from "./summary";
@@ -32,10 +32,10 @@ describe("The sentence under the service name", () => {
   });
   it("does not turn acceptance into progress", () => {
     expect(say({ state: "accepted", execution_step: "accepted" })).toBe(
-      "The request is saved. Work has not started yet.",
+      `The request is saved. Nobody has started the work yet. It has been waiting since ${dateLabel(base.accepted_at)}.`,
     );
     expect(say({ state: "accepted", delivery_status: "held" })).toBe(
-      "The request is saved. An operator has to start the work.",
+      `The request is saved. An operator has to start the work. It has been waiting since ${dateLabel(base.accepted_at)}.`,
     );
   });
   it("dates a finished request instead of calling the service healthy", () => {

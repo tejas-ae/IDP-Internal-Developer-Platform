@@ -1,6 +1,7 @@
 import { ArrowUpRight, GitBranch } from "lucide-react";
 import { dateLabel, duration, operationStatus } from "./domain";
 import type { Operation, Service } from "./domain";
+import { currentHealth } from "./health";
 import type { OperationEvidence } from "./history";
 import { isApplication } from "./templates";
 import { Outputs } from "./StepDetails";
@@ -47,6 +48,7 @@ export function ServiceControlCenter({
   onDelete: () => void;
 }) {
   const current = currentRequest(service, operation);
+  const health = currentHealth(service);
   const references = currentReferences(service, operation, evidence);
   const application = isApplication(service.template);
   return (
@@ -99,8 +101,28 @@ export function ServiceControlCenter({
           </dl>
         </div>
         <div>
-          <h3>Last observation</h3>
+          <h3>Health</h3>
           <dl className="control-facts">
+            <dt>Asked automatically</dt>
+            <dd>
+              {health
+                ? `${health.label}, ${health.detail}`
+                : service.health_check
+                  ? "No current answer"
+                  : "Not possible for this service yet"}
+            </dd>
+            {service.health_check && (
+              <>
+                <dt>Unchanged since</dt>
+                <dd>{dateLabel(service.health_check.since)}</dd>
+                <dt>Answers as</dt>
+                <dd>
+                  {service.health_check.generation === null
+                    ? "Nobody"
+                    : `generation ${service.health_check.generation}`}
+                </dd>
+              </>
+            )}
             <dt>Recorded health</dt>
             <dd>{service.observed_health ?? "Unknown"}</dd>
             <dt>Recorded at</dt>
@@ -109,17 +131,16 @@ export function ServiceControlCenter({
             <dd>{observationAge(service.observed_at)}</dd>
             <dt>Resource presence</dt>
             <dd>Not supplied by this API</dd>
-            <dt>Verified generation</dt>
-            <dd>Not supplied by this API</dd>
             <dt>Resource inventory</dt>
             <dd>Not supplied by this API</dd>
           </dl>
         </div>
       </div>
       <p className="control-boundary">
-        A recorded healthy value is dated evidence. It does not establish
-        current health, observed presence or a verified generation. Desired
-        absence is a request, not removal proof.
+        The automatic check asks the service itself. It says that the service
+        answers, not that everything it does is right. A recorded healthy value
+        is older, dated evidence. Desired absence is a request, not removal
+        proof.
       </p>
       <div className="control-grid">
         <div>

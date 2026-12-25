@@ -60,8 +60,8 @@ The demo `outsider` belongs to `other-team`. The demo `reader` can read `demo-te
 | `GET /v1/teams` | Caller memberships |
 | `GET /v1/templates` | Every kind of service with its form, cost and what a removal does |
 | `POST /v1/services` | Durable acceptance, HTTP 202; requires `Idempotency-Key`. Templates other than `python-http` wait for an operator |
-| `GET /v1/services?limit=50&offset=0` | Caller-visible services; maximum page size 100 |
-| `GET /v1/services/{id}` | Desired state, observation, and current operation |
+| `GET /v1/services?limit=50&offset=0` | Caller-visible services with the state of their current request and the [last answer of the service](HEALTH_CHECK.md); maximum page size 100 |
+| `GET /v1/services/{id}` | Desired state, recorded observation, last answer, and current operation |
 | `GET /v1/operations/{id}` | Historical operation status and workflow identity |
 
 Missing or invalid credentials return 401; insufficient scope or team write permission returns 403; conflicts return 409; invalid inputs return 422. Temporary catalog or key-fetch failures return 503. Retry uncertain creation with its original key.
