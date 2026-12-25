@@ -183,6 +183,15 @@ def test_the_commands_remove_the_service_and_keep_its_history(database, service,
         command.remove(service, checksum)
 
 
+def test_the_shared_secrets_go_only_with_the_last_service(service, monkeypatch):
+    """They name the account and nothing else, so the other services publish with them too."""
+    running = [service.id, "another"]
+    monkeypatch.setattr(command, "on_aws", lambda pool: running)
+    assert command.own_secrets(service, "pool") == {}
+    running.remove("another")
+    assert command.own_secrets(service, "pool") == simulated.SECRETS
+
+
 def test_another_operators_removal_stops_before_anything_is_deleted(database, service):
     checksum = command.start(service, None)["plan_sha256"]
     command.block(service, checksum)

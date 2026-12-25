@@ -1,4 +1,4 @@
-"""Remove the one service that this environment created, in five commands.
+"""Remove one web service, in five commands.
 
     start    show the removal plan; with its checksum, start the recorded removal
     block    prove that both writers are blocked, then take over the Terraform lock
@@ -8,6 +8,9 @@
 
 Every command after the first review names the plan's checksum. Each one can be run again after an
 interruption and continues from the recorded state. Shared infrastructure is never touched.
+
+--service names one that a developer requested in the portal. Without it, this is the first service of
+the installation.
 """
 
 import argparse
@@ -43,7 +46,7 @@ from platform_core.git_delivery import GitStore
 from platform_core.local_environment import select_profile
 from platform_core.operator_process import launch_lock
 from platform_core.operator_terraform import operator, selected
-from platform_core.portal_requests import reserve
+from platform_core.portal_requests import on_aws, reserve
 from platform_core.publication_closure import PublicationRunReader
 from platform_core.publication_fence import durable_save
 from platform_core.removal_audit import RemovalAudit
@@ -88,19 +91,17 @@ WAIT_SECONDS = 90
 class RetainedService:
     """The private records of the service: how it was created, and what the preparation found."""
 
-    def __init__(self):
+    def __init__(self, service_id=None):
         select_profile(ROOT)
-        self.journal = json.loads(release.JOURNAL.read_text())
+        self.journal, self.prepared = preparation.saved_preparation(service_id)
         self.id = self.journal["service_id"]
-        prepared = [p for p in (preparation.RECOVERY_JOURNAL, preparation.JOURNAL) if p.exists()]
-        require(bool(prepared), "run_the_removal_preparation_first")
-        self.prepared = Path(json.loads(prepared[0].read_text())["directory"])
         self.selection = json.loads((self.prepared / "selection.json").read_text())
         require(
             self.selection["service_id"] == self.id
             and self.selection["previous_operation_id"] == self.journal["operation_id"],
             "removal_preparation_belongs_to_another_release",
         )
+        os.environ.setdefault("OPERATOR_CATALOG_DB", self.journal["database"])
         self.settings = release.retained_catalog_settings(Settings.load(ROOT), self.journal)
         # Terraform launches are recorded in the same catalog as the removal.
         os.environ["OPERATOR_CATALOG_DB"] = self.settings.database
@@ -345,6 +346,15 @@ def block(service, approved, attempt=1):
 # remove: the five deleting steps.
 
 
+def own_secrets(service, pool):
+    """The publishing secrets only name the account, so every web service uses the same ones.
+
+    They go with the last service. Until then, removing them would stop the others from publishing.
+    """
+    others = [found for found in on_aws(pool) if found != service.id]
+    return {} if others else service.journal["secrets"]
+
+
 def removal(service, pool, catalog, binding, backend):
     evidence, chosen = saved(service.folder / "writers_fenced.json"), saved(service.folder / "removal.json")
     require(evidence is not None and chosen is not None, "block_the_writers_first")
@@ -355,7 +365,7 @@ def removal(service, pool, catalog, binding, backend):
         selection=service.selection,
         images=evidence["images"],
         route=saved_route(service.prepared),
-        secrets=service.journal["secrets"],
+        secrets=own_secrets(service, pool),
         prepared=service.prepared,
         folder=service.folder,
         catalog=catalog,
@@ -458,10 +468,11 @@ def main():
     parser.add_argument("command", choices=["start", "block", "remove", "verify", "show"])
     parser.add_argument("--plan-sha256", help="checksum of the plan that start printed")
     parser.add_argument("--attempt", type=int, default=1, help="block only: a new pair of writer sessions")
+    parser.add_argument("--service", help="ID of a service that was requested in the portal")
     args = parser.parse_args()
     if args.command in {"block", "remove", "verify"} and not args.plan_sha256:
         parser.error(args.command + " needs --plan-sha256")
-    service = RetainedService()
+    service = RetainedService(args.service)
     if args.command == "show":
         result = show(service)
     else:

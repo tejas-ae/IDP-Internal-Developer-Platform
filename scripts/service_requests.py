@@ -218,7 +218,7 @@ def next_step(limit, only=None):
     """Carry out the oldest request, or say why nothing happens."""
     settings, catalog_identity = catalog()
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
-        requests, existing = reserve(pool), on_aws(pool)
+        requests, existing = reserve(pool), len(on_aws(pool))
     if only is not None:
         requests = [r for r in requests if only in (r["service_id"], r["name"])]
         if not requests:
@@ -240,7 +240,7 @@ def next_step(limit, only=None):
 def show(limit):
     settings, _ = catalog()
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
-        requests, existing = reserve(pool), on_aws(pool)
+        requests, existing = reserve(pool), len(on_aws(pool))
     for request in requests:
         say(
             f"{request['team']}/{request['name']}  {request['service_id']}  since {request['accepted_at']:%H:%M UTC}"

@@ -22,7 +22,7 @@ WAITING = """
     ORDER BY o.accepted_at, o.id
 """
 ON_AWS = """
-    SELECT count(*) FROM catalog.services s
+    SELECT s.id::text FROM catalog.services s
     WHERE s.desired_state = 'present' AND EXISTS (
         SELECT 1 FROM catalog.operations o JOIN catalog.outbox b ON b.operation_id = o.id
         WHERE o.service_id = s.id AND b.workflow_type LIKE 'AwsService%' AND b.attempts > 0)
@@ -56,10 +56,10 @@ def reserve(pool) -> list[dict]:
     return found
 
 
-def on_aws(pool) -> int:
-    """How many web services exist on AWS or are being created right now."""
+def on_aws(pool) -> list[str]:
+    """The web services that exist on AWS or are being created right now."""
     with pool.connection() as connection:
-        return connection.execute(ON_AWS).fetchone()[0]
+        return [row[0] for row in connection.execute(ON_AWS).fetchall()]
 
 
 def _show(pool, operation_id, step, states):

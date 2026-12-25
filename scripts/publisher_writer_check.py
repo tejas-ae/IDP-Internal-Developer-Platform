@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 
 from github_identity_check import verified_identity
+from publish_service_image import publisher_role
 
 from platform_core.web_identity import exchange_token
 from platform_core.writer_samples import SampleFailure, call, outcome, sample, stamp
@@ -131,15 +132,12 @@ def open_session(contract, role, run_id):
 
 def check(report, save, *, environment=os.environ, open_session=open_session, request=call, **timing):
     service, digest = environment["IDP_SERVICE_ID"], environment["IDP_IMAGE_DIGEST"]
-    role = re.fullmatch(
-        r"arn:aws:iam::([0-9]{12}):role/(idp-publish-[0-9a-f]{32})", environment["IDP_PUBLISH_ROLE_ARN"]
-    )
-    if (
-        not re.fullmatch(UUID, service)
-        or not re.fullmatch(UUID, environment["IDP_CHECK_ID"])
-        or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
-        or role is None
-        or role[2] != "idp-publish-" + service.replace("-", "")
+    try:
+        account, role = publisher_role(environment["IDP_PUBLISH_ROLE_ARN"], service)
+    except RuntimeError:
+        raise SampleFailure("invalid_check_selection") from None
+    if not re.fullmatch(UUID, environment["IDP_CHECK_ID"]) or not re.fullmatch(
+        r"sha256:[0-9a-f]{64}", digest
     ):
         raise SampleFailure("invalid_check_selection")
     contract = json.loads((ROOT / "deploy/ci/trust.json").read_text()) | {"workflow": WORKFLOW}
@@ -157,16 +155,16 @@ def check(report, save, *, environment=os.environ, open_session=open_session, re
 
     with tempfile.TemporaryDirectory(prefix="idp-writer-check-") as directory:
         pushes = Pushes(
-            role[1], "idp/services/" + service, digest, report["image_tag"], directory, request=request
+            account, "idp/services/" + service, digest, report["image_tag"], directory, request=request
         )
         for kind, seconds in (("held", HELD_SECONDS), ("new", NEW_SECONDS)):
-            credentials, claims = open_session(contract, role[0], run_id)
+            credentials, claims = open_session(contract, role, run_id)
             report["selected_claims"] = claims
             sample(
                 kind,
                 credentials,
-                role[1],
-                role[2],
+                account,
+                role.partition("/")[2],
                 emit,
                 allow=lambda: pushes.allowed(credentials),
                 attempt=lambda: pushes.attempt(credentials),

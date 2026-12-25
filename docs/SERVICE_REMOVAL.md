@@ -6,7 +6,8 @@ This is implemented and tested with a real PostgreSQL catalog, a real Git reposi
 
 ## Before you start
 
-- The service was created and has at least one verified release after that. `make aws-delete-prepare` has saved its inventory, state copies, catalog backup and Git history.
+- The creation of the service was verified, and also its release if there was one. A service that stopped halfway needs a person first.
+- `make aws-delete-prepare` has saved its inventory, state copies, catalog backup and Git history. It only reads, before or after the developer asked for the removal.
 - `make delete-worker-image` has built the worker from the current commit.
 - [`writer-check.yml`](../.github/workflows/writer-check.yml) is on `main`, because GitHub starts workflows by hand only from there.
 - You are signed in with the operator's own AWS profile. The root account is refused.
@@ -23,6 +24,8 @@ The developer uses **Request service deletion** in the portal, or `idp delete`. 
 .venv/bin/python scripts/service_removal.py verify --plan-sha256 <checksum>
 .venv/bin/python scripts/service_removal.py show
 ```
+
+This is the first service of the installation. For one that was [requested in the portal](SERVICE_REQUESTS.md), name it everywhere: `make aws-delete-prepare SERVICE=<id>`, and `--service <id>` with each command. Stop the watching program until the removal is finished.
 
 The first `start` changes nothing. It prints the plan and its checksum. Read the plan, then pass the checksum to the other commands. A different plan has a different checksum and is refused.
 
@@ -43,7 +46,7 @@ The first `start` changes nothing. It prints the plan and its checksum. Read the
 | `application_removed` | Target binding, Argo CD application, Deployment, Service, network policy, helper role | The binding goes first, so the load balancer stops sending requests to a Pod that is ending |
 | `route_removed` | Load balancer, target groups, security group | AWS keeps a target group while a binding still uses it |
 | `registry_removed` | Images, then the repository | Only images that the catalog admitted are deleted. This is where the reserved lock object goes too |
-| `identities_removed` | Runner namespace, admission rules, both roles, the publisher's GitHub secrets | The roles carry the blocks, so they go last |
+| `identities_removed` | Runner namespace, admission rules, both roles. With the last web service also the three publishing secrets on GitHub | The roles carry the blocks, so they go last. The secrets only name the account, and every web service uses the same ones |
 | `absence_verified` | Nothing | A second program looks for leftovers |
 
 A role loses its access policy first and our block 15 seconds later. IAM changes take a moment to spread, and the role must not be allowed again in between.
@@ -70,7 +73,7 @@ It also confirms that the old state versions, the backups, the archive tag and e
 ## Left on purpose
 
 - The catalog history, all state versions and all backups stay.
-- The publisher test uses a second, empty repository with its own service id. It is not part of this service. Remove it with `scripts/operator_terraform.py --profile service --mode delete` and its own reviewed plan.
+- The first service has a second, empty repository with its own service id, for the publisher test. It is not part of the service. Remove it with `scripts/operator_terraform.py --profile service --mode delete` and its own reviewed plan.
 - The shared environment stays. Taking it down is a separate decision.
 
 ## Code

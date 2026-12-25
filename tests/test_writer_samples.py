@@ -45,8 +45,11 @@ def entry():
 
 @pytest.fixture(scope="module")
 def publisher():
+    identity = load("scripts/github_identity_check.py")
     return load(
-        "scripts/publisher_writer_check.py", github_identity_check=load("scripts/github_identity_check.py")
+        "scripts/publisher_writer_check.py",
+        github_identity_check=identity,
+        publish_service_image=load("scripts/publish_service_image.py", github_identity_check=identity),
     )
 
 
@@ -344,7 +347,8 @@ def push(publisher):
         report = {"events": [], "success": False}
 
         def open_session(contract, arn, run_id):
-            assert contract["workflow"] == publisher.WORKFLOW and arn == environment["IDP_PUBLISH_ROLE_ARN"]
+            assert contract["workflow"] == publisher.WORKFLOW
+            assert arn == f"arn:aws:iam::{ACCOUNT}:role/{role}"
             opened.append(key("session-" + str(len(opened))))
             return opened[-1], {"run_id": run_id}
 
@@ -403,16 +407,23 @@ def test_publisher_reports_why_the_check_failed(push, fault, reason):
 @pytest.mark.parametrize(
     "name,value",
     [
-        ("IDP_SERVICE_ID", "5f0c1d2e-0000-4000-8000-000000000001"),
+        ("IDP_SERVICE_ID", "../5f0c1d2e-0000-4000-8000-00000000000a"),
         ("IDP_CHECK_ID", "check"),
         ("IDP_IMAGE_DIGEST", "latest"),
         ("IDP_PUBLISH_ROLE_ARN", f"arn:aws:iam::{ACCOUNT}:role/admin"),
     ],
 )
-def test_publisher_refuses_another_service_or_role_before_opening_a_session(push, name, value):
+def test_publisher_refuses_a_wrong_selection_before_opening_a_session(push, name, value):
     aws, environment, run = push
     environment[name] = value
     assert run(Clock())["reason"] == "invalid_check_selection" and aws.requests == []
+
+
+def test_the_publisher_role_follows_from_the_service_and_not_from_the_secret(push):
+    """Several services share the secret. The check has to use the role of the one that is removed."""
+    aws, environment, run = push
+    environment["IDP_PUBLISH_ROLE_ARN"] = f"arn:aws:iam::{ACCOUNT}:role/idp-publish-" + "a" * 32
+    assert run(block_after(aws, 3))["success"] is True
 
 
 @pytest.mark.parametrize(
