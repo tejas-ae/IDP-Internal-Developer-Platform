@@ -50,6 +50,17 @@ export function currentReferences(
       )
     : [];
 }
+/** What a developer needs to use the service, such as its address. */
+export function currentOutputs(
+  service: Service,
+  operation: Operation | null,
+  evidence: OperationEvidence | null,
+) {
+  const current = currentRequest(service, operation);
+  return current && evidence?.operation_id === current.id
+    ? evidence.records.filter((r) => r.kind === "output")
+    : [];
+}
 export function observationAge(value: string | null, now = Date.now()) {
   const time = value ? Date.parse(value) : NaN;
   if (!Number.isFinite(time) || !Number.isFinite(now))

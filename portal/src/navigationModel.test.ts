@@ -120,6 +120,8 @@ describe("Bounded view destinations", () => {
     expect(stepAvailable("create", 2)).toBe(true);
     expect(stepAvailable("unexpected", 0)).toBe(false);
     expect(stepAvailable("create", 1.5)).toBe(false);
+    expect(stepAvailable("create", 2, "virtual-machine")).toBe(true);
+    expect(stepAvailable("create", 4, "virtual-machine")).toBe(false);
   });
   const now = 1000000,
     pending = (hash: string, expires = now + 300000) =>

@@ -28,7 +28,8 @@ export default defineConfig(({ mode }) => {
           rewrite: (p) => p.replace(/^\/api/, ""),
         },
       },
-      fs: { strict: true },
+      // The descriptions of the templates are shared with the API.
+      fs: { strict: true, allow: [".", "../templates"] },
     },
     build: { target: "es2022", sourcemap: false },
   };

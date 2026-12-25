@@ -110,6 +110,46 @@ describe("Rendered view boundaries and document identity", () => {
       expect(html).toContain(`<h2>${title}</h2>`);
     },
   );
+  it("shows a finished machine with three steps and what its owner can use", () => {
+    const html = render({
+      workspace: "local",
+      mode: "demo",
+      page: "Overview",
+      service: demoServices[4].id,
+    });
+    expect(html.split('class="step"').length - 1).toBe(3);
+    expect(html).toContain('<span class="step-number">Step 3</span>');
+    expect(html).toContain("What you can use");
+    expect(html).toContain("Private address");
+  });
+  it("does not open a step that a machine does not have", () =>
+    expect(
+      render({
+        workspace: "local",
+        mode: "demo",
+        page: "Overview",
+        service: demoServices[4].id,
+        operation: demoOperations[4].id,
+        step: "publish",
+      }),
+    ).toContain("Step unavailable for this request"));
+  it.each([
+    [0, true],
+    [4, false],
+  ])(
+    "offers a release only for a web service: service %i",
+    (index, offered) => {
+      const html = render({
+        workspace: "local",
+        mode: "demo",
+        page: "Services",
+        service: demoServices[index].id,
+      });
+      expect(html.includes("Request release")).toBe(offered);
+      expect(html).toContain("Request service deletion");
+      expect(html).toContain("platform / Virtual machine");
+    },
+  );
   it("renders the exact supported demo step/tab with its illustrative context", () => {
     const html = render({
       workspace: "local",

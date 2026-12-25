@@ -1,3 +1,5 @@
+import { APPLICATION, isApplication } from "./templates";
+
 export type Service = {
   id: string;
   name: string;
@@ -89,6 +91,75 @@ export const stages = [
     condition: "The workflow has an admitted result for this generation.",
   },
 ];
+/** The steps that have a part in this kind of request. */
+export function visibleSteps(kind: string, template = APPLICATION): number[] {
+  if (kind === "delete") return [0, 2, 5];
+  if (!isApplication(template)) return kind === "create" ? [0, 2, 5] : [];
+  return kind === "release"
+    ? [0, 1, 3, 4, 5]
+    : kind === "create"
+      ? [0, 1, 2, 3, 4, 5]
+      : [];
+}
+/** A kind of request that this portal does not know still has a beginning and an end. */
+export function shownSteps(kind = "create", template?: string) {
+  const steps = visibleSteps(kind, template);
+  return steps.length ? steps : [0, 5];
+}
+/** What the steps mean for this request. A removal is not a provisioning run in reverse. */
+export function describeSteps(kind?: string, template = APPLICATION) {
+  const steps = stages.map((stage) => ({ ...stage }));
+  if (!isApplication(template)) {
+    const removal = kind === "delete";
+    Object.assign(steps[2], {
+      title: removal ? "Remove the resources" : steps[2].title,
+      description: `An operator reads the exact plan. After the approval, Terraform ${removal ? "removes what belongs to this service" : "creates what the template lists"} and nothing else.`,
+      condition: "Terraform finished the approved plan.",
+    });
+    Object.assign(
+      steps[5],
+      removal
+        ? {
+            title: "Verify resource absence",
+            system: "AWS · Catalog",
+            description:
+              "The saved state has to be empty, and AWS may not list anything for this service any more.",
+            condition: "Both are true. Only then is the removal recorded.",
+          }
+        : {
+            system: "Terraform · Catalog",
+            description:
+              "Terraform compares AWS with the template once more, after everything was created.",
+            condition:
+              "Nothing is missing or different. Only then is the request finished.",
+          },
+    );
+  } else if (kind === "release")
+    Object.assign(steps[1], {
+      title: "Check existing ownership",
+      system: "Release workflow",
+      description:
+        "Reuse the existing service ownership for the selected source.",
+      condition: "The release workflow is bound to the original service.",
+    });
+  else if (kind === "delete") {
+    Object.assign(steps[2], {
+      title: "Ordered service removal",
+      system: "Deletion executor",
+      description: "Wait for the dedicated, reviewed service removal path.",
+      condition:
+        "The original deletion executor provides its scoped action receipts.",
+    });
+    Object.assign(steps[5], {
+      title: "Verify resource absence",
+      system: "Independent verifier",
+      description:
+        "Desired absence does not prove that resources were removed.",
+      condition: "Independent original-scope absence evidence is admitted.",
+    });
+  }
+  return steps;
+}
 export function operationStatus(o: Operation): { label: string; tone: Status } {
   if (["succeeded", "failed", "cancelled"].includes(o.state))
     return o.state === "succeeded"
@@ -116,11 +187,11 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
 }
 export function nodeFor(o: Operation): number | null {
   if (o.kind === "delete")
-    return o.execution_step === "complete"
-      ? 5
-      : o.execution_step === "accepted"
-        ? 0
-        : null;
+    return (
+      ({ accepted: 0, provisioning: 2, complete: 5 } as Record<string, number>)[
+        o.execution_step
+      ] ?? null
+    );
   return (
     (
       {
@@ -135,14 +206,17 @@ export function nodeFor(o: Operation): number | null {
     )[o.execution_step] ?? null
   );
 }
-export function project(o: Operation | null): Status[] {
+export function project(o: Operation | null, template = APPLICATION): Status[] {
   const result: Status[] = stages.map(() => "unknown");
   if (!o) return result;
   if (o.accepted_at) result[0] = "complete";
   const index = nodeFor(o);
   if (index !== null && index !== 0) result[index] = operationStatus(o).tone;
   if (index === 0 && o.state === "accepted")
-    result[o.kind === "delete" ? 2 : 1] = "waiting";
+    result[visibleSteps(o.kind, template)[1] ?? 1] = "waiting";
+  // The catalog takes a result only for a plan that was approved and applied.
+  if (!isApplication(template) && o.state === "succeeded")
+    result[2] = "complete";
   return result;
 }
 export function snapshotEvents(o: Operation): JourneyEvent[] {

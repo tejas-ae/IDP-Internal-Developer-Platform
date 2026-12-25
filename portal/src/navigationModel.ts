@@ -1,3 +1,4 @@
+import { visibleSteps } from "./domain";
 import type { Operation, Service } from "./domain";
 
 export const portalPages = [
@@ -140,18 +141,8 @@ export function linkedOperation(
   );
   return matches.length ? matches[0] : null;
 }
-export function stepAvailable(kind: string, step: number): boolean {
-  return (
-    Number.isInteger(step) &&
-    (kind === "delete"
-      ? [0, 2, 5]
-      : kind === "release"
-        ? [0, 1, 3, 4, 5]
-        : kind === "create"
-          ? [0, 1, 2, 3, 4, 5]
-          : []
-    ).includes(step)
-  );
+export function stepAvailable(kind: string, step: number, template?: string) {
+  return visibleSteps(kind, template).includes(step);
 }
 
 export type NavigationCommand = {

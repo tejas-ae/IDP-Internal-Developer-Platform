@@ -7,12 +7,14 @@ import { expireSession } from "./auth";
 import {
   ApiError,
   apiFor,
+  availableTemplates,
   pendingFor,
   request,
   savePending,
   validMutation,
   workspaces,
 } from "./api";
+import { bundledTemplates } from "./templates";
 const id = "00000000-0000-0000-0000-000000000001";
 const p = {
   owner: "issuer/realm/user",
@@ -142,6 +144,59 @@ describe("Request boundary", () => {
     expect(
       validMutation({ method: "DELETE", path: `/v1/services/${id}` }),
     ).toBe(false);
+  });
+  it("sends the settings of a template, and none for a web service", () => {
+    const send = (body: object) =>
+      validMutation({ method: "POST", path: p.path, body });
+    const machine = { ...p.body, template: "virtual-machine" };
+    expect(
+      send({ ...machine, inputs: { size: "t4g.small", disk_gb: 20 } }),
+    ).toBe(true);
+    expect(send({ ...machine, inputs: {} })).toBe(true);
+    expect(send({ ...p.body, inputs: {} })).toBe(false);
+    expect(send(machine)).toBe(false);
+    for (const inputs of [
+      [],
+      null,
+      { size: { nested: true } },
+      { "disk-gb": 20 },
+      { disk_gb: 20.5 },
+      { size: "x".repeat(61) },
+    ])
+      expect(send({ ...machine, inputs })).toBe(false);
+    expect(send({ ...machine, template: "../admin", inputs: {} })).toBe(false);
+  });
+  it("repeats one readable sentence about a refused setting, and nothing else", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response('{"detail":"Disk: this value is not offered"}', {
+          status: 422,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response('{"detail":[{"input":"private value"}]}', { status: 422 }),
+      )
+      .mockResolvedValueOnce(new Response("no json", { status: 422 }));
+    vi.stubGlobal("fetch", fetcher);
+    const send = () =>
+      request(p.path, new AbortController().signal, p.method, p.body, p.key);
+    await expect(send()).rejects.toThrow("Disk: this value is not offered");
+    await expect(send()).rejects.toThrow("Check the request fields.");
+    await expect(send()).rejects.toThrow("Check the request fields.");
+  });
+  it("reads the kinds of services from the API", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(bundledTemplates)))
+      .mockResolvedValueOnce(new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetcher);
+    const signal = new AbortController().signal;
+    expect(await availableTemplates(signal)).toEqual(bundledTemplates);
+    expect(fetcher.mock.calls[0][0]).toBe("/api/v1/templates");
+    await expect(availableTemplates(signal)).rejects.toMatchObject({
+      status: 404,
+    });
   });
   it("refuses arbitrary mutation fields before sending", async () => {
     const fetcher = vi.fn();

@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Check,
   CheckCircle2,
-  Info,
   Layers3,
   Search,
   ShieldCheck,
 } from "lucide-react";
 import {
   apiFor,
+  availableTemplates,
   workspaces,
   clearPending,
   pendingFor,
@@ -30,13 +28,12 @@ import {
 } from "./auth";
 import {
   dateLabel,
+  describeSteps,
   nodeFor,
   operationStatus,
   project,
+  shownSteps,
   snapshotEvents,
-  stages,
-  validCommit,
-  validName,
 } from "./domain";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import { OperationHistory } from "./OperationHistory";
@@ -47,11 +44,19 @@ import { ArchitectureExplorer } from "./ArchitectureExplorer";
 import { OperationComparison } from "./OperationComparison";
 import { CommandPalette } from "./CommandPalette";
 import { Journey } from "./Journey";
+import { RequestDialog } from "./RequestDialog";
+import type { RequestDraft } from "./RequestDialog";
 import { ServiceGrid } from "./ServiceGrid";
 import { StepDetails } from "./StepDetails";
 import { TopBar } from "./TopBar";
 import { Badge, Modal } from "./ui";
 import { requestSentence } from "./summary";
+import {
+  bundledTemplates,
+  isApplication,
+  templateTitle,
+  webService,
+} from "./templates";
 import {
   linkedOperation,
   linkSteps,
@@ -62,7 +67,11 @@ import {
   viewLinkHash,
 } from "./navigationModel";
 import type { ParsedLink, ViewLink } from "./navigationModel";
-import { loadedRequests, matchesRequest } from "./controlCenter";
+import {
+  currentOutputs,
+  loadedRequests,
+  matchesRequest,
+} from "./controlCenter";
 import type { RequestFilter } from "./controlCenter";
 import {
   useOperationEvents,
@@ -73,6 +82,7 @@ import {
 import {
   demoEvents,
   demoOperations,
+  demoOutputs,
   demoProjection,
   demoServices,
 } from "./demo";
@@ -96,6 +106,11 @@ const guides = [
     "Install on AWS",
     "Every command from an empty account to a second release.",
     "docs/AWS_INSTALL.md",
+  ],
+  [
+    "Add a kind of service",
+    "A folder with a form, a Terraform file and a list of what it may create.",
+    "docs/SERVICE_TEMPLATES.md",
   ],
   [
     "Understand the platform",
@@ -234,11 +249,7 @@ function WorkspaceApp({
   const [modal, setModal] = useState<
     "new" | "release" | "delete" | "connect" | "search" | null
   >(null);
-  const [formStep, setFormStep] = useState(0);
-  const [name, setName] = useState("");
-  const [team, setTeam] = useState("platform");
-  const [commit, setCommit] = useState("");
-  const [confirmName, setConfirmName] = useState("");
+  const [liveTemplates, setLiveTemplates] = useState(webService);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<PendingRequest | null>(null);
   const [formError, setFormError] = useState("");
@@ -269,7 +280,11 @@ function WorkspaceApp({
   const unavailableStep =
     !!requestedView?.step &&
     !!operation &&
-    !stepAvailable(operation.kind, linkSteps.indexOf(requestedView.step));
+    !stepAvailable(
+      operation.kind,
+      linkSteps.indexOf(requestedView.step),
+      service?.template,
+    );
   const targetBlocked =
     (!!requestedService && !service) ||
     (!!requestedView?.operation && !linkedRequest) ||
@@ -301,7 +316,7 @@ function WorkspaceApp({
         !historical &&
         !!service &&
         mayWrite(service.team, teams)));
-  const maySubmit =
+  const maySubmit = (team: string) =>
     demo ||
     (!recorded &&
       connected &&
@@ -313,46 +328,22 @@ function WorkspaceApp({
   const status = operation
     ? operationStatus(operation)
     : { label: "No operation selected", tone: "unknown" as Status };
-  const defs = stages.map((x) => ({ ...x }));
-  if (operation?.kind === "release")
-    defs[1] = {
-      ...defs[1],
-      title: "Check existing ownership",
-      system: "Release workflow",
-      description:
-        "Reuse the existing service ownership for the selected source.",
-      condition: "The release workflow is bound to the original service.",
-    };
-  if (operation?.kind === "delete") {
-    defs[2] = {
-      ...defs[2],
-      title: "Ordered service removal",
-      system: "Deletion executor",
-      description: "Wait for the dedicated, reviewed service removal path.",
-      condition:
-        "The original deletion executor provides its scoped action receipts.",
-    };
-    defs[5] = {
-      ...defs[5],
-      title: "Verify resource absence",
-      system: "Independent verifier",
-      description:
-        "Desired absence does not prove that resources were removed.",
-      condition: "Independent original-scope absence evidence is admitted.",
-    };
-  }
-  const visibleNodes =
-    operation?.kind === "delete"
-      ? [0, 2, 5]
-      : operation?.kind === "release"
-        ? [0, 1, 3, 4, 5]
-        : [0, 1, 2, 3, 4, 5];
+  const steps = describeSteps(operation?.kind, service?.template);
+  const titles = steps.map((x) => x.title);
+  const visibleNodes = shownSteps(operation?.kind, service?.template);
   const wantedNode = selectedNode ?? (operation && nodeFor(operation)) ?? 0;
   const node = visibleNodes.includes(wantedNode) ? wantedNode : 0;
   const states =
     demo && service?.id === demoServices[0].id
       ? demoProjection(replay ? cursor : demoEvents.length - 1)
-      : project(operation);
+      : project(operation, service?.template);
+  const templates = demo ? bundledTemplates : liveTemplates;
+  const outputs = demo
+    ? demoOutputs(operation)
+    : (evidence.value?.records.filter((r) => r.kind === "output") ?? []);
+  const refusal = evidence.value?.records.find((r) =>
+    r.id.endsWith(":reason"),
+  )?.value;
   const activeEvents: JourneyEvent[] =
     demo && service?.id === demoServices[0].id
       ? demoEvents.slice(0, replay ? cursor + 1 : demoEvents.length)
@@ -370,7 +361,7 @@ function WorkspaceApp({
       (timelineFilter === "All events" || e.status === timelineFilter) &&
       `${e.title} ${e.detail}`.toLowerCase().includes(query.toLowerCase()),
   );
-  const current = defs[node];
+  const current = steps[node];
   const latestController = useRef<AbortController | null>(null);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -437,7 +428,6 @@ function WorkspaceApp({
     setServices([]);
     setOperations([]);
     setTeams([]);
-    setTeam("");
     setObserved(null);
     setConnected(false);
     setSelected(requestedService ?? "");
@@ -498,6 +488,18 @@ function WorkspaceApp({
   }, [demo, connected]);
   useEffect(() => {
     if (demo || !connected) return;
+    const controller = new AbortController();
+    availableTemplates(controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) setLiveTemplates(items);
+      })
+      .catch(() => {
+        /* An older API has no list. The web service works with every version. */
+      });
+    return () => controller.abort();
+  }, [demo, connected, modal === "new"]);
+  useEffect(() => {
+    if (demo || !connected) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
@@ -521,11 +523,6 @@ function WorkspaceApp({
           xs.filter((x) => items.some((s) => s.id === x.service_id)),
         );
         setTeams(memberships);
-        setTeam((current) =>
-          memberships.some((t) => t.slug === current && t.role === "writer")
-            ? current
-            : (memberships.find((t) => t.role === "writer")?.slug ?? ""),
-        );
         setSelected((s) =>
           requestedService
             ? items.some((x) => x.id === requestedService)
@@ -657,10 +654,6 @@ function WorkspaceApp({
       return;
     }
     setModal(kind);
-    setFormStep(0);
-    setName("");
-    setCommit("");
-    setConfirmName("");
     setFormError("");
     const owner = identity();
     setPending(!demo && owner ? pendingFor(owner) : null);
@@ -702,9 +695,15 @@ function WorkspaceApp({
       /* Sign-in still works if the browser cannot retain a navigation preference. */
     }
   }
-  async function submit() {
-    if (!modal || !["new", "release", "delete"].includes(modal) || !maySubmit)
-      return;
+  async function submit({
+    name,
+    team,
+    template,
+    settings,
+    commit,
+  }: RequestDraft) {
+    if (!maySubmit(team)) return;
+    const application = isApplication(template);
     setBusy(true);
     setFormError("");
     if (demo) {
@@ -716,7 +715,7 @@ function WorkspaceApp({
           id,
           name,
           team,
-          template: "python-http",
+          template,
           environment: "dev",
           generation: 1,
           desired_state: "present",
@@ -735,7 +734,7 @@ function WorkspaceApp({
             state: "accepted",
             execution_step: "accepted",
             accepted_at: time,
-            delivery_status: "pending",
+            delivery_status: application ? "pending" : "held",
             finished_at: null,
           },
         ]);
@@ -783,7 +782,14 @@ function WorkspaceApp({
     }
     const body =
       modal === "new"
-        ? { team, name, template: "python-http", environment: "dev" }
+        ? {
+            team,
+            name,
+            template,
+            environment: "dev",
+            // Every version of the API takes a web service in this form.
+            ...(application ? {} : { inputs: settings }),
+          }
         : modal === "release"
           ? { expected_generation: service?.generation, source_commit: commit }
           : undefined;
@@ -1092,14 +1098,10 @@ function WorkspaceApp({
               isDemoJourney && replay
                 ? demoEvents[cursor].detail
                 : service
-                  ? requestSentence(
-                      operation,
-                      states,
-                      defs.map((d) => d.title),
-                    )
+                  ? requestSentence(operation, states, titles, refusal)
                   : leads.Overview
             }
-            titles={defs.map((d) => d.title)}
+            titles={titles}
             states={states}
             visible={visibleNodes}
             selected={node}
@@ -1149,6 +1151,7 @@ function WorkspaceApp({
           >
             <StepDetails
               step={node}
+              number={visibleNodes.indexOf(node) + 1}
               title={current.title}
               system={current.system}
               description={current.description}
@@ -1158,6 +1161,7 @@ function WorkspaceApp({
               operation={operation}
               demo={demo}
               evidence={evidence}
+              outputs={outputs}
               artifacts={artifacts}
               repository={repo}
               onTab={setTab}
@@ -1291,11 +1295,16 @@ function WorkspaceApp({
                 connected={connected}
                 mayCreate={mayCreate}
                 error={error}
-                statesFor={(s, o) =>
-                  demo && s.id === demoServices[0].id
-                    ? demoProjection(demoEvents.length - 1)
-                    : project(o)
-                }
+                templates={templates}
+                statesFor={(s, o) => {
+                  const all =
+                    demo && s.id === demoServices[0].id
+                      ? demoProjection(demoEvents.length - 1)
+                      : project(o, s.template);
+                  return shownSteps(o?.kind, s.template).map(
+                    (step) => all[step],
+                  );
+                }}
                 onOpen={openJourney}
                 onNew={() => openForm("new")}
                 onConnect={() => setModal("connect")}
@@ -1320,6 +1329,16 @@ function WorkspaceApp({
                   service={service}
                   services={services}
                   operation={currentOperation}
+                  kind={templateTitle(service.template, templates)}
+                  outputs={
+                    demo
+                      ? demoOutputs(currentOperation)
+                      : currentOutputs(
+                          service,
+                          currentOperation,
+                          currentEvidence.value,
+                        )
+                  }
                   evidence={currentEvidence.value}
                   loading={currentEvidence.loading}
                   error={currentEvidence.error}
@@ -1574,237 +1593,20 @@ function WorkspaceApp({
           )}
         </Modal>
       )}
-      {modal && ["new", "release", "delete"].includes(modal) && (
-        <Modal
-          title={
-            modal === "new"
-              ? "Create a service"
-              : modal === "release"
-                ? "Request a release"
-                : "Request service deletion"
-          }
-          onClose={() => {
-            if (!busy) setModal(null);
-          }}
-        >
-          <div className="form-mode">
-            {demo ? (
-              <Badge tone="waiting">Demo action · browser only</Badge>
-            ) : (
-              <Badge tone="active">Live API request</Badge>
-            )}
-          </div>
-          {pending ? (
-            <div className="pending-notice">
-              <Info size={19} />
-              <div>
-                <strong>Previous request retained</strong>
-                <p>
-                  {pending.label} · {pending.method}. Retrying uses the same
-                  immutable inputs and request key.
-                </p>
-                <code>{pending.key}</code>
-              </div>
-            </div>
-          ) : modal === "new" ? (
-            <>
-              <div className="wizard-steps">
-                {["Template", "Configure", "Review"].map((label, i) => (
-                  <span
-                    key={label}
-                    className={
-                      formStep === i ? "current" : formStep > i ? "done" : ""
-                    }
-                  >
-                    {formStep > i ? <Check size={12} /> : i + 1}
-                    <b>{label}</b>
-                  </span>
-                ))}
-              </div>
-              {formStep === 0 ? (
-                <>
-                  <p className="muted">
-                    Start with the maintained golden path.
-                  </p>
-                  <button
-                    className="template-choice"
-                    onClick={() => setFormStep(1)}
-                  >
-                    <span className="python-mark">Py</span>
-                    <span>
-                      <strong>Python HTTP service</strong>
-                      <small>
-                        One maintained template · development environment
-                      </small>
-                    </span>
-                    <CheckCircle2 size={20} />
-                  </button>
-                  <div className="template-features">
-                    <span>
-                      <Check size={13} />
-                      Container delivery
-                    </span>
-                    <span>
-                      <Check size={13} />
-                      Scoped provisioning
-                    </span>
-                    <span>
-                      <Check size={13} />
-                      GitOps deployment
-                    </span>
-                  </div>
-                </>
-              ) : formStep === 1 ? (
-                <div className="form-fields">
-                  <label>
-                    Service name
-                    <input
-                      autoFocus
-                      value={name}
-                      onChange={(e) =>
-                        setName(e.target.value.trim().toLowerCase())
-                      }
-                      placeholder="e.g. inventory-api"
-                      maxLength={40}
-                    />
-                    <small>
-                      2–40 lowercase letters, digits or hyphens; start with a
-                      letter.
-                    </small>
-                  </label>
-                  <label>
-                    Owner team
-                    <select
-                      value={team}
-                      onChange={(e) => setTeam(e.target.value)}
-                    >
-                      {teams
-                        .filter((t) => t.role === "writer")
-                        .map((t) => (
-                          <option key={t.slug}>{t.slug}</option>
-                        ))}
-                    </select>
-                  </label>
-                  <label>
-                    Environment
-                    <input value="Development (dev)" disabled />
-                  </label>
-                </div>
-              ) : (
-                <div className="review">
-                  <h3>Review your request</h3>
-                  <dl>
-                    <dt>Name</dt>
-                    <dd>{name}</dd>
-                    <dt>Team</dt>
-                    <dd>{team}</dd>
-                    <dt>Template</dt>
-                    <dd>python-http</dd>
-                    <dt>Environment</dt>
-                    <dd>dev</dd>
-                  </dl>
-                  <p>
-                    Submitting accepts a durable request. It does not promise
-                    deployment or bypass operator approval.
-                  </p>
-                </div>
-              )}
-            </>
-          ) : modal === "release" ? (
-            <div className="form-fields">
-              <p>
-                Release <strong>{service?.name}</strong> from generation{" "}
-                {service?.generation}. The executor may remain held after
-                acceptance.
-              </p>
-              <label>
-                Source commit
-                <input
-                  autoFocus
-                  value={commit}
-                  onChange={(e) => setCommit(e.target.value.trim())}
-                  placeholder="Full 40-character lowercase commit"
-                  maxLength={40}
-                />
-              </label>
-            </div>
-          ) : (
-            <div className="form-fields">
-              <div className="pending-notice">
-                <Info size={20} />
-                <p>
-                  This requests removal of <strong>{service?.name}</strong>.
-                  Acceptance does not establish removal. Shared infrastructure
-                  is outside this action.
-                </p>
-              </div>
-              <label>
-                Type the service name to confirm
-                <input
-                  autoFocus
-                  value={confirmName}
-                  onChange={(e) => setConfirmName(e.target.value)}
-                  placeholder={service?.name}
-                />
-              </label>
-            </div>
-          )}
-          {formError && (
-            <div className="form-error" role="alert">
-              {formError}
-              {pending && (
-                <p>
-                  The request identity has been retained. Inspect current state
-                  before creating another request.
-                </p>
-              )}
-            </div>
-          )}
-          <div className="modal-actions">
-            {modal === "new" && !pending && formStep > 0 ? (
-              <button onClick={() => setFormStep((x) => x - 1)} disabled={busy}>
-                <ArrowLeft size={14} />
-                Back
-              </button>
-            ) : (
-              <button onClick={() => setModal(null)} disabled={busy}>
-                Close
-              </button>
-            )}
-            {modal === "new" && !pending && formStep < 2 ? (
-              <button
-                className="primary"
-                disabled={formStep === 1 && (!validName(name) || !team)}
-                onClick={() => setFormStep((x) => x + 1)}
-              >
-                Continue
-                <ArrowRight size={14} />
-              </button>
-            ) : (
-              <button
-                className={modal === "delete" ? "danger" : "primary"}
-                disabled={
-                  busy ||
-                  (!pending && modal === "release" && !validCommit(commit)) ||
-                  (!pending &&
-                    modal === "delete" &&
-                    confirmName !== service?.name) ||
-                  !maySubmit
-                }
-                onClick={submit}
-              >
-                {busy
-                  ? "Submitting…"
-                  : pending
-                    ? "Retry exact request"
-                    : demo
-                      ? "Submit demo request"
-                      : "Submit request"}
-                <ArrowRight size={14} />
-              </button>
-            )}
-          </div>
-        </Modal>
+      {(modal === "new" || modal === "release" || modal === "delete") && (
+        <RequestDialog
+          kind={modal}
+          demo={demo}
+          service={service}
+          templates={templates}
+          teams={teams.filter((t) => t.role === "writer").map((t) => t.slug)}
+          pending={pending}
+          busy={busy}
+          error={formError}
+          maySubmit={maySubmit}
+          onClose={() => setModal(null)}
+          onSubmit={submit}
+        />
       )}
     </div>
   );

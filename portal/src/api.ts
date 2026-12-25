@@ -2,6 +2,8 @@ import { accessToken, expireSession } from "./auth";
 import { normalizeEvidence, normalizeHistory } from "./history";
 import { normalizeWorkflowEvents } from "./workflowEvents";
 import { normalizeArtifacts } from "./reportArtifacts";
+import { isApplication, normalizeTemplates } from "./templates";
+import type { Template } from "./templates";
 import type { Operation } from "./domain";
 import {
   normalizeOperation,
@@ -16,6 +18,11 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+}
+/** The API explains a refused setting in one sentence. A list of field errors is not for readers. */
+async function refusal(response: Response) {
+  const detail = (await response.json().catch(() => null))?.detail;
+  return typeof detail === "string" && detail.length <= 200 ? detail : null;
 }
 export async function request(
   path: string,
@@ -53,7 +60,8 @@ export async function request(
     };
     throw new ApiError(
       response.status,
-      messages[response.status] ??
+      (response.status === 422 && (await refusal(response))) ||
+        messages[response.status] ||
         "The API request failed. Keep the same request key.",
     );
   }
@@ -70,6 +78,11 @@ export async function workspaces(signal: AbortSignal): Promise<Workspace[]> {
   return data.some((x) => x?.id === "aws" && x.read_only === true)
     ? ["local", "aws"]
     : ["local"];
+}
+export async function availableTemplates(
+  signal: AbortSignal,
+): Promise<Template[]> {
+  return normalizeTemplates(await request("/v1/templates", signal));
 }
 export function apiFor(workspace: Workspace) {
   const prefix = workspace === "aws" ? "/v1/workspaces/aws" : "/v1";
@@ -151,6 +164,23 @@ export type PendingRequest = {
 const pendingKey = "idp.portal.pending-request";
 const servicePath =
   "/v1/services/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
+function validSettings(value: unknown) {
+  const entries =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.entries(value)
+      : null;
+  return (
+    !!entries &&
+    entries.length <= 20 &&
+    entries.every(
+      ([name, v]) =>
+        /^[a-z][a-z0-9_]{0,30}$/.test(name) &&
+        (typeof v === "boolean" ||
+          Number.isSafeInteger(v) ||
+          (typeof v === "string" && v.length > 0 && v.length <= 60)),
+    )
+  );
+}
 export function validMutation(x: {
   method: string;
   path: string;
@@ -161,16 +191,21 @@ export function validMutation(x: {
     !!b &&
     typeof b === "object" &&
     Object.keys(b).sort().join(",") === keys.sort().join(",");
-  if (x.method === "POST" && x.path === "/v1/services")
+  if (x.method === "POST" && x.path === "/v1/services") {
+    const fields = ["name", "team", "template", "environment"];
     return (
-      exact(["name", "team", "template", "environment"]) &&
-      typeof b!.name === "string" &&
-      validName(b!.name) &&
-      typeof b!.team === "string" &&
-      !!b!.team &&
-      b!.template === "python-http" &&
-      b!.environment === "dev"
+      typeof b?.template === "string" &&
+      validName(b.template) &&
+      (isApplication(b.template)
+        ? exact(fields)
+        : exact([...fields, "inputs"]) && validSettings(b.inputs)) &&
+      typeof b.name === "string" &&
+      validName(b.name) &&
+      typeof b.team === "string" &&
+      !!b.team &&
+      b.environment === "dev"
     );
+  }
   if (
     x.method === "POST" &&
     new RegExp("^" + servicePath + "/releases$").test(x.path)

@@ -13,6 +13,17 @@ const say = (change: Partial<Operation>, states?: Status[]) => {
 };
 
 describe("The sentence under the service name", () => {
+  it("passes on what an operator wrote when they said no", () => {
+    const refused = { ...base, state: "cancelled" };
+    expect(
+      requestSentence(refused, [], titles, "Use the shared machine instead"),
+    ).toBe(
+      "An operator did not approve this request: “Use the shared machine instead”",
+    );
+    expect(requestSentence(refused, [], titles)).toBe(
+      "This request was cancelled.",
+    );
+  });
   it("names the step only when the record names it", () => {
     expect(say({})).toBe("“Provision infrastructure” is in progress.");
     expect(say({ execution_step: "something_new" })).toBe(

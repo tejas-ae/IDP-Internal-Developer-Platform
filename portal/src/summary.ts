@@ -6,6 +6,7 @@ export function requestSentence(
   operation: Operation | null,
   states: Status[],
   titles: string[],
+  refusal?: string,
 ) {
   if (!operation) return "No request is loaded for this service.";
   const label = operationStatus(operation).label;
@@ -19,7 +20,9 @@ export function requestSentence(
         ? `This request stopped. “${titles[failed]}” needs attention.`
         : "This request stopped and needs attention.";
     case "Cancelled":
-      return "This request was cancelled.";
+      return refusal
+        ? `An operator did not approve this request: “${refusal}”`
+        : "This request was cancelled.";
     case "Awaiting operator":
       return "The request is saved. An operator has to start the work.";
     case "Needs reconciliation":

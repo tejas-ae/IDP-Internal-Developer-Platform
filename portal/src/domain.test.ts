@@ -6,14 +6,18 @@ import {
   demoServices,
 } from "./demo";
 import {
+  describeSteps,
   duration,
+  nodeFor,
   normalizeOperation,
   normalizeService,
   operationStatus,
   project,
   snapshotEvents,
   validCommit,
+  shownSteps,
   validName,
+  visibleSteps,
 } from "./domain";
 
 describe("Catalog facts and journey projection", () => {
@@ -68,6 +72,70 @@ describe("Catalog facts and journey projection", () => {
       "unknown",
     ]);
   });
+  describe("A service that only needs Terraform", () => {
+    const machine = "virtual-machine",
+      finished = demoOperations[4],
+      waiting = {
+        ...finished,
+        state: "accepted",
+        execution_step: "accepted",
+        delivery_status: "held",
+        finished_at: null,
+      };
+    it("has three steps, and no release", () => {
+      expect(visibleSteps("create", machine)).toEqual([0, 2, 5]);
+      expect(visibleSteps("delete", machine)).toEqual([0, 2, 5]);
+      expect(visibleSteps("release", machine)).toEqual([]);
+      expect(visibleSteps("release")).toEqual([0, 1, 3, 4, 5]);
+    });
+    it("waits for the operator at the step that needs one", () => {
+      for (const kind of ["create", "delete"])
+        expect(project({ ...waiting, kind }, machine)).toEqual([
+          "complete",
+          "unknown",
+          "waiting",
+          "unknown",
+          "unknown",
+          "unknown",
+        ]);
+    });
+    it("shows a running removal at the step that Terraform does", () => {
+      const removal = {
+        ...waiting,
+        kind: "delete",
+        state: "running",
+        execution_step: "provisioning",
+        delivery_status: "delivered",
+      };
+      expect(nodeFor(removal)).toBe(2);
+      expect(project(removal, machine)[2]).toBe("active");
+    });
+    it("counts the applied plan as recorded only when the result was taken", () => {
+      expect(project(finished, machine)).toEqual([
+        "complete",
+        "unknown",
+        "complete",
+        "unknown",
+        "unknown",
+        "complete",
+      ]);
+      const refused = { ...finished, state: "cancelled" };
+      expect(project(refused, machine)[2]).toBe("unknown");
+      expect(project(refused, machine)[5]).toBe("unknown");
+    });
+    it("explains each step for this kind of request", () => {
+      const create = describeSteps("create", machine),
+        remove = describeSteps("delete", machine);
+      expect(create[2].title).toBe("Provision infrastructure");
+      expect(create[2].description).toContain(
+        "creates what the template lists",
+      );
+      expect(remove[2].title).toBe("Remove the resources");
+      expect(remove[5].title).toBe("Verify resource absence");
+      expect(describeSteps("create")[2].description).toContain("scoped");
+      expect(describeSteps("delete")[2].title).toBe("Ordered service removal");
+    });
+  });
   it("gives terminal failures priority over a stale delivery flag", () =>
     expect(
       operationStatus({
@@ -76,6 +144,11 @@ describe("Catalog facts and journey projection", () => {
         delivery_status: "held",
       }).tone,
     ).toBe("failed"));
+  it("shows only acceptance and outcome for an unknown kind of request", () => {
+    expect(shownSteps("rename")).toEqual([0, 5]);
+    expect(shownSteps()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(shownSteps("delete", "virtual-machine")).toEqual([0, 2, 5]);
+  });
   it("does not map a new executor step onto an existing step", () =>
     expect(
       project({ ...demoOperations[0], execution_step: "future_step" }).slice(1),

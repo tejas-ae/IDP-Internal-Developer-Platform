@@ -1,6 +1,8 @@
 import { ArrowRight, Plus } from "lucide-react";
 import { dateLabel, operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
+import { templateTitle } from "./templates";
+import type { Template } from "./templates";
 import { Badge, StepGlyph } from "./ui";
 
 export function ServiceGrid({
@@ -12,6 +14,7 @@ export function ServiceGrid({
   connected,
   mayCreate,
   error,
+  templates,
   statesFor,
   onOpen,
   onNew,
@@ -26,6 +29,8 @@ export function ServiceGrid({
   connected: boolean;
   mayCreate: boolean;
   error: string;
+  templates: Template[];
+  /** One entry for each step that the current request has. */
   statesFor: (service: Service, operation: Operation | null) => Status[];
   onOpen: (service: Service) => void;
   onNew: () => void;
@@ -54,7 +59,7 @@ export function ServiceGrid({
                 >
                   <span className="card-line">
                     <span>
-                      {s.team} / {s.template}
+                      {s.team} / {templateTitle(s.template, templates)}
                     </span>
                     <span>Generation {s.generation}</span>
                   </span>
@@ -80,7 +85,9 @@ export function ServiceGrid({
                 <Plus size={30} strokeWidth={1.2} />
                 <strong>New service</strong>
                 <span className="card-health">
-                  Start with the maintained Python template
+                  {templates.length > 1
+                    ? `Choose from ${templates.length} kinds`
+                    : "Start with the web service"}
                 </span>
               </button>
             </li>
@@ -98,7 +105,7 @@ export function ServiceGrid({
           </h2>
           <p>
             {error ||
-              "Create your first service using the maintained Python template."}
+              "Choose what you need, answer a few questions and send the request."}
           </p>
           {!connected || mayCreate ? (
             <button

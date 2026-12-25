@@ -1,5 +1,6 @@
 import type { JourneyEvent, Operation, Service } from "./domain";
 import type { OperationEvidence } from "./history";
+import { APPLICATION, isApplication } from "./templates";
 import type { WorkflowEvents } from "./workflowEvents";
 
 export type ArchitectureMode = "systems" | "trust" | "resources";
@@ -223,21 +224,100 @@ const resources = [
     "Bind workload runtime access independently of build and runner identities.",
   ),
 ];
-export function architectureNodes(mode: ArchitectureMode) {
-  return mode === "resources" ? resources : nodes;
+// A Terraform service has a shorter way: no build, no Git and no cluster.
+const templateGuide = "docs/SERVICE_TEMPLATES.md";
+const terraformNodes: ArchitectureNode[] = [
+  ...nodes.slice(0, 3),
+  {
+    id: "operator",
+    title: "Operator & Terraform",
+    group: "Infrastructure",
+    role: "Read the exact plan, approve its checksum and apply that plan once.",
+    boundary:
+      "A personal and short AWS login on the operator's machine. The portal and the API have no cloud rights.",
+    limit:
+      "An approved plan is not a finished service. The comparison afterwards decides.",
+    guide: templateGuide,
+    stage: 2,
+    slot: 5,
+  },
+  {
+    id: "cloud",
+    title: "AWS resources",
+    group: "Infrastructure",
+    role: "Hold exactly what the template lists, tagged with the service.",
+    boundary:
+      "A plan is refused when it touches anything that the template does not list.",
+    limit: "This view has no live inventory of the account.",
+    guide: templateGuide,
+    stage: 2,
+    slot: 8,
+  },
+  {
+    id: "comparison",
+    title: "Comparison",
+    group: "Observation",
+    role: "Plan again and accept no difference. After a removal, accept only an empty AWS list.",
+    boundary: "Read only. A difference keeps the request open.",
+    limit:
+      "The result has a date. It does not establish what exists in AWS today.",
+    guide: templateGuide,
+    stage: 5,
+    slot: 7,
+  },
+];
+const terraformEdges: Record<"systems" | "trust", ArchitectureEdge[]> = {
+  systems: [
+    { from: "identity", to: "api", label: "Authenticated request" },
+    { from: "api", to: "catalog", label: "Durable acceptance" },
+    { from: "catalog", to: "operator", label: "Waits for an approval" },
+    { from: "operator", to: "cloud", label: "Approved plan only" },
+    { from: "cloud", to: "comparison", label: "Compare with the template" },
+  ],
+  trust: [
+    { from: "identity", to: "api", label: "Validate browser identity" },
+    { from: "api", to: "catalog", label: "Enforce team scope" },
+    { from: "catalog", to: "operator", label: "No cloud rights up to here" },
+    { from: "operator", to: "cloud", label: "Short personal login" },
+    { from: "cloud", to: "comparison", label: "Read only" },
+  ],
+};
+const terraformResources = [
+  {
+    ...resources.find((n) => n.id === "state")!,
+    guide: templateGuide,
+    slot: 3,
+  },
+  { ...resources.find((n) => n.id === "service")!, slot: 4 },
+  resource(
+    "template",
+    "AWS resources",
+    5,
+    templateGuide,
+    "Everything that the template lists, tagged with the service.",
+  ),
+];
+export function architectureNodes(
+  mode: ArchitectureMode,
+  template = APPLICATION,
+) {
+  if (isApplication(template)) return mode === "resources" ? resources : nodes;
+  return mode === "resources" ? terraformResources : terraformNodes;
 }
 export function architectureEdges(
   mode: ArchitectureMode,
   kind: string | null,
+  template = APPLICATION,
 ): ArchitectureEdge[] {
   if (mode === "resources")
-    return resources
+    return architectureNodes(mode, template)
       .filter((n) => n.id !== "service")
       .map((n) => ({
         from: "service",
         to: n.id,
         label: "Expected scope; ownership unverified",
       }));
+  if (!isApplication(template)) return terraformEdges[mode];
   if (mode === "trust")
     return [
       { from: "identity", to: "api", label: "Validate browser identity" },

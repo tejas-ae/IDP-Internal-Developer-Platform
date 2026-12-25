@@ -2,6 +2,8 @@ import { ArrowUpRight, GitBranch } from "lucide-react";
 import { dateLabel, duration, operationStatus } from "./domain";
 import type { Operation, Service } from "./domain";
 import type { OperationEvidence } from "./history";
+import { isApplication } from "./templates";
+import { Outputs } from "./StepDetails";
 import {
   currentReferences,
   currentRequest,
@@ -12,6 +14,8 @@ export function ServiceControlCenter({
   service,
   services,
   operation,
+  kind,
+  outputs,
   evidence,
   loading,
   error,
@@ -27,6 +31,9 @@ export function ServiceControlCenter({
   service: Service;
   services: Service[];
   operation: Operation | null;
+  /** The readable name of its template. */
+  kind: string;
+  outputs: { id: string; label: string; value: string }[];
   evidence: OperationEvidence | null;
   loading: boolean;
   error: string;
@@ -41,6 +48,7 @@ export function ServiceControlCenter({
 }) {
   const current = currentRequest(service, operation);
   const references = currentReferences(service, operation, evidence);
+  const application = isApplication(service.template);
   return (
     <section
       className="panel service-control"
@@ -81,7 +89,7 @@ export function ServiceControlCenter({
             <dt>Environment</dt>
             <dd>{service.environment}</dd>
             <dt>Template</dt>
-            <dd>{service.template}</dd>
+            <dd>{kind}</dd>
             <dt>Desired presence</dt>
             <dd>{service.desired_state}</dd>
             <dt>Desired generation</dt>
@@ -150,43 +158,63 @@ export function ServiceControlCenter({
             </p>
           )}
         </div>
-        <div>
-          <h3>Recorded source and image</h3>
-          <p className="muted small">
-            References belong to the current request result. They are not a
-            fresh workload readback.
-          </p>
-          {references.length ? (
-            <dl className="control-references">
-              {references.map((r) => (
-                <div key={r.id}>
-                  <dt>{r.label}</dt>
-                  <dd>
-                    <code>{r.value}</code>
-                    {r.href && (
-                      <a
-                        className="link"
-                        href={r.href}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Inspect executor source <ArrowUpRight size={12} />
-                      </a>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
+        {!application ? (
+          <div>
+            <h3>What you can use</h3>
+            {outputs.length ? (
+              <>
+                <p className="muted small">
+                  Recorded when the current request was finished.
+                </p>
+                <Outputs items={outputs} />
+              </>
+            ) : (
+              <p className="muted small">
+                {loading
+                  ? "Loading the recorded results…"
+                  : "Names and addresses appear here when a request is finished."}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div>
+            <h3>Recorded source and image</h3>
             <p className="muted small">
-              {loading
-                ? "Loading recorded references…"
-                : error
-                  ? "Recorded references unavailable."
-                  : "No recorded source or image references for this request."}
+              References belong to the current request result. They are not a
+              fresh workload readback.
             </p>
-          )}
-        </div>
+            {references.length ? (
+              <dl className="control-references">
+                {references.map((r) => (
+                  <div key={r.id}>
+                    <dt>{r.label}</dt>
+                    <dd>
+                      <code>{r.value}</code>
+                      {r.href && (
+                        <a
+                          className="link"
+                          href={r.href}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Inspect executor source <ArrowUpRight size={12} />
+                        </a>
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="muted small">
+                {loading
+                  ? "Loading recorded references…"
+                  : error
+                    ? "Recorded references unavailable."
+                    : "No recorded source or image references for this request."}
+              </p>
+            )}
+          </div>
+        )}
       </div>
       <details className="control-identities">
         <summary>Catalog and workflow identities</summary>
@@ -210,10 +238,12 @@ export function ServiceControlCenter({
         </dl>
       </details>
       <div className="actions">
-        <button onClick={onRelease} disabled={!canChange}>
-          <GitBranch size={15} />
-          Request release
-        </button>
+        {application && (
+          <button onClick={onRelease} disabled={!canChange}>
+            <GitBranch size={15} />
+            Request release
+          </button>
+        )}
         <button className="danger" onClick={onDelete} disabled={!canChange}>
           Request service deletion
         </button>

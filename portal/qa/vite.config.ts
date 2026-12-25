@@ -15,6 +15,7 @@ export default defineConfig({
       allow: [
         directory("./"),
         directory("../src"),
+        directory("../../templates"),
         directory("../node_modules"),
       ],
     },

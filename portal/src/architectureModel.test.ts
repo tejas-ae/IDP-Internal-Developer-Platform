@@ -86,6 +86,30 @@ describe("Architecture roles and bounded evidence", () => {
       }
     },
   );
+  it.each(["systems", "trust", "resources"] as ArchitectureMode[])(
+    "draws no build, Git or cluster for a service that only needs Terraform: %s",
+    (mode) => {
+      const nodes = architectureNodes(mode, "virtual-machine"),
+        ids = nodes.map((n) => n.id);
+      expect(new Set(nodes.map((n) => n.slot)).size).toBe(nodes.length);
+      for (const other of ["build", "git", "argo", "workflow", "repository"])
+        expect(ids).not.toContain(other);
+      const edges = architectureEdges(mode, "create", "virtual-machine");
+      expect(edges).toHaveLength(nodes.length - 1);
+      for (const edge of edges) {
+        expect(ids).toContain(edge.from);
+        expect(ids).toContain(edge.to);
+      }
+      for (const node of nodes)
+        expect(architectureGuide(node)).toMatch(/\/docs\/[A-Z_]+\.md$/);
+    },
+  );
+  it("puts the operator between the catalog and AWS", () => {
+    const edges = architectureEdges("trust", "create", "virtual-machine");
+    expect(edges.filter((e) => e.to === "cloud").map((e) => e.from)).toEqual([
+      "operator",
+    ]);
+  });
   it("keeps release outside the infrastructure-provisioning edge", () => {
     expect(
       architectureEdges("systems", "release").some((e) => e.to === "runner"),

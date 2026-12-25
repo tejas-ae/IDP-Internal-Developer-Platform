@@ -1,0 +1,139 @@
+/** Every kind of service is a folder under templates/. The form is built from its description. */
+type Common = { name: string; label: string; unit?: string };
+export type TemplateInput = Common &
+  (
+    | {
+        type: "choice";
+        default: string;
+        options: { value: string; label: string }[];
+      }
+    | { type: "number"; default: number; min: number; max: number }
+    | { type: "switch"; default: boolean }
+  );
+export type Template = {
+  name: string;
+  title: string;
+  summary: string;
+  cost: string;
+  removal: string;
+  delivery: "application" | "terraform";
+  inputs: TemplateInput[];
+  /** How many resources an approved plan creates. */
+  creates: number;
+};
+export type Setting = string | number | boolean;
+export type Settings = Record<string, Setting>;
+/** What is in the form right now. A number stays text until it is checked. */
+export type Draft = Record<string, string | boolean>;
+
+/** The web service is built and deployed. Everything else is finished when Terraform is. */
+export const APPLICATION = "python-http";
+export const isApplication = (template: string) => template === APPLICATION;
+
+const text = (value: unknown, limit = 160): value is string =>
+  typeof value === "string" && value.length > 0 && value.length <= limit;
+const whole = (value: unknown): value is number => Number.isSafeInteger(value);
+
+export function accepts(field: TemplateInput, value: unknown): boolean {
+  if (field.type === "switch") return typeof value === "boolean";
+  if (field.type === "number")
+    return whole(value) && value >= field.min && value <= field.max;
+  return field.options.some((option) => option.value === value);
+}
+function normalizeInput(value: unknown): TemplateInput {
+  const x = value as TemplateInput | null;
+  const known =
+    x?.type === "switch" ||
+    (x?.type === "number" && whole(x.min) && whole(x.max)) ||
+    (x?.type === "choice" &&
+      Array.isArray(x.options) &&
+      x.options.every((o) => text(o?.value, 60) && text(o.label)));
+  if (
+    !x ||
+    !known ||
+    !/^[a-z][a-z0-9_]{0,30}$/.test(x.name) ||
+    !text(x.label) ||
+    (x.unit !== undefined && !text(x.unit, 40)) ||
+    !accepts(x, x.default)
+  )
+    throw Error("Unsupported template form");
+  return x;
+}
+export function normalizeTemplates(value: unknown): Template[] {
+  if (!Array.isArray(value) || value.length > 100)
+    throw Error("Unsupported template list");
+  const templates = value.map((x): Template => {
+    if (
+      !/^[a-z][a-z0-9-]{1,39}$/.test(x?.name) ||
+      ![x.title, x.summary, x.cost, x.removal].every((v) => text(v)) ||
+      x.delivery !== (isApplication(x.name) ? "application" : "terraform") ||
+      !Array.isArray(x.inputs) ||
+      !whole(x.creates)
+    )
+      throw Error("Unsupported template");
+    const { name, title, summary, cost, removal, delivery, creates } = x;
+    const inputs: TemplateInput[] = x.inputs.map(normalizeInput);
+    return { name, title, summary, cost, removal, delivery, inputs, creates };
+  });
+  if (new Set(templates.map((t) => t.name)).size !== templates.length)
+    throw Error("Repeated template");
+  return templates;
+}
+
+const files = import.meta.glob<{ name: string; title: string; creates: [] }>(
+  "../../templates/*/template.json",
+  { eager: true, import: "default" },
+);
+/** The same files that the API reads. The demo uses them, and they give a service its readable name. */
+export const bundledTemplates = normalizeTemplates(
+  Object.values(files)
+    .map((file) => ({ ...file, creates: file.creates.length }))
+    .sort(
+      (a, b) =>
+        Number(isApplication(b.name)) - Number(isApplication(a.name)) ||
+        a.title.localeCompare(b.title),
+    ),
+);
+/** What every version of the API can create. */
+export const webService = bundledTemplates.filter((t) => isApplication(t.name));
+
+export function templateTitle(name: string, templates: Template[] = []) {
+  return (
+    [...templates, ...bundledTemplates].find((t) => t.name === name)?.title ??
+    name
+  );
+}
+export function startingDraft(template: Template): Draft {
+  return Object.fromEntries(
+    template.inputs.map((field) => [
+      field.name,
+      typeof field.default === "number" ? `${field.default}` : field.default,
+    ]),
+  );
+}
+/** One checked value, or null while the form holds something that is not offered. */
+export function readSetting(field: TemplateInput, draft: Draft) {
+  const raw = draft[field.name];
+  const value =
+    field.type === "number" && typeof raw === "string"
+      ? /^\d{1,7}$/.test(raw.trim())
+        ? Number(raw)
+        : null
+      : raw;
+  return accepts(field, value) ? (value as Setting) : null;
+}
+export function readSettings(template: Template, draft: Draft) {
+  const settings: Settings = {};
+  for (const field of template.inputs) {
+    const value = readSetting(field, draft);
+    if (value === null) return null;
+    settings[field.name] = value;
+  }
+  return settings;
+}
+export function settingText(field: TemplateInput, value: Setting) {
+  if (field.type === "switch") return value ? "Yes" : "No";
+  if (field.type === "choice")
+    return field.options.find((o) => o.value === value)?.label ?? `${value}`;
+  return [value, field.unit].filter((part) => part !== undefined).join(" ");
+}

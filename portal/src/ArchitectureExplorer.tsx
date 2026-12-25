@@ -15,6 +15,7 @@ import {
   scopedArchitectureRequest,
 } from "./architectureModel";
 import type { ArchitectureMode } from "./architectureModel";
+import { isApplication } from "./templates";
 
 const perspectives: [ArchitectureMode, string][] = [
   ["systems", "Systems"],
@@ -49,9 +50,9 @@ export function ArchitectureExplorer({
     [relation, setRelation] = useState<number | null>(null);
   const inspector = useRef<HTMLHeadingElement>(null),
     [inspection, setInspection] = useState(0);
-  const nodes = architectureNodes(mode),
+  const nodes = architectureNodes(mode, service?.template),
     request = scopedArchitectureRequest(service, operation),
-    edges = architectureEdges(mode, request?.kind ?? null);
+    edges = architectureEdges(mode, request?.kind ?? null, service?.template);
   const node = nodes.find((n) => n.id === selected) ?? nodes[0],
     related = relatedArchitectureEvents(node, request, history),
     references = architectureReferences(request, evidence);
@@ -265,7 +266,9 @@ export function ArchitectureExplorer({
           <p className="panel-foot">
             {mode === "resources"
               ? "Expected scope only. Native identifiers, incarnations, ownership bindings and presence are not supplied by this API. No resource names are synthesized."
-              : "Roles may appear outside the selected operation's path. Release does not introduce a provisioning edge. Trust relations describe the design; their present effectiveness is not established here."}
+              : service && !isApplication(service.template)
+                ? "This kind of service needs no build, no Git publication and no cluster. Trust relations describe the design; their present effectiveness is not established here."
+                : "Roles may appear outside the selected operation's path. Release does not introduce a provisioning edge. Trust relations describe the design; their present effectiveness is not established here."}
           </p>
         </section>
         <aside
