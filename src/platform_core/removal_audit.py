@@ -102,7 +102,10 @@ class RemovalAudit:
         found = set()
         for root in ROOTS:
             for row in json.loads((self.prepared / (root + ".tfstate")).read_text())["resources"]:
-                found.update(i["attributes"].get("arn") for i in row["instances"])
+                # The link between a cluster account and its role has no plain "arn".
+                found.update(
+                    i["attributes"].get(name) for i in row["instances"] for name in ("arn", "association_arn")
+                )
         return found
 
     def cluster_left(self):

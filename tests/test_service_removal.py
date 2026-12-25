@@ -143,9 +143,11 @@ class World:
             "aws_vpc_security_group_ingress_rule.application": {},
             "aws_vpc_security_group_egress_rule.application": {},
         }
+        # The only tagged resource whose saved state has no plain "arn".
+        linked = {"aws_eks_pod_identity_association.runner": {"association_arn": "association-" + SID}}
         files = {"catalog.dump": "dump", "service-history.bundle": "bundle"}
         for root in ROOTS:
-            rows = attributes if root == "routing" else {}
+            rows = {"routing": attributes, "identity": linked}.get(root, {})
             files[root + ".tfstate"] = json.dumps(
                 {
                     "version": 4,
@@ -338,7 +340,7 @@ class World:
         # The real index still lists deleted resources for a while.
         return {"ResourceTagMappingList": [{"ResourceARN": a} for a in self.tagged]}
 
-    tagged = ("lb-" + SID, "app-" + SID)
+    tagged = ("lb-" + SID, "app-" + SID, "association-" + SID)
 
     def routed(self, prefix, options, key, kind):
         wanted = options.get(key)
