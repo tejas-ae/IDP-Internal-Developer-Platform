@@ -2056,3 +2056,16 @@ Reader-fix source d546ec2 passes complete verification: 5,080 Python, 49 Terrafo
 Two original scoped-client setups take 4.491/5.086 seconds. Six measured GETs range from 1.307 to 1.964 seconds; an illustrative twelve-GET model is 19.163 seconds against the unchanged 30-second handshake bound. Both local budgets stay prepared. The six-deep retained ancestry excludes the proposed seventh incarnation, live TLS/token exchange, scheduling, full operator/mailbox/probe work, grant lifetime and variance. This is not real startup proof or a changed deadline.
 
 Write only a private scope review, not approval/entry/execution. All 25 catalog snapshots, 162 retained pins and 418 runtime inputs remain unchanged; prospective writer/creation paths remain absent. Keep main pinned to d546ec2 because holding-job dispatch requires that exact source; publish this documentation/evidence-only review separately. Preserve every failed history. A reviewed execution entry, current matching checks and explicit owner approval remain. No live retry, credentials, policy/cache update, proof admission, resource deletion or teardown occurs. [Exact scope and evidence](FINAL_WRITER_REVIEW.md).
+
+
+## Correct the test that stopped main's checks
+
+Date: December 24, 2026, America/New_York.
+
+The [hosted run](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) of `7a764a4` failed one of 4,730 unit tests with `delete_guard_stale_observation`. The retained-holder test stamped a simulated read with the real time while the check used a clock frozen during setup. Setup takes about four seconds and the guard refuses an observation more than five seconds ahead, so a slower machine failed. The simulated read now uses the frozen clock. The freshness limits in the platform are unchanged. With three copies of each version running together, the earlier test failed three times and the corrected one passed three times.
+
+Bring over the reusable part of `d397e12`. `WriterOperatorCatalog.inspect()` cleared its binding before reading the database, so a guard that arrived during the read stopped with `writer_operator_original_binding_required`. The binding now changes only after the new one validates, a failed inspection still clears it, and a lock covers each inspection and guard. A new test reproduces that error on the earlier source. The last live writer attempt ended with the same code, but its records do not show whether this race was the cause.
+
+Ten catalog maintenance cases need PostgreSQL but had no integration label, so the unit run failed on a machine without a server. They now run with the database tests. The package metadata now declares Apache 2.0, matching LICENSE and the README. The status, acceptance and architecture pages describe the November 29 teardown, the built portal and the missing AWS side of service removal.
+
+All 4,722 unit cases pass offline at `7b30829` in 14 minutes 56 seconds with five workers. Lint and formatting pass. Terraform, portal, deployment and migration files are unchanged. The 538 database tests and 28 container checks have not run for this source, so it still needs a complete hosted run. No AWS request, provisioning or live writer attempt occurs.
