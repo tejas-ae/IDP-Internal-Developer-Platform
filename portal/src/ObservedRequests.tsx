@@ -42,9 +42,11 @@ export function ObservedRequests({
       </div>
       <p className="panel-foot">
         {demo && "Illustrative demo records. "}
-        {loaded.length} current request snapshots loaded for {services.length}{" "}
-        services on this catalog page. Other services may have unread requests.
-        This is not a global request feed.
+        {loaded.length} current request{" "}
+        {loaded.length === 1 ? "snapshot" : "snapshots"} loaded for{" "}
+        {services.length} {services.length === 1 ? "service" : "services"} on
+        this catalog page. Other services may have unread requests. This is not
+        a global request feed.
       </p>
       <div className="events">
         {shown.map((o) => {

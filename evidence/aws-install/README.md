@@ -14,6 +14,7 @@ On December 25, 2026 the platform was built again in an empty AWS account with t
 | Argo CD | Three workloads limited to their namespaces, with a read-only deploy key | [Install](aws-gitops-install.json) |
 | Routing | A controller that can register targets but cannot create load balancers or change security groups | [Install](public-routing-install.json) |
 | First service | Five checks: the runner provisions it, the hosted build is admitted and published to Git, the public address serves exactly that image, and the workflow returns the observed result | [Create](aws-create-check.json) |
+| Second release | Twelve checks: a new commit becomes generation 2 of the same service, the public address serves its image, and a worker that is stopped on purpose finishes its own request after a restart. The repository, roles, service and route are the same as before, and so is the record of the create | [Release](aws-release-check.json) |
 
 The namespace, storage class, disk and image repository of the optional check are removed again.
 
@@ -46,10 +47,11 @@ The namespace, storage class, disk and image repository of the optional check ar
 | Create the routing controller's identity | 07:16:30 | 8 | done |
 | Install the routing controller | 07:16:38 | 30 | done |
 | Create the first service, from the request to the verified endpoint | 08:49:33 | 468 | done |
+| Ship the second release, with a worker stopped on purpose | 10:31:55 | 105 | done |
 
 It took 26 minutes from creating the bucket to the installed routing controller, 17 of them for the network and the cluster. The 24 commands up to that point ran one after another, and each of the five Terraform plans was read before it was applied. The plan for the bucket was made a few minutes earlier and is not in the table. The first service then had to wait until the checks of `main` were finished.
 
-From the accepted request to the verified result, the first service took 7 minutes and 30 seconds. About half of that is the hosted build and the wait for the new load balancer. All of these are single runs, not a promise.
+From the accepted request to the verified result, the first service took 7 minutes and 30 seconds. About half of that is the hosted build and the wait for the new load balancer. The second release took 1 minute and 10 seconds, because everything except the image already existed. All of these are single runs, not a promise.
 
 ## What this does not show
 

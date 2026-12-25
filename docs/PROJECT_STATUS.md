@@ -4,19 +4,19 @@
 
 Updated December 25, 2026.
 
-**The platform runs in a new AWS account, with its first service.** Everything was created on December 25, 2026 with the [install guide](AWS_INSTALL.md), and every step worked on the first attempt. [Reports and times](../evidence/aws-install/README.md). The second release is next. The earlier demonstration environment was torn down on November 29.
+**The platform runs in a new AWS account, with a service in its second release.** Everything was created on December 25, 2026 with the [install guide](AWS_INSTALL.md), and every step worked on the first attempt. [Reports and times](../evidence/aws-install/README.md). Next are the live writer check and the ordered removal. Each needs its own approval. The earlier demonstration environment was torn down on November 29.
 
 | Area | State | Evidence |
 | --- | --- | --- |
 | Identity, API, catalog and workflow recovery | Implemented | Local and automated checks |
 | AWS foundations | Running in the new account since December 25 | [Rebuild](../evidence/aws-install/README.md) |
-| Service create and second release | Verified in two earlier accounts. In the new account the first service is created and verified, and the release is next | [Create](../evidence/aws-rebuild/service-create/README.md) · [Release](../evidence/aws-rebuild/service-release/README.md) |
+| Service create and second release | Verified in the new account, as in the two before it | [Create](../evidence/aws-install/aws-create-check.json) · [Release](../evidence/aws-install/aws-release-check.json) |
 | Developer portal | Implemented | [Portal checks](../evidence/developer-portal/README.md) |
 | Writer denial | Implemented and simulated. No live attempt reached a denial check | [Acceptance tracker](COMPLETION.md) |
 | Terraform state-lock handoff | Implemented and tested with a real catalog and a simulated S3 lock. Not used live yet | [Lock handoff](STATE_LOCK_HANDOFF.md) |
 | Ordered service removal | Implemented for AWS, with a separate check for leftovers. Tested with a real catalog and a simulated account. No live service has been removed | [Service removal](SERVICE_REMOVAL.md) |
 
-The complete hosted checks pass for the current source: 5,747 Python, 49 Terraform and 28 container checks at `42d3169` in run [51739240600](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51739240600), and the [portal checks](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51739240285). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
+The complete hosted checks pass for the current source: 5,747 Python, 49 Terraform and 28 container checks on `main` at `043addd` in run [51759388406](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51759388406), and the [portal checks](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51759374049). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
 
 ## Checkpoints before the teardown
 

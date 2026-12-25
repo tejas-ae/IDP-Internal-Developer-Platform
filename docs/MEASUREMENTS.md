@@ -148,3 +148,16 @@ Source `6045290`, fixture `9fe8ac1f4aa0`, December 25, 2026. One actual create o
 | Whole command | 468 | Including its own preconditions and the report |
 
 The November create has the same first two boundaries with 353.726 and 268.740 seconds. The runs differ in account, date and hosted runner, so they show the range of two samples and no trend. Active human time was not measured. [Report](../evidence/aws-install/aws-create-check.json)
+
+## Second release in the third account
+
+Source `043addd`, fixture `9fe8ac1f4aa0`, December 25, 2026. One release of the service that the create above left running, with one worker stopped on purpose.
+
+| Interval | Seconds | October | November | Boundary |
+| --- | ---: | ---: | ---: | --- |
+| Request to verified result | 69.834 | 68.684 | 70.366 | Catalog acceptance through the catalog's successful result, before the recovery |
+| Publication to original result | 88.262 | 87.783 | 89.110 | Before the hosted build is dispatched through the original workflow result, with the recovery |
+| Recovery | 15.806 | 15.893 | 15.756 | Start of the replacement worker through the original result, including timeouts and retries |
+| Deployment to public answer | 12.712 | 12.991 | not recorded | Application submission through the expected version at the public address |
+
+The three releases use the same boundaries and the same kind of service in three accounts. They lie within two seconds of each other. That is a stable path in three single runs, not a distribution and not a limit that a user can rely on. Active human time was not measured. [Report](../evidence/aws-install/aws-release-check.json)

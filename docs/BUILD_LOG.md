@@ -2187,3 +2187,16 @@ The complete checks passed on `main` at `6045290` in [65 minutes](https://github
 It took 7 minutes and 30 seconds from the accepted request to the verified result. The restricted runner created the repository and identities, [GitHub Actions built the image](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51758368804), Git received the digest, Argo CD started the Pod, and a new load balancer made it public. The address answered with the expected version and image. In November the same boundaries took 5 minutes and 54 seconds. Two runs say nothing about a trend.
 
 The portal showed the request while it was running and the recorded result afterwards, signed in through its normal client.
+
+
+## Ship the second release in the new account
+
+Date: December 25, 2026, America/New_York.
+
+`main` passed its complete checks a second time, at `043addd` in [53 minutes](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51759388406). That commit became generation 2 of the running service. All twelve checks passed on the first attempt. [Report](../evidence/aws-install/aws-release-check.json)
+
+The accepted request had its verified result after 70 seconds. The release provisioned nothing: repository, roles, service and public route have the same identities as after the create, and the record of the create did not change. The check stops the worker right after it saved the result. A new worker finished the original request 16 seconds later without doing the work again.
+
+The same path took 68.7 seconds in October and 70.4 in November, in two other accounts.
+
+One thing was not the platform's doing. The laptop that runs the commands fell asleep between the steps. No running step was interrupted, so only waiting time was lost. A permanent installation needs a machine that stays awake.
