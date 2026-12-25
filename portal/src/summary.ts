@@ -30,6 +30,8 @@ export function requestSentence(
       return active >= 0
         ? `“${titles[active]}” is in progress.`
         : "The workflow is running. This view does not know the exact step.";
+    case "Starting":
+      return "The platform has taken this request and prepares its infrastructure. The rest follows by itself.";
     case "Accepted":
       return `The request is saved. Nobody has started the work yet. ${waiting(operation)}`;
     default:

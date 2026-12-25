@@ -104,6 +104,58 @@ describe("Operation evidence boundary", () => {
       "Recorded executor source",
     );
   });
+  const record = (key: string, value: string, label = "Machine ID") => ({
+    id: `${operation.id}:${key}`,
+    label,
+    value,
+    kind: "anything",
+    node: null,
+    recorded_at: null as string | null,
+    href: null as string | null,
+  });
+  const withRecords = (...records: object[]) => ({ ...evidence(), records });
+  it("shows what a finished service gives its owner, in the words of the template", () => {
+    const shown = normalizeEvidence(
+      withRecords(record("output_instance_id", "i-0123456789abcdef0")),
+      operation,
+    ).records[0];
+    expect(shown).toMatchObject({
+      label: "Machine ID",
+      value: "i-0123456789abcdef0",
+      kind: "output",
+      node: 5,
+    });
+  });
+  it("shows why an operator refused a request, with its date", () => {
+    const reason = {
+      ...record("reason", "Use the shared machine instead", "any label"),
+      recorded_at: "2026-10-20T01:00:00Z",
+    };
+    expect(
+      normalizeEvidence(withRecords(reason), operation).records[0],
+    ).toMatchObject({ label: "Why it was refused", kind: "catalog", node: 5 });
+    expect(() =>
+      normalizeEvidence(
+        withRecords({ ...reason, recorded_at: null }),
+        operation,
+      ),
+    ).toThrow();
+  });
+  it.each([
+    ["a link", { href: "https://untrusted.invalid" }],
+    ["an empty value", { value: "" }],
+    ["a very long value", { value: "x".repeat(401) }],
+    ["no label", { label: "" }],
+    ["a strange name", { id: `${operation.id}:output_../x` }],
+    ["another operation", { id: "other:output_instance_id" }],
+  ])("refuses a result with %s", (_, change) =>
+    expect(() =>
+      normalizeEvidence(
+        withRecords({ ...record("output_instance_id", "i-0"), ...change }),
+        operation,
+      ),
+    ).toThrow(),
+  );
   it("refuses a private or arbitrary source destination", () => {
     const response = evidence();
     response.records[0].href = "https://untrusted.invalid/token";

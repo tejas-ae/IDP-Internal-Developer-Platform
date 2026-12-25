@@ -8,6 +8,37 @@ import { OperationArtifacts } from "./OperationArtifacts";
 const tabs = ["Overview", "Activity", "Technical", "Evidence"];
 type Read<T> = { value: T | null; loading: boolean; error: string };
 
+/** The names and addresses that a finished service gives its owner. */
+export function Outputs({
+  items,
+}: {
+  items: { id: string; label: string; value: string }[];
+}) {
+  return (
+    <dl className="facts outputs">
+      {items.map((item) => (
+        <div key={item.id}>
+          <dt>{item.label}</dt>
+          <dd>
+            {/^https?:\/\//.test(item.value) ? (
+              <a
+                className="link"
+                href={item.value}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {item.value}
+              </a>
+            ) : (
+              <code>{item.value}</code>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function StepDetails({
   step,
   number,
@@ -20,6 +51,7 @@ export function StepDetails({
   operation,
   demo,
   evidence,
+  outputs,
   artifacts,
   repository,
   onTab,
@@ -36,6 +68,7 @@ export function StepDetails({
   operation: Operation | null;
   demo: boolean;
   evidence: Read<OperationEvidence>;
+  outputs: { id: string; label: string; value: string }[];
   artifacts: Read<ArtifactView>;
   repository: string;
   onTab: (tab: string) => void;
@@ -99,6 +132,12 @@ export function StepDetails({
                 <h3>Done when</h3>
                 <p>{condition}</p>
               </div>
+              {step === 5 && outputs.length > 0 && (
+                <div className="wide">
+                  <h3>What you can use</h3>
+                  <Outputs items={outputs} />
+                </div>
+              )}
               <p className="fine">
                 {demo
                   ? "An illustrative example. The timeline belongs to demo playback."

@@ -12,7 +12,7 @@ export type EvidenceRecord = {
   id: string;
   label: string;
   value: string;
-  kind: "catalog" | "source" | "reference";
+  kind: "catalog" | "source" | "reference" | "output";
   node: number | null;
   recorded_at: string | null;
   href: string | null;
@@ -95,7 +95,12 @@ const labels: Record<string, string> = {
   executor_source: "Recorded executor source",
   application_revision: "Recorded application revision",
   image_digest: "Recorded image digest",
+  reason: "Why it was refused",
 };
+/** What a developer needs to use a finished service. Its words come from the template. */
+const output = /^output_[a-z][a-z0-9_]{0,30}$/;
+const plain = (value: unknown, limit: number): value is string =>
+  typeof value === "string" && value.length > 0 && value.length <= limit;
 const sourceRepo =
   "https://github.com/tejas-ae/IDP-Internal-Developer-Platform";
 export function normalizeEvidence(
@@ -111,23 +116,45 @@ export function normalizeEvidence(
     x.coverage !== "catalog_summary" ||
     !timestamp(x.observed_at) ||
     !Array.isArray(x.records) ||
-    x.records.length > 6
+    x.records.length > 30
   )
     throw Error("Unsupported operation evidence");
   const seen = new Set<string>();
   const records = x.records.map((r): EvidenceRecord => {
     const key =
       typeof r?.id === "string" ? r.id.slice(operation.id.length + 1) : "";
-    const catalog = key === "acceptance" || key === "outcome";
+    if (output.test(key)) {
+      if (
+        r.id !== `${operation.id}:${key}` ||
+        seen.has(key) ||
+        !plain(r.label, 160) ||
+        !plain(r.value, 400) ||
+        r.href !== null
+      )
+        throw Error("Unsupported result");
+      seen.add(key);
+      return {
+        id: r.id,
+        label: r.label,
+        value: r.value,
+        kind: "output",
+        node: 5,
+        recorded_at: null,
+        href: null,
+      };
+    }
+    const catalog = ["acceptance", "outcome", "reason"].includes(key);
     const validValue =
       key === "acceptance"
         ? r.value === "accepted"
         : key === "outcome"
           ? ["succeeded", "failed", "cancelled"].includes(r.value)
-          : typeof r.value === "string" &&
-            (key === "image_digest"
-              ? /^sha256:[a-f0-9]{64}$/.test(r.value)
-              : /^[a-f0-9]{40}$/.test(r.value));
+          : key === "reason"
+            ? plain(r.value, 300)
+            : typeof r.value === "string" &&
+              (key === "image_digest"
+                ? /^sha256:[a-f0-9]{64}$/.test(r.value)
+                : /^[a-f0-9]{40}$/.test(r.value));
     if (
       !Object.hasOwn(labels, key) ||
       r.id !== `${operation.id}:${key}` ||
@@ -145,7 +172,7 @@ export function normalizeEvidence(
       label: labels[key],
       value: r.value,
       kind: catalog ? "catalog" : href ? "source" : "reference",
-      node: key === "acceptance" ? 0 : key === "outcome" ? 5 : null,
+      node: key === "acceptance" ? 0 : catalog ? 5 : null,
       recorded_at: catalog ? r.recorded_at : null,
       href,
     };

@@ -359,6 +359,9 @@ function WorkspaceApp({
     demo && service?.id === demoServices[0].id
       ? demoProjection(replay ? cursor : demoEvents.length - 1)
       : project(operation);
+  const outputs = demo
+    ? []
+    : (evidence.value?.records.filter((r) => r.kind === "output") ?? []);
   const activeEvents: JourneyEvent[] =
     demo && service?.id === demoServices[0].id
       ? demoEvents.slice(0, replay ? cursor + 1 : demoEvents.length)
@@ -1182,6 +1185,7 @@ function WorkspaceApp({
               operation={operation}
               demo={demo}
               evidence={evidence}
+              outputs={outputs}
               artifacts={artifacts}
               repository={repo}
               onTab={setTab}

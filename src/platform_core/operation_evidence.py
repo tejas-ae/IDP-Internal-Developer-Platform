@@ -4,6 +4,7 @@ import re
 from datetime import UTC, datetime
 
 SOURCE_REPOSITORY = "https://github.com/tejas-ae/IDP-Internal-Developer-Platform"
+ADDRESS = re.compile(r"http://[a-z0-9-]+(\.[a-z0-9-]+)*(:[0-9]{1,5})?/health/ready")
 
 
 def operation_evidence(operation: dict) -> dict:
@@ -42,6 +43,10 @@ def operation_evidence(operation: dict) -> dict:
         # Only the executor revision belongs to this repository. Application source may not.
         href = f"{SOURCE_REPOSITORY}/commit/{value}" if key == "executor_source" else None
         record(key, label, value, "source" if href else "reference", href=href)
+    # Where a finished web service answers. Only its team can read this record.
+    endpoint = result.get("endpoint")
+    if operation["state"] == "succeeded" and isinstance(endpoint, str) and ADDRESS.fullmatch(endpoint):
+        record("output_address", "Address", endpoint.removesuffix("/health/ready"), "output", 5)
 
     return {
         "operation_id": operation_id,

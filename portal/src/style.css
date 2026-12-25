@@ -596,9 +596,14 @@ button.mobile-menu {
 .two p {
   color: var(--ink-2);
 }
-.two > .fine {
+.two > :is(.fine, .wide) {
   grid-column: 1 / -1;
+}
+.two > .fine {
   color: var(--ink-3);
+}
+.outputs {
+  margin-top: 8px;
 }
 .detail-event,
 .evidence-record,
@@ -938,11 +943,15 @@ button.mobile-menu {
   grid-template-columns: minmax(116px, 2fr) minmax(0, 3fr);
   font-size: 0.9375rem;
 }
-:is(.facts, .control-facts, .artifact-fields, .review dl) > :is(dt, dd) {
+.facts > div,
+.review dl > div {
+  display: contents;
+}
+:is(.facts, .control-facts, .artifact-fields, .review dl) :is(dt, dd) {
   padding: 9px 0;
   border-top: 1px solid var(--line);
 }
-:is(.facts, .control-facts, .artifact-fields, .review dl) > dt {
+:is(.facts, .control-facts, .artifact-fields, .review dl) dt {
   padding-right: 16px;
   color: var(--ink-2);
 }

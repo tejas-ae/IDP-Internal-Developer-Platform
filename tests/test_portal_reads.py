@@ -1,6 +1,7 @@
 """The new read models use an isolated catalog, never a retained service."""
 
 import json
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import psycopg
@@ -177,3 +178,35 @@ def test_evidence_route_projects_only_recorded_safe_fields(client, catalog_setti
 )
 def test_history_rejects_unbounded_or_invalid_pages(client, headers, query):
     assert client.get(f"/v1/services/{uuid4()}/operations?{query}", headers=headers).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "state,endpoint,shown",
+    [
+        (
+            "succeeded",
+            "http://idp-1.us-east-1.elb.amazonaws.com/health/ready",
+            "http://idp-1.us-east-1.elb.amazonaws.com",
+        ),
+        ("succeeded", "http://127.0.0.1:8080/health/ready", "http://127.0.0.1:8080"),
+        ("running", "http://idp-1.us-east-1.elb.amazonaws.com/health/ready", None),
+        ("succeeded", "http://user:secret@idp.example/health/ready", None),
+        ("succeeded", "javascript:alert(1)//health/ready", None),
+        ("succeeded", "http://idp.example/health/ready?token=secret", None),
+        ("succeeded", None, None),
+    ],
+)
+def test_the_team_sees_where_its_finished_service_answers(state, endpoint, shown):
+    now = datetime(2026, 12, 25, tzinfo=UTC)
+    operation = {
+        "id": "o",
+        "service_id": "s",
+        "generation": 1,
+        "state": state,
+        "accepted_at": now,
+        "finished_at": now if state == "succeeded" else None,
+        "requested_source_commit": None,
+        "result": {"endpoint": endpoint},
+    }
+    found = [r for r in operation_evidence(operation)["records"] if r["kind"] == "output"]
+    assert [r["value"] for r in found] == ([shown] if shown else [])
