@@ -20,6 +20,21 @@ from platform_api.auth import TokenVerifier
 from platform_core.admin import initialize, seed_local
 from platform_core.config import Settings
 
+
+def pytest_addoption(parser):
+    parser.addoption("--part", default="1/1", help="N/M: every Mth test, beginning with the Nth")
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config, items):
+    """Several machines share the tests. Neighbours are often equally slow, so they go to different ones."""
+    part, parts = map(int, config.getoption("--part").split("/"))
+    mine = items[part - 1 :: parts]
+    if len(mine) != len(items):
+        config.hook.pytest_deselected(items=[item for i, item in enumerate(items) if i % parts != part - 1])
+        items[:] = mine
+
+
 ROOT = Path(__file__).resolve().parents[1]
 DEVELOPER = "a7912dd0-4c7d-4261-b61a-d31d737eb29d"
 OUTSIDER = "3dc8fd79-3502-447e-9d8b-931bf6eceb63"
