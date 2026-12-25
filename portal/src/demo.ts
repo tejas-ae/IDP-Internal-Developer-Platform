@@ -15,6 +15,15 @@ export const demoServices: Service[] = [
   desired_state: i === 2 ? "absent" : "present",
   observed_health: i === 1 ? "healthy" : null,
   observed_at: i === 1 ? "2026-10-16T14:23:00Z" : null,
+  health_check:
+    i === 1
+      ? {
+          status: "healthy",
+          checked_at: new Date().toISOString(),
+          since: "2026-10-16T14:23:00Z",
+          generation: 2,
+        }
+      : null,
   created_at: start,
   operation_id: `10000000-0000-4000-8000-00000000000${i + 1}`,
 }));

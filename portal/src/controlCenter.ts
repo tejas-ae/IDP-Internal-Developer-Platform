@@ -11,6 +11,47 @@ export function currentRequest(service: Service, operation: Operation | null) {
     ? operation
     : null;
 }
+/** The current request as far as the list of services describes it. Enough for its status. */
+export function listedRequest(service: Service): Operation | null {
+  const {
+    operation_id: id,
+    operation_kind: kind,
+    operation_state: state,
+    operation_accepted_at: accepted_at,
+  } = service;
+  return id && kind && state && accepted_at
+    ? {
+        id,
+        kind,
+        state,
+        accepted_at,
+        service_id: service.id,
+        generation: service.generation,
+        finished_at: service.operation_finished_at ?? null,
+        execution_step: service.operation_step ?? "unknown",
+        delivery_status: service.operation_delivery ?? "unknown",
+        dispatch_state: "unknown",
+        delivery_attempts: 0,
+        delivery_error: null,
+        workflow_id: null,
+        workflow_run_id: null,
+        requested_source_commit: null,
+      }
+    : null;
+}
+/** One current request for every service, newest first. An opened one is known in full. */
+export function currentRequests(services: Service[], operations: Operation[]) {
+  return services
+    .flatMap(
+      (s) =>
+        operations.find(
+          (o) => o.service_id === s.id && o.generation === s.generation,
+        ) ??
+        listedRequest(s) ??
+        [],
+    )
+    .sort((a, b) => Date.parse(b.accepted_at) - Date.parse(a.accepted_at));
+}
 export function loadedRequests(services: Service[], operations: Operation[]) {
   const ids = new Set<string>();
   return operations.filter((operation) => {
@@ -25,7 +66,8 @@ export function matchesRequest(operation: Operation, filter: RequestFilter) {
   const label = operationStatus(operation).label;
   return (
     filter === "all" ||
-    (filter === "operator" && label === "Awaiting operator") ||
+    (filter === "operator" &&
+      ["Awaiting operator", "Accepted"].includes(label)) ||
     (filter === "attention" &&
       ["Failed", "Needs reconciliation"].includes(label))
   );

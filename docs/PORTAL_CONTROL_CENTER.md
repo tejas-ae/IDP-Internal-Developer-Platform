@@ -1,12 +1,14 @@
 # Dashboard drilldowns and service control center
 
-Overview's service and health cards open **Services**. **Awaiting operator** and **Needs attention** open **Requests** with the corresponding filter. Requests shows only current operation snapshots already loaded for services on this catalog page, with the loaded-request/service counts and an explicit coverage warning. No matching loaded rows does not mean the team has no matching requests. Demo mode uses the same filters over labeled illustrative records.
+Overview's service and health cards open **Services**. **Waiting to start** and **Needs attention** open **Requests** with the corresponding filter. Requests shows the current request of every service on this catalog page. Earlier requests are in the history of a service. Demo mode uses the same filters over labeled illustrative records.
 
 ## Current service facts
 
 On **Services**, use **Control center service** to select a loaded service. The control center shows owner team, environment, template, desired presence/generation and catalog creation time. It separates these intent fields from recorded health, observation time and approximate age according to the browser clock. Invalid or missing dates stay unavailable; future dates show a clock difference. No freshness objective is inferred from age.
 
-Resource presence, verified generation and resource inventory are explicitly **Not supplied by this API**. A recorded healthy value, desired absence or successful request cannot fill those gaps. No new workload or cloud observation runs.
+The [automatic health check](HEALTH_CHECK.md) is shown first, with its time and the generation that answers. The recorded health below it belongs to the last finished request.
+
+Resource presence and resource inventory are explicitly **Not supplied by this API**. A healthy answer, desired absence or successful request cannot fill those gaps.
 
 The latest-request section uses the service's current generation and operation identity. A separately selected older Journey does not replace it. It shows acceptance/finish dates, recorded status and catalog interval. **Inspect latest request** returns to the current Journey; **Inspect proof** opens its Evidence tab. Earlier-operation selection keeps mutation controls disabled until the current request is selected again.
 

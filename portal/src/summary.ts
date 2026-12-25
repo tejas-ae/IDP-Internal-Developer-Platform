@@ -1,6 +1,8 @@
 import { dateLabel, operationStatus } from "./domain";
 import type { Operation, Status } from "./domain";
 
+const waiting = (operation: Operation) =>
+  `It has been waiting since ${dateLabel(operation.accepted_at)}.`;
 /** One plain sentence about a request. It repeats the record and adds nothing to it. */
 export function requestSentence(
   operation: Operation | null,
@@ -21,7 +23,7 @@ export function requestSentence(
     case "Cancelled":
       return "This request was cancelled.";
     case "Awaiting operator":
-      return "The request is saved. An operator has to start the work.";
+      return `The request is saved. An operator has to start the work. ${waiting(operation)}`;
     case "Needs reconciliation":
       return "The result of a step is unclear. An operator has to look at it first.";
     case "Running":
@@ -29,7 +31,7 @@ export function requestSentence(
         ? `“${titles[active]}” is in progress.`
         : "The workflow is running. This view does not know the exact step.";
     case "Accepted":
-      return "The request is saved. Work has not started yet.";
+      return `The request is saved. Nobody has started the work yet. ${waiting(operation)}`;
     default:
       return "The catalog reports a state that this view does not know.";
   }

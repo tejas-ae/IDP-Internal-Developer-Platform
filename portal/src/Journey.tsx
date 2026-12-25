@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Pause, Play, X } from "lucide-react";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
+import { currentHealth } from "./health";
 import { StepMark } from "./StepMark";
 import { Badge, stateLabels } from "./ui";
 
@@ -61,6 +62,7 @@ export function Journey({
   /** The details of the selected step. */
   children: ReactNode;
 }) {
+  const health = service && currentHealth(service);
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     // On a narrow screen the steps scroll sideways. Keep the selected one in view without moving the page.
@@ -87,6 +89,12 @@ export function Journey({
               {service && (
                 <span>
                   {service.team} / {service.environment}
+                </span>
+              )}
+              {health && (
+                <span className="health-now">
+                  <Badge tone={health.tone}>{health.label}</Badge>{" "}
+                  {health.detail}
                 </span>
               )}
             </p>

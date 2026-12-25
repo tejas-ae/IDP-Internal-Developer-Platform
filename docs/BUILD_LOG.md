@@ -2211,3 +2211,16 @@ Date: December 25, 2026, America/New_York.
 The owner tried the 3D portal with the real service and asked for something simple that is still beautiful. The scene, the tilted cards and the tilted map are gone. [One line through six flat shapes](PORTAL_DESIGN.md) now shows the journey, and the shapes themselves are the buttons, so the second control below the picture was no longer needed.
 
 What the 3D version had taught stayed: the page opens on the current step, a step that nobody recorded looks unrecorded, and long names and phones are part of the checks. The script of the portal went from 266 to 113 kB, because the 3D library is not needed any more. All request logic, contracts and sign-in are unchanged.
+
+
+## Show the current health and status of every service
+
+Date: December 25, 2026, America/New_York.
+
+The portal still said "Last seen healthy, 5:33 AM" five hours later. That was the last thing a finished request had recorded, and nothing asked the service again. The API now [asks every web service every 30 seconds](HEALTH_CHECK.md), and the portal shows the answer with its time.
+
+The answers stay in the memory of the API. Writing them into the catalog would have mixed them with the recorded results, needed a new permission and changed rows of a service whose removal is already prepared.
+
+A second gap was larger. The owner had requested a service in the portal, and its card only said "Select to inspect". Opened, it said "Work has not started yet", without saying that nothing would start it. Now the list carries the state of each current request, and a waiting one says since when.
+
+What it does not solve: a web service requested in the portal still needs an operator, and the command that created the first service makes its own request. Carrying out a request from the portal is the next step.

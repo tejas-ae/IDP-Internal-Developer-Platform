@@ -402,6 +402,9 @@ button.mobile-menu {
 .facts-line .badge {
   color: var(--ink);
 }
+.health-now .badge {
+  margin-right: 4px;
+}
 .notice {
   margin-top: 16px;
   color: var(--ink-3);
@@ -865,6 +868,12 @@ button.mobile-menu {
   margin-top: 4px;
   color: var(--ink-3);
   font-size: 0.875rem;
+}
+.card-health.complete {
+  color: color-mix(in srgb, var(--good) 62%, var(--ink));
+}
+.card-health.failed {
+  color: color-mix(in srgb, var(--crit) 72%, var(--ink));
 }
 .service-card.new {
   border: 1px dashed var(--line-strong);
