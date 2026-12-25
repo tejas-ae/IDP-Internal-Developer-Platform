@@ -43,7 +43,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/**. Select **inventory-api**, inspect a step in the service journey, then choose **Watch replay** to step through the operation. **New service** shows everything that can be requested. Demo requests live in browser memory and reset on reload.
+Open **http://127.0.0.1:5173/**. Select **inventory-api**, inspect a step in the service journey, then choose **Watch replay** to step through the operation. **New service** shows everything that can be requested. A request you send there moves on by itself, lives in browser memory and is gone after a reload.
 
 For an authenticated local catalog, follow the [local prerequisites](docs/LOCAL_SETUP.md), start Docker Desktop, and run `make setup`, `make catalog-init`, and `make identity-up` from the repository root. Follow the [catalog and CLI guide](docs/CATALOG_API.md) for the default API or the [portal connection guide](portal/README.md#connect-a-live-catalog) for browser sign-in.
 
@@ -171,7 +171,7 @@ The removal protocol first blocks new service changes and reconciles outstanding
 | AWS routing recovery | After a Pod replacement and IP change, the registrar updated the target group and the external endpoint returned the expected version. | [Routing evidence](docs/PUBLIC_ROUTING.md) |
 | Local removal recovery | A replacement worker recovered the original run and committed its tombstone using synthetic cloud removal and absence observations. | [Removal recovery record](evidence/service-deletions/README.md#original-local-deletion-run-recovered) |
 | Other kinds of services | A machine was requested in the signed-in portal, planned, applied, compared, recorded and removed again, with a real catalog and simulated answers from Terraform and AWS. None of these kinds has run on AWS yet. | [Service templates](docs/SERVICE_TEMPLATES.md) |
-| Portal verification | 351 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
+| Portal verification | 359 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
 
 **A release took about 70 seconds** in each of three accounts: 68.7, 70.4 and 69.8 seconds from the accepted request to the recorded result. That includes operator activation, worker setup, publication, deployment and endpoint verification. It ends before the later recovery from a worker that is stopped on purpose, which took 16 seconds each time. Three runs are a consistent path and not a promise, and a comparable manual baseline is still missing. [Measurement definitions and intervals](docs/MEASUREMENTS.md#second-release-in-the-third-account)
 

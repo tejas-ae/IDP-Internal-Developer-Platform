@@ -1,5 +1,10 @@
+import { nodeFor, project } from "./domain";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
-const start = "2026-10-16T14:24:00Z";
+import { isApplication } from "./templates";
+
+/** The examples began ten minutes ago, so their dates never look forgotten. */
+const start = Date.now() - 600_000;
+const at = (seconds: number) => new Date(start + seconds * 1000).toISOString();
 export const demoServices: Service[] = [
   "inventory-api",
   "payments-api",
@@ -15,9 +20,8 @@ export const demoServices: Service[] = [
   generation: i === 1 ? 2 : 1,
   desired_state: i === 2 ? "absent" : "present",
   observed_health: i === 1 || i === 4 ? "healthy" : null,
-  observed_at:
-    i === 1 ? "2026-10-16T14:23:00Z" : i === 4 ? "2026-10-16T14:31:40Z" : null,
-  created_at: start,
+  observed_at: i === 1 ? at(-60) : i === 4 ? at(460) : null,
+  created_at: at(0),
   operation_id: `10000000-0000-4000-8000-00000000000${i + 1}`,
 }));
 export const demoOperations: Operation[] = demoServices.map((s, i) => ({
@@ -33,9 +37,8 @@ export const demoOperations: Operation[] = demoServices.map((s, i) => ({
         : i === 4
           ? "succeeded"
           : "accepted",
-  accepted_at: start,
-  finished_at:
-    i === 3 ? "2026-10-16T14:26:12Z" : i === 4 ? "2026-10-16T14:31:40Z" : null,
+  accepted_at: at(0),
+  finished_at: i === 3 ? at(132) : i === 4 ? at(460) : null,
   execution_step: i === 0 ? "provisioning" : i > 2 ? "complete" : "accepted",
   delivery_status: i === 1 || i === 2 ? "held" : "delivered",
   dispatch_state: i === 1 || i === 2 ? "held" : "ready",
@@ -45,19 +48,85 @@ export const demoOperations: Operation[] = demoServices.map((s, i) => ({
   workflow_run_id: null,
   requested_source_commit: i === 1 ? "a".repeat(40) : null,
 }));
-/** What a finished machine tells its owner. The values are made up. */
-export function demoOutputs(operation: Operation | null) {
-  return operation?.id === demoOperations[4].id
-    ? [
-        { id: "machine", label: "Machine ID", value: "i-0de3000000000demo" },
-        { id: "address", label: "Private address", value: "10.42.16.9" },
-      ]
+const examples = new Set(demoOperations.map((o) => o.id));
+/** Sent by the reader in this browser, not one of the fixed examples. */
+export const sentInDemo = (operation: Operation) => !examples.has(operation.id);
+
+/** Nobody plays the operator in the demo, so a request that was sent here takes its steps by itself. */
+export function advanceDemo(
+  operation: Operation,
+  template: string,
+  time: string,
+): Operation {
+  const steps =
+    operation.kind === "delete" || !isApplication(template)
+      ? ["accepted", "provisioning", "complete"]
+      : [
+          "accepted",
+          "preparing",
+          ...(operation.kind === "create" ? ["provisioning"] : []),
+          "waiting_deployment",
+          "verifying_endpoint",
+          "complete",
+        ];
+  const next = steps[steps.indexOf(operation.execution_step) + 1];
+  if (!next || operation.finished_at) return operation;
+  const finished = next === "complete";
+  return {
+    ...operation,
+    execution_step: next,
+    state: finished ? "succeeded" : "running",
+    delivery_status: "delivered",
+    dispatch_state: "ready",
+    finished_at: finished ? time : null,
+  };
+}
+/** The demo made every step happen, so it may show each of them. A real catalog knows less. */
+export function demoStates(
+  operation: Operation | null,
+  template: string,
+  cursor = demoEvents.length - 1,
+): Status[] {
+  if (operation?.id === demoOperations[0].id) return demoProjection(cursor);
+  const states = project(operation, template);
+  if (!operation || !sentInDemo(operation)) return states;
+  const current = nodeFor(operation) ?? 0;
+  return states.map((state, step) =>
+    step === current
+      ? state
+      : step < current || operation.finished_at
+        ? "complete"
+        : "waiting",
+  );
+}
+/** What a finished service tells its owner. The values are made up. */
+const results: Record<string, [string, string][]> = {
+  "virtual-machine": [
+    ["Machine ID", "i-0de3000000000demo"],
+    ["Private address", "10.42.16.9"],
+  ],
+  "postgres-database": [
+    ["Address", "demo.database.example"],
+    ["Database name", "app"],
+    ["Password, by its name in Secrets Manager", "rds!db-demo"],
+  ],
+  "storage-bucket": [["Bucket name", "idp-demo-files"]],
+  "message-queue": [
+    ["Queue address", "https://queue.example/idp-demo"],
+    ["Address for failed messages", "https://queue.example/idp-demo-failed"],
+  ],
+};
+export function demoOutputs(operation: Operation | null, template = "") {
+  return operation?.kind === "create" &&
+    operation.state === "succeeded" &&
+    Object.hasOwn(results, template)
+    ? results[template].map(([label, value]) => ({ id: label, label, value }))
     : [];
 }
 export const demoEvents: JourneyEvent[] = [
   {
     id: "demo-1",
-    time: start,
+    time: at(0),
     title: "Request accepted",
     detail: "Team permission checked; one request identity saved.",
     node: 0,
@@ -66,7 +135,7 @@ export const demoEvents: JourneyEvent[] = [
   },
   {
     id: "demo-2",
-    time: "2026-10-16T14:24:02Z",
+    time: at(2),
     title: "Workflow bound",
     detail: "The original workflow owns this request.",
     node: 1,
@@ -75,7 +144,7 @@ export const demoEvents: JourneyEvent[] = [
   },
   {
     id: "demo-3",
-    time: "2026-10-16T14:24:09Z",
+    time: at(9),
     title: "Plan ready for review",
     detail: "The scoped plan is available to the operator.",
     node: 2,
@@ -84,7 +153,7 @@ export const demoEvents: JourneyEvent[] = [
   },
   {
     id: "demo-4",
-    time: "2026-10-16T14:25:18Z",
+    time: at(78),
     title: "Plan approved",
     detail: "The reviewed plan was selected for this example.",
     node: 2,
@@ -93,7 +162,7 @@ export const demoEvents: JourneyEvent[] = [
   },
   {
     id: "demo-5",
-    time: "2026-10-16T14:25:20Z",
+    time: at(80),
     title: "Provisioning in progress",
     detail: "Waiting for a verified infrastructure result.",
     node: 2,

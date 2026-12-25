@@ -52,6 +52,7 @@ import { TopBar } from "./TopBar";
 import { Badge, Modal } from "./ui";
 import { requestSentence } from "./summary";
 import {
+  APPLICATION,
   bundledTemplates,
   isApplication,
   templateTitle,
@@ -80,11 +81,13 @@ import {
   useServiceHistory,
 } from "./useOperationRecords";
 import {
+  advanceDemo,
   demoEvents,
   demoOperations,
   demoOutputs,
-  demoProjection,
   demoServices,
+  demoStates,
+  sentInDemo,
 } from "./demo";
 
 const repo = "https://github.com/tejas-ae/IDP-Internal-Developer-Platform";
@@ -333,29 +336,32 @@ function WorkspaceApp({
   const visibleNodes = shownSteps(operation?.kind, service?.template);
   const wantedNode = selectedNode ?? (operation && nodeFor(operation)) ?? 0;
   const node = visibleNodes.includes(wantedNode) ? wantedNode : 0;
-  const states =
-    demo && service?.id === demoServices[0].id
-      ? demoProjection(replay ? cursor : demoEvents.length - 1)
-      : project(operation, service?.template);
+  const isDemoJourney = demo && operation?.id === demoOperations[0].id;
+  const states = demo
+    ? demoStates(
+        operation,
+        service?.template ?? APPLICATION,
+        replay ? cursor : undefined,
+      )
+    : project(operation, service?.template);
   const templates = demo ? bundledTemplates : liveTemplates;
   const outputs = demo
-    ? demoOutputs(operation)
+    ? demoOutputs(operation, service?.template)
     : (evidence.value?.records.filter((r) => r.kind === "output") ?? []);
   const refusal = evidence.value?.records.find((r) =>
     r.id.endsWith(":reason"),
   )?.value;
-  const activeEvents: JourneyEvent[] =
-    demo && service?.id === demoServices[0].id
-      ? demoEvents.slice(0, replay ? cursor + 1 : demoEvents.length)
-      : operation
-        ? [
-            ...snapshotEvents(operation).map((e): JourneyEvent => ({
-              ...e,
-              source: demo ? "demo" : "catalog",
-            })),
-            ...(!demo ? (workflowEvents.value?.events ?? []) : []),
-          ].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
-        : [];
+  const activeEvents: JourneyEvent[] = isDemoJourney
+    ? demoEvents.slice(0, replay ? cursor + 1 : demoEvents.length)
+    : operation
+      ? [
+          ...snapshotEvents(operation).map((e): JourneyEvent => ({
+            ...e,
+            source: demo ? "demo" : "catalog",
+          })),
+          ...(!demo ? (workflowEvents.value?.events ?? []) : []),
+        ].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
+      : [];
   const events = activeEvents.filter(
     (e) =>
       (timelineFilter === "All events" || e.status === timelineFilter) &&
@@ -402,6 +408,41 @@ function WorkspaceApp({
     );
     return () => clearInterval(id);
   }, [playing, replay, demo]);
+  useEffect(() => {
+    const open = demo
+      ? operations.filter((o) => sentInDemo(o) && !o.finished_at)
+      : [];
+    if (!open.length) return;
+    const timer = setTimeout(() => {
+      const time = new Date().toISOString();
+      const next = open.map((o) =>
+        advanceDemo(
+          o,
+          services.find((s) => s.id === o.service_id)?.template ?? APPLICATION,
+          time,
+        ),
+      );
+      setOperations((all) =>
+        all.map((o) => next.find((x) => x.id === o.id) ?? o),
+      );
+      const finished = next.filter((o) => o.finished_at);
+      if (!finished.length) return;
+      setServices((all) =>
+        all.map((s) => {
+          const done = finished.find((o) => o.service_id === s.id);
+          return done
+            ? {
+                ...s,
+                observed_health: done.kind === "delete" ? "absent" : "healthy",
+                observed_at: time,
+              }
+            : s;
+        }),
+      );
+      setToast("Finished in the demo. Nothing was created on AWS.");
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [demo, operations]);
   useEffect(() => {
     // The details follow the replay from one step to the next.
     const at = demoEvents[cursor]?.node;
@@ -768,6 +809,8 @@ function WorkspaceApp({
       setBusy(false);
       setModal(null);
       setNode(null);
+      setReplay(false);
+      setPlaying(false);
       setPage("Overview");
       setToast(
         "Demo request accepted locally. No API or cloud action was sent.",
@@ -868,13 +911,13 @@ function WorkspaceApp({
     openStep(null);
     go("Overview");
   };
-  const isDemoJourney = demo && service?.id === demoServices[0].id;
   const notice = (
     <p className={"notice" + (!demo && error ? " warning" : "")}>
       {demo ? (
         <>
-          <strong>Demo workspace.</strong> Illustrative services and events.
-          Actions stay in this browser; nothing is sent to AWS.
+          <strong>Demo workspace.</strong> Illustrative services and events. A
+          request you send moves on by itself. It stays in this browser; nothing
+          is sent to AWS.
         </>
       ) : error ? (
         <>
@@ -1297,10 +1340,9 @@ function WorkspaceApp({
                 error={error}
                 templates={templates}
                 statesFor={(s, o) => {
-                  const all =
-                    demo && s.id === demoServices[0].id
-                      ? demoProjection(demoEvents.length - 1)
-                      : project(o, s.template);
+                  const all = demo
+                    ? demoStates(o, s.template)
+                    : project(o, s.template);
                   return shownSteps(o?.kind, s.template).map(
                     (step) => all[step],
                   );
@@ -1332,7 +1374,7 @@ function WorkspaceApp({
                   kind={templateTitle(service.template, templates)}
                   outputs={
                     demo
-                      ? demoOutputs(currentOperation)
+                      ? demoOutputs(currentOperation, service.template)
                       : currentOutputs(
                           service,
                           currentOperation,

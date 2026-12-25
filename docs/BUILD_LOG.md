@@ -2231,4 +2231,6 @@ A second look at the operator command, with the question "what would happen on r
 
 Then the four templates went through the real Terraform and the real AWS provider, against a local imitation of AWS. For each of them the plan was accepted, everything was created, the second plan was empty, the promised names came back, and after the removal nothing was left in the state or in the tag list. The imitation needed four small corrections first, because it ignored the tags of a new bucket, reformatted the queue's settings and described a machine's network differently from AWS. So this is a strong hint and not a proof.
 
+The owner tried the form in the demo and saw a request that never went further than "Awaiting operator". That was correct and useless, since a demo has no operator. A request sent there now takes its steps by itself and ends with made-up results. The examples also begin ten minutes before the page is opened, so they do not look forgotten.
+
 Nothing was created on AWS for this.
