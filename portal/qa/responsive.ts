@@ -57,7 +57,6 @@ document.querySelector("#measure")!.addEventListener("click", () => {
             display: child.getComputedStyle(navigation).display,
           }
         : null,
-      stage: doc.querySelector<HTMLElement>(".stage")?.dataset.state ?? null,
       focused: active
         ? {
             tag: active.tagName,
@@ -75,10 +74,10 @@ document.querySelector("#measure")!.addEventListener("click", () => {
         .getAnimations()
         .filter((animation) => animation.playState === "running").length,
       computed_motion: [
-        ".step.active .step-track i",
+        ".steps",
         ".navigation",
         ".step",
-        ".inspector",
+        ".mark",
         ".architecture-node",
       ].flatMap((selector) => {
         const element = doc.querySelector(selector);

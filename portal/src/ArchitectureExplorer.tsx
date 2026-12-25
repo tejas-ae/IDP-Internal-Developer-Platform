@@ -15,7 +15,6 @@ import {
   scopedArchitectureRequest,
 } from "./architectureModel";
 import type { ArchitectureMode } from "./architectureModel";
-import { useTilt } from "./ui";
 
 const perspectives: [ArchitectureMode, string][] = [
   ["systems", "Systems"],
@@ -29,7 +28,6 @@ export function ArchitectureExplorer({
   evidence,
   history,
   demo,
-  still,
   onService,
   onHistory,
   onEvidence,
@@ -41,7 +39,6 @@ export function ArchitectureExplorer({
   evidence: OperationEvidence | null;
   history: WorkflowEvents | null;
   demo: boolean;
-  still: boolean;
   onService: (service: Service) => void;
   onHistory: () => void;
   onEvidence: () => void;
@@ -50,8 +47,6 @@ export function ArchitectureExplorer({
   const [mode, setMode] = useState<ArchitectureMode>("systems"),
     [selected, setSelected] = useState("api"),
     [relation, setRelation] = useState<number | null>(null);
-  const map = useRef<HTMLElement>(null);
-  useTilt(map, ".architecture-map-viewport", still);
   const inspector = useRef<HTMLHeadingElement>(null),
     [inspection, setInspection] = useState(0);
   const nodes = architectureNodes(mode),
@@ -160,7 +155,6 @@ export function ArchitectureExplorer({
       <div className="architecture-layout">
         <section
           className="panel architecture-map"
-          ref={map}
           data-mode={mode}
           aria-label={label}
         >
@@ -169,7 +163,11 @@ export function ArchitectureExplorer({
           </div>
           <div className="architecture-map-viewport">
             <div className="architecture-canvas">
-              <svg viewBox="0 0 900 540" aria-hidden="true">
+              <svg
+                viewBox="0 0 900 540"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
                 <defs>
                   <marker
                     id="architecture-arrow"

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { demoOperations } from "./demo";
 import { project, stages } from "./domain";
 import type { Operation, Status } from "./domain";
-import { requestSentence, stageView } from "./summary";
+import { lineBetween } from "./Journey";
+import { requestSentence } from "./summary";
 
 const titles = stages.map((s) => s.title);
 const base = demoOperations[0];
@@ -55,41 +56,18 @@ describe("The sentence under the service name", () => {
   });
 });
 
-describe("The picture behind the page", () => {
-  const view = (change: Partial<Parameters<typeof stageView>[0]> = {}) =>
-    stageView({
-      page: "Overview",
-      narrow: false,
-      short: false,
-      replaying: false,
-      visible: [0, 1, 2, 3, 4, 5],
-      states: project(base),
-      selected: 2,
-      theme: "dark",
-      still: false,
-      ...change,
-    });
-  it("shows the same steps and states as the rail", () => {
-    const states = project(demoOperations[1]);
-    const release = view({ visible: [0, 1, 3, 4, 5], states });
-    expect(release.steps).toEqual(
-      [0, 1, 3, 4, 5].map((index) => ({ index, status: states[index] })),
-    );
-    // A release does not provision anything, so that instrument is not on the stage.
-    expect(release.steps.some((s) => s.index === 2)).toBe(false);
+describe("The line between two steps", () => {
+  it("is only solid where both ends are on record", () => {
+    expect(lineBetween("complete", "complete")).toBe("done");
+    expect(lineBetween("complete", "active")).toBe("done");
+    expect(lineBetween("complete", "failed")).toBe("done");
   });
-  it("keeps unknown steps unknown", () => {
-    expect(view().steps.map((s) => s.status)).toEqual(project(base));
-    expect(view().steps[4].status).toBe("unknown");
+  it("stays open next to a step that nobody recorded", () => {
+    expect(lineBetween("complete", "unknown")).toBe("open");
+    expect(lineBetween("unknown", "complete")).toBe("open");
   });
-  it("lines the steps up on the overview and rings them elsewhere", () => {
-    expect(view().layout).toBe("line");
-    expect(view({ page: "Services" }).layout).toBe("ring");
-    expect(view({ page: null }).layout).toBe("ring");
-  });
-  it("passes on the request for stillness and any unknown theme as dark", () => {
-    expect(view({ still: true }).still).toBe(true);
-    expect(view({ theme: "light" }).theme).toBe("light");
-    expect(view({ theme: "sepia" }).theme).toBe("dark");
+  it("shows what is still ahead without claiming it", () => {
+    expect(lineBetween("active", "waiting")).toBe("ahead");
+    expect(lineBetween("waiting", "waiting")).toBe("ahead");
   });
 });

@@ -8,7 +8,7 @@ Give developers one place to request, release, and inspect a service. Give platf
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/portal-light.jpg">
-  <img src="docs/images/portal-dark.jpg" alt="The developer portal: six 3D instruments for the six steps of a request, with the current step lit and explained next to it">
+  <img src="docs/images/portal-dark.jpg" alt="The developer portal: one line through six flat shapes for the six steps of a request, with the current step in blue and its details below">
 </picture>
 
 *The local developer portal in demo mode, rendered from this source. The example data works without AWS credentials. [How it looks, and why](docs/PORTAL_DESIGN.md)*
@@ -170,7 +170,7 @@ The removal protocol first blocks new service changes and reconciles outstanding
 | AWS release and recovery | A subsequent generation deployed to the same service. A replacement worker recovered the original workflow result after an interrupted completion. | [Release report](evidence/service-releases/aws-release-check.json) |
 | AWS routing recovery | After a Pod replacement and IP change, the registrar updated the target group and the external endpoint returned the expected version. | [Routing evidence](docs/PUBLIC_ROUTING.md) |
 | Local removal recovery | A replacement worker recovered the original run and committed its tombstone using synthetic cloud removal and absence observations. | [Removal recovery record](evidence/service-deletions/README.md#original-local-deletion-run-recovered) |
-| Portal verification | 299 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
+| Portal verification | 298 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
 
 **A release took about 70 seconds** in each of three accounts: 68.7, 70.4 and 69.8 seconds from the accepted request to the recorded result. That includes operator activation, worker setup, publication, deployment and endpoint verification. It ends before the later recovery from a worker that is stopped on purpose, which took 16 seconds each time. Three runs are a consistent path and not a promise, and a comparable manual baseline is still missing. [Measurement definitions and intervals](docs/MEASUREMENTS.md#second-release-in-the-third-account)
 

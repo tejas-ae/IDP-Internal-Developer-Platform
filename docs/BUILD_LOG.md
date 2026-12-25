@@ -2202,3 +2202,12 @@ The same path took 68.7 seconds in October and 70.4 in November, in two other ac
 One thing was not the platform's doing. The laptop that runs the commands fell asleep between the steps. No running step was interrupted, so only waiting time was lost. A permanent installation needs a machine that stays awake.
 
 The inventory for a later removal was taken right after the release. It only reads, and all twenty checks passed: every resource still belongs to this service, and the Terraform states, the catalog and the Git history are backed up. No removal was requested. [Inventory](../evidence/aws-install/removal-inventory.json)
+
+
+## Make the portal simple again
+
+Date: December 25, 2026, America/New_York.
+
+The owner tried the 3D portal with the real service and asked for something simple that is still beautiful. The scene, the tilted cards and the tilted map are gone. [One line through six flat shapes](PORTAL_DESIGN.md) now shows the journey, and the shapes themselves are the buttons, so the second control below the picture was no longer needed.
+
+What the 3D version had taught stayed: the page opens on the current step, a step that nobody recorded looks unrecorded, and long names and phones are part of the checks. The script of the portal went from 266 to 113 kB, because the 3D library is not needed any more. All request logic, contracts and sign-in are unchanged.

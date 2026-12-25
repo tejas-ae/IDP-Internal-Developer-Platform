@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import { Menu, Moon, Pause, Play, Plus, Search, Sun, X } from "lucide-react";
+import { Menu, Moon, Plus, Search, Sun, X } from "lucide-react";
 
 export const pages = [
   "Overview",
@@ -17,15 +16,12 @@ export function TopBar({
   workspace,
   connected,
   theme,
-  still,
-  motionLocked,
   mayCreate,
   onPage,
   onOpen,
   onClose,
   onSearch,
   onTheme,
-  onMotion,
   onWorkspace,
   onNew,
 }: {
@@ -35,39 +31,15 @@ export function TopBar({
   workspace: string;
   connected: boolean;
   theme: string;
-  still: boolean;
-  /** The system asks for reduced motion, so there is nothing to switch. */
-  motionLocked: boolean;
   mayCreate: boolean;
   onPage: (page: string) => void;
   onOpen: () => void;
   onClose: () => void;
   onSearch: () => void;
   onTheme: () => void;
-  onMotion: () => void;
   onWorkspace: () => void;
   onNew: () => void;
 }) {
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const place = () => {
-      const active = nav.current?.querySelector<HTMLElement>(
-        '[aria-current="page"]',
-      );
-      nav.current?.style.setProperty(
-        "--mark-x",
-        (active?.offsetLeft ?? 0) + "px",
-      );
-      nav.current?.style.setProperty(
-        "--mark-w",
-        (active?.offsetWidth ?? 0) + "px",
-      );
-    };
-    place();
-    document.fonts?.ready.then(place).catch(() => {});
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [page, open]);
   return (
     <header className="topbar">
       <a
@@ -87,7 +59,6 @@ export function TopBar({
       </a>
       <nav
         id="workspace-navigation"
-        ref={nav}
         className={"navigation" + (open ? " open" : "")}
         aria-label="Main navigation"
         onKeyDown={(event) => {
@@ -127,20 +98,6 @@ export function TopBar({
         >
           <Search size={19} strokeWidth={1.6} />
         </button>
-        {!motionLocked && (
-          <button
-            className="icon-btn motion-toggle"
-            aria-label={still ? "Play motion" : "Pause motion"}
-            title={still ? "Play motion" : "Pause motion"}
-            onClick={onMotion}
-          >
-            {still ? (
-              <Play size={18} strokeWidth={1.6} />
-            ) : (
-              <Pause size={18} strokeWidth={1.6} />
-            )}
-          </button>
-        )}
         <button
           className="icon-btn"
           aria-label={

@@ -2,7 +2,7 @@
 
 An interactive local portal for the existing platform API. The first slice provides a request journey, step inspector, timeline, service catalog, request controls and deterministic demo replay. Demo examples are illustrations, not recorded deployments.
 
-The first screen shows the journey of one request. Six 3D instruments stand for its steps, and their material shows the recorded state. The rail below them holds the real buttons, and the panel on the right explains the selected step with arrow-key tabs. Motion can be paused in the top bar, and the system setting for reduced motion always wins. [How it looks, and why](../docs/PORTAL_DESIGN.md)
+The first screen shows the journey of one request as a line through six flat shapes. A filled shape is recorded, a blue one is in progress and a dotted one is not established. Each shape is a button, and the details of the selected step are below it, with arrow-key tabs. [How it looks, and why](../docs/PORTAL_DESIGN.md)
 
 ## Run it
 

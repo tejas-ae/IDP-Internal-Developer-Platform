@@ -46,14 +46,12 @@ import { ObservedRequests } from "./ObservedRequests";
 import { ArchitectureExplorer } from "./ArchitectureExplorer";
 import { OperationComparison } from "./OperationComparison";
 import { CommandPalette } from "./CommandPalette";
-import { JourneyHero } from "./JourneyHero";
+import { Journey } from "./Journey";
 import { ServiceGrid } from "./ServiceGrid";
-import { StepInspector } from "./StepInspector";
+import { StepDetails } from "./StepDetails";
 import { TopBar } from "./TopBar";
-import { Badge, Modal, useMotion } from "./ui";
-import { requestSentence, stageView } from "./summary";
-import { StageCanvas } from "./scene/StageCanvas";
-import type { Stage } from "./scene/stage";
+import { Badge, Modal } from "./ui";
+import { requestSentence } from "./summary";
 import {
   linkedOperation,
   linkSteps,
@@ -115,19 +113,6 @@ const guides = [
     "docs/DEVELOPER_PORTAL.md",
   ],
 ];
-function useMedia(text: string) {
-  const [matches, setMatches] = useState(
-    () => typeof matchMedia !== "undefined" && matchMedia(text).matches,
-  );
-  useEffect(() => {
-    const query = matchMedia(text);
-    const update = () => setMatches(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, [text]);
-  return matches;
-}
-
 const pendingViewKey = "idp.portal.pending-view";
 function initialNavigation(): ParsedLink {
   const direct = parseViewLink(location.hash);
@@ -258,10 +243,6 @@ function WorkspaceApp({
   const [pending, setPending] = useState<PendingRequest | null>(null);
   const [formError, setFormError] = useState("");
   const [toast, setToast] = useState("");
-  const stage = useRef<Stage | null>(null);
-  const motion = useMotion();
-  const narrow = useMedia("(max-width: 900px)");
-  const short = useMedia("(max-height: 820px)");
   const service = requestedService
     ? services.find((x) => x.id === requestedService)
     : (services.find((x) => x.id === selected) ?? services[0]);
@@ -396,7 +377,7 @@ function WorkspaceApp({
     localStorage.setItem("idp.portal.theme", theme);
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "light" ? "#e8eaee" : "#08090c");
+      ?.setAttribute("content", theme === "light" ? "#f4f5f7" : "#101114");
   }, [theme]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -431,7 +412,7 @@ function WorkspaceApp({
     return () => clearInterval(id);
   }, [playing, replay, demo]);
   useEffect(() => {
-    // The stage follows the replay from one step to the next.
+    // The details follow the replay from one step to the next.
     const at = demoEvents[cursor]?.node;
     if (replay && demo && at != null) setNode(at);
   }, [cursor, replay, demo]);
@@ -1069,23 +1050,6 @@ function WorkspaceApp({
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <StageCanvas
-        view={stageView({
-          page: contentPage,
-          narrow,
-          short,
-          replaying: replay,
-          visible: visibleNodes,
-          states,
-          selected: node,
-          theme,
-          still: motion.still,
-        })}
-        fadeOver={contentPage === "Overview" ? 0.8 : 0.5}
-        onReady={(next) => {
-          stage.current = next;
-        }}
-      />
       <TopBar
         page={page}
         open={mobile}
@@ -1101,8 +1065,6 @@ function WorkspaceApp({
                 : "Not connected"
         }
         theme={theme}
-        still={motion.still}
-        motionLocked={motion.reduced}
         mayCreate={mayCreate}
         onPage={go}
         onOpen={() => {
@@ -1116,14 +1078,12 @@ function WorkspaceApp({
         onClose={closeNavigation}
         onSearch={() => setModal("search")}
         onTheme={() => setTheme((x) => (x === "dark" ? "light" : "dark"))}
-        onMotion={motion.toggle}
         onWorkspace={() => setModal("connect")}
         onNew={() => openForm("new")}
       />
       <main id="main" key={contentPage ?? "linked"}>
         {contentPage === "Overview" ? (
-          <JourneyHero
-            stage={stage}
+          <Journey
             service={service}
             services={services}
             operation={operation}
@@ -1139,7 +1099,7 @@ function WorkspaceApp({
                     )
                   : leads.Overview
             }
-            steps={defs}
+            titles={defs.map((d) => d.title)}
             states={states}
             visible={visibleNodes}
             selected={node}
@@ -1187,13 +1147,12 @@ function WorkspaceApp({
               );
             }}
           >
-            <StepInspector
+            <StepDetails
               step={node}
               title={current.title}
               system={current.system}
               description={current.description}
               condition={current.condition}
-              state={states[node]}
               tab={tab}
               events={activeEvents}
               operation={operation}
@@ -1203,20 +1162,24 @@ function WorkspaceApp({
               repository={repo}
               onTab={setTab}
             />
-          </JourneyHero>
+          </Journey>
         ) : (
           <header className="page-heading">
-            <h1 tabIndex={-1}>
-              {page === "Overview" ? "Your developer workspace" : page}
-            </h1>
-            <p className="lead">{leads[page]}</p>
-            {notice}
-            <button
-              disabled={targetBlocked || (!demo && !connected)}
-              onClick={copyView}
-            >
-              Copy view link
-            </button>
+            <div>
+              <h1 tabIndex={-1}>
+                {page === "Overview" ? "Your developer workspace" : page}
+              </h1>
+              <p className="lead">{leads[page]}</p>
+              {notice}
+            </div>
+            <div className="heading-actions">
+              <button
+                disabled={targetBlocked || (!demo && !connected)}
+                onClick={copyView}
+              >
+                Copy view link
+              </button>
+            </div>
           </header>
         )}
         <div className="sections">
@@ -1327,7 +1290,6 @@ function WorkspaceApp({
                 demo={demo}
                 connected={connected}
                 mayCreate={mayCreate}
-                still={motion.still}
                 error={error}
                 statesFor={(s, o) =>
                   demo && s.id === demoServices[0].id
@@ -1434,7 +1396,6 @@ function WorkspaceApp({
               evidence={evidence.value}
               history={workflowEvents.value}
               demo={demo}
-              still={motion.still}
               onService={select}
               onHistory={() => go("Requests")}
               onEvidence={openEvidence}

@@ -1,8 +1,7 @@
-import { useRef } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 import { dateLabel, operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
-import { Badge, StepGlyph, useTilt } from "./ui";
+import { Badge, StepGlyph } from "./ui";
 
 export function ServiceGrid({
   services,
@@ -12,7 +11,6 @@ export function ServiceGrid({
   demo,
   connected,
   mayCreate,
-  still,
   error,
   statesFor,
   onOpen,
@@ -27,7 +25,6 @@ export function ServiceGrid({
   demo: boolean;
   connected: boolean;
   mayCreate: boolean;
-  still: boolean;
   error: string;
   statesFor: (service: Service, operation: Operation | null) => Status[];
   onOpen: (service: Service) => void;
@@ -35,12 +32,10 @@ export function ServiceGrid({
   onConnect: () => void;
   paging: { page: number; onPrevious?: () => void; onNext?: () => void } | null;
 }) {
-  const grid = useRef<HTMLUListElement>(null);
-  useTilt(grid, ".service-card", still);
   return (
     <section className="services" aria-label="Services">
       {services.length > 0 && (
-        <ul className="service-grid" ref={grid}>
+        <ul className="service-grid">
           {services.map((s) => {
             const current =
               operations.find(
