@@ -41,6 +41,7 @@ def require(condition, code):
 
 
 def retained_scope(journal):
+    """A service can be removed once its creation, or the release after it, was verified."""
     for key in ("service_id", "denied_service_id", "operation_id", "create_operation_id"):
         value = journal.get(key)
         try:
@@ -49,11 +50,15 @@ def retained_scope(journal):
             canonical = False
         require(canonical, "delete_inventory_identifiers")
     require(journal["service_id"] != journal["denied_service_id"], "delete_inventory_auxiliary_scope")
-    require(journal["operation_id"] != journal["create_operation_id"], "delete_inventory_prior_operations")
+    generation = journal.get("generation")
+    require(
+        (journal["operation_id"] == journal["create_operation_id"]) == (generation == 1),
+        "delete_inventory_prior_operations",
+    )
     require(
         journal.get("create_verified") is True
-        and journal.get("release_verified") is True
-        and journal.get("generation") == 2
+        and generation in (1, 2)
+        and (generation == 1 or journal.get("release_verified") is True)
         and journal.get("completed") is False
         and not journal.get("dispatch_pending")
         and not journal.get("git_writer_unresolved"),
@@ -200,26 +205,30 @@ def catalog_boundary(rows, journal, previous):
     sid, op = journal["service_id"], journal["operation_id"]
     services = [r for r in rows["services"] if r["id"] == sid]
     require(len(services) == 1, "delete_inventory_catalog_service")
-    s = services[0]
-    require(
-        s["generation"] == 2 and s["desired_state"] == "present" and s["observed_health"] == "healthy",
-        "delete_inventory_catalog_intent_changed",
-    )
+    s, generation = services[0], journal["generation"]
     operations = sorted(
         (r for r in rows["operations"] if r["service_id"] == sid), key=lambda r: r["generation"]
     )
+    # The developer may already have asked for the removal. That changes nothing until somebody starts it.
+    asked = bool(operations) and operations[-1]["kind"] == "delete" and operations[-1]["state"] == "accepted"
+    finished = operations[:-1] if asked else operations
     require(
-        [(r["id"], r["kind"], r["state"], r["generation"]) for r in operations]
-        == [(journal["create_operation_id"], "create", "succeeded", 1), (op, "release", "succeeded", 2)],
+        s["generation"] == generation + asked
+        and s["desired_state"] == ("absent" if asked else "present")
+        and s["observed_health"] == "healthy",
+        "delete_inventory_catalog_intent_changed",
+    )
+    expected = [(journal["create_operation_id"], "create", "succeeded", 1)]
+    if generation == 2:
+        expected.append((op, "release", "succeeded", 2))
+    require(
+        [(r["id"], r["kind"], r["state"], r["generation"]) for r in finished] == expected,
         "delete_inventory_catalog_operations_changed",
     )
-    require(operations[-1]["result"] == previous, "delete_inventory_previous_result_changed")
+    require(finished[-1]["result"] == previous, "delete_inventory_previous_result_changed")
+    # Other services may have been removed before. Only this one must not have been started.
     require(
-        all(
-            not rows[t]
-            for t in ("delete_executions", "delete_actions", "delete_observations", "delete_notifications")
-        ),
-        "delete_inventory_already_activated",
+        all(r["service_id"] != sid for r in rows["delete_executions"]), "delete_inventory_already_activated"
     )
     require(
         not any(

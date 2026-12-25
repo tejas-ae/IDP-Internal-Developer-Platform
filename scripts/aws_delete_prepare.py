@@ -1,4 +1,9 @@
-"""Read the retained AWS service and save a private ownership/backup selection without deleting it."""
+"""Read a retained AWS service and save a private ownership/backup selection without deleting it.
+
+Without --service this is the first service of the installation, whose report is public evidence.
+With --service it is one that a developer requested in the portal. Everything about it stays private,
+and the preparation can be repeated, since it only reads.
+"""
 
 import argparse
 import hashlib
@@ -9,6 +14,7 @@ import traceback
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import UUID
 
 import aws_release_check as release
 import psycopg
@@ -59,6 +65,27 @@ FILES = [
     "scripts/local_catalog.py",
     "Makefile",
 ]
+
+
+def service_folder(service):
+    """The private folder of a service that came from the portal."""
+    require(str(UUID(service)) == service, "delete_preparation_service_id")
+    folder = PRIVATE / "services" / service
+    require((folder / "journal.json").exists(), "this_service_was_not_created_from_the_portal")
+    return folder
+
+
+def saved_preparation(service=None):
+    """The journal of a service and the folder of its last preparation."""
+    if service is None:
+        prepared = [p for p in (RECOVERY_JOURNAL, JOURNAL) if p.exists()]
+        journal = release.JOURNAL
+    else:
+        folder = service_folder(service)
+        prepared = [p for p in [folder / "removal-preparation.json"] if p.exists()]
+        journal = folder / "journal.json"
+    require(bool(prepared), "run_the_removal_preparation_first")
+    return json.loads(journal.read_text()), Path(json.loads(prepared[0].read_text())["directory"])
 
 
 def inputs(recovery=False):
@@ -204,15 +231,18 @@ def closed_runs(journal, directory):
     return len(runs)
 
 
-def states(journal, directory):
+def states(journal, directory, auxiliary=True):
     result, summaries = {}, {}
-    for label, profile, sid in [
+    selection = [
         ("service", "service", journal["service_id"]),
-        ("auxiliary", "service", journal["denied_service_id"]),
         ("publisher", "publisher", journal["service_id"]),
         ("identity", "identity", journal["service_id"]),
         ("routing", "routing", journal["service_id"]),
-    ]:
+    ]
+    if auxiliary:
+        # Only the first service has a second, empty repository, to which its publisher was refused.
+        selection.insert(1, ("auxiliary", "service", journal["denied_service_id"]))
+    for label, profile, sid in selection:
         operator_dir, _ = paths(profile, sid)
         no_unresolved_writer(operator_dir)
         _, backend = selected(profile, sid)
@@ -313,15 +343,27 @@ def role_inventory(profile, state, directory):
     return {"role_id": role["RoleId"], "boundary_id": policy["PolicyId"]}
 
 
-def prepare(recovery=False):
-    journal = guard(recovery)
+def prepare(recovery=False, service=None):
+    first = service is None
+    if first:
+        journal, journal_file = guard(recovery), release.JOURNAL
+        report_path = RECOVERY_REPORT if recovery else REPORT
+        journal_path = RECOVERY_JOURNAL if recovery else JOURNAL
+        directory = PRIVATE / ("delete-preparation-" + ("recovery-" if recovery else "") + journal["fixture"])
+    else:
+        folder = service_folder(service)
+        journal_file = folder / "journal.json"
+        journal = json.loads(journal_file.read_text())
+        require(journal["service_id"] == service, "delete_preparation_service_id")
+        retained_scope(journal)
+        report_path, journal_path = None, folder / "removal-preparation.json"
+        directory = folder / f"removal-preparation-{len(list(folder.glob('removal-preparation-*'))) + 1}"
+    released = journal["generation"] == 2
+    result_file = Path(journal["directory"]) / ("release-result.json" if released else "create-result.json")
     checksums = inputs(recovery)
-    report_path = RECOVERY_REPORT if recovery else REPORT
-    journal_path = RECOVERY_JOURNAL if recovery else JOURNAL
     source = committed(checksums)
     # Identity, current address and cluster checks precede backup/runtime work.
     network = check_policies()
-    directory = PRIVATE / ("delete-preparation-" + ("recovery-" if recovery else "") + journal["fixture"])
     directory.mkdir(mode=0o700)
     write_private(
         journal_path,
@@ -333,14 +375,16 @@ def prepare(recovery=False):
         },
     )
     report = {
-        "classification": "Fresh read-only inventory of the retained AWS generation-two service with private catalog/state/Git backups; no deletion or writer fence",
+        "classification": "Fresh read-only inventory of the retained AWS "
+        + ("generation-two service" if released else "service after its creation")
+        + " with private catalog/state/Git backups; no deletion or writer fence",
         "source_commit": source,
         "input_checksums": checksums,
         "fixture_id": journal["fixture"],
         "service_id": journal["service_id"],
         "previous_operation_id": journal["operation_id"],
         "provisioning_operation_id": journal["create_operation_id"],
-        "generation": 2,
+        "generation": journal["generation"],
         "started_at": datetime.now(UTC).isoformat(),
         "checks": {},
         "expected_checks": 20,
@@ -383,23 +427,31 @@ def prepare(recovery=False):
         original = {
             str(p): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in (
-                release.JOURNAL,
-                release.RELEASE_REPORT,
+                journal_file,
+                *([release.RELEASE_REPORT] if first else []),
                 request_file,
                 Path(journal["directory"]) / "create-ownership.json",
-                Path(journal["directory"]) / "release-result.json",
+                result_file,
                 PRIVATE / "foundation.tfvars.json",
                 PRIVATE / "context.json",
             )
         }
         settings = replace(Settings.load(ROOT), database=journal["database"])
         rows, backup = catalog_backup(settings, directory)
-        previous = json.loads((Path(journal["directory"]) / "release-result.json").read_text())
+        previous = json.loads(result_file.read_text())
         runner = catalog_boundary(rows, journal, previous)
-        check("retained_generation_two_previous_result_and_original_runner", True)
+        check(
+            "retained_generation_two_previous_result_and_original_runner"
+            if released
+            else "verified_creation_and_original_runner",
+            True,
+        )
         check("consistent_catalog_backup_and_listing", backup["archive_listing_verified"])
-        selected_states, summaries = states(journal, directory)
-        check("five_owned_state_backups_and_no_locks_or_operator_writers", len(summaries) == 5)
+        selected_states, summaries = states(journal, directory, auxiliary=first)
+        check(
+            ("five" if first else "four") + "_owned_state_backups_and_no_locks_or_operator_writers",
+            len(summaries) == (5 if first else 4),
+        )
         ownership = json.loads((Path(journal["directory"]) / "create-ownership.json").read_text())
         pins = []
         name = service_name(journal["service_id"])
@@ -477,7 +529,10 @@ def prepare(recovery=False):
         count = closed_runs(journal, directory)
         check("complete_publication_run_inventory_closed", True)
         repo_pins = {}
-        for label, sid in [("service", journal["service_id"]), ("auxiliary", journal["denied_service_id"])]:
+        repositories = {"service": journal["service_id"], "auxiliary": journal["denied_service_id"]}
+        for label, sid in repositories.items():
+            if label not in selected_states:
+                continue
             state = selected_states[label]["aws_ecr_repository.service"]
             repo = aws(
                 ["ecr", "describe-repositories", "--repository-names", state["name"]],
@@ -511,7 +566,11 @@ def prepare(recovery=False):
                 name="delete-preparation-images-" + label,
             )
             repo_pins[label]["images"] = image_inventory(images, expected)
-        check("original_and_auxiliary_repositories_owned_and_all_images_reconciled", True)
+        check(
+            ("original_and_auxiliary_repositories" if first else "original_repository")
+            + "_owned_and_all_images_reconciled",
+            True,
+        )
         role_pins = {p: role_inventory(p, selected_states[p], directory) for p in ("publisher", "identity")}
         require(
             role_pins["publisher"]["role_id"] == ownership["publisher_role_id"],
@@ -702,7 +761,8 @@ def prepare(recovery=False):
     finally:
         report["finished_at"] = datetime.now(UTC).isoformat()
         write_private(directory / "report.json", report)
-        report_path.write_text(json.dumps(report, indent=2) + "\n")
+        if report_path:
+            report_path.write_text(json.dumps(report, indent=2) + "\n")
     print(
         json.dumps(
             {
@@ -724,10 +784,15 @@ def show():
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("action", choices=["check", "show", "resume"])
+    parser.add_argument("--service", help="check only: ID of a service that was requested in the portal")
     args = parser.parse_args()
+    if args.service and args.action != "check":
+        parser.error("--service works with check")
     if args.action == "show":
         show()
     else:
-        raise SystemExit(0 if prepare(args.action == "resume") else 1)
+        raise SystemExit(0 if prepare(args.action == "resume", args.service) else 1)
