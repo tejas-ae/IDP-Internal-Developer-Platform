@@ -93,6 +93,25 @@ describe("Rendered view boundaries and document identity", () => {
     expect(html).toContain("Step unavailable for this request");
     expect(html).not.toContain("Interactive request journey");
   });
+  it.each([
+    [0, 3, "Provision infrastructure"],
+    [1, 1, "Request accepted"],
+    [3, 6, "Verify outcome"],
+  ])(
+    "opens on the current step when the link names none: service %i",
+    (service, step, title) => {
+      const html = render({
+        workspace: "local",
+        mode: "demo",
+        page: "Overview",
+        service: demoServices[service].id,
+      });
+      expect(html).toContain(
+        `<span class="inspector-step">Step ${step}</span>`,
+      );
+      expect(html).toContain(`<h2>${title}</h2>`);
+    },
+  );
   it("renders the exact supported demo step/tab with its illustrative context", () => {
     const html = render({
       workspace: "local",
@@ -105,7 +124,7 @@ describe("Rendered view boundaries and document identity", () => {
     });
     expect(html).toContain("Demo workspace.");
     expect(html).toContain('<span class="inspector-step">Step 6</span>');
-    expect(html).toContain('<h1 tabindex="-1">inventory-api</h1>');
+    expect(html).toMatch(/<h1 [^>]*>inventory-api<\/h1>/);
     expect(html).toMatch(/aria-selected="true"[^>]*>Evidence<\/button>/);
     expect(html).toContain('id="step-tab-evidence"');
     expect(html).toContain('aria-controls="step-detail-panel"');

@@ -70,7 +70,7 @@ export function ServiceGrid({
                     <span>{recorded ? "AWS (recorded)" : "Development"}</span>
                   </span>
                   <span className="card-health">
-                    {s.observed_health
+                    {s.observed_health && s.observed_at
                       ? `${recorded ? "Recorded" : "Last seen"} ${s.observed_health}, ${dateLabel(s.observed_at)}`
                       : "No health observation"}
                     {s.desired_state === "absent" && " · Absence requested"}
@@ -127,7 +127,8 @@ export function ServiceGrid({
       {paging && (
         <div className="pagination">
           <span>
-            Page {paging.page}, {services.length} services loaded
+            Page {paging.page}, {services.length}{" "}
+            {services.length === 1 ? "service" : "services"} loaded
           </span>
           <button disabled={!paging.onPrevious} onClick={paging.onPrevious}>
             Previous

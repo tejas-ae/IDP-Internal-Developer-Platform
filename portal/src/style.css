@@ -464,7 +464,12 @@ button.mobile-menu {
   min-width: 0;
   padding-bottom: 28px;
 }
+/* A letter of this typeface is about 0.62 em wide. Long names get smaller instead of breaking. */
 .hero-copy h1 {
+  --fit: calc(
+    (100vw - 2 * var(--gutter) - 420px) / (var(--letters, 12) * 0.62)
+  );
+  font-size: clamp(2.2rem, min(6.2vw, var(--fit)), 6.6rem);
   overflow-wrap: anywhere;
 }
 .hero-copy > :is(h1, p) {
@@ -1975,7 +1980,7 @@ kbd {
     padding-bottom: 18px;
   }
   .hero-copy h1 {
-    font-size: clamp(2.7rem, 9.6vh, 5rem);
+    font-size: clamp(2.2rem, min(9.6vh, var(--fit)), 5rem);
   }
   .hero-facts,
   .hero-actions {
@@ -2061,6 +2066,10 @@ kbd {
   .hero-copy {
     min-height: calc(100svh - var(--bar) - 186px);
     padding-bottom: 20px;
+  }
+  .hero-copy h1 {
+    --fit: calc((100vw - 2 * var(--gutter)) / (var(--letters, 12) * 0.62));
+    font-size: clamp(1.7rem, min(11vw, var(--fit)), 5rem);
   }
   .hero-facts {
     margin-top: 18px;

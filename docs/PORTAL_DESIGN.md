@@ -34,6 +34,7 @@ A finished service shows two polished instruments and four outlines, because the
 ## Rules
 
 - Color is used for state only. Shape and words always say the same thing.
+- The page opens on the step that the record names as the current one.
 - Nothing depends on the picture. The rail below it holds the real buttons, and clicking an instrument is a shortcut to them.
 - Text that explains a limit stays on the page, in plain words and next to the fact it limits.
 - Motion can be paused in the top bar. The system setting for reduced motion always wins, and then every change appears at once.

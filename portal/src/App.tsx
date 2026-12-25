@@ -235,8 +235,9 @@ function WorkspaceApp({
   const [connected, setConnected] = useState(false);
   const [observed, setObserved] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
-  const [selectedNode, setNode] = useState(
-    requestedView?.step ? linkSteps.indexOf(requestedView.step) : 2,
+  // Null means the reader has not picked a step, so the page opens on the current one.
+  const [selectedNode, setNode] = useState<number | null>(
+    requestedView?.step ? linkSteps.indexOf(requestedView.step) : null,
   );
   const [tab, setTab] = useState<string>(requestedView?.tab ?? "Overview");
   const [query, setQuery] = useState("");
@@ -365,7 +366,8 @@ function WorkspaceApp({
       : operation?.kind === "release"
         ? [0, 1, 3, 4, 5]
         : [0, 1, 2, 3, 4, 5];
-  const node = visibleNodes.includes(selectedNode) ? selectedNode : 0;
+  const wantedNode = selectedNode ?? (operation && nodeFor(operation)) ?? 0;
+  const node = visibleNodes.includes(wantedNode) ? wantedNode : 0;
   const states =
     demo && service?.id === demoServices[0].id
       ? demoProjection(replay ? cursor : demoEvents.length - 1)
@@ -648,7 +650,7 @@ function WorkspaceApp({
       "",
       location.pathname + location.search + "#service=" + s.id,
     );
-    setNode(0);
+    setNode(null);
     setReplay(false);
     setPlaying(false);
   }
@@ -785,7 +787,7 @@ function WorkspaceApp({
       }
       setBusy(false);
       setModal(null);
-      setNode(0);
+      setNode(null);
       setPage("Overview");
       setToast(
         "Demo request accepted locally. No API or cloud action was sent.",
@@ -866,17 +868,17 @@ function WorkspaceApp({
     select(s);
     go("Overview");
   };
-  const openStep = (index: number, view = "Overview") => {
+  const openStep = (index: number | null, view = "Overview") => {
     setNode(index);
     setTab(view);
   };
   const openEvidence = () => {
-    openStep(0, "Evidence");
+    openStep(null, "Evidence");
     go("Overview");
   };
   const inspect = (o: Operation) => {
     setSelectedOperation(o.id);
-    openStep(0);
+    openStep(null);
     go("Overview");
   };
   const isDemoJourney = demo && service?.id === demoServices[0].id;
@@ -939,7 +941,9 @@ function WorkspaceApp({
               ? "illustrative events"
               : workflowEvents.value?.coverage === "saved_workflow_history"
                 ? "events from the catalog and the saved workflow"
-                : "catalog snapshots"}
+                : activeEvents.length === 1
+                  ? "catalog snapshot"
+                  : "catalog snapshots"}
             {service ? ` for ${service.name}` : ""}
           </p>
         </div>
@@ -1093,7 +1097,7 @@ function WorkspaceApp({
             : recorded
               ? "Retained AWS, read only"
               : connected
-                ? accountLabel()
+                ? "Live workspace"
                 : "Not connected"
         }
         theme={theme}
@@ -1291,7 +1295,7 @@ function WorkspaceApp({
                           key={o.id}
                           onClick={() => {
                             if (s) select(s);
-                            setNode(nodeFor(o) ?? 0);
+                            setNode(null);
                             window.scrollTo({ top: 0 });
                           }}
                         >
@@ -1371,7 +1375,7 @@ function WorkspaceApp({
                   onService={select}
                   onRequest={() => {
                     setSelectedOperation("");
-                    openStep(0);
+                    openStep(null);
                     go("Overview");
                   }}
                   onEvidence={() => {
@@ -1497,7 +1501,7 @@ function WorkspaceApp({
                 if (!destination) return;
                 select(destination);
                 if (command.operation) setSelectedOperation(command.operation);
-                setNode(0);
+                setNode(null);
                 setTab("Overview");
               }
               go(command.page);
@@ -1588,6 +1592,7 @@ function WorkspaceApp({
           )}
           {connected && (
             <p className="small muted">
+              {accountLabel()}.{" "}
               {teams.length
                 ? teams.map((t) => `${t.slug}: ${t.role}`).join(" · ")
                 : "Team permissions are loading."}

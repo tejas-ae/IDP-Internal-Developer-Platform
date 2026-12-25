@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode, RefObject } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { Pause, Play, X } from "lucide-react";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import type { Stage } from "./scene/stage";
@@ -61,6 +61,7 @@ export function JourneyHero({
   onReturn: () => void;
   children: ReactNode;
 }) {
+  const title = service?.name ?? "Your developer workspace";
   const [hovered, setHovered] = useState<number | null>(null);
   const grab = useRef<{ x: number; moved: number } | null>(null);
   const rail = useRef<HTMLOListElement>(null);
@@ -119,7 +120,12 @@ export function JourneyHero({
       }}
     >
       <div className="hero-copy">
-        <h1 tabIndex={-1}>{service?.name ?? "Your developer workspace"}</h1>
+        <h1
+          tabIndex={-1}
+          style={{ "--letters": title.length } as CSSProperties}
+        >
+          {title}
+        </h1>
         {operation ? (
           <p className="hero-facts">
             <Badge tone={status.tone}>{status.label}</Badge>
