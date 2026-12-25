@@ -58,7 +58,12 @@ def main(destination: Path | None = None) -> None:
     for key in tuple(env):
         if key.startswith(("AWS_", "TF_VAR_", "TF_CLI_ARGS", "TF_LOG")):
             env.pop(key)
+    # All folders use the same provider. Without a shared copy each one downloads several hundred megabytes,
+    # and a small machine on GitHub has no room left for the images that are built afterwards.
+    providers = ROOT / ".local/terraform/providers"
+    providers.mkdir(parents=True, exist_ok=True)
     env.update(
+        TF_PLUGIN_CACHE_DIR=str(providers),
         AWS_ACCESS_KEY_ID="testing",
         AWS_SECRET_ACCESS_KEY="testing",
         AWS_SESSION_TOKEN="testing",
