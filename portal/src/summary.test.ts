@@ -42,6 +42,14 @@ describe("The sentence under the service name", () => {
     expect(say({ state: "accepted", execution_step: "preparing" })).toMatch(
       /^The platform has taken this request/,
     ));
+  it("does not show a stopped request as one that only waits", () =>
+    expect(
+      say({
+        state: "accepted",
+        execution_step: "reconciliation_required",
+        delivery_status: "held",
+      }),
+    ).toMatch(/unclear/));
   it("dates a finished request instead of calling the service healthy", () => {
     const text = say({
       state: "succeeded",
