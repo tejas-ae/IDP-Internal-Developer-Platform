@@ -5,6 +5,7 @@ import json
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from subprocess import TimeoutExpired
+from threading import Barrier
 
 import pytest
 from test_delete_guard import case  # noqa: F401
@@ -226,6 +227,18 @@ def restart(setup, journal=None, selected=None):
         association_reader=c.association_reader,
         journal=journal or saved[-1],
     )
+
+
+def test_role_state_and_links_are_read_at_the_same_time(setup):
+    c, api, *_ = setup
+    everyone = Barrier(3, timeout=5)
+
+    def waiting(read):
+        return lambda: everyone.wait() >= 0 and read()
+
+    c.state_reader, c.association_reader = waiting(c.state_reader), waiting(c.association_reader)
+    api.snapshot = waiting(api.snapshot)
+    assert c.read()["runner_fence"] is None
 
 
 def test_lost_reply_restarts_by_reading_without_second_policy_write(setup):

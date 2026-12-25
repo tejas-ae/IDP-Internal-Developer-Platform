@@ -4,6 +4,7 @@
 import json
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 
 import pytest
 from test_delete_guard import case  # noqa: F401
@@ -91,6 +92,27 @@ def test_unfiltered_complete_details_are_read_twice_and_guard_the_single_deny(se
     assert sum(a[1] == "list-pod-identity-associations" for a in calls) % 3 == 0
     assert all("--namespace" not in a and "--service-account" not in a for a in calls)
     assert all("--no-paginate" in a for a in calls if a[1].startswith("list-"))
+
+
+def test_a_further_service_does_not_make_the_proof_slower(setup, wire):
+    """Every service adds a link. One after another, three services already took twenty seconds."""
+    reader, details, _, faults = wire
+    for letter in "bcdef":
+        row = extra({"details_before": details})
+        row["associationId"] = "a-" + letter * 17
+        row["associationArn"] = row["associationArn"].rsplit("/", 1)[0] + "/" + row["associationId"]
+        details.append(row | {"namespace": "work-" + letter})
+    # Nobody gets an answer before every question is on its way.
+    everyone = Barrier(len(details), timeout=5)
+
+    def answer(args):
+        everyone.wait()
+        wanted = args[args.index("--association-id") + 1]
+        return {"association": deepcopy(next(d for d in details if d["associationId"] == wanted))}
+
+    faults["describe-pod-identity-association"] = answer
+    found = reader.collect()
+    assert found["details_before"] == found["details_after"] == details
 
 
 @pytest.mark.parametrize(
