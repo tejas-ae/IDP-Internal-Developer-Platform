@@ -30,6 +30,8 @@ Existing V1 workflow definitions, authorization, generation/idempotency checks, 
 
 ## Visual and interaction direction
 
+> The current design is described in [How the portal looks, and why](PORTAL_DESIGN.md). It replaces the first interface from October. The direction below still holds.
+
 Create a distinctive engineering control center: dark-first charcoal/graphite surfaces, a carefully designed light theme, readable typography, generous spacing, soft borders, restrained gradients/shadows and blue/violet/cyan/emerald accents. Use glass effects sparingly. Match the clarity and interaction quality of Linear, Vercel and Stripe without copying their identity. Avoid generic admin templates, excessive neon, oversized cards, clutter and decorative metrics.
 
 Support desktop, tablet and mobile. Provide accessible contrast, focus management, keyboard operation, meaningful loading/error/empty states and reduced-motion support. Important information and every action must remain usable without animation. Keep operational decisions clear in Simple mode; technical diagnostics belong in Engineer mode.

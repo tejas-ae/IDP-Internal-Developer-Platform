@@ -2165,3 +2165,14 @@ All five Terraform plans only added resources. No step failed or had to be repea
 The optional check passed. Allowed traffic goes through, blocked traffic and the metadata address time out, and data on the encrypted disk is still there after its Pod was replaced. Its own test objects are removed.
 
 Three publishing secrets of the retired environment were still in the GitHub repository. They pointed at the environment that was torn down in November. The create step refuses to overwrite them, so they were deleted first. The next step is the first service. It needs a verified commit on `main`.
+
+
+## Redesign the portal around the request journey
+
+Date: December 25, 2026, America/New_York.
+
+The first portal worked, but its most important part, the way of a request, was a small flat diagram between many boxes. It now fills the first screen. Six 3D instruments stand for the six steps, and [their material shows the recorded state](PORTAL_DESIGN.md): polished when recorded, lit and moving while in progress, dark while waiting, and only an outline when the catalog does not know.
+
+The request logic, the API contracts and the sign-in did not change. The tests for linked views were adapted to the new markup and still protect the same behavior. New cases check the sentence under the service name and that the scene shows exactly the steps and states of the page.
+
+Two problems only showed up in the running page. On a phone, the button for a new service had lost its name for screen readers together with its text. And on a high-resolution display the scene ran at 39 frames per second, because it drew four times the pixels. It now has a fixed pixel budget and runs at 60 there.

@@ -2,7 +2,7 @@
 
 An interactive local portal for the existing platform API. The first slice provides a request journey, step inspector, timeline, service catalog, request controls and deterministic demo replay. Demo examples are illustrations, not recorded deployments.
 
-The workspace summary drills into loaded services and requests. Team/environment context stays beside the selected Journey; its named inspector panel supports arrow-key selection and keyboard entry. Snapshot connectors stay still; explicit demo playback enables their motion. Pause retains the current event, including the last event; Play after completion restarts at the beginning. The existing reduced-motion preference suppresses decorative motion. [Readability and interaction verification](../evidence/developer-portal/README.md#workspace-readability-and-replay-controls).
+The first screen shows the journey of one request. Six 3D instruments stand for its steps, and their material shows the recorded state. The rail below them holds the real buttons, and the panel on the right explains the selected step with arrow-key tabs. Motion can be paused in the top bar, and the system setting for reduced motion always wins. [How it looks, and why](../docs/PORTAL_DESIGN.md)
 
 ## Run it
 
@@ -90,7 +90,7 @@ Use the same `evidence/developer-portal/screenshots/` destination and preserve o
 Do not submit another request just to reproduce a screenshot. Reopen the retained generation-one record. Current access proves only this local catalog connection; no new AWS observation is established.
 ## Inspect recorded AWS work
 
-Open the sidebar workspace selector after sign-in and choose **Retained AWS · Read only** when the server advertises it. This separate view reads existing records, including the original create and release. All lifecycle controls are disabled. Health uses its original observation date; refreshing the catalog does not check AWS. The [workspace guide](../docs/PORTAL_WORKSPACES.md) covers optional private server binding, read-only enforcement, switching and exact owner captures.
+Open the workspace button in the top bar after sign-in and choose **Retained AWS · Read only** when the server advertises it. This separate view reads existing records, including the original create and release. All lifecycle controls are disabled. Health uses its original observation date; refreshing the catalog does not check AWS. The [workspace guide](../docs/PORTAL_WORKSPACES.md) covers optional private server binding, read-only enforcement, switching and exact owner captures.
 
 The [saved-event guide](../docs/PORTAL_EVENTS.md) adds the optional private history manifest, source labels, event omissions, recorded attempts and safe timeline/inspector behavior. It reads original exports without contacting Temporal or AWS. Raw payloads and artifact files are not exposed.
 

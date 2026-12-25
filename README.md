@@ -6,9 +6,12 @@ Give developers one place to request, release, and inspect a service. Give platf
 
 [Why this exists](#why-this-exists) · [Try the demo](#try-the-demo) · [Explore the architecture](#architecture) · [Review the evidence](#what-we-verified) · [Evaluate for your organization](#adoption-guide)
 
-![Developer portal showing a service lifecycle, its accepted request, and the evidence inspector](evidence/developer-portal/screenshots/Screenshot%202026-10-20%20at%2012.16.36%E2%80%AFAM.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/portal-light.jpg">
+  <img src="docs/images/portal-dark.jpg" alt="The developer portal: six 3D instruments for the six steps of a request, with the current step lit and explained next to it">
+</picture>
 
-*The local developer portal in demo mode. The example data works without AWS credentials.*
+*The local developer portal in demo mode, rendered from this source. The example data works without AWS credentials. [How it looks, and why](docs/PORTAL_DESIGN.md)*
 
 ## Why this exists
 
@@ -167,7 +170,7 @@ The removal protocol first blocks new service changes and reconciles outstanding
 | AWS release and recovery | A subsequent generation deployed to the same service. A replacement worker recovered the original workflow result after an interrupted completion. | [Release report](evidence/service-releases/aws-release-check.json) |
 | AWS routing recovery | After a Pod replacement and IP change, the registrar updated the target group and the external endpoint returned the expected version. | [Routing evidence](docs/PUBLIC_ROUTING.md) |
 | Local removal recovery | A replacement worker recovered the original run and committed its tombstone using synthetic cloud removal and absence observations. | [Removal recovery record](evidence/service-deletions/README.md#original-local-deletion-run-recovered) |
-| Portal verification | At the recorded source revision, 271 tests and the production build passed. Separate browser checks exercised 390 px and 768 px layouts and reduced motion. | [Portal verification](evidence/developer-portal/README.md) |
+| Portal verification | 296 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
 
 **One measured release took 68.7 seconds** from accepted request to recorded catalog result. That interval includes operator activation, worker setup, publication, deployment, and endpoint verification. It ends before the later reply-loss recovery. A comparable manual baseline and representative distribution remain unmeasured. [Measurement definitions and intervals](docs/MEASUREMENTS.md#actual-subsequent-aws-release-verified)
 
