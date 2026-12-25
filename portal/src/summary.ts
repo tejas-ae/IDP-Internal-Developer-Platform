@@ -16,6 +16,12 @@ export function requestSentence(
   switch (label) {
     case "Completed":
       return `This ${operation.kind} request finished on ${dateLabel(operation.finished_at)}.`;
+    case "Deleted":
+      return `This service was deleted on ${dateLabel(operation.finished_at)}. Its history stays here.`;
+    case "Deleting":
+      return "This service is being deleted. Its writers are blocked first, then everything goes in a fixed order. This can take a quarter of an hour.";
+    case "Waiting to be deleted":
+      return `The deletion is saved. Nobody has started it yet. ${waiting(operation)}`;
     case "Failed":
       return failed >= 0
         ? `This request stopped. “${titles[failed]}” needs attention.`

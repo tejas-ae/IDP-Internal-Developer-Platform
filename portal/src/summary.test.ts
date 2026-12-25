@@ -40,6 +40,20 @@ describe("The sentence under the service name", () => {
     expect(text).toMatch(/^This create request finished on .*\d/);
     expect(text).not.toMatch(/healthy|running/i);
   });
+  it("tells how far a deletion is", () => {
+    const deletion = demoOperations.find((o) => o.kind === "delete")!;
+    const tell = (change: Partial<Operation>) =>
+      requestSentence({ ...deletion, ...change }, [], titles);
+    expect(tell({})).toBe(
+      `The deletion is saved. Nobody has started it yet. It has been waiting since ${dateLabel(deletion.accepted_at)}.`,
+    );
+    expect(tell({ state: "running", execution_step: "deleting" })).toMatch(
+      /^This service is being deleted/,
+    );
+    expect(
+      tell({ state: "succeeded", finished_at: "2026-10-16T14:26:12Z" }),
+    ).toMatch(/^This service was deleted on .*\d/);
+  });
   it("points at the failed step and never at a guess", () => {
     expect(say({ state: "failed", execution_step: "complete" })).toBe(
       "This request stopped. “Verify outcome” needs attention.",

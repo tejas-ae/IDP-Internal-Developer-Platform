@@ -30,6 +30,7 @@ import {
 } from "./auth";
 import {
   dateLabel,
+  isDeletable,
   nodeFor,
   operationStatus,
   project,
@@ -46,6 +47,7 @@ import { ObservedRequests } from "./ObservedRequests";
 import { ArchitectureExplorer } from "./ArchitectureExplorer";
 import { OperationComparison } from "./OperationComparison";
 import { CommandPalette } from "./CommandPalette";
+import { DeleteDialog } from "./DeleteDialog";
 import { Journey } from "./Journey";
 import { ServiceGrid } from "./ServiceGrid";
 import { StepDetails } from "./StepDetails";
@@ -243,7 +245,6 @@ function WorkspaceApp({
   const [name, setName] = useState("");
   const [team, setTeam] = useState("platform");
   const [commit, setCommit] = useState("");
-  const [confirmName, setConfirmName] = useState("");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<PendingRequest | null>(null);
   const [formError, setFormError] = useState("");
@@ -332,19 +333,19 @@ function WorkspaceApp({
   if (operation?.kind === "delete") {
     defs[2] = {
       ...defs[2],
-      title: "Ordered service removal",
-      system: "Deletion executor",
-      description: "Wait for the dedicated, reviewed service removal path.",
-      condition:
-        "The original deletion executor provides its scoped action receipts.",
+      title: "Remove resources",
+      system: "Terraform · Argo CD · AWS",
+      description:
+        "Block both writers first, then remove everything in a fixed order.",
+      condition: "Every step has recorded what it proved.",
     };
     defs[5] = {
       ...defs[5],
-      title: "Verify resource absence",
-      system: "Independent verifier",
+      title: "Check that nothing is left",
+      system: "Separate check · Catalog",
       description:
-        "Desired absence does not prove that resources were removed.",
-      condition: "Independent original-scope absence evidence is admitted.",
+        "A second program searches AWS, the cluster and GitHub for anything of this service.",
+      condition: "It found nothing, and all backups are still there.",
     };
   }
   const visibleNodes =
@@ -684,10 +685,19 @@ function WorkspaceApp({
     setFormStep(0);
     setName("");
     setCommit("");
-    setConfirmName("");
     setFormError("");
     const owner = identity();
     setPending(!demo && owner ? pendingFor(owner) : null);
+  }
+  const mayDelete = (s: Service, latest: Operation | null) =>
+    isDeletable(latest) &&
+    (demo || (!recorded && connected && mayWrite(s.team, teams)));
+  function openDelete(s: Service) {
+    select(s);
+    setFormError("");
+    const owner = identity();
+    setPending(!demo && owner ? pendingFor(owner) : null);
+    setModal("delete");
   }
   function copy(value: string) {
     navigator.clipboard
@@ -850,7 +860,11 @@ function WorkspaceApp({
     setPending(null);
     setModal(null);
     setPage("Overview");
-    setToast("Request accepted. Deployment or removal is not yet confirmed.");
+    setToast(
+      modal === "delete"
+        ? "Deletion saved. The status here shows when it starts and ends."
+        : "Request accepted. Deployment is not yet confirmed.",
+    );
     try {
       if (typeof accepted.service_id === "string") {
         const detail = await api.service(
@@ -1163,6 +1177,11 @@ function WorkspaceApp({
             onService={select}
             onStep={(i) => openStep(i, tab)}
             onCopy={copyView}
+            onDelete={
+              service && !historical && mayDelete(service, currentOperation)
+                ? () => openDelete(service)
+                : null
+            }
             onReturn={() => {
               setTarget({ kind: "none" });
               setSelectedOperation("");
@@ -1324,8 +1343,10 @@ function WorkspaceApp({
                     ? demoProjection(demoEvents.length - 1)
                     : project(o)
                 }
+                mayDelete={mayDelete}
                 onOpen={openJourney}
                 onNew={() => openForm("new")}
+                onDelete={openDelete}
                 onConnect={() => setModal("connect")}
                 paging={
                   demo
@@ -1373,7 +1394,7 @@ function WorkspaceApp({
                     openEvidence();
                   }}
                   onRelease={() => openForm("release")}
-                  onDelete={() => openForm("delete")}
+                  onDelete={() => openDelete(service)}
                 />
               )}
             </>
@@ -1602,14 +1623,27 @@ function WorkspaceApp({
           )}
         </Modal>
       )}
-      {modal && ["new", "release", "delete"].includes(modal) && (
+      {modal === "delete" && !pending && service && (
+        <DeleteDialog
+          service={service}
+          demo={demo}
+          busy={busy}
+          error={formError}
+          allowed={maySubmit}
+          onClose={() => setModal(null)}
+          onDelete={submit}
+        />
+      )}
+      {(modal === "new" ||
+        modal === "release" ||
+        (modal === "delete" && pending)) && (
         <Modal
           title={
-            modal === "new"
-              ? "Create a service"
-              : modal === "release"
-                ? "Request a release"
-                : "Request service deletion"
+            pending
+              ? "Repeat the saved request"
+              : modal === "new"
+                ? "Create a service"
+                : "Request a release"
           }
           onClose={() => {
             if (!busy) setModal(null);
@@ -1738,7 +1772,7 @@ function WorkspaceApp({
                 </div>
               )}
             </>
-          ) : modal === "release" ? (
+          ) : (
             <div className="form-fields">
               <p>
                 Release <strong>{service?.name}</strong> from generation{" "}
@@ -1753,26 +1787,6 @@ function WorkspaceApp({
                   onChange={(e) => setCommit(e.target.value.trim())}
                   placeholder="Full 40-character lowercase commit"
                   maxLength={40}
-                />
-              </label>
-            </div>
-          ) : (
-            <div className="form-fields">
-              <div className="pending-notice">
-                <Info size={20} />
-                <p>
-                  This requests removal of <strong>{service?.name}</strong>.
-                  Acceptance does not establish removal. Shared infrastructure
-                  is outside this action.
-                </p>
-              </div>
-              <label>
-                Type the service name to confirm
-                <input
-                  autoFocus
-                  value={confirmName}
-                  onChange={(e) => setConfirmName(e.target.value)}
-                  placeholder={service?.name}
                 />
               </label>
             </div>
@@ -1810,13 +1824,10 @@ function WorkspaceApp({
               </button>
             ) : (
               <button
-                className={modal === "delete" ? "danger" : "primary"}
+                className="primary"
                 disabled={
                   busy ||
                   (!pending && modal === "release" && !validCommit(commit)) ||
-                  (!pending &&
-                    modal === "delete" &&
-                    confirmName !== service?.name) ||
                   !maySubmit
                 }
                 onClick={submit}

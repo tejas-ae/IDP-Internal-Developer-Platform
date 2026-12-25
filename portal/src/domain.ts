@@ -104,21 +104,36 @@ export const stages = [
     condition: "The workflow has an admitted result for this generation.",
   },
 ];
+/** The catalog accepts a deletion only after the latest request of the service has succeeded. */
+export const isDeletable = (o: Operation | null) =>
+  o?.state === "succeeded" && o.kind !== "delete";
+export const isDeleted = (o: Operation | null) =>
+  o?.state === "succeeded" && o.kind === "delete";
 export function operationStatus(o: Operation): { label: string; tone: Status } {
   if (["succeeded", "failed", "cancelled"].includes(o.state))
     return o.state === "succeeded"
-      ? { label: "Completed", tone: "complete" }
+      ? {
+          label: o.kind === "delete" ? "Deleted" : "Completed",
+          tone: "complete",
+        }
       : o.state === "failed"
         ? { label: "Failed", tone: "failed" }
         : { label: "Cancelled", tone: "unknown" };
+  if (o.kind === "delete" && o.execution_step !== "reconciliation_required") {
+    if (o.state === "running" || o.execution_step === "preparing")
+      return { label: "Deleting", tone: "active" };
+    if (o.state === "accepted" && o.delivery_status !== "quarantined")
+      return { label: "Waiting to be deleted", tone: "waiting" };
+  }
   if (o.state === "accepted" && o.execution_step === "preparing")
     return { label: "Starting", tone: "active" };
+  if (
+    o.delivery_status === "quarantined" ||
+    o.execution_step === "reconciliation_required"
+  )
+    return { label: "Needs reconciliation", tone: "waiting" };
   if (o.delivery_status === "held" || o.dispatch_state === "held")
     return { label: "Awaiting operator", tone: "waiting" };
-  if (o.delivery_status === "quarantined")
-    return { label: "Needs reconciliation", tone: "waiting" };
-  if (o.execution_step === "reconciliation_required")
-    return { label: "Needs reconciliation", tone: "waiting" };
   return (
     (
       {
@@ -133,11 +148,17 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
 }
 export function nodeFor(o: Operation): number | null {
   if (o.kind === "delete")
-    return o.execution_step === "complete"
-      ? 5
-      : o.execution_step === "accepted"
-        ? 0
-        : null;
+    return (
+      (
+        {
+          accepted: 0,
+          preparing: 2,
+          deleting: 2,
+          waiting_deletion: 2,
+          complete: 5,
+        } as Record<string, number>
+      )[o.execution_step] ?? null
+    );
   return (
     (
       {

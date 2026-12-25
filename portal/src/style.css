@@ -162,10 +162,30 @@ button.danger:hover:not(:disabled) {
   background: var(--crit);
   color: #fff;
 }
+button.danger.solid {
+  border-color: var(--crit);
+  background: var(--crit);
+  color: var(--bg);
+  font-weight: 560;
+}
+button.danger.solid:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--crit) 84%, var(--ink));
+  color: var(--bg);
+}
 button.icon-btn {
   width: 42px;
   padding: 0;
   border-color: transparent;
+}
+button.delete {
+  color: var(--ink-3);
+}
+button.delete:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--crit) 14%, transparent);
+  color: color-mix(in srgb, var(--crit) 78%, var(--ink));
+}
+.heading-actions button.delete {
+  border-color: var(--line-strong);
 }
 .link {
   display: inline-flex;
@@ -847,6 +867,19 @@ button.mobile-menu {
   text-align: left;
   white-space: normal;
 }
+.service-grid li {
+  position: relative;
+}
+.service-grid li > .delete {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+}
+.deleted-note {
+  margin-top: 18px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
 .service-card:hover:not(:disabled) {
   border-color: var(--line-strong);
   background: var(--sheet);
@@ -1500,6 +1533,45 @@ th small {
   margin-top: 16px;
   color: var(--ink-2);
 }
+.delete-form {
+  display: grid;
+  gap: 18px;
+}
+.delete-form > p {
+  color: var(--ink-2);
+}
+.delete-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 28px;
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
+}
+.delete-lists ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.delete-lists li {
+  display: flex;
+  gap: 9px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.delete-lists svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ink-3);
+}
+.delete-form label {
+  display: grid;
+  gap: 9px;
+}
+.delete-form .modal-actions,
+.delete-form .form-error {
+  margin-top: 0;
+}
 .pending-notice {
   display: flex;
   gap: 12px;
@@ -1710,6 +1782,9 @@ kbd {
   }
 }
 @media (max-width: 620px) {
+  .delete-lists {
+    grid-template-columns: 1fr;
+  }
   .heading-actions .copy-link {
     display: none;
   }
