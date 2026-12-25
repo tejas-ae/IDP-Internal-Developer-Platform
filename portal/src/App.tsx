@@ -377,7 +377,7 @@ function WorkspaceApp({
     localStorage.setItem("idp.portal.theme", theme);
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "light" ? "#f4f5f7" : "#101114");
+      ?.setAttribute("content", theme === "light" ? "#f4f5f7" : "#000000");
   }, [theme]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
