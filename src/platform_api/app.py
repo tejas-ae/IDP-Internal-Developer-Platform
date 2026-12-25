@@ -11,7 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg import Error as DatabaseError
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool, PoolTimeout
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, field_validator
 
 from platform_api.auth import Principal, TokenVerifier
 from platform_api.report_artifacts import ReportArtifacts
@@ -21,7 +21,9 @@ from platform_core.catalog import Catalog, Conflict, Forbidden, NotFound
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.operation_evidence import operation_evidence
 from platform_core.report_artifacts import unavailable_artifacts
+from platform_core.runner_contract import Rejected
 from platform_core.telemetry import configure_logging, event
+from platform_core.templates import APPLICATION, check_inputs, load_templates
 from platform_core.workflow_events import unavailable_events
 
 
@@ -29,8 +31,9 @@ class CreateService(BaseModel):
     model_config = ConfigDict(extra="forbid")
     team: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")
     name: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")
-    template: Literal["python-http"] = "python-http"
+    template: str = Field(default=APPLICATION, pattern=r"^[a-z][a-z0-9-]{1,39}$")
     environment: Literal["dev"] = "dev"
+    inputs: dict[str, StrictBool | StrictInt | StrictStr] = Field(default_factory=dict, max_length=20)
 
     @field_validator("team", "name", mode="before")
     @classmethod
@@ -61,6 +64,8 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
     binding_path = os.environ.get("PORTAL_AWS_BINDING")
     retained = RetainedCatalog(RetainedBinding.load(settings, binding_path)) if binding_path else None
     aws_only = os.environ.get("PORTAL_AWS_ONLY")
+    # The read-only view of a retained catalog accepts no requests, so it needs no templates.
+    templates = {} if aws_only else load_templates(settings.root)
     if aws_only not in {None, "1"} or (aws_only and retained is None):
         raise RuntimeError("AWS-only API requires a reviewed retained catalog binding")
     history_path = os.environ.get("PORTAL_HISTORY_MANIFEST")
@@ -256,6 +261,10 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
     def teams(user: Annotated[Principal, Depends(reader)]):
         return catalog.teams(user.issuer, user.subject)
 
+    @app.get("/v1/templates")
+    def available_templates(user: Annotated[Principal, Depends(reader)]):
+        return [template.public() for template in templates.values()]
+
     @app.post("/v1/services", status_code=202)
     def create(
         request: CreateService,
@@ -264,7 +273,18 @@ def create_app(settings: Settings | None = None, verifier: TokenVerifier | None 
             str, Header(alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
         ],
     ):
-        result = catalog.create(user.issuer, user.subject, key, request.model_dump())
+        template = templates.get(request.template)
+        if template is None:
+            raise HTTPException(422, "There is no template with this name")
+        accepted = request.model_dump(exclude={"inputs"})
+        try:
+            inputs = check_inputs(template, request.inputs)
+        except Rejected as error:
+            raise HTTPException(422, str(error)) from None
+        # A web service has no settings. Its saved requests keep their original form.
+        if template.inputs:
+            accepted["inputs"] = inputs
+        result = catalog.create(user.issuer, user.subject, key, accepted)
         event(
             "api",
             "request_accepted",

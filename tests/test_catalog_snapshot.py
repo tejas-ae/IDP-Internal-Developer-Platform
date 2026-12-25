@@ -18,7 +18,7 @@ from psycopg_pool import ConnectionPool
 
 from platform_core.admin import migrate, seed_local
 from platform_core.catalog import Catalog
-from platform_core.catalog_snapshot import CatalogChanged, consistent_catalog, snapshot_catalog
+from platform_core.catalog_snapshot import NEW_TABLES, CatalogChanged, consistent_catalog, snapshot_catalog
 from platform_core.config import CATALOG_REVISION
 
 pytestmark = pytest.mark.integration
@@ -247,7 +247,7 @@ def test_dump_restore_and_additive_upgrade_preserve_original_columns_and_rows(ol
         after = read(
             target,
             original=original,
-            allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
+            allowed_new_tables=NEW_TABLES,
         )
         assert after["revision"] == CATALOG_REVISION
         assert {n: v for n, v in after["tables"].items() if n in original["tables"]} == original["tables"]
@@ -257,7 +257,7 @@ def test_dump_restore_and_additive_upgrade_preserve_original_columns_and_rows(ol
             read(
                 target,
                 original=original,
-                allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
+                allowed_new_tables=NEW_TABLES,
             )
             == after
         )

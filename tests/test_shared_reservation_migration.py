@@ -13,7 +13,8 @@ from psycopg_pool import ConnectionPool
 
 import platform_core.admin as admin
 from platform_core.catalog import Catalog
-from platform_core.catalog_objects import catalog_objects, require_original_objects
+from platform_core.catalog_objects import REVIEWED_CHANGES, catalog_objects, require_original_objects
+from platform_core.catalog_snapshot import NEW_TABLES
 from platform_core.config import CATALOG_REVISION, Settings
 
 pytestmark = pytest.mark.integration
@@ -23,7 +24,8 @@ def snapshot(settings):
     with psycopg.connect(settings.conninfo("owner")) as c:
         names = c.execute(
             "SELECT tablename FROM pg_tables WHERE schemaname='catalog' "
-            "AND tablename NOT IN ('alembic_version','state_reservation_journals','operator_launch_journals') ORDER BY tablename"
+            "AND tablename<>'alembic_version' AND NOT tablename=ANY(%s) ORDER BY tablename",
+            (sorted(NEW_TABLES),),
         ).fetchall()
         return {
             name: c.execute(
@@ -100,7 +102,14 @@ def test_shared_reservation_additive_upgrade_preserves_every_prior_table(
         admin.migrate(settings)
         assert snapshot(settings) == before
         with psycopg.connect(settings.conninfo("owner")) as c:
-            require_original_objects(original_objects, catalog_objects(c))
+            upgraded = catalog_objects(c)
+            require_original_objects(original_objects, upgraded)
+            assert REVIEWED_CHANGES.keys() == {
+                (kind, name)
+                for kind, objects in original_objects.items()
+                for name, value in objects.items()
+                if upgraded[kind].get(name) != value
+            }
             assert (
                 c.execute("SELECT version_num FROM catalog.alembic_version").fetchone()[0] == CATALOG_REVISION
             )

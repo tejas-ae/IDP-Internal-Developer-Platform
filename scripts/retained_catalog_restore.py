@@ -16,7 +16,7 @@ from psycopg import sql
 
 from platform_core.admin import migrate
 from platform_core.catalog_objects import catalog_objects, require_original_objects
-from platform_core.catalog_snapshot import consistent_catalog, snapshot_catalog
+from platform_core.catalog_snapshot import NEW_TABLES, consistent_catalog, snapshot_catalog
 from platform_core.cloud_foundation import committed
 from platform_core.config import CATALOG_REVISION, Settings
 
@@ -302,7 +302,7 @@ def rehearse(images_path):
             upgraded, upgraded_objects = read_catalog(
                 target,
                 original=original,
-                allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
+                allowed_new_tables=NEW_TABLES,
             )
             require_original_objects(objects, upgraded_objects)
             if (
@@ -361,7 +361,7 @@ def rehearse(images_path):
             final, final_objects = read_catalog(
                 target,
                 original=original,
-                allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
+                allowed_new_tables=NEW_TABLES,
             )
             if final != upgraded or final_objects != upgraded_objects:
                 raise RuntimeError("probe_changed_restored_catalog")

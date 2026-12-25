@@ -6,6 +6,9 @@ from contextlib import contextmanager
 from psycopg import sql
 from psycopg.pq import TransactionStatus
 
+# Tables that reviewed migrations add to the retained revisions. Any other new table is refused.
+NEW_TABLES = frozenset({"state_reservation_journals", "operator_launch_journals", "terraform_executions"})
+
 
 class CatalogChanged(RuntimeError):
     """The original catalog contents or column definitions no longer match."""

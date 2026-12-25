@@ -31,7 +31,7 @@ from platform_core.catalog_maintenance import (
     verify_admission_denial,
 )
 from platform_core.catalog_objects import catalog_objects, require_original_objects
-from platform_core.catalog_snapshot import consistent_catalog, snapshot_catalog
+from platform_core.catalog_snapshot import NEW_TABLES, consistent_catalog, snapshot_catalog
 from platform_core.cloud_foundation import committed, operation_lock
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.operator_process import no_unresolved_writer
@@ -501,9 +501,7 @@ class LocalAdoption:
             selected = self.review["inventory"]["catalogs"][label]
             raw = self.connections[label].connection.driver_connection
             with consistent_catalog(raw):
-                observed = snapshot_catalog(
-                    raw, original=selected["snapshot"], allowed_new_tables={"operator_launch_journals"}
-                )
+                observed = snapshot_catalog(raw, original=selected["snapshot"], allowed_new_tables=NEW_TABLES)
                 require_original_objects(selected["objects"], catalog_objects(raw))
                 if (
                     observed["revision"] != CATALOG_REVISION
@@ -516,7 +514,7 @@ class LocalAdoption:
                         "SELECT has_function_privilege(%s,%s,'EXECUTE')", (user, signature)
                     ).fetchone()[0]:
                         raise RuntimeError("adoption_runtime_function_grant_changed")
-                    for table in ("state_reservation_journals", "operator_launch_journals"):
+                    for table in sorted(NEW_TABLES):
                         for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE"):
                             if raw.execute(
                                 "SELECT has_table_privilege(%s,%s,%s)", (user, "catalog." + table, privilege)
@@ -526,6 +524,9 @@ class LocalAdoption:
                         "catalog.operator_launch_key(jsonb,jsonb)",
                         "catalog.save_operator_launch(bigint,jsonb)",
                         "catalog.guard_reservation_operator_launch()",
+                        "catalog.begin_terraform(uuid,text,text,text)",
+                        "catalog.finish_terraform(uuid,text,jsonb)",
+                        "catalog.refuse_terraform(uuid,text)",
                     ):
                         if raw.execute(
                             "SELECT has_function_privilege(%s,%s,'EXECUTE')", (user, function)

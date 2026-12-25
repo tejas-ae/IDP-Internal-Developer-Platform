@@ -29,7 +29,7 @@ from platform_core.catalog_maintenance import (
     verify_admission_denial,
 )
 from platform_core.catalog_objects import catalog_objects, require_original_objects
-from platform_core.catalog_snapshot import consistent_catalog, snapshot_catalog
+from platform_core.catalog_snapshot import NEW_TABLES, consistent_catalog, snapshot_catalog
 from platform_core.cloud_foundation import committed
 from platform_core.config import CATALOG_REVISION, Settings
 
@@ -352,7 +352,7 @@ def cutover():
                 upgraded = snapshot_catalog(
                     raw,
                     original=original,
-                    allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
+                    allowed_new_tables=NEW_TABLES,
                 )
                 require_original_objects(objects, catalog_objects(raw))
             if (
@@ -446,7 +446,7 @@ def cutover():
                 final = snapshot_catalog(
                     raw,
                     original=original,
-                    allowed_new_tables={"state_reservation_journals", "operator_launch_journals"},
+                    allowed_new_tables=NEW_TABLES,
                 )
                 require_original_objects(objects, catalog_objects(raw))
             if (

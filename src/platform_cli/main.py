@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import tempfile
 import time
 import webbrowser
@@ -183,18 +184,39 @@ def teams():
 
 
 @app.command()
+def templates():
+    """Show what can be created, with its settings and cost."""
+    typer.echo(json.dumps(request("GET", "/v1/templates"), indent=2))
+
+
+def setting(text: str):
+    """Turn name=value into what the API expects: a switch, a whole number or a word."""
+    name, _, value = text.partition("=")
+    if not name or not value:
+        raise typer.BadParameter("Use name=value, for example disk_gb=50")
+    if value in {"true", "false"}:
+        return name, value == "true"
+    return name, int(value) if re.fullmatch(r"[0-9]{1,9}", value) else value
+
+
+@app.command()
 def create(
     name: str,
     team: str = typer.Option(...),
+    template: str = typer.Option(None, help="One of the names that idp templates shows"),
+    settings: list[str] = typer.Option([], "--set", help="A setting of the template, such as disk_gb=50"),
     request_key: str = typer.Option(None),
 ):
-    """Accept a Python HTTP service request; provisioning is connected separately."""
+    """Ask for a service. Without a template it is a Python web service. An operator carries it out."""
+    body = {"name": name, "team": team}
+    if template:
+        body["template"] = template
+    if settings:
+        body["inputs"] = dict(setting(text) for text in settings)
     key = request_key or str(uuid4())
     # Preserve the retry identity even when the response is lost.
     typer.echo(f"Request key: {key}", err=True)
-    result = request(
-        "POST", "/v1/services", json={"name": name, "team": team}, headers={"Idempotency-Key": key}
-    )
+    result = request("POST", "/v1/services", json=body, headers={"Idempotency-Key": key})
     typer.echo(json.dumps({**result, "request_key": key}, indent=2))
 
 

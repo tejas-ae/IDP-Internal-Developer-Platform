@@ -2,6 +2,13 @@
 
 from platform_core.catalog_snapshot import CatalogChanged
 
+# catalog_service_templates accepts more than one template. Only the definitions of these two objects
+# change, and the number says where that is. Their owner and permissions stay, like everything else.
+REVIEWED_CHANGES = {
+    ("constraints", "services/services_template_check"): 0,
+    ("functions", "catalog.accept_service_change(text,text,uuid,text,text,bigint,text)"): 2,
+}
+
 
 def catalog_objects(connection):
     queries = {
@@ -19,9 +26,17 @@ def catalog_objects(connection):
     return {kind: {r[0]: list(r[1:]) for r in connection.execute(query)} for kind, query in queries.items()}
 
 
+def _comparable(kind, name, value):
+    at = REVIEWED_CHANGES.get((kind, name))
+    return value if at is None else value[:at] + value[at + 1 :]
+
+
 def require_original_objects(original, current):
     if original.keys() != current.keys():
         raise CatalogChanged("catalog_object_groups_changed")
     for kind, objects in original.items():
-        if any(current[kind].get(name) != value for name, value in objects.items()):
+        if objects.keys() - current[kind].keys() or any(
+            _comparable(kind, name, current[kind][name]) != _comparable(kind, name, value)
+            for name, value in objects.items()
+        ):
             raise CatalogChanged("original_catalog_object_changed")

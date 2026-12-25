@@ -42,6 +42,12 @@ def operation_evidence(operation: dict) -> dict:
         # Only the executor revision belongs to this repository. Application source may not.
         href = f"{SOURCE_REPOSITORY}/commit/{value}" if key == "executor_source" else None
         record(key, label, value, "source" if href else "reference", href=href)
+    if operation["state"] == "cancelled" and result.get("status") == "refused":
+        record("reason", "Why it was refused", result["reason"], "catalog", 5, operation["finished_at"])
+    # What a developer needs to use a finished service, such as its bucket name or address.
+    outputs = result.get("outputs")
+    for output in outputs if isinstance(outputs, list) else []:
+        record("output_" + output["name"], output["label"], output["value"], "output", 5)
 
     return {
         "operation_id": operation_id,

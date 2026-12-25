@@ -2,7 +2,7 @@
 
 import pytest
 
-from platform_core.catalog_objects import require_original_objects
+from platform_core.catalog_objects import REVIEWED_CHANGES, require_original_objects
 from platform_core.catalog_snapshot import CatalogChanged
 from scripts.retained_catalog_restore import require_owned_database, restore_target
 
@@ -58,6 +58,17 @@ def test_additive_objects_preserve_all_originals():
     require_original_objects(
         original, {"functions": {"original": ["owner", "body"], "new": ["owner", "new body"]}}
     )
+
+
+def test_a_reviewed_change_covers_the_definition_and_nothing_else():
+    (name,) = [name for kind, name in REVIEWED_CHANGES if kind == "functions"]
+    original = {"functions": {name: ["owner", ["api=X/owner"], "old body"]}}
+    require_original_objects(original, {"functions": {name: ["owner", ["api=X/owner"], "new body"]}})
+    for changed in (["other", ["api=X/owner"], "new body"], ["owner", ["=X/owner"], "new body"]):
+        with pytest.raises(CatalogChanged, match="original_catalog_object_changed"):
+            require_original_objects(original, {"functions": {name: changed}})
+    with pytest.raises(CatalogChanged, match="original_catalog_object_changed"):
+        require_original_objects(original, {"functions": {}})
 
 
 def test_missing_object_inventory_group_is_refused():

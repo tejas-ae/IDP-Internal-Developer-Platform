@@ -246,3 +246,30 @@ def test_lifecycle_command_preserves_key_after_lost_response(monkeypatch, tmp_pa
         assert seen[0].method == "DELETE" and seen[0].url.params["expected_generation"] == "3"
     else:
         assert seen[0].method == "POST" and b'"expected_generation":3' in seen[0].content
+
+
+def test_create_sends_the_template_and_its_settings_in_their_own_types(monkeypatch):
+    sent = []
+
+    def accept(method, path, **kwargs):
+        sent.append((method, path, kwargs.get("json")))
+        return {"service_id": "s"}
+
+    monkeypatch.setattr(main, "request", accept)
+    command = ["create", "build", "--team", "demo-team"]
+    runner = CliRunner()
+    machine = ["--template", "virtual-machine", "--set", "size=t4g.small", "--set", "disk_gb=50"]
+    assert runner.invoke(main.app, command + machine).exit_code == 0
+    bucket = ["--template", "storage-bucket", "--set", "keep_versions=false"]
+    assert runner.invoke(main.app, command + bucket).exit_code == 0
+    # Without a template the request keeps the form that every version of the API accepts.
+    assert runner.invoke(main.app, command).exit_code == 0
+    base = {"name": "build", "team": "demo-team"}
+    assert [body for _, _, body in sent] == [
+        base | {"template": "virtual-machine", "inputs": {"size": "t4g.small", "disk_gb": 50}},
+        base | {"template": "storage-bucket", "inputs": {"keep_versions": False}},
+        base,
+    ]
+    for broken in ("disk_gb", "=50", "disk_gb="):
+        assert runner.invoke(main.app, command + ["--set", broken]).exit_code == 2
+    assert len(sent) == 3

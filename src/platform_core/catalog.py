@@ -130,7 +130,7 @@ class Catalog:
                 "SERVICE_GENERATION_CONFLICT": "Service generation changed; inspect it before a new request",
                 "SERVICE_ALREADY_ABSENT": "Service removal was already requested",
                 "SERVICE_CHANGE_NOT_READY": "The current service operation must succeed before another change",
-                "SERVICE_CHANGE_PROFILE_UNSUPPORTED": "This service does not use the AWS lifecycle",
+                "SERVICE_CHANGE_PROFILE_UNSUPPORTED": "This kind of service does not support that change",
                 "GIT_WRITER_UNRESOLVED": "Reconcile the pending Git write before changing the service",
                 "APPLICATION_WRITER_UNRESOLVED": "Reconcile the pending Application write before changing the service",
             }
