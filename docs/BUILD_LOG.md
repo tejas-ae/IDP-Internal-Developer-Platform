@@ -2224,3 +2224,14 @@ The answers stay in the memory of the API. Writing them into the catalog would h
 A second gap was larger. The owner had requested a service in the portal, and its card only said "Select to inspect". Opened, it said "Work has not started yet", without saying that nothing would start it. Now the list carries the state of each current request, and a waiting one says since when.
 
 What it does not solve: a web service requested in the portal still needs an operator, and the command that created the first service makes its own request. Carrying out a request from the portal is the next step.
+
+
+## Carry out requests from the portal
+
+Date: December 25, 2026, America/New_York.
+
+The owner requested a web service in the portal and nothing happened. The command that had created the first service made its own request, kept one journal for the whole installation and stored the role of that one service in GitHub. A second service was not possible.
+
+[A program on the operator's machine](SERVICE_REQUESTS.md) now takes the oldest request and carries it out with the steps that were proven with the first service. Each service has its own journal, and the publishing role follows from the service instead of a secret. The owner wanted it to be automatic, so nobody reads the plan any more. The exact list of allowed resources, the scoped roles and the final check stay, and a limit keeps the number of load balancers small.
+
+While reading the old steps, a trap showed up. A dispatcher takes the oldest delivery without an owner, so the waiting request would have been started by the next release or removal of another service. Requests are now reserved before any dispatcher runs, and a test shows both cases.
