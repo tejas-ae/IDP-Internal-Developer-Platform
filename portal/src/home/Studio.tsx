@@ -42,7 +42,11 @@ export function Studio() {
     setStep(1);
   };
   return (
-    <div className="studio" ref={window_} id="drawings">
+    <div
+      className={"studio" + (playing ? " playing" : "")}
+      ref={window_}
+      id="drawings"
+    >
       <div className="studio-title">
         <strong>The platform in five drawings</strong>
         <span>{no}</span>

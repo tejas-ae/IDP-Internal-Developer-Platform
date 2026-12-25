@@ -724,7 +724,8 @@
   .home {
     scroll-behavior: smooth;
   }
-  .home .wire.on:not(.stop) {
+  /* Pause stops everything that moves, also the lines. */
+  .home .playing .wire.on:not(.stop) {
     stroke-dasharray: 9 5;
     animation: along 0.7s linear infinite;
   }

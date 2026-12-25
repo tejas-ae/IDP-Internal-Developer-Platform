@@ -13,7 +13,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/**. The server binds only to loopback. Demo mode needs no identity server, catalog or AWS access. Create/release/delete demo requests change browser memory only; reload restores the examples. Theme and mode are public local preferences.
+Open **http://127.0.0.1:5173/** for the home page, or **http://127.0.0.1:5173/app/** for the portal. The server binds only to loopback. Demo mode needs no identity server, catalog or AWS access. Create/release/delete demo requests change browser memory only; reload restores the examples. Theme and mode are public local preferences.
 
 ```sh
 npm test

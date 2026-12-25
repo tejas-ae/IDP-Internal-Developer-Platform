@@ -10,7 +10,7 @@ This page says when, where and how the owner takes the final pictures. It replac
 
 ## Where
 
-Start the portal API and the portal as in [step 9 of the install guide](AWS_INSTALL.md#9-look-at-it-in-the-portal), open `http://127.0.0.1:5173/`, choose the workspace button in the top bar and sign in as `developer`. Use a browser window of about 1440 by 900 points and the dark theme, unless the list says otherwise.
+Start the portal API and the portal as in [step 9 of the install guide](AWS_INSTALL.md#9-look-at-it-in-the-portal), open `http://127.0.0.1:5173/app/`, choose the workspace button in the top bar and sign in as `developer`. Use a browser window of about 1440 by 900 points and the dark theme, unless the list says otherwise.
 
 ## How
 
@@ -30,6 +30,7 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 | 8 | Architecture, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
 | 9 | Overview in the light theme, and once in a narrow window | The same service | Both themes and the phone layout |
 | 10 | Services, then the link that shows deleted services, then `test-service` | **Deleted**, with its three steps | The removal was verified by a separate check |
+| 0 | The home page, first screen, with drawing A-101 | One step highlighted, the explanation next to it | How a request travels through the system |
 | 11 | Overview of `test-new`, first step chosen, any time | **Completed**, create, generation 1, all shapes filled | A request from the portal that became a running service without a typed command |
 
 ## The video
