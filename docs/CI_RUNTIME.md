@@ -1,8 +1,33 @@
 # Keep the complete CI suite within its runtime budget
 
+A complete check runs on five machines at once. On one machine it took 38 to 65 minutes, and every merge needed it twice: once in the pull request and once more on `main`.
+
+```mermaid
+flowchart LR
+    PR["Pull request"] --> U["Unit tests<br/>4 equal parts"]
+    PR --> D["Catalog, Terraform,<br/>images"]
+    U --> C["Proof: every collected test<br/>ran exactly once"]
+    D --> C
+    C --> R[("Result, named after<br/>the tested files")]
+    M["Merge to main"] --> K{"Same commit and<br/>same files tested?"}
+    R -.-> K
+    K -->|yes| S["Passed, with a link<br/>to that run"]
+    K -->|no| U
+```
+
+- **Equal parts.** Machine *n* of 4 takes every fourth test. Slow tests are usually neighbours, so each machine gets its share of them.
+- **Nothing gets lost.** The last job counts what pytest collects and compares it with the reports of all machines. One test missing, repeated, failed or skipped, and the result does not exist.
+- **Nothing is tested twice.** The result carries the Git tree of the files that were tested. After a fast-forward merge, `main` has the same commit and the same tree, so it takes over the result. If the pull request was behind `main`, the trees differ and everything runs again. A run that is started by hand always does the whole work.
+
+The parts need a few more minutes in total, because each machine prepares itself. The run on `main` that is not needed any more saves much more than that.
+
+[Workflow](../.github/workflows/verify.yml) · [Test runner](../scripts/ci_python_check.py) · [Its tests](../tests/test_ci_python_check.py)
+
+## How it got here
+
 The serial run for `04f426a` reached the 60-minute job boundary at roughly 95% Python progress. The retained log puts about forty minutes in the preparation-continuation module. A local profile of the concrete recovery case records about 225 million calls, with 95.85 seconds spent in fixture setup under profiling. This is retained-history validation work, rather than evidence that a cloud request is hanging.
 
-## Change
+### Change
 
 Source `6d9cd0c` adds the locked `pytest-xdist` development dependency and `scripts/ci_python_check.py`. Independent unit tests use two workers with work stealing; the database group runs afterward in one process because its fixtures share database roles. Automatic worker restarts are disabled. No test is deselected from the combined suite, and the existing 60-minute job limit is unchanged. [Distribution behavior](https://pytest-xdist.readthedocs.io/en/stable/distribution.html).
 
@@ -10,7 +35,7 @@ The runner requires both groups to finish successfully and merges their JUnit su
 
 The first full parallel run exposes volatile test IDs containing generated UUIDs and timestamps. Workers must collect the same case names; that run fails before execution and remains retained. Source `bbf02de` gives eight affected parameter groups explicit stable labels, including two in the serial database group. Random test inputs and assertions remain unchanged, confirmed by an AST comparison. No global random seed, frozen production clock or skipped test is introduced. [Worker collection requirement](https://pytest-xdist.readthedocs.io/en/stable/known-limitations.html#order-and-amount-of-test-must-be-consistent).
 
-## Offline verification
+### Offline verification
 
 - **184** related recovery/report/compatibility regressions pass in **271.14 seconds**, using the clean source and two workers.
 - A real-process smoke check passes **seven cases** across parallel-unit and serial-database groups, with a merged report.
@@ -23,7 +48,7 @@ The actual retained holder still has 49 image inputs. The compatibility check pe
 
 [Local runtime proof](../evidence/aws-rebuild/writer-startup/ci-runtime-local-verification.json), [collection correction](../evidence/aws-rebuild/writer-startup/ci-runtime-collection-local.json).
 
-## Hosted result
+### Hosted result
 
 The full run for `bbf02de` completes its unit step in **32 minutes 14.83 seconds**, but is a failure: 4,426 cases pass and 27 errors remain. One test module relies on a script import path supplied by the local harness; 26 recovery fixture setups copy observations older than the unchanged 30-second freshness bound. The run stops before integration/Terraform/container checks and produces no complete artifact. Preserve its log and metadata; this is not a pass.
 
@@ -35,7 +60,7 @@ Source `547cf57` [passes full normal CI](https://github.com/tejas-ae/IDP-Interna
 
 The complete workflow takes **2,439 seconds (40m39s)** under the unchanged sixty-minute job limit. The earlier timeout, worker-collection failure and fixture/import failure remain separate unsuccessful runs. [Exact-source receipt](../evidence/aws-rebuild/writer-startup/ci-fixture-source-verification.json), [timing and completion record](../evidence/aws-rebuild/writer-startup/ci-runtime-completion.json).
 
-## Retained recovery review
+### Retained recovery review
 
 A separate existing-only review reopens the original coordinator and six creation predecessors, preserving their owners and locks. Fresh authenticated GETs supply the actual original Pod and full Secret to `BindingRecoveryContext.inspect_helper`. The original Failed, nonzero, unrestarted process and immutable acknowledged body match. All 116 original, eighteen earlier and twenty-eight latest partial pins, 418 runtime inputs and 25 catalog table snapshots remain unchanged. Secret values stay in memory.
 

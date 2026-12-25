@@ -1,10 +1,12 @@
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from xml.etree import ElementTree as ET
 
 import pytest
 
-from scripts.ci_python_check import combine_reports, run_checks
+from scripts.ci_python_check import combine, combine_reports, run_checks, run_group
 
 
 def report(path, *, name="test_example", outcome=None):
@@ -68,3 +70,67 @@ def test_database_group_is_serial_and_failed_group_stops_receipt(tmp_path, faile
     if len(commands) == 2:
         assert commands[1][commands[1].index("-n") + 1] == "0"
     assert output.exists() == (failed_group is None)
+
+
+def test_one_machine_runs_only_its_part(tmp_path):
+    commands = []
+
+    def execute(command, **kwargs):
+        commands.append(command)
+        return SimpleNamespace(returncode=0)
+
+    target = tmp_path / "unit-2-of-4-tests.xml"
+    assert run_group(tmp_path, "unit", [], target, part="2/4", execute=execute) == 0
+    assert "--part=2/4" in commands[0] and "--junitxml=" + str(target) in commands[0]
+    assert commands[0][commands[0].index("-m", 3) + 1] == "not integration"
+    target.write_text("from an earlier run")
+    with pytest.raises(ValueError, match="reuse"):
+        run_group(tmp_path, "unit", [], target, part="2/4", execute=execute)
+
+
+@pytest.mark.parametrize(
+    "listing,outcome,accepted",
+    [
+        ("3 tests collected in 0.10s", None, True),
+        ("4 tests collected in 0.10s", None, False),
+        ("3 tests collected in 0.10s", "failure", False),
+        ("3 tests collected in 0.10s", "skipped", False),
+    ],
+)
+def test_the_parts_count_only_when_together_they_are_everything(tmp_path, listing, outcome, accepted):
+    for part in (1, 2, 3):
+        folder = tmp_path / "parts" / f"part-unit-{part}"
+        folder.mkdir(parents=True)
+        report(folder / f"unit-{part}-tests.xml", name=f"test_{part}", outcome=outcome if part == 3 else None)
+
+    def execute(command, **kwargs):
+        assert "--collect-only" in command
+        return SimpleNamespace(returncode=0, stdout="tests/test_x.py::test_1\n\n" + listing + "\n")
+
+    output = tmp_path / "tests.xml"
+    assert combine(tmp_path, tmp_path / "parts", output, execute=execute) == (0 if accepted else 1)
+    assert len(ET.parse(output).getroot().findall(".//testcase")) == 3
+
+
+def test_without_the_complete_list_nothing_is_accepted(tmp_path):
+    def execute(command, **kwargs):
+        return SimpleNamespace(returncode=2, stdout="1 error during collection")
+
+    with pytest.raises(ValueError, match="complete list"):
+        combine(tmp_path, tmp_path, tmp_path / "tests.xml", execute=execute)
+
+
+def test_the_parts_share_the_tests_without_a_gap(request):
+    """The real option, on this file."""
+    path = Path(__file__)
+
+    def collected(*options):
+        command = [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", *options]
+        lines = subprocess.run(
+            [*command, str(path)], cwd=request.config.rootpath, capture_output=True, text=True, check=True
+        ).stdout.splitlines()
+        return [line for line in lines if "::" in line]
+
+    parts = [collected(f"--part={n}/3") for n in (1, 2, 3)]
+    assert sorted(sum(parts, [])) == sorted(collected()) and all(parts)
+    assert max(map(len, parts)) - min(map(len, parts)) <= 1
