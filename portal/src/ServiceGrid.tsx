@@ -1,5 +1,6 @@
-import { ArrowRight, Plus } from "lucide-react";
-import { operationStatus } from "./domain";
+import { useState } from "react";
+import { ArrowRight, Plus, Trash2 } from "lucide-react";
+import { isDeleted, operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
 import { currentHealth, healthLine } from "./health";
 import { templateTitle } from "./templates";
@@ -17,8 +18,10 @@ export function ServiceGrid({
   error,
   templates,
   statesFor,
+  mayDelete,
   onOpen,
   onNew,
+  onDelete,
   onConnect,
   paging,
 }: {
@@ -33,20 +36,28 @@ export function ServiceGrid({
   templates: Template[];
   /** One entry for each step that the current request has. */
   statesFor: (service: Service, operation: Operation | null) => Status[];
+  mayDelete: (service: Service, operation: Operation | null) => boolean;
   onOpen: (service: Service) => void;
   onNew: () => void;
+  onDelete: (service: Service) => void;
   onConnect: () => void;
   paging: { page: number; onPrevious?: () => void; onNext?: () => void } | null;
 }) {
+  const [showDeleted, setShowDeleted] = useState(false);
+  const latest = (s: Service) =>
+    operations.find(
+      (x) => x.service_id === s.id && x.generation === s.generation,
+    ) ?? null;
+  const deleted = services.filter((s) => isDeleted(latest(s)));
+  const shown = showDeleted
+    ? services
+    : services.filter((s) => !deleted.includes(s));
   return (
     <section className="services" aria-label="Services">
       {services.length > 0 && (
         <ul className="service-grid">
-          {services.map((s) => {
-            const current =
-              operations.find(
-                (x) => x.service_id === s.id && x.generation === s.generation,
-              ) ?? null;
+          {shown.map((s) => {
+            const current = latest(s);
             const status = current
               ? operationStatus(current)
               : { label: "Select to inspect", tone: "unknown" as Status };
@@ -62,13 +73,14 @@ export function ServiceGrid({
                     <span>
                       {s.team} / {templateTitle(s.template, templates)}
                     </span>
-                    <span>Generation {s.generation}</span>
                   </span>
                   <strong>{s.name}</strong>
                   <StepGlyph states={statesFor(s, current)} />
                   <span className="card-line">
                     <Badge tone={status.tone}>{status.label}</Badge>
-                    <span>{recorded ? "AWS (recorded)" : "Development"}</span>
+                    <span>
+                      {recorded && "AWS (recorded) · "}Generation {s.generation}
+                    </span>
                   </span>
                   <span
                     className={
@@ -76,9 +88,18 @@ export function ServiceGrid({
                     }
                   >
                     {healthLine(s, recorded)}
-                    {s.desired_state === "absent" && " · Absence requested"}
                   </span>
                 </button>
+                {mayDelete(s, current) && (
+                  <button
+                    className="icon-btn delete"
+                    aria-label={`Delete ${s.name}`}
+                    title={`Delete ${s.name}`}
+                    onClick={() => onDelete(s)}
+                  >
+                    <Trash2 size={18} strokeWidth={1.7} />
+                  </button>
+                )}
               </li>
             );
           })}
@@ -96,6 +117,19 @@ export function ServiceGrid({
             </li>
           )}
         </ul>
+      )}
+      {deleted.length > 0 && (
+        <p className="deleted-note">
+          {deleted.length} deleted{" "}
+          {deleted.length === 1 ? "service" : "services"}.{" "}
+          <button
+            className="link"
+            aria-expanded={showDeleted}
+            onClick={() => setShowDeleted(!showDeleted)}
+          >
+            {showDeleted ? "Hide" : "Show"}
+          </button>
+        </p>
       )}
       {!services.length && (
         <div className="empty">

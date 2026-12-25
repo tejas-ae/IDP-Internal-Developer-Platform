@@ -29,6 +29,7 @@ import {
 import {
   dateLabel,
   describeSteps,
+  isDeletable,
   nodeFor,
   operationStatus,
   project,
@@ -43,6 +44,7 @@ import { ObservedRequests } from "./ObservedRequests";
 import { ArchitectureExplorer } from "./ArchitectureExplorer";
 import { OperationComparison } from "./OperationComparison";
 import { CommandPalette } from "./CommandPalette";
+import { DeleteDialog } from "./DeleteDialog";
 import { Journey } from "./Journey";
 import { RequestDialog } from "./RequestDialog";
 import type { RequestDraft } from "./RequestDialog";
@@ -726,6 +728,16 @@ function WorkspaceApp({
     const owner = identity();
     setPending(!demo && owner ? pendingFor(owner) : null);
   }
+  const mayDelete = (s: Service, latest: Operation | null) =>
+    isDeletable(latest) &&
+    (demo || (!recorded && connected && mayWrite(s.team, teams)));
+  function openDelete(s: Service) {
+    select(s);
+    setFormError("");
+    const owner = identity();
+    setPending(!demo && owner ? pendingFor(owner) : null);
+    setModal("delete");
+  }
   function copy(value: string) {
     navigator.clipboard
       .writeText(value)
@@ -902,7 +914,11 @@ function WorkspaceApp({
     setPending(null);
     setModal(null);
     setPage("Overview");
-    setToast("Request accepted. Deployment or removal is not yet confirmed.");
+    setToast(
+      modal === "delete"
+        ? "Deletion saved. The status here shows when it starts and ends."
+        : "Request accepted. Deployment is not yet confirmed.",
+    );
     try {
       if (typeof accepted.service_id === "string") {
         const detail = await api.service(
@@ -1211,6 +1227,11 @@ function WorkspaceApp({
             onService={select}
             onStep={(i) => openStep(i, tab)}
             onCopy={copyView}
+            onDelete={
+              service && !historical && mayDelete(service, currentOperation)
+                ? () => openDelete(service)
+                : null
+            }
             onReturn={() => {
               setTarget({ kind: "none" });
               setSelectedOperation("");
@@ -1376,8 +1397,10 @@ function WorkspaceApp({
                     (step) => all[step],
                   );
                 }}
+                mayDelete={mayDelete}
                 onOpen={openJourney}
                 onNew={() => openForm("new")}
+                onDelete={openDelete}
                 onConnect={() => setModal("connect")}
                 paging={
                   demo
@@ -1435,7 +1458,7 @@ function WorkspaceApp({
                     openEvidence();
                   }}
                   onRelease={() => openForm("release")}
-                  onDelete={() => openForm("delete")}
+                  onDelete={() => openDelete(service)}
                 />
               )}
             </>
@@ -1664,7 +1687,29 @@ function WorkspaceApp({
           )}
         </Modal>
       )}
-      {(modal === "new" || modal === "release" || modal === "delete") && (
+      {modal === "delete" && !pending && service && (
+        <DeleteDialog
+          service={service}
+          template={templates.find((t) => t.name === service.template)}
+          demo={demo}
+          busy={busy}
+          error={formError}
+          allowed={maySubmit(service.team)}
+          onClose={() => setModal(null)}
+          onDelete={() =>
+            submit({
+              name: service.name,
+              team: service.team,
+              template: service.template,
+              settings: {},
+              commit: "",
+            })
+          }
+        />
+      )}
+      {(modal === "new" ||
+        modal === "release" ||
+        (modal === "delete" && pending)) && (
         <RequestDialog
           kind={modal}
           demo={demo}

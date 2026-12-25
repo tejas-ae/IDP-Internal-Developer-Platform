@@ -27,7 +27,7 @@ export type RequestDraft = {
 const titles: Record<RequestKind, string> = {
   new: "Create a service",
   release: "Request a release",
-  delete: "Request service deletion",
+  delete: "Repeat the saved request",
 };
 
 /** One field of the form. The template describes it, so a new kind needs no code here. */
@@ -113,7 +113,6 @@ export function RequestDialog({
   const [name, setName] = useState("");
   const [chosenTeam, setTeam] = useState("");
   const [commit, setCommit] = useState("");
-  const [confirmation, setConfirmation] = useState("");
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Each step replaces the last one, so the keyboard continues at its beginning.
@@ -126,15 +125,7 @@ export function RequestDialog({
   const configured = !!settings && validName(name) && !!team;
   const ready =
     !!pending ||
-    (kind === "new"
-      ? configured
-      : kind === "release"
-        ? validCommit(commit)
-        : confirmation === service?.name);
-  const removal =
-    service &&
-    !isApplication(service.template) &&
-    templates.find((t) => t.name === service.template)?.removal;
+    (kind === "new" ? configured : kind === "release" && validCommit(commit));
   function choose(next: Template) {
     if (next.name !== template?.name) setDraft(startingDraft(next));
     setTemplate(next);
@@ -276,7 +267,7 @@ export function RequestDialog({
               </div>
             )}
           </>
-        ) : kind === "release" ? (
+        ) : (
           <div className="form-fields">
             <p>
               Release <strong>{service?.name}</strong> from generation{" "}
@@ -291,28 +282,6 @@ export function RequestDialog({
                 onChange={(e) => setCommit(e.target.value.trim())}
                 placeholder="Full 40-character lowercase commit"
                 maxLength={40}
-              />
-            </label>
-          </div>
-        ) : (
-          <div className="form-fields">
-            <div className="pending-notice">
-              <Info size={20} />
-              <p>
-                This requests removal of <strong>{service?.name}</strong>
-                {service &&
-                  ` (${templateTitle(service.template, templates)})`}. {removal}{" "}
-                Acceptance does not establish removal. Shared infrastructure is
-                outside this action.
-              </p>
-            </div>
-            <label>
-              Type the service name to confirm
-              <input
-                data-first=""
-                value={confirmation}
-                onChange={(e) => setConfirmation(e.target.value)}
-                placeholder={service?.name}
               />
             </label>
           </div>
@@ -354,7 +323,7 @@ export function RequestDialog({
         {(!creating || step === 2) && (
           <button
             key="submit"
-            className={kind === "delete" ? "danger" : "primary"}
+            className="primary"
             disabled={busy || !ready || !maySubmit(team)}
             onClick={() =>
               onSubmit({

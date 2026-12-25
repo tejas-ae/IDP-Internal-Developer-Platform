@@ -26,6 +26,18 @@ WAITING = """
                 OR b.workflow_namespace = 'complete-' || left(replace(s.id::text, '-', ''), 12))))
     ORDER BY o.accepted_at, o.id
 """
+DELETIONS = """
+    SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
+           s.template, o.state, o.execution_step,
+           EXISTS(SELECT 1 FROM catalog.delete_executions e WHERE e.operation_id = o.id) AS activated
+    FROM catalog.operations o
+    JOIN catalog.services s ON s.id = o.service_id AND s.generation = o.generation
+    JOIN catalog.teams t ON t.id = s.team_id
+    JOIN catalog.outbox b ON b.operation_id = o.id
+    WHERE o.kind = 'delete' AND o.state IN ('accepted', 'running') AND s.desired_state = 'absent'
+        AND b.workflow_type IN ('AwsServiceDeleteWorkflowV1', 'TerraformServiceV1') AND b.quarantined_at IS NULL
+    ORDER BY o.accepted_at, o.id
+"""
 ON_AWS = """
     SELECT s.id::text AS service_id, s.template, coalesce((SELECT o.request->'inputs' FROM catalog.operations o
         WHERE o.service_id = s.id AND o.kind = 'create'), '{}'::jsonb) AS inputs
@@ -57,6 +69,11 @@ def _rows(pool, query) -> list[dict]:
 def waiting(pool) -> list[dict]:
     """Requests that nobody has started, oldest first."""
     return _rows(pool, WAITING)
+
+
+def deletions(pool) -> list[dict]:
+    """Every deletion that is not finished. Nobody has started one whose step is still `accepted`."""
+    return _rows(pool, DELETIONS)
 
 
 def reserve(pool) -> list[dict]:
@@ -92,6 +109,12 @@ def _show(pool, operation_id, step, states):
 def begin(pool, operation_id: str) -> None:
     """Show in the portal that the work has started. The workflow takes over from here."""
     _show(pool, operation_id, "preparing", ["accepted"])
+
+
+def begin_deletion(pool, operation_id: str) -> None:
+    """The same for a deletion, also when it continues after an interruption."""
+    _show(pool, operation_id, "preparing", ["accepted"])
+    _show(pool, operation_id, "waiting_deletion", ["running"])
 
 
 def needs_a_look(pool, operation_id: str) -> None:

@@ -1,5 +1,11 @@
-import { ArrowUpRight, GitBranch } from "lucide-react";
-import { dateLabel, duration, operationStatus } from "./domain";
+import { ArrowUpRight, GitBranch, Trash2 } from "lucide-react";
+import {
+  dateLabel,
+  duration,
+  isDeletable,
+  isDeleted,
+  operationStatus,
+} from "./domain";
 import type { Operation, Service } from "./domain";
 import { currentHealth } from "./health";
 import type { OperationEvidence } from "./history";
@@ -139,8 +145,7 @@ export function ServiceControlCenter({
       <p className="control-boundary">
         The automatic check asks the service itself. It says that the service
         answers, not that everything it does is right. A recorded healthy value
-        is older, dated evidence. Desired absence is a request, not removal
-        proof.
+        is older, dated evidence.
       </p>
       <div className="control-grid">
         <div>
@@ -258,20 +263,34 @@ export function ServiceControlCenter({
           </dd>
         </dl>
       </details>
-      <div className="actions">
-        {application && (
-          <button onClick={onRelease} disabled={!canChange}>
-            <GitBranch size={15} />
-            Request release
+      {!isDeleted(current) && (
+        <div className="actions">
+          {application && (
+            <button
+              onClick={onRelease}
+              disabled={!canChange || !isDeletable(current)}
+            >
+              <GitBranch size={15} />
+              Request release
+            </button>
+          )}
+          <button
+            className="danger"
+            onClick={onDelete}
+            disabled={!canChange || !isDeletable(current)}
+          >
+            <Trash2 size={15} />
+            Delete service
           </button>
-        )}
-        <button className="danger" onClick={onDelete} disabled={!canChange}>
-          Request service deletion
-        </button>
-      </div>
+        </div>
+      )}
       <p className="muted small">
-        {restriction} These submit generation-checked requests. They cannot
-        activate held executors or remove shared project infrastructure.
+        {restriction ||
+          (isDeleted(current)
+            ? "This service is deleted. Its name stays reserved."
+            : isDeletable(current)
+              ? "A deletion starts by itself. A release waits for an operator."
+              : "The next change is possible when the latest request has succeeded.")}
       </p>
     </section>
   );

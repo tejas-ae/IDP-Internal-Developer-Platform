@@ -159,29 +159,43 @@ export function describeSteps(kind?: string, template = APPLICATION) {
     });
   else if (kind === "delete") {
     Object.assign(steps[2], {
-      title: "Ordered service removal",
-      system: "Deletion executor",
-      description: "Wait for the dedicated, reviewed service removal path.",
-      condition:
-        "The original deletion executor provides its scoped action receipts.",
+      title: "Remove resources",
+      system: "Terraform · Argo CD · AWS",
+      description:
+        "Block both writers first, then remove everything in a fixed order.",
+      condition: "Every step has recorded what it proved.",
     });
     Object.assign(steps[5], {
-      title: "Verify resource absence",
-      system: "Independent verifier",
+      title: "Check that nothing is left",
+      system: "Separate check · Catalog",
       description:
-        "Desired absence does not prove that resources were removed.",
-      condition: "Independent original-scope absence evidence is admitted.",
+        "A second program searches AWS, the cluster and GitHub for anything of this service.",
+      condition: "It found nothing, and all backups are still there.",
     });
   }
   return steps;
 }
+/** The catalog accepts a deletion only after the latest request of the service has succeeded. */
+export const isDeletable = (o: Operation | null) =>
+  o?.state === "succeeded" && o.kind !== "delete";
+export const isDeleted = (o: Operation | null) =>
+  o?.state === "succeeded" && o.kind === "delete";
 export function operationStatus(o: Operation): { label: string; tone: Status } {
   if (["succeeded", "failed", "cancelled"].includes(o.state))
     return o.state === "succeeded"
-      ? { label: "Completed", tone: "complete" }
+      ? {
+          label: o.kind === "delete" ? "Deleted" : "Completed",
+          tone: "complete",
+        }
       : o.state === "failed"
         ? { label: "Failed", tone: "failed" }
         : { label: "Cancelled", tone: "unknown" };
+  if (o.kind === "delete" && o.execution_step !== "reconciliation_required") {
+    if (o.state === "running" || o.execution_step === "preparing")
+      return { label: "Deleting", tone: "active" };
+    if (o.state === "accepted" && o.delivery_status !== "quarantined")
+      return { label: "Waiting to be deleted", tone: "waiting" };
+  }
   if (o.state === "accepted" && o.execution_step === "preparing")
     return { label: "Starting", tone: "active" };
   if (
@@ -206,9 +220,16 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
 export function nodeFor(o: Operation): number | null {
   if (o.kind === "delete")
     return (
-      ({ accepted: 0, provisioning: 2, complete: 5 } as Record<string, number>)[
-        o.execution_step
-      ] ?? null
+      (
+        {
+          accepted: 0,
+          preparing: 2,
+          provisioning: 2,
+          deleting: 2,
+          waiting_deletion: 2,
+          complete: 5,
+        } as Record<string, number>
+      )[o.execution_step] ?? null
     );
   return (
     (

@@ -47,7 +47,7 @@ A setting that is left out gets the default of the form.
 
 ## Carry it out
 
-Only the operator has an AWS login, and only for the time of the work. There are two ways. The [watching program](SERVICE_REQUESTS.md) creates the kinds that it was allowed to create, within a monthly budget. Or a person reads each plan. A first run and every removal belong to a person:
+Only the operator has an AWS login, and only for the time of the work. There are two ways. The [watching program](SERVICE_REQUESTS.md) creates and deletes the kinds that it was allowed to handle, within a monthly budget. Or a person reads each plan. The first run of a kind belongs to a person:
 
 ```sh
 uv run --locked python scripts/template_service.py list

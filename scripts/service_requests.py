@@ -1,12 +1,13 @@
-"""Carry out what developers request in the portal.
+"""Create and delete what developers request in the portal.
 
 list             show what waits and what is in the way
-create SERVICE   carry out one request
-watch            carry out requests as they come in, one after the other
+create SERVICE   carry out one request for a new service
+delete SERVICE   carry out one deletion, or continue it after an interruption
+watch            carry out both as they come in, one after the other
 
 This runs on the operator's machine with the operator's AWS login. The portal and the API have neither.
 --budget is what all services together may cost a month. --kinds says what the watch creates on its own.
-Nothing is ever removed here.
+Nothing is deleted without a request for exactly that service.
 """
 
 import argparse
@@ -18,17 +19,29 @@ import time
 import traceback
 from datetime import UTC, datetime
 
+import aws_delete_prepare as preparation
 import aws_release_check as release
 import psycopg
 import public_routing_fixture as routing
 import publisher_check as publisher
+import service_removal as removal
 from aws_delivery_fixture import wait_ready
 from psycopg_pool import ConnectionPool
 
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, write_private
 from platform_core.config import Settings
 from platform_core.local_environment import select_profile
-from platform_core.portal_requests import address, begin, key, needs_a_look, on_aws, reserve
+from platform_core.operator_process import launch_lock
+from platform_core.portal_requests import (
+    address,
+    begin,
+    begin_deletion,
+    deletions,
+    key,
+    needs_a_look,
+    on_aws,
+    reserve,
+)
 from platform_core.template_delivery import apply, plan
 from platform_core.templates import APPLICATION, load_templates
 
@@ -128,12 +141,40 @@ def set_secret(name, value):
         raise RuntimeError("publishing_secret_was_not_accepted")
 
 
+def newest_source(session, wait=time.sleep):
+    """GitHub builds from the head of main, which can move while the infrastructure is prepared.
+
+    The catalog fixes the commit right before the build, and then it can never be changed. So this is the
+    last moment to look. A new head has to pass its checks first, which usually takes seconds.
+    """
+    for _ in range(60):
+        head = publisher.api("git/ref/heads/main")["object"]["sha"]
+        if head == session.journal["source_commit"]:
+            return
+        try:
+            release.creation.preflight(head)
+        except RuntimeError as error:
+            if str(error) not in {
+                "completion_source_must_be_published_main",
+                "wait_for_exact_source_verification_before_completion",
+            }:
+                raise
+            wait(10)
+            continue
+        say(f"main moved on. Building from commit {head[:12]} instead")
+        session.journal.update(source_commit=head, create_source_commit=head)
+        session.save()
+        return
+    raise RuntimeError("the_new_head_of_main_did_not_pass_its_checks_in_time")
+
+
 def deliver(session):
     """Every step from the reserved request to the recorded result. The catalog checks each of them."""
     say("Preparing the infrastructure and starting its workflow")
     session.start()
     say("Connecting the publisher")
     connect_publisher(session)
+    newest_source(session)
     say("Building and publishing the image on GitHub")
     snapshot, publication = session.publish()
     account = json.loads((PRIVATE / "context.json").read_text())["account_id"]
@@ -242,11 +283,93 @@ def carry_out(request, folder, source, settings, catalog_identity):
     return f"finished after {time.monotonic() - started:.0f} seconds. {outcome}"
 
 
+def is_first(service_id):
+    """The first service of the installation has its records in a place of its own."""
+    return release.JOURNAL.exists() and json.loads(release.JOURNAL.read_text())["service_id"] == service_id
+
+
+def is_ours(request):
+    """Only what this installation created, and has the records of, can be deleted here."""
+    service_id = request["service_id"]
+    if request["template"] != APPLICATION:
+        return (PRIVATE / "operator/template" / service_id / "last-result.json").exists()
+    return (FOLDER / service_id / "journal.json").exists() or is_first(service_id)
+
+
+def wake(service):
+    """The workflow server of a service stays off after a restart of Docker."""
+    runtime = service.journal["completion_runtime"]
+    if removal.docker("start", runtime["containers"][0]).returncode:
+        raise RuntimeError("the_workflow_server_of_this_service_is_missing")
+
+    async def answers():
+        try:
+            await service.temporal(runtime["namespace"])
+        except RuntimeError, OSError:
+            return False
+        return True
+
+    removal.wait_for(lambda: asyncio.run(answers()), "the_workflow_server_does_not_answer")
+
+
+def remove(request):
+    """The removal in its fixed order. Each part continues where an earlier run ended."""
+    if request["template"] != APPLICATION:
+        say("Writing the plan of the removal")
+        review = plan(request["service_id"])
+        say(f"Applying exactly this plan: {len(review['changes'])} resources")
+        apply(request["service_id"], review["plan_sha256"])
+        return
+    records = None if is_first(request["service_id"]) else request["service_id"]
+    # The first service was prepared right after its last release. Once started, a removal keeps its plan.
+    if not request["activated"] and not (records is None and preparation.JOURNAL.exists()):
+        say("Saving backups and checking that everything belongs to this service")
+        if not preparation.prepare(service=records):
+            raise RuntimeError("the_backup_before_the_removal_is_incomplete")
+    service = removal.RetainedService(records)
+    with launch_lock(service.folder):
+        removal.operator(service.account)
+        wake(service)
+        checksum = removal.start(service, None)["plan_sha256"]
+        removal.start(service, checksum)
+        say("Blocking both writers and proving it. This is the longest step")
+        removal.block(service, checksum)
+        say("Deleting its resources in order")
+        removal.remove(service, checksum)
+        say("Looking for anything that is left")
+        removal.verify(service, checksum)
+
+
+def delete(request, settings):
+    """Delete one service. Only a deletion that was requested for exactly this service gets here."""
+    if not is_ours(request):
+        raise Stopped(f"{request['name']} was not created by this installation, so nothing is deleted.")
+    started = time.monotonic()
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        begin_deletion(pool, request["operation_id"])
+        try:
+            remove(request)
+        except BaseException as error:
+            folder = PRIVATE / "service-removal" / request["service_id"]
+            folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+            write_private(folder / "failure.log", traceback.format_exc())
+            needs_a_look(pool, request["operation_id"])
+            raise Stopped(
+                f"Deleting {request['name']} stopped: {str(error).replace('_', ' ') or type(error).__name__}. "
+                f"Read {folder.relative_to(ROOT)}/failure.log. When the reason is gone, "
+                f"service_requests.py delete {request['name']} continues"
+            ) from error
+    return (
+        f"{request['team']}/{request['name']}: deleted after {time.monotonic() - started:.0f} seconds. "
+        "Its history and its backups are still there"
+    )
+
+
 def look(settings):
-    """The waiting requests with what each would cost a month, and what the existing services cost."""
+    """What waits with its monthly cost, what the existing services cost, and which ones are to be deleted."""
     templates = load_templates(ROOT)
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
-        requests, existing = reserve(pool), on_aws(pool)
+        requests, existing, leaving = reserve(pool), on_aws(pool), deletions(pool)
 
     def dollars(row):
         template = templates.get(row["template"])
@@ -254,7 +377,7 @@ def look(settings):
             raise NotYet(f"This version has no template called {row['template']}, so its cost is unknown.")
         return template.price(row["inputs"])
 
-    return [r | {"dollars": dollars(r)} for r in requests], sum(map(dollars, existing))
+    return [r | {"dollars": dollars(r)} for r in requests], sum(map(dollars, existing)), leaving
 
 
 def name(request):
@@ -262,14 +385,25 @@ def name(request):
 
 
 def next_step(budget, kinds, only=None):
-    """Carry out the oldest request that fits, or say why nothing happens."""
+    """Carry out the oldest request that fits, or say why nothing happens. A deletion makes room, so it goes first."""
     settings, catalog_identity = catalog()
-    requests, spent = look(settings)
+    requests, spent, leaving = look(settings)
+    leaving = [
+        r
+        for r in leaving
+        if only is None and r["execution_step"] == "accepted" and r["template"] in kinds and is_ours(r)
+    ]
+    if leaving:
+        signed_in()
+        say(f"{name(leaving[0])}: deleting")
+        return delete(leaving[0], settings)
     if only is not None:
         chosen = [r for r in requests if only in (r["service_id"], r["name"])]
         if not chosen:
             raise NotYet(f"No request with the name or ID {only} is waiting.")
     else:
+        # A request that stopped halfway belongs to a person. The others go on.
+        requests = [r for r in requests if not (FOLDER / r["service_id"]).exists()]
         chosen = [r for r in requests if r["template"] in kinds]
         if requests and not chosen:
             raise NotYet(
@@ -301,9 +435,26 @@ def next_step(budget, kinds, only=None):
     return f"{name(request)}: {carry_out(request, folder, source, settings, catalog_identity)}"
 
 
+def delete_named(only):
+    """Carry out or continue the deletion of one service that a person names."""
+    settings, _ = catalog()
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        found = [r for r in deletions(pool) if only in (r["service_id"], r["name"])]
+    if not found:
+        raise NotYet(f"Nobody asked for the deletion of {only}, or it is finished.")
+    signed_in()
+    return delete(found[0], settings)
+
+
 def show(budget, kinds):
     settings, _ = catalog()
-    requests, spent = look(settings)
+    requests, spent, leaving = look(settings)
+    for request in leaving:
+        say(
+            f"{name(request)}  {request['service_id']}  {request['template']}  deletion, "
+            + request["execution_step"].replace("_", " ")
+            + ("" if is_ours(request) else ", not created here")
+        )
     for request in requests:
         say(
             f"{name(request)}  {request['service_id']}  {request['template']}  "
@@ -318,12 +469,12 @@ def show(budget, kinds):
 
 
 def watch(budget, kinds, pause, wait=time.sleep):
-    """Work until somebody stops it. A request that stops halfway ends the watch as well."""
+    """Work until somebody stops it. A request that stops halfway waits for a person, the others go on."""
     said = None
     while True:
         try:
             news = next_step(budget, kinds)
-        except NotYet as reason:
+        except (NotYet, Stopped) as reason:
             news = str(reason)
         if news != said:
             say(news)
@@ -335,7 +486,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("command", choices=["list", "create", "watch"])
+    parser.add_argument("command", choices=["list", "create", "delete", "watch"])
     parser.add_argument("service", nargs="?", help="Name or ID of a waiting service")
     parser.add_argument(
         "--budget",
@@ -359,7 +510,11 @@ def main():
     else:
         if not args.service:
             parser.error("name the service")
-        say(next_step(args.budget, args.kinds, args.service))
+        say(
+            delete_named(args.service)
+            if args.command == "delete"
+            else next_step(args.budget, args.kinds, args.service)
+        )
 
 
 if __name__ == "__main__":

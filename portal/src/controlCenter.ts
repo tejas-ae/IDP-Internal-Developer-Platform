@@ -68,7 +68,9 @@ export function matchesRequest(operation: Operation, filter: RequestFilter) {
   return (
     filter === "all" ||
     (filter === "operator" &&
-      ["Awaiting operator", "Accepted"].includes(label)) ||
+      ["Awaiting operator", "Accepted", "Waiting to be deleted"].includes(
+        label,
+      )) ||
     (filter === "attention" &&
       ["Failed", "Needs reconciliation"].includes(label))
   );

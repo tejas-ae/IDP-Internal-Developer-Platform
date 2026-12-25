@@ -52,14 +52,6 @@ describe("Request dialog", () => {
     };
     expect(render("new", { templates: [search] })).toContain("Search index");
   });
-  it("says what a removal does to the data and waits for the name", () => {
-    const html = render("delete");
-    expect(html).toContain("The disk is removed with the machine.");
-    expect(html).toMatch(/class="danger" disabled=""/);
-    expect(render("delete", { service: demoServices[0] })).not.toContain(
-      "disk",
-    );
-  });
   it("only repeats a saved request and offers no new choices", () => {
     const pending = {
       owner: "issuer/realm/user",

@@ -8,6 +8,8 @@ import {
 import {
   describeSteps,
   duration,
+  isDeletable,
+  isDeleted,
   nodeFor,
   normalizeOperation,
   normalizeService,
@@ -19,6 +21,7 @@ import {
   validName,
   visibleSteps,
 } from "./domain";
+import type { Operation } from "./domain";
 
 describe("Catalog facts and journey projection", () => {
   it("keeps unknown intermediate steps unknown even after success", () => {
@@ -97,22 +100,59 @@ describe("Catalog facts and journey projection", () => {
       "unknown",
     ]);
   });
-  it("does not invent deletion progress or resource absence", () => {
-    expect(
-      project({
+  it.each(["preparing", "deleting", "waiting_deletion"])(
+    "shows a deletion at work (%s) without claiming that anything is gone",
+    (execution_step) => {
+      const deletion = {
         ...demoOperations[2],
-        execution_step: "deleting",
-        state: "running",
-        delivery_status: "delivered",
-      }),
-    ).toEqual([
-      "complete",
-      "unknown",
-      "unknown",
-      "unknown",
-      "unknown",
-      "unknown",
-    ]);
+        execution_step,
+        state: execution_step === "preparing" ? "accepted" : "running",
+        delivery_status: execution_step === "preparing" ? "held" : "delivered",
+      };
+      expect(operationStatus(deletion).label).toBe("Deleting");
+      expect(project(deletion)).toEqual([
+        "complete",
+        "unknown",
+        "active",
+        "unknown",
+        "unknown",
+        "unknown",
+      ]);
+    },
+  );
+  it("says in plain words what happens to a deletion", () => {
+    const label = (change: Partial<Operation>) =>
+      operationStatus({ ...demoOperations[2], ...change }).label;
+    expect(label({})).toBe("Waiting to be deleted");
+    expect(label({ delivery_status: "quarantined" })).toBe(
+      "Needs reconciliation",
+    );
+    expect(
+      label({ state: "running", execution_step: "reconciliation_required" }),
+    ).toBe("Needs reconciliation");
+    expect(label({ state: "succeeded", execution_step: "complete" })).toBe(
+      "Deleted",
+    );
+    expect(label({ state: "failed" })).toBe("Failed");
+  });
+  it("offers a deletion only after the latest request has succeeded", () => {
+    const at = (kind: string, state: string) => ({
+      ...demoOperations[0],
+      kind,
+      state,
+    });
+    expect(isDeletable(at("create", "succeeded"))).toBe(true);
+    expect(isDeletable(at("release", "succeeded"))).toBe(true);
+    for (const other of [
+      at("create", "running"),
+      at("release", "failed"),
+      at("delete", "accepted"),
+      at("delete", "succeeded"),
+      null,
+    ])
+      expect(isDeletable(other)).toBe(false);
+    expect(isDeleted(at("delete", "succeeded"))).toBe(true);
+    expect(isDeleted(at("delete", "running"))).toBe(false);
   });
   describe("A service that only needs Terraform", () => {
     const machine = "virtual-machine",
@@ -175,7 +215,7 @@ describe("Catalog facts and journey projection", () => {
       expect(remove[2].title).toBe("Remove the resources");
       expect(remove[5].title).toBe("Verify resource absence");
       expect(describeSteps("create")[2].description).toContain("scoped");
-      expect(describeSteps("delete")[2].title).toBe("Ordered service removal");
+      expect(describeSteps("delete")[2].title).toBe("Remove resources");
     });
   });
   it("says that the platform has started before its workflow runs", () => {

@@ -146,7 +146,7 @@ describe("Rendered view boundaries and document identity", () => {
         service: demoServices[index].id,
       });
       expect(html.includes("Request release")).toBe(offered);
-      expect(html).toContain("Request service deletion");
+      expect(html).toContain("Delete service");
       expect(html).toContain("platform / Virtual machine");
     },
   );
