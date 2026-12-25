@@ -8,20 +8,30 @@ These are all commands from an empty account to a service with a second release,
 
 ## Before you start
 
-- An AWS account and an administrator that is **not** the root user, with its own named CLI profile. Use an account that holds nothing else.
+- An AWS account that holds nothing else, and an administrator that is **not** the root user. [How to set one up](#the-operator)
 - A budget alert in that account.
 - Docker Desktop, uv, Terraform 1.15.8, kubectl, the AWS CLI and the GitHub CLI. [Versions](TOOL_VERSIONS.md)
-- A `main` branch whose head has passed **Verify platform**. The first service is built from exactly that commit.
+- A `main` branch whose head has passed **Verify platform**, at the latest before step 7. The first service is built from exactly that commit.
 - For your own copy of the project: the repository name and its GitHub ids are pinned, so that no other repository can publish images. Change them in every file that `git grep tejas-ae -- src infra deploy scripts` lists, and get the checks green once.
 - No `IDP_PUBLISH_*` secrets in the GitHub repository. If an earlier environment left them, check that it is gone and remove them. The create step refuses to overwrite them.
+
+## The operator
+
+Every command refuses the root user, because nothing can limit it.
+
+1. Sign in to the AWS console as root. In **IAM → Users**, create a user with console access and the `AdministratorAccess` policy. Turn on MFA for it, and sign out.
+2. In a terminal, run `aws login --profile idp-rebuild` and sign in as that user in the browser.
+3. Check that `aws sts get-caller-identity --profile idp-rebuild` ends with `user/<name>` and not with `root`.
+
+There is no access key to store. By default the session renews itself for 12 hours, then you sign in again. The preflight and the first Terraform plan have worked with such a profile. A complete deployment with it is still to come.
 
 ## 1. A separate checkout
 
 Each environment gets its own folder. The reports of earlier environments stay out of it, because a command refuses to overwrite a report.
 
 ```bash
-git clone --no-checkout https://github.com/tejas-ae/IDP-Internal-Developer-Platform.git idp-new
-cd idp-new
+git clone --no-checkout https://github.com/tejas-ae/IDP-Internal-Developer-Platform.git idp-rebuild
+cd idp-rebuild
 git sparse-checkout set --no-cone '/*' '!/evidence/'
 git checkout main
 mkdir -p evidence/aws-foundations evidence/continuous-delivery evidence/service-releases evidence/service-deletions
@@ -38,7 +48,7 @@ export OPERATOR_CATALOG_DB=<the CATALOG_DB from .env>
 
 ## 2. The bucket for Terraform state
 
-Write `.local/cloud/bootstrap.tfvars.json`. It stays private.
+Create a private folder with `mkdir -m 700 .local/cloud`, and write two files in it. `bootstrap.tfvars.json` describes the environment:
 
 ```json
 {
@@ -47,6 +57,18 @@ Write `.local/cloud/bootstrap.tfvars.json`. It stays private.
   "state_bucket_name": "idp-state-<12 to 40 random lowercase letters or digits>",
   "owner": "<who is responsible>",
   "expires_at": "<date of the next review, for example 2027-01-31T00:00:00Z>"
+}
+```
+
+`context.json` names the operator. The first service, the release and the removal read it:
+
+```json
+{
+  "account_id": "<12 digits>",
+  "region": "us-east-1",
+  "profile": "idp-rebuild",
+  "principal_type": "user",
+  "principal_arn": "arn:aws:iam::<12 digits>:user/<name>"
 }
 ```
 
@@ -81,10 +103,15 @@ make system-addons-plan
 make system-addons-plan-review
 .venv/bin/python scripts/cloud_foundation.py apply --operation system-addons --plan-sha256 <checksum>
 make system-addons-status
-make cloud-runtime-check
 ```
 
-The last command tries allowed and blocked traffic and replaces a Pod to see whether its encrypted data survives. It removes what it created.
+An optional check tries allowed and blocked traffic, and replaces a Pod to see whether its encrypted data survives. It removes its test namespace and disk itself. The last command removes the test image.
+
+```bash
+.venv/bin/python scripts/cloud_probe_image.py prepare
+make cloud-runtime-check
+.venv/bin/python scripts/cloud_probe_image.py cleanup
+```
 
 ## 5. Trust for GitHub and the worker images
 
@@ -129,7 +156,7 @@ If the change touched the worker sources, the command asks for new images first.
 
 ## 9. Look at it in the portal
 
-[Start the portal API and the portal](../portal/README.md#connect-a-live-catalog) with the ports from `.env`, and sign in as `developer`. The password is in `.local/secrets/developer-password`.
+[Start the portal API and the portal](../portal/README.md#connect-a-live-catalog). In `portal/.env.local`, set `VITE_OIDC_URL` to the address of your login server, for example `http://127.0.0.1:58081` when `KEYCLOAK_PORT` is 58081. Sign in as `developer`. The password is in `.local/secrets/developer-password`. The service is in the normal workspace, because step 7 uses the catalog from `.env`.
 
 ## 10. Remove the service
 

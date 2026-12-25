@@ -2128,3 +2128,27 @@ The commands for a new account were spread over several pages, mixed with the hi
 Writing it down showed two things that would have stopped a new installation. The create step refuses to overwrite publishing secrets that an earlier environment left in the repository, so the guide names them. And a new login server knew only the command line client, so nobody could sign in to the portal without manual work. `make identity-up` now adds the portal's client to a new realm. An existing realm is not changed.
 
 The new realm was imported into a separate Keycloak 26.6.4. The portal's client gets a login page with PKCE, and is refused without PKCE or with another return address. No AWS request occurs.
+
+
+## Check every change on GitHub and rehearse the local setup
+
+Date: December 25, 2026, America/New_York.
+
+Each change passed its own complete hosted run before it reached `main`. Every run also passed 49 Terraform and 28 container checks, and took 37 to 64 minutes.
+
+| Change | Source | Python checks | Run |
+| --- | --- | ---: | --- |
+| Correct the timing-sensitive test | `09c30c3` | 5,260 | [51732469897](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51732469897) |
+| Keep environments apart | `7cf7cbc` | 5,287 | [51732474210](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51732474210) |
+| Writers test their own block | `804a874` | 5,427 | [51732477558](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51732477558) |
+| Hand over the Terraform lock | `da37c0d` | 5,475 | [51734792477](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51734792477) |
+| Connect the removal to AWS | `51beff8` | 5,746 | [51738308572](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51738308572) |
+| Install guide and portal client | `42d3169` | 5,747 | [51739240600](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51739240600) |
+
+The local part of [the install guide](AWS_INSTALL.md) was then followed in a new folder with its own project name and ports. The catalog was ready after 8 seconds and the login server after 15. Signing in through the portal's client listed the right team and an empty catalog, and the create command accepted that catalog. The three worker images and the Terraform runner image build from this source, also without Docker's cache, and the runner's offline Terraform check passes.
+
+Five gaps showed up and are fixed in the guide. The private folder for the cloud settings did not exist, the portal still pointed at the old login address, and the example profile had the name of the retired account's profile. Two more came from reading the later steps and asking which command writes each file they read. The runtime check needs its test image first. The first service reads `context.json`, which no command writes, and it would have stopped after its image was already published.
+
+The simulated answers for the removal were written by hand, so they were compared with the definitions that ship with the AWS CLI. All 25 fields exist there with the right type, and every AWS command in the source uses options that this CLI version knows.
+
+The operator of the new account signs in with `aws login` and is not the root user. The read-only preflight passes there, and the first plan lists six new storage resources.

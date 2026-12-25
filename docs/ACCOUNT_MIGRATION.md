@@ -1,5 +1,7 @@
 # Rebuilding the deployment in another account
 
+> This page records the move to a second account in November 2026. That environment was torn down on November 29. For a new account, follow the [install guide](AWS_INSTALL.md). The section [Settings that keep environments apart](#settings-that-keep-environments-apart) applies to every environment.
+
 The owner has moved AWS execution to a new account. The agreed architecture, implementation sequence and learning/evidence requirements remain. This is a new deployment of the existing implementation; historical service actions and resource observations keep their original account identity.
 
 ## Account selection and state

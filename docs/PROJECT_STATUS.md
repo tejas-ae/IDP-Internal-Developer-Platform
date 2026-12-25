@@ -15,7 +15,7 @@ Updated December 25, 2026.
 | Terraform state-lock handoff | Implemented and tested with a real catalog and a simulated S3 lock. Not used live yet | [Lock handoff](STATE_LOCK_HANDOFF.md) |
 | Ordered service removal | Implemented for AWS, with a separate check for leftovers. Tested with a real catalog and a simulated account. No live service has been removed | [Service removal](SERVICE_REMOVAL.md) |
 
-The last complete hosted run on `main` is [46102652704](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46102652704) at `56c9bc0`: 5,249 Python, 49 Terraform and 28 container checks. The next run, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had one timing-sensitive failure and 4,729 passes, so its database, Terraform and container checks did not run. That test is corrected. The current source still needs a complete run.
+The complete hosted checks pass for the current source: 5,747 Python, 49 Terraform and 28 container checks at `42d3169` in run [51739240600](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51739240600), and the [portal checks](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51739240285). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
 
 ## Checkpoints before the teardown
 
