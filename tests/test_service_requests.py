@@ -261,7 +261,7 @@ def test_a_catalog_that_does_not_answer_is_waited_for(monkeypatch):
     monkeypatch.setattr(module.release, "select_existing_catalog", unreachable)
     monkeypatch.setenv("OPERATOR_CATALOG_DB", "a_catalog")
     with pytest.raises(module.NotYet, match="does not answer"):
-        module.next_step(3)
+        module.next_step(LARGE, WEB)
 
 
 def test_the_watch_says_each_reason_once_and_ends_with_a_stopped_request(command, ask, capsys):
