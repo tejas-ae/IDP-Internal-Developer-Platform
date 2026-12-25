@@ -8,6 +8,8 @@ from uuid import UUID, uuid4
 from psycopg.errors import RaiseException, UniqueViolation
 from psycopg_pool import ConnectionPool
 
+from platform_core.operation_evidence import recorded_steps
+
 
 class Forbidden(Exception):
     pass
@@ -140,12 +142,13 @@ class Catalog:
 
     def services(self, issuer: str, subject: str, limit: int, offset: int) -> list[dict]:
         with self.pool.connection() as connection:
-            return connection.execute(
+            rows = connection.execute(
                 """SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
                           o.id AS operation_id, o.kind AS operation_kind,
                           o.state AS operation_state, o.execution_step AS operation_step,
                           o.accepted_at AS operation_accepted_at, o.finished_at AS operation_finished_at,
+                          o.workflow_run_id AS operation_run, o.result AS operation_result,
                           CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                WHEN b.dispatch_state = 'held' THEN 'held'
                                WHEN b.delivered_at IS NOT NULL THEN 'delivered'
@@ -158,6 +161,13 @@ class Catalog:
                    ORDER BY s.created_at, s.id LIMIT %s OFFSET %s""",
                 (issuer, subject, limit, offset),
             ).fetchall()
+        for row in rows:
+            # The list says which steps are recorded. The result itself belongs to the single request.
+            run, result = row.pop("operation_run"), row.pop("operation_result")
+            row["operation_recorded_steps"] = recorded_steps(
+                row["operation_kind"], row["operation_state"], run, result
+            )
+        return rows
 
     def service(self, issuer: str, subject: str, service_id: UUID) -> dict:
         with self.pool.connection() as connection:
@@ -193,7 +203,8 @@ class Catalog:
             ).fetchone()
             if row is None:
                 raise NotFound()
-            return row
+            steps = recorded_steps(row["kind"], row["state"], row["workflow_run_id"], row["result"])
+            return row | {"recorded_steps": steps}
 
     def service_operations(
         self, issuer: str, subject: str, service_id: UUID, limit: int, before_generation: int | None
@@ -208,6 +219,7 @@ class Catalog:
                             o.finished_at, o.workflow_id, o.workflow_run_id, o.execution_step,
                             b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
                             b.dispatch_state, o.request->>'source_commit' AS requested_source_commit,
+                            o.result,
                             CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                  WHEN b.dispatch_state = 'held' THEN 'held'
                                  WHEN b.delivered_at IS NOT NULL THEN 'delivered'
@@ -224,6 +236,11 @@ class Catalog:
             if not rows:
                 raise NotFound()
             rows = [row for row in rows if row["id"] is not None]
+            for row in rows:
+                result = row.pop("result")
+                row["recorded_steps"] = recorded_steps(
+                    row["kind"], row["state"], row["workflow_run_id"], result
+                )
             items = rows[:limit]
             return {
                 "service_id": str(service_id),

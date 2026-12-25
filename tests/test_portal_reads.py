@@ -8,7 +8,15 @@ import psycopg
 import pytest
 from conftest import DEVELOPER, OUTSIDER, READER
 
-from platform_core.operation_evidence import operation_evidence
+from platform_core.operation_evidence import operation_evidence, recorded_steps
+
+VERIFIED = {
+    "status": "verified",
+    "environment": "aws",
+    "image_digest": "sha256:" + "d" * 64,
+    "git_commit": "c" * 40,
+    "application_write_id": "write",
+}
 
 
 def test_evidence_never_returns_raw_results_or_untrusted_links():
@@ -51,6 +59,68 @@ def test_evidence_ignores_malformed_source_values(value):
     )
     assert len(evidence["records"]) == 1
     assert evidence["records"][0]["recorded_at"] == "recorded"
+
+
+@pytest.mark.parametrize(
+    "kind,state,run,result,steps",
+    [
+        ("create", "accepted", None, None, [0]),
+        ("create", "running", "run", None, [0, 1]),
+        ("create", "succeeded", "run", VERIFIED, [0, 1, 2, 3, 4, 5]),
+        ("release", "succeeded", "run", VERIFIED, [0, 1, 3, 4, 5]),
+        ("delete", "accepted", None, None, [0]),
+        ("delete", "succeeded", "run", {"status": "absent"}, [0, 2, 5]),
+        # A step without a record stays open, whatever happened around it.
+        ("create", "succeeded", None, VERIFIED, [0, 2, 3, 4, 5]),
+        ("create", "succeeded", "run", VERIFIED | {"environment": "local"}, [0, 1, 3, 4, 5]),
+        ("create", "succeeded", "run", VERIFIED | {"git_commit": None}, [0, 1, 2, 4, 5]),
+        ("create", "succeeded", "run", {k: v for k, v in VERIFIED.items() if k != "status"}, [0, 1, 5]),
+        ("create", "failed", "run", {"error_code": "DEPLOYMENT_PROOF_REJECTED"}, [0, 1, 5]),
+        ("create", "succeeded", "run", "text", [0, 1, 5]),
+        (None, None, None, None, []),
+    ],
+)
+def test_only_a_step_with_its_own_record_is_shown_as_recorded(kind, state, run, result, steps):
+    assert recorded_steps(kind, state, run, result) == steps
+
+
+@pytest.mark.integration
+def test_every_view_names_the_recorded_steps_and_the_list_keeps_the_result_back(
+    client, catalog_settings, headers
+):
+    accepted = client.post(
+        "/v1/services", json={"name": "steps-" + uuid4().hex[:12], "team": "demo-team"}, headers=headers
+    ).json()
+    service, operation = accepted["service_id"], accepted["operation_id"]
+
+    def views():
+        # Other tests leave services behind, and the oldest ones come first.
+        pages = (
+            client.get("/v1/services", params={"limit": 100, "offset": offset}, headers=headers).json()
+            for offset in range(0, 5000, 100)
+        )
+        row = next(r for page in pages for r in page if r["id"] == service)
+        assert not {"operation_run", "operation_result", "result"} & row.keys()
+        history = client.get(f"/v1/services/{service}/operations", headers=headers).json()["items"][0]
+        assert "result" not in history
+        single = client.get(f"/v1/operations/{operation}", headers=headers).json()
+        return [row["operation_recorded_steps"], history["recorded_steps"], single["recorded_steps"]]
+
+    assert views() == [[0]] * 3
+    with psycopg.connect(catalog_settings.conninfo("owner")) as c:
+        # A synthetic result. No workflow or external execution is claimed.
+        c.execute(
+            "UPDATE catalog.operations SET state='running',workflow_run_id='run',workflow_namespace='test' WHERE id=%s",
+            (operation,),
+        )
+    assert views() == [[0, 1]] * 3
+    with psycopg.connect(catalog_settings.conninfo("owner")) as c:
+        c.execute(
+            "UPDATE catalog.operations SET state='succeeded',execution_step='complete',"
+            "finished_at=clock_timestamp(),result=%s::jsonb WHERE id=%s",
+            (json.dumps(VERIFIED), operation),
+        )
+    assert views() == [[0, 1, 2, 3, 4, 5]] * 3
 
 
 @pytest.mark.integration

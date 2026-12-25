@@ -20,7 +20,7 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 
 | # | Page | What must be visible | What it shows |
 | --- | --- | --- | --- |
-| 1 | Overview | Service name, **Completed**, release, generation 2, the filled shapes at both ends | The recorded end of the second release |
+| 1 | Overview | Service name, **Completed**, release, generation 2, all shapes filled | Every step of the second release has its own record |
 | 2 | Overview, tab **Evidence** | The recorded outcome with its time and commit | Where the statement comes from |
 | 3 | Overview, scrolled down | The four numbers, **What happened** and **Requests** | The first thing a team looks at in the morning |
 | 4 | Services | The cards with **Healthy now** and the time of the last check | The API asks the running services itself and says when it did |

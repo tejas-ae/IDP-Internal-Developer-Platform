@@ -25,7 +25,7 @@ The portal has one story to tell: a request goes through six steps, and each ste
 | Needs attention | Filled in red | Diamond |
 | Not established | Dotted | Dotted circle |
 
-A finished service shows two filled shapes and dotted ones between them, because the catalog records the start and the end and does not claim the steps in the middle. The line works the same way. It is only solid between two steps that are both on record. A release has five steps and a removal three, since the others have no part in them.
+A shape is filled when the catalog keeps a fact for exactly this step. The API says which steps those are, and [each step has one source](../src/platform_core/operation_evidence.py): the saved request, the workflow run, the service's own address on AWS, the image with its Git revision, the applied deployment, and the result. Nothing is concluded from a neighbour. While a request runs, a step can be finished and still look open, because its fact arrives with the result. The line works the same way. It is only solid between two steps that are both on record. A release has five steps and a removal three, since the others have no part in them.
 
 ## Rules
 
