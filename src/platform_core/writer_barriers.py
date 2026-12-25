@@ -4,6 +4,7 @@ The result is not permission-effectiveness evidence, a Terraform lease or SQL
 fencing proof. The caller owns authorization and serialized administration.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from datetime import UTC, datetime
 
@@ -18,6 +19,16 @@ from platform_core.publication_action import ActionPublicationFence
 from platform_core.publication_closure import PublicationRunReader, publication_work_preconditions
 from platform_core.runner_drain import RunnerDrainReader, runner_work_preconditions
 from platform_core.runner_fence import RunnerFence
+
+
+def together(*calls):
+    """Run independent reads at the same time and return their results in order.
+
+    One policy read makes about twenty AWS calls. One after another, all of them outlast the 30 seconds
+    in which an observation counts as fresh.
+    """
+    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
+        return [future.result() for future in [pool.submit(call) for call in calls]]
 
 
 class WriterBarriers:
@@ -41,6 +52,7 @@ class WriterBarriers:
         deployment_reader,
         *,
         runner_holder=None,
+        check_jobs=(),
     ):
         validate_binding(binding)
         require(
@@ -62,6 +74,7 @@ class WriterBarriers:
         self.deployment_selection = deepcopy(deployment_selection)
         self.deployment_reader = deployment_reader
         self.runner_holder = self._original_runner_holder = runner_holder
+        self.check_jobs = deepcopy(list(check_jobs))
         self.targets = checksum(self._targets())
         self.poisoned = False
         self._current()
@@ -107,14 +120,13 @@ class WriterBarriers:
     def _collect(self):
         started = datetime.now(UTC)
         snapshot = self._current()
-        publisher = self.publisher.read()
-        runner = self.runner.read()
-        publications = self.publications.collect(self.binding, snapshot)
-        jobs = self.jobs.collect(self.binding["service_id"])
-        deployment = self.deployment_reader()
-        # Check the barriers again after potentially slow external inventories.
-        publisher = self.publisher.read()
-        runner = self.runner.read()
+        publications, jobs, deployment = together(
+            lambda: self.publications.collect(self.binding, snapshot),
+            lambda: self.jobs.collect(self.binding["service_id"]),
+            self.deployment_reader,
+        )
+        # Read the barriers after the inventories, so nothing can start behind an inventory that is done.
+        publisher, runner = together(self.publisher.read, self.runner.read)
         snapshot = self._current()
         now = datetime.now(UTC)
         result = {
@@ -122,7 +134,7 @@ class WriterBarriers:
                 self.binding, snapshot, publications, self.publications.repository_id, now
             ),
             "runner_work": runner_work_preconditions(
-                self.binding, snapshot, jobs, now, holder=self.runner_holder
+                self.binding, snapshot, jobs, now, holder=self.runner_holder, checks=self.check_jobs
             ),
             "deployment_writers": deployment_writer_preconditions(
                 self.binding, snapshot, self.deployment_selection, deployment, now

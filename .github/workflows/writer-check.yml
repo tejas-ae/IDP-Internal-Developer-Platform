@@ -1,0 +1,59 @@
+name: Check the publisher block
+run-name: writer-check-${{ inputs.check_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      check_id:
+        description: UUID of this check, chosen by the operator
+        required: true
+        type: string
+      service_id:
+        description: Catalog service UUID
+        required: true
+        type: string
+      image_digest:
+        description: Digest of an image that is already published for this service
+        required: true
+        type: string
+permissions:
+  contents: read
+# Share the publication group, so a check and a publication of one service never overlap.
+concurrency:
+  group: publish-${{ inputs.service_id }}
+  cancel-in-progress: false
+jobs:
+  check:
+    name: Held and new publisher sessions
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: '0.12.19'
+          python-version: '3.14.6'
+          enable-cache: false
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Show that a push works, then that the block stops it
+        env:
+          IDP_CHECK_ID: ${{ inputs.check_id }}
+          IDP_SERVICE_ID: ${{ inputs.service_id }}
+          IDP_IMAGE_DIGEST: ${{ inputs.image_digest }}
+          IDP_PUBLISH_ROLE_ARN: ${{ secrets.IDP_PUBLISH_ROLE_ARN }}
+        run: uv run --locked python scripts/publisher_writer_check.py
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: writer-check-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local/ci/writer-check.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

@@ -157,8 +157,30 @@ def terminated_pod(pod, now):
             require(valid, "runner_drain_container_finish_time")
 
 
-def runner_work_preconditions(binding, snapshot, physical, now=None, *, holder=None):
-    """Return narrower check names that cannot substitute for complete fencing proof."""
+def finished_job(job, accepted):
+    """A Job is finished when exactly one accepted end condition is true and nothing is still running."""
+    status = job.get("status", {})
+    require(isinstance(status, dict), "runner_drain_job_status_shape")
+    conditions = status.get("conditions", [])
+    require(
+        isinstance(conditions, list) and all(isinstance(c, dict) for c in conditions),
+        "runner_drain_job_status_shape",
+    )
+    ended = [c.get("type") for c in conditions if c.get("status") == "True"]
+    return (
+        sum(name in accepted for name in ended) == 1
+        and ("Failed" in accepted or not {"Failed", "FailureTarget"} & set(ended))
+        and all(type(status.get(k, 0)) is int and status.get(k, 0) == 0 for k in ("active", "terminating"))
+        and all(not status.get("uncountedTerminatedPods", {}).get(k) for k in ("succeeded", "failed"))
+    )
+
+
+def runner_work_preconditions(binding, snapshot, physical, now=None, *, holder=None, checks=()):
+    """Return narrower check names that cannot substitute for complete fencing proof.
+
+    `checks` holds the exact Jobs that the writer check submitted. They are not catalog work, so each one
+    is accepted only by its recorded UID and full definition, and only after it has ended.
+    """
     now = now or datetime.now(UTC)
     validate_snapshot(binding, snapshot, now)
     require(binding["step"] == "writers_fenced", "runner_drain_wrong_step")
@@ -205,27 +227,22 @@ def runner_work_preconditions(binding, snapshot, physical, now=None, *, holder=N
     before = object_map(complete_list(physical["jobs_before"], "Job"), "Job", namespace)
     after = object_map(complete_list(physical["jobs_after"], "Job"), "Job", namespace)
     require(before == after, "runner_drain_jobs_changed_during_read")
-    require(set(after) == set(selected), "runner_drain_job_inventory_changed")
-    for uid, job in after.items():
-        expected = selected[uid]["job"]
+    checked = {entry["uid"]: entry["job"] for entry in checks}
+    require(
+        len(checked) == len(checks) and not set(checked) & set(selected), "runner_drain_duplicate_check_job"
+    )
+    require(set(after) == set(selected) | set(checked), "runner_drain_job_inventory_changed")
+    for uid, expected in checked.items():
+        require(verify_existing_job(after[uid], expected) == uid, "runner_drain_check_job_replaced")
+        require(finished_job(after[uid], {"Complete", "Failed"}), "runner_drain_check_job_not_finished")
+    for uid, row in selected.items():
+        job, expected = after[uid], row["job"]
         require(verify_existing_job(job, expected) == uid, "runner_drain_job_replaced")
         require(job["spec"].get("suspend", False) is False, "runner_drain_job_suspended")
-        status = job.get("status", {})
-        require(isinstance(status, dict), "runner_drain_job_status_shape")
-        conditions = status.get("conditions", [])
         require(
-            isinstance(conditions, list)
-            and all(isinstance(c, dict) for c in conditions)
-            and sum(c.get("type") == "Complete" and c.get("status") == "True" for c in conditions) == 1
-            and not any(
-                c.get("type") in {"Failed", "FailureTarget"} and c.get("status") == "True" for c in conditions
-            )
-            and all(
-                type(status.get(k, 0)) is int and status.get(k, 0) == 0 for k in ("active", "terminating")
-            )
-            and type(status.get("succeeded")) is int
-            and status["succeeded"] == expected["spec"]["completions"]
-            and all(not status.get("uncountedTerminatedPods", {}).get(k) for k in ("succeeded", "failed")),
+            finished_job(job, {"Complete"})
+            and type(job["status"].get("succeeded")) is int
+            and job["status"]["succeeded"] == expected["spec"]["completions"],
             "runner_drain_job_not_complete",
         )
     pods = object_map(complete_list(physical["pods"], "Pod"), "Pod", namespace)
@@ -277,7 +294,7 @@ def runner_work_preconditions(binding, snapshot, physical, now=None, *, holder=N
             holder_uid in pods and object_pin(pods[holder_uid], "Pod", pin["name"], namespace) == pin,
             "runner_drain_original_holder_inventory",
         )
-    owned = {uid: 0 for uid in selected}
+    owned = {uid: 0 for uid in after}
     for pod_uid, pod in pods.items():
         if pod_uid in (holder_uid, retained_uid):
             continue
@@ -303,7 +320,8 @@ def runner_work_preconditions(binding, snapshot, physical, now=None, *, holder=N
         "binding": deepcopy(binding),
         "observed_at": now.isoformat(),
         "namespace": namespace,
-        "original_jobs": len(after),
+        "original_jobs": len(selected),
+        **({"writer_check_jobs": len(checked)} if checked else {}),
         "terminated_pods": len(pods) - int(holder_uid is not None),
         **({"original_live_holder_pods": 1} if holder_uid is not None else {}),
         **({"retained_failed_holder_pods": 1} if retained_uid is not None else {}),

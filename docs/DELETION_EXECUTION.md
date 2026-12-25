@@ -24,6 +24,8 @@ After the policies are observed, it repeats the publication, Job/Pod and deploym
 
 The returned six check names deliberately differ from the three SQL fencing-proof requirements. Matching policy documents and terminal visible work do not prove effective denial, complete reconciliation of accepted remote requests, global role use or continuous Terraform exclusion. Those remain required before live removal. The operator still owns exact-scope authorization, serialized administration, current trusted collectors and separate effectiveness/state-lock evidence. No live entrypoint, catalog migration, worker rollout, native lock handoff, proof-admission or removal command is added here. Final shared teardown remains separately unapproved.
 
+The [writer check](WRITER_CHECK.md) uses these components to show that the blocks work, not only that the policies exist.
+
 ## Read current state and deployment objects
 
 `RunnerIdentityStateReader` supplies the existing runner controller with current identity-state bytes and a fresh receipt. It uses only regional S3 current-object GETs with the expected bucket owner: lock, state, state, lock. Both lock reads must report `NoSuchKey`; access denied does not mean absent. Both state reads must have identical bytes, retained version and ETag. Missing/unversioned objects, invalid JSON, changed versions, foreign resource addresses, unsupported Terraform format or an active identity-state lock refuse collection. Raw files exist only in a private temporary directory. The reader offers no write, release or historical-version operation. AWS distinguishes [current-object reads from explicit version reads](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html); an old saved version cannot establish current ownership.

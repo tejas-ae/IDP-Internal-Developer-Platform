@@ -130,9 +130,9 @@ def wait_run(run_id, source, branch):
     raise RuntimeError("original_publication_run_still_requires_observation")
 
 
-def artifact(run, directory):
+def artifact(run, directory, kind="publication"):
     inventory = api("actions/runs/" + str(run["id"]) + "/artifacts?per_page=100")
-    name = "publication-" + str(run["id"]) + "-" + str(run["run_attempt"])
+    name = kind + "-" + str(run["id"]) + "-" + str(run["run_attempt"])
     records = [x for x in inventory["artifacts"] if x["name"] == name and not x["expired"]]
     if len(records) != 1 or records[0]["size_in_bytes"] > 1000000:
         raise RuntimeError("publication_artifact_missing_or_ambiguous")
@@ -149,7 +149,7 @@ def artifact(run, directory):
     path.chmod(0o600)
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         names = [x for x in z.namelist() if not x.endswith("/")]
-        if len(names) != 1 or Path(names[0]).name != "publication.json" or ".." in Path(names[0]).parts:
+        if len(names) != 1 or Path(names[0]).name != kind + ".json" or ".." in Path(names[0]).parts:
             raise RuntimeError("unexpected_publication_artifact_members")
         receipt = json.loads(z.read(names[0]))
     if (

@@ -146,3 +146,54 @@ def validate_plan(plan, record):
         and values["tags"] == {"Project": "idp", "ServiceId": record["service_id"], "ManagedBy": "terraform"}
     ):
         raise Rejected("plan_repository_scope")
+
+
+def validate_writer_check(record, *, record_sha, environment, source_commit, now=None):
+    """Bind one writer check to its Job, image and service. The record cannot select another request."""
+    now = now or datetime.now(UTC)
+    if not isinstance(record, dict) or set(record) != {
+        "version",
+        "session",
+        "service_id",
+        "operation_id",
+        "generation",
+        "source_commit",
+        "account_id",
+        "bucket",
+        "seconds",
+        "created_at",
+    }:
+        raise Rejected("writer_check_schema")
+    if digest(record) != record_sha:
+        raise Rejected("writer_check_checksum")
+    if not (
+        type(record["version"]) is int
+        and record["version"] == 1
+        and record["session"] in {"held", "new"}
+        and all(re.fullmatch(UUID, str(record[key])) for key in ["service_id", "operation_id"])
+        and type(record["generation"]) is int
+        and record["generation"] > 1
+        and record["source_commit"] == source_commit
+        and re.fullmatch(r"[0-9]{12}", str(record["account_id"]))
+        and re.fullmatch(r"idp-state-[a-z0-9]{12,40}", str(record["bucket"]))
+        and type(record["seconds"]) is int
+        and 60 <= record["seconds"] <= 1500
+    ):
+        raise Rejected("writer_check_scope")
+    expected = {
+        "RUNNER_SERVICE_ID": record["service_id"],
+        "RUNNER_OPERATION_ID": record["operation_id"],
+        "RUNNER_GENERATION": str(record["generation"]),
+        "RUNNER_APPROVAL_SHA256": record_sha,
+    }
+    if any(environment.get(name) != value for name, value in expected.items()):
+        raise Rejected("writer_check_environment")
+    try:
+        created = datetime.fromisoformat(record["created_at"])
+        current = created.tzinfo is not None and timedelta(seconds=-5) <= now - created <= timedelta(
+            minutes=30
+        )
+    except TypeError, ValueError:
+        current = False
+    if not current:
+        raise Rejected("writer_check_expired")

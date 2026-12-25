@@ -210,6 +210,11 @@ def select_operation(client, record, raw, image, fixture, *, corrupt=False):
     if len(json.dumps(bundle)) >= 900000:
         raise RuntimeError("approval_bundle_too_large")
     client.create([bundle], "immutable-approval-" + record["operation_id"])
+    return job, pin_operation(client, parameters, fixture)
+
+
+def pin_operation(client, parameters, fixture):
+    """Point the namespace's admission rules at one exact Job. Refuse while another Job still runs."""
     existing = client.get("configmap", "runner-contract")
     if existing:
         jobs = json.loads(
@@ -232,7 +237,7 @@ def select_operation(client, record, raw, image, fixture, *, corrupt=False):
         client.create([parameters], "selected-operation")
     objects = admission_objects(client.namespace, fixture, parameters["data"])
     ready_policies(client, objects)
-    return job, objects
+    return objects
 
 
 def ready_policies(client, objects):

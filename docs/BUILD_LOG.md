@@ -2080,3 +2080,14 @@ A rebuild in another account shares one Mac with the earlier local catalog. Seve
 The private `.env` file now names the AWS profile, the Docker project and each port. Cloud commands refuse an unnamed profile and any AWS keys left in the shell. The local commands refuse a Docker project whose containers came from another checkout, and running that check here refuses the retained `idp-local` containers. Bootstrap refuses state from another bucket, and foundation planning refuses prerequisites read from another account. [Settings and reasons](ACCOUNT_MIGRATION.md#settings-that-keep-environments-apart).
 
 The 331 related unit cases pass offline, including one refusal case for each bad input. No AWS request is made and no container is started or changed.
+
+
+## Let each writer test its own block
+
+Date: December 25, 2026, America/New_York.
+
+Earlier attempts at the live writer check started a helper Pod, carried credentials to it and never reached a denied request. The new check needs no helper. The runner Job and a GitHub run each hold one session across the change, show that a harmless write is allowed, and record when AWS starts to refuse it. A second session must then be refused from the start. [Order, requests and stopping reasons](WRITER_CHECK.md).
+
+Reading the final state one call at a time would have made about sixty AWS requests, longer than the thirty seconds in which an observation counts as fresh. Independent reads now run at the same time. The freshness limit is unchanged. Runner admission rules are now updated in place when the next Job is selected.
+
+A simulated run uses the real lock, policy and inventory code. It is stopped at each of its 46 outside calls, before the call and after a lost reply, and continues without repeating a write. The other cases cover a block that never works, one refusal while a change still spreads, an expired session, another role, an unknown image or Job, and a lost lock. All 4,656 unit cases outside the slow continuation file pass offline. No AWS request, workflow dispatch or cluster change occurs.

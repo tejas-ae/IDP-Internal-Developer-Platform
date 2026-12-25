@@ -69,9 +69,16 @@ def setup(case, publication_case):
     client = httpx.Client(transport=httpx.MockTransport(respond), base_url="https://kubernetes.invalid")
     publications, jobs = PublicationRunReader(reader, REPOSITORY), RunnerDrainReader(client)
 
-    def open_coordinator(pub=publisher, run=runner):
+    def open_coordinator(pub=publisher, run=runner, **options):
         return WriterBarriers(
-            binding, pub, run, publications, jobs, deployment_selection, lambda: deepcopy(deployment)
+            binding,
+            pub,
+            run,
+            publications,
+            jobs,
+            deployment_selection,
+            lambda: deepcopy(deployment),
+            **options,
         )
 
     def restart():

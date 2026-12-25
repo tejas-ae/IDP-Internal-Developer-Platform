@@ -4,7 +4,7 @@ COPY --from=cli /usr/local/aws-cli /usr/local/aws-cli
 COPY bin/terraform /usr/local/bin/terraform
 COPY providers /opt/providers
 COPY service /opt/service
-COPY entry.py contract.py terraform.rc build.json /opt/runner/
+COPY entry.py contract.py samples.py terraform.rc build.json /opt/runner/
 ENV PATH="/usr/local/aws-cli/v2/current/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp
 USER 10000:10000
 WORKDIR /work

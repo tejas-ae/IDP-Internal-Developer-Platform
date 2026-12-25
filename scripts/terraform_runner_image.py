@@ -38,6 +38,7 @@ def inputs():
         "deploy/runner/entry.py",
         "deploy/runner/terraform.rc",
         "src/platform_core/runner_contract.py",
+        "src/platform_core/writer_samples.py",
         "infra/service/main.tf",
         "infra/service/.terraform.lock.hcl",
     ]
@@ -96,6 +97,7 @@ def build():
         ("deploy/runner/entry.py", "entry.py"),
         ("deploy/runner/terraform.rc", "terraform.rc"),
         ("src/platform_core/runner_contract.py", "contract.py"),
+        ("src/platform_core/writer_samples.py", "samples.py"),
         ("infra/service/main.tf", "service/main.tf"),
         ("infra/service/.terraform.lock.hcl", "service/.terraform.lock.hcl"),
     ]:

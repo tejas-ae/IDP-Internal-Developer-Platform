@@ -5,6 +5,7 @@ collectors. Complete visible history cannot prevent a later dispatch or rerun.
 """
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from datetime import UTC, datetime
 
@@ -190,17 +191,18 @@ class PublicationRunReader:
             require(len(body["workflow_runs"]) == 100, "publication_closure_incomplete_inventory")
         require(False, "publication_closure_inventory_limit")
 
-    def latest_attempts(self, mapped, workflow_id):
-        result = []
-        for run_id, row in sorted(mapped.items()):
-            value = self.reader.read(f"actions/runs/{run_id}/attempts/{row['run_attempt']}")
+    def attempts(self, wanted, workflow_id):
+        """Read several attempts at once. One by one, a long history outlasts the freshness limit."""
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            values = list(
+                pool.map(self.reader.read, [f"actions/runs/{run}/attempts/{n}" for run, n in wanted])
+            )
+        for (run_id, attempt), value in zip(wanted, values, strict=True):
             pin = run_pin(value, self.repository_id, workflow_id)
             require(
-                pin["id"] == run_id and pin["run_attempt"] == row["run_attempt"],
-                "publication_closure_wrong_attempt",
+                pin["id"] == run_id and pin["run_attempt"] == attempt, "publication_closure_wrong_attempt"
             )
-            result.append(value)
-        return result
+        return values
 
     def collect(self, binding, snapshot):
         selections = selected_builds(binding, snapshot, self.repository_id)
@@ -213,16 +215,9 @@ class PublicationRunReader:
             sum(r["run_attempt"] for r in mapped.values()) + len(mapped) <= MAX_ATTEMPT_READS,
             "publication_closure_attempt_limit",
         )
-        attempts = []
-        for run_id in sorted(mapped):
-            for attempt in range(1, mapped[run_id]["run_attempt"] + 1):
-                value = self.reader.read(f"actions/runs/{run_id}/attempts/{attempt}")
-                pin = run_pin(value, self.repository_id, workflow_id)
-                require(
-                    pin["id"] == run_id and pin["run_attempt"] == attempt, "publication_closure_wrong_attempt"
-                )
-                attempts.append(value)
-        latest_after = self.latest_attempts(mapped, workflow_id)
+        latest = [(run_id, mapped[run_id]["run_attempt"]) for run_id in sorted(mapped)]
+        attempts = self.attempts([(run, n) for run, last in latest for n in range(1, last + 1)], workflow_id)
+        latest_after = self.attempts(latest, workflow_id)
         after = self.inventory(workflow_id)
         after_workflow = self.reader.read("actions/workflows/publish.yml")
         physical = {
