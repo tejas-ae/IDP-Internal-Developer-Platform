@@ -2,20 +2,24 @@
 :root {
   --font: "Mona Sans Variable", system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, monospace;
-  --bg: #101114;
-  --sheet: #17191e;
-  --ink: #f2f3f5;
-  --ink-2: #b2b7c0;
-  --ink-3: #8a909c;
-  --line: rgb(255 255 255 / 0.1);
-  --line-strong: rgb(255 255 255 / 0.22);
-  --wash: rgb(255 255 255 / 0.05);
-  --link: #a7b5ff;
-  --active: #6a83ff;
-  --good: #1aa876;
-  --warn: #c98a12;
-  --crit: #e24a5a;
-  --focus: #c4ceff;
+  /* True black: on an OLED screen these pixels are off. An edge separates a surface, not a gray. */
+  --bg: #000000;
+  --sheet: #0c0d10;
+  --edge: rgb(255 255 255 / 0.1);
+  --ink: #f7f8fa;
+  --ink-2: #b1b7c2;
+  --ink-3: #878e9b;
+  --line: rgb(255 255 255 / 0.12);
+  --line-strong: rgb(255 255 255 / 0.26);
+  --wash: rgb(255 255 255 / 0.07);
+  --link: #aab8ff;
+  --active: #6f8bff;
+  --good: #2dd48b;
+  --warn: #f0b03c;
+  --crit: #ff5d70;
+  --focus: #c9d3ff;
+  --glow: 12px;
+  --glow-wide: 26px;
   --bar: 72px;
   --gutter: clamp(20px, 4vw, 48px);
   --mark: 96px;
@@ -30,6 +34,7 @@
 :root[data-theme="light"] {
   --bg: #f4f5f7;
   --sheet: #ffffff;
+  --edge: transparent;
   --ink: #15171c;
   --ink-2: #4c525e;
   --ink-3: #666d79;
@@ -42,6 +47,8 @@
   --warn: #b87700;
   --crit: #c4183f;
   --focus: #2a41d8;
+  --glow: 0px;
+  --glow-wide: 0px;
   color-scheme: light;
 }
 
@@ -280,12 +287,15 @@ input[type="range"] {
 .event-dot.complete::before {
   border-color: var(--good);
   background: var(--good);
+  box-shadow: 0 0 var(--glow) color-mix(in srgb, var(--good) 60%, transparent);
 }
 .badge.active::before,
 .event-dot.active::before {
   border-color: var(--active);
   background: var(--active);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--active) 28%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--active) 28%, transparent),
+    0 0 var(--glow) 2px color-mix(in srgb, var(--active) 60%, transparent);
 }
 .badge.waiting::before,
 .event-dot.waiting::before {
@@ -434,6 +444,9 @@ button.mobile-menu {
   border-radius: 24px;
   background: var(--sheet);
 }
+:is(.sheet, .replay-current, .architecture-map-viewport, .navigation-notice) {
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
 .sheet > .lead {
   color: var(--ink);
 }
@@ -531,6 +544,9 @@ button.mobile-menu {
 }
 .mark.active {
   fill: var(--active);
+  filter: drop-shadow(
+    0 0 var(--glow-wide) color-mix(in srgb, var(--active) 70%, transparent)
+  );
 }
 .mark.failed {
   fill: var(--crit);
@@ -840,7 +856,7 @@ button.mobile-menu {
   justify-content: flex-start;
   gap: 0;
   padding: 24px;
-  border: 1px solid transparent;
+  border: 1px solid var(--edge);
   border-radius: 20px;
   background: var(--sheet);
   font-weight: 400;
@@ -1352,7 +1368,8 @@ th small {
   color: var(--ink);
 }
 .modal::backdrop {
-  background: rgb(8 9 12 / 0.55);
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(6px);
 }
 .modal-title {
   display: flex;
@@ -1656,6 +1673,9 @@ kbd {
     grid-auto-columns: var(--width);
     margin-inline: -24px;
     padding-inline: 24px;
+    /* This box scrolls, so it needs room for the glow of the current step. */
+    margin-top: 0;
+    padding-top: 40px;
     overflow-x: auto;
     scrollbar-width: none;
   }
