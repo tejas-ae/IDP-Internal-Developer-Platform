@@ -2277,3 +2277,21 @@ The typed name in the dialog is the approval. Before, a person confirmed the che
 On the same day the creation of a third service stopped, and the reason was not in the platform. A merge moved `main` while the infrastructure was prepared, so GitHub built a newer commit than the catalog expected. Nothing wrong was deployed, because the difference was noticed. The program now looks at `main` again right before the build, and it goes on with other requests when one has stopped.
 
 **Found before the first deletion.** The inventory of both running services was compared with the cluster once more, only by reading. One object had changed although nobody had touched it. The load balancer controller renews two notes on its own object, a checkpoint and its time, and the comparison took them for a change. The deletion would have stopped there, right after the delivery branch was archived. The notes are ignored now. The first service also gets a fresh inventory before it is deleted, instead of the one from the morning. The request and the start of both deletions were tried on a restored copy of the catalog.
+
+
+## Delete the first service on AWS
+
+Date: December 25, 2026, America/New_York.
+
+The owner confirmed the deletion of `test-service` in the portal, and the platform [removed its first live service](SERVICE_REMOVAL.md#the-first-live-removal). It was also the first time that the writer check and the lock handoff ran against AWS. Both writers could write, then AWS refused them, first in their running sessions and then in new ones. That had been the open question since October.
+
+It took five attempts. Three stopped by themselves before anything was deleted, each for a reason that the tests had missed:
+
+1. The inventory expected a healthy service. The catalog forgets the health with every new request, and the test had imitated the request instead of making it. Now the test asks the real catalog. The same mistake had a second victim: the last search would have taken the deletion's own request for lost history, after everything was gone.
+2. Fetching the Git history took longer than its minute, because the line was slow that evening.
+3. The last observation has to be read within 30 seconds. It asked about each service one after another, and with three services this took too long. Independent questions now go out together.
+
+**Rehearsed first.** After the first stop, every part that only reads was tried against the running service, with a restored copy of the catalog: the inventory with the request in place, the four Terraform plans without applying them, the readers of the writer check, and the final search. This found one more: AWS lists the link between a cluster account and its role under the tag of the service, and Terraform keeps its address in a field with another name.
+
+**Killed on purpose.** In the fourth attempt the program was killed three seconds after it began to delete the application. The fifth attempt was the same command again. It found the half-finished state, repeated no step, and the separate search found nothing left. The two other services kept running.
+

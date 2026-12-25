@@ -4,7 +4,6 @@ The result is not permission-effectiveness evidence, a Terraform lease or SQL
 fencing proof. The caller owns authorization and serialized administration.
 """
 
-from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from datetime import UTC, datetime
 
@@ -15,20 +14,11 @@ from platform_core.delete_guard import (
     validate_snapshot,
 )
 from platform_core.deletion_inventory import checksum, require
+from platform_core.parallel import together
 from platform_core.publication_action import ActionPublicationFence
 from platform_core.publication_closure import PublicationRunReader, publication_work_preconditions
 from platform_core.runner_drain import RunnerDrainReader, runner_work_preconditions
 from platform_core.runner_fence import RunnerFence
-
-
-def together(*calls):
-    """Run independent reads at the same time and return their results in order.
-
-    One policy read makes about twenty AWS calls. One after another, all of them outlast the 30 seconds
-    in which an observation counts as fresh.
-    """
-    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
-        return [future.result() for future in [pool.submit(call) for call in calls]]
 
 
 class WriterBarriers:

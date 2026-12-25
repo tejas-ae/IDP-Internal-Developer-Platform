@@ -2,7 +2,7 @@
 
 The [writer check](WRITER_CHECK.md) holds the service's Terraform lock while it proves that both writers are blocked. Terraform needs that same lock object to destroy the service. If the check simply let go, another run could take the lock first. If it never let go, the service could not be removed.
 
-This path is implemented and tested with a real PostgreSQL catalog, real processes and a simulated S3 lock. It has not run against AWS yet.
+It handed over a real lock for the first time on December 25, 2026, in the [first live removal](SERVICE_REMOVAL.md#the-first-live-removal). The run that had claimed it was killed and started again, and it got the same claim back. The tests use a real PostgreSQL catalog, real processes and a simulated S3 lock.
 
 ## Order
 

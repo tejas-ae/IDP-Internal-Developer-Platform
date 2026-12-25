@@ -2,7 +2,7 @@
 
 Before a service is removed, nothing else may still write to it. Two identities can: the runner that applies its Terraform state and the GitHub publisher that pushes its images. Reading a deny policy back shows the document, not its effect, and IAM changes reach AWS services gradually. So each writer tests its own block, with its own session.
 
-This path is implemented and passes a simulated run. It has not run against AWS yet.
+It ran against AWS for the first time on December 25, 2026, and [both writers were refused](#the-first-live-check). The tests simulate a complete run.
 
 ## One check, in order
 
@@ -16,6 +16,17 @@ This path is implemented and passes a simulated run. It has not run against AWS 
 
 Keeping one session across the change matters. A session opened before the block stays valid for up to an hour, so refusing only new sessions would leave the old ones able to write.
 
+## The first live check
+
+`test-service`, December 25, 2026, times in UTC.
+
+| Writer | Could write | Running session refused | New session refused |
+| --- | --- | --- | --- |
+| Runner, two requests | 19:30:19 | 19:32:21 | 19:33:00 |
+| Publisher, four requests | 19:30:48 | 19:31:36 | 19:31:53 |
+
+Every request was allowed before the block and refused after it, three rounds in a row. So AWS does check the permission before it looks for the collision, which the check relies on. [Report](../evidence/aws-install/portal-deletion-check.json)
+
 ## Requests that change nothing
 
 | Writer | Request | Why it is harmless | Answer while still allowed |
@@ -24,7 +35,7 @@ Keeping one session across the change matters. A session opened before the block
 | Runner | Create the service's repository | It already exists | `RepositoryAlreadyExistsException` |
 | Publisher | Start, fill and finish an upload, then name an image | One real push adds an unused 5 MiB layer and one `writer-check-<run>` tag. Waiting only repeats the finished request | `ImageAlreadyExistsException` |
 
-These answers rely on AWS checking permission before it looks for the collision. If it did not, the check would never see a refusal and would stop without a proof. The extra tag and layer stay until the repository is removed, and the final comparison expects that tag.
+These answers rely on AWS checking permission before it looks for the collision. If that ever changes, the check never sees a refusal and stops without a proof. The extra tag and layer stay until the repository is removed, and the final comparison expects that tag.
 
 ## When it stops
 
@@ -35,6 +46,7 @@ Every stop keeps the lock, the policies, the Jobs and the saved records. Running
 | `sessions_are_too_old_to_block` | Too little of the sessions' time is left. No policy was installed. Use a new attempt number |
 | `not_refused_in_time`, `new_session_is_still_allowed` | A block does not work. Do not remove anything |
 | `state_lock_is_unresolved`, `dispatch_is_unresolved`, `block_is_unresolved` | A write may or may not have arrived. It is never sent twice. Look again later |
+| `delete_guard_stale_observation` | The last observation took longer than 30 seconds. Nothing is lost. Run it again when the machine and the line are less busy |
 | `images_do_not_match_the_admitted_builds`, `job_inventory_changed` | Something wrote outside the catalog. Find out what first |
 
 Once a block exists, no session can show the allowed side again. If the first evidence is lost after that point, the check cannot finish and the owner has to decide. For that reason it installs the blocks only while both sessions still have several minutes left.

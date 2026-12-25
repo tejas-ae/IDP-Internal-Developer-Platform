@@ -87,8 +87,10 @@ def wired(bootstrap_case, tmp_path, monkeypatch):
     path.chmod(0o600)
     tool = tmp_path / "aws-source"
     tool.write_text(f"""#!{sys.executable}
-import hashlib,json,os,stat,sys
+import fcntl,hashlib,json,os,stat,sys
 from pathlib import Path
+# Several questions arrive at once, and each one reads and rewrites the same file.
+turn=open(__file__);fcntl.flock(turn,fcntl.LOCK_EX)
 p=Path({str(path)!r});s=json.loads(p.read_bytes())
 argv=sys.argv[1:];args=argv[argv.index('--no-cli-auto-prompt')+1:];service,op=args[:2]
 options={{args[i]:args[i+1] for i in range(2,len(args)-1) if args[i].startswith('--') and args[i]!='--no-paginate'}}

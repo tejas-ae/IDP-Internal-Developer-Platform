@@ -50,6 +50,19 @@ def writer(database):
         return c.execute("SELECT state FROM catalog.git_publications").fetchone()[0]
 
 
+def test_a_slow_line_gets_more_time_than_a_local_step(tmp_path, monkeypatch):
+    """A new cache fetches the whole history first. A deletion once stopped there after a minute."""
+    allowed = {}
+
+    def run(command, **options):
+        allowed[command[6]] = options["timeout"]
+        return subprocess.CompletedProcess(command, 0, "a" * 40, "")
+
+    monkeypatch.setattr("platform_core.git_delivery.subprocess.run", run)
+    assert GitStore(tmp_path, BRANCH).head() == "a" * 40
+    assert allowed == {"fetch": 300, "rev-parse": 60}
+
+
 def test_current_admitted_digest_is_published_once(database, selected, delivery, store):
     first = publish_desired(delivery, selected["operation"], store, IDENTITY)
     second = publish_desired(delivery, selected["operation"], store, IDENTITY)

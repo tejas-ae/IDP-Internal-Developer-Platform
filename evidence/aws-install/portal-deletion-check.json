@@ -1,0 +1,124 @@
+{
+  "classification": "The first web service that the platform deleted on AWS. The owner confirmed it in the portal by typing its name",
+  "collected": "Read from the catalog, the private records of the removal, the log of the program and the cluster after the run",
+  "service_id": "ec9a8e02-eaf3-4686-be5f-b179aa688679",
+  "operation_id": "93c822eb-6714-4252-bcf9-b5653fb3101e",
+  "generation": 2,
+  "source_commit": "dcecd2d",
+  "requested_at": "2026-12-25T18:49:08+00:00",
+  "finished_at": "2026-12-25T23:06:37+00:00",
+  "attempts": [
+    {
+      "started_at": "2026-12-25T19:02:33+00:00",
+      "ended": "stopped after 8 seconds, during the backup",
+      "reason": "The inventory expected a healthy service. The catalog forgets the health when it accepts a new request",
+      "deleted": false,
+      "corrected_in": "#29"
+    },
+    {
+      "started_at": "2026-12-25T19:23:36+00:00",
+      "ended": "stopped during the backup",
+      "reason": "Fetching the Git history took longer than the minute it was allowed",
+      "deleted": false,
+      "corrected_in": "#30"
+    },
+    {
+      "started_at": "2026-12-25T19:28:03+00:00",
+      "ended": "stopped after both writers had been refused",
+      "reason": "The last observation took longer than the 30 seconds in which it counts as one moment",
+      "deleted": false,
+      "corrected_in": "#30"
+    },
+    {
+      "started_at": "2026-12-25T23:01:23+00:00",
+      "ended": "killed on purpose while the application was being deleted",
+      "reason": "The deliberate interruption",
+      "deleted": "The delivery branch and the target binding"
+    },
+    {
+      "started_at": "2026-12-25T23:02:35+00:00",
+      "ended": "finished",
+      "reason": null,
+      "deleted": "Everything that was left"
+    }
+  ],
+  "seconds": {
+    "backups_and_inventory": 86,
+    "block_until_both_writers_were_refused": 211,
+    "last_observation_and_lock_handoff": 41,
+    "git_retired": 2,
+    "application_removed": 100,
+    "route_removed": 35,
+    "registry_removed": 32,
+    "identities_removed": 101,
+    "absence_verified": 3
+  },
+  "writers": {
+    "publisher": {
+      "requests": [
+        "finish_upload",
+        "put_image",
+        "start_upload",
+        "upload_part"
+      ],
+      "allowed_before_the_block": "2026-12-25T19:30:48.592371+00:00",
+      "running_session_refused": "2026-12-25T19:31:36.374977+00:00",
+      "new_session_refused": "2026-12-25T19:31:53.555789+00:00"
+    },
+    "runner": {
+      "requests": [
+        "repository_create",
+        "state_lock_write"
+      ],
+      "allowed_before_the_block": "2026-12-25T19:30:19.431706+00:00",
+      "running_session_refused": "2026-12-25T19:32:21.246086+00:00",
+      "new_session_refused": "2026-12-25T19:33:00.085993+00:00"
+    }
+  },
+  "interruption": {
+    "way": "SIGKILL three seconds after the step began",
+    "step": "application_removed",
+    "killed_at": "2026-12-25T23:02:09Z",
+    "continued_at": "2026-12-25T23:02:35+00:00",
+    "gone_by_then": "The target binding. The application and everything else in the cluster were still there",
+    "seconds_of_the_step_with_the_break": 100
+  },
+  "left": {
+    "aws": {
+      "associations": 0,
+      "load_balancers": 0,
+      "policies": 0,
+      "repositories": 0,
+      "roles": 0,
+      "security_groups": 0,
+      "tagged": 0,
+      "target_groups": 0
+    },
+    "cluster_objects": 0,
+    "terraform_states_with_resources": 0,
+    "delivery_branches": 0
+  },
+  "kept": {
+    "archive_tag": true,
+    "state_versions_from_before": 5,
+    "state_versions_lost": 0,
+    "catalog_rows_lost": 0,
+    "backups_lost": 0
+  },
+  "checks": {
+    "deleted_in_the_catalog": true,
+    "both_writers_could_write_and_were_then_refused": true,
+    "every_step_recorded_once_in_order": true,
+    "nothing_left": true,
+    "history_and_backups_kept": true,
+    "shared_environment_unchanged": true,
+    "other_services_healthy": true
+  },
+  "manual_effort": "The owner typed the name in the portal. The three stops needed an engineer. Active time was not measured",
+  "limits": [
+    "One deletion. The times are no promise",
+    "Killed once, between two deletes. Killing Terraform itself was not tried",
+    "The backups are on the operator's machine and in the versioned state bucket, and restoring from them was not part of this run"
+  ],
+  "success": true
+}
