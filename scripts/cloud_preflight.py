@@ -8,7 +8,7 @@ import json
 import subprocess
 from datetime import UTC, datetime
 
-from platform_core.cloud_bootstrap import ROOT, aws, config, identity
+from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, write_private
 
 VERSION = "1.36"
 ZONES = ["use1-az1", "use1-az2"]
@@ -213,7 +213,15 @@ def main() -> None:
             "Pod resource capacity, networking, addon behavior, cluster access, and IAM enforcement require live tests.",
         ],
     }
-    (ROOT / "evidence/aws-foundations/preflight.json").write_text(json.dumps(report, indent=2) + "\n")
+    content = json.dumps(report, indent=2) + "\n"
+    (ROOT / "evidence/aws-foundations/preflight.json").write_text(content)
+    write_private(
+        PRIVATE / "foundation-preflight.json",
+        {
+            "account_id": selected["account_id"],
+            "report_sha256": hashlib.sha256(content.encode()).hexdigest(),
+        },
+    )
     print(
         json.dumps(
             {

@@ -8,6 +8,9 @@ from pathlib import Path
 
 import httpx
 
+from platform_core.config import Settings
+from platform_core.local_environment import require_own_project
+
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = [
     "docker",
@@ -40,6 +43,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["up", "down", "prepare"])
     action = parser.parse_args().action
+    if action != "prepare":
+        require_own_project(ROOT)
     if action == "down":
         subprocess.run(COMPOSE + ["stop", "keycloak"], check=True)
         return
@@ -48,11 +53,12 @@ def main() -> None:
         print("Private local realm import prepared.")
         return
     subprocess.run(COMPOSE + ["up", "-d", "keycloak"], check=True)
+    discovery = Settings.load(ROOT).issuer + "/.well-known/openid-configuration"
     deadline = time.monotonic() + 120
     with httpx.Client(timeout=3) as client:
         while time.monotonic() < deadline:
             try:
-                response = client.get("http://127.0.0.1:58080/realms/idp/.well-known/openid-configuration")
+                response = client.get(discovery)
                 if response.status_code == 200:
                     print("Local identity provider is ready. Credentials remain in .local/secrets.")
                     return

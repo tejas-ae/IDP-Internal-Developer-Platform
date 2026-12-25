@@ -2069,3 +2069,14 @@ Bring over the reusable part of `d397e12`. `WriterOperatorCatalog.inspect()` cle
 Ten catalog maintenance cases need PostgreSQL but had no integration label, so the unit run failed on a machine without a server. They now run with the database tests. The package metadata now declares Apache 2.0, matching LICENSE and the README. The status, acceptance and architecture pages describe the November 29 teardown, the built portal and the missing AWS side of service removal.
 
 All 4,722 unit cases pass offline at `7b30829` in 14 minutes 56 seconds with five workers. Lint and formatting pass. Terraform, portal, deployment and migration files are unchanged. All 538 database cases pass at the same source against four disposable PostgreSQL 16 servers. Four of them first failed because their server was published on `::1`, and catalog selection accepts only `127.0.0.1`. They pass at that address. The restore case runs `docker compose exec` with the project name from `deploy/local/compose.yaml`, so set a separate `COMPOSE_PROJECT_NAME` when a retained local catalog shares the machine. The 28 container checks have not run for this source, so it still needs a complete hosted run. No AWS request, provisioning or live writer attempt occurs.
+
+
+## Keep a second environment away from the first
+
+Date: December 24, 2026, America/New_York.
+
+A rebuild in another account shares one Mac with the earlier local catalog. Several defaults could still reach the first environment. The AWS commands used whatever credentials the shell offered, the Compose project was always `idp-local`, Temporal and Keycloak had fixed ports, and state backups went to a folder that macOS empties.
+
+The private `.env` file now names the AWS profile, the Docker project and each port. Cloud commands refuse an unnamed profile and any AWS keys left in the shell. The local commands refuse a Docker project whose containers came from another checkout, and running that check here refuses the retained `idp-local` containers. Bootstrap refuses state from another bucket, and foundation planning refuses prerequisites read from another account. [Settings and reasons](ACCOUNT_MIGRATION.md#settings-that-keep-environments-apart).
+
+The 331 related unit cases pass offline, including one refusal case for each bad input. No AWS request is made and no container is started or changed.

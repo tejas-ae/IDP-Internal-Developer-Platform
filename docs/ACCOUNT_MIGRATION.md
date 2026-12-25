@@ -10,6 +10,22 @@ The new deployment keeps private context, bootstrap state, backend inputs, plans
 
 A native read verifies all six bootstrap controls: region, versioning, encryption, blocked public access, enforced bucket ownership and required TLS. The current initial foundation operation is recorded separately. Its completion must be established by the actual apply result and independent native observations; a successful plan alone is insufficient.
 
+## Settings that keep environments apart
+
+Give each environment its own checkout. Its private `.env` file names everything that must differ:
+
+| Setting | Why it must differ |
+| --- | --- |
+| `AWS_PROFILE` | The cloud commands use only this named profile. They refuse to run when it is empty or `default`, when the shell names another profile, or when AWS keys are already set in the shell. AWS tools prefer such keys over a profile, so leftovers from another account would be used without any warning. |
+| `COMPOSE_PROJECT_NAME` | Docker Compose finds a project by name only. The same name in a second checkout would replace the first one's containers and open its database volume. The local commands refuse a project whose containers were created from another folder. |
+| `CATALOG_PORT`, `CATALOG_DB`, `KEYCLOAK_PORT`, `OIDC_ISSUER`, `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE` | Each service gets its own address. Keep the port in `OIDC_ISSUER` equal to `KEYCLOAK_PORT`. |
+
+The account itself is selected once, in `.local/cloud/bootstrap.tfvars.json`. Every cloud command compares it with the signed-in identity and refuses the root user. Two more checks catch leftovers. Bootstrap refuses a local state file that names another state bucket, and foundation planning refuses prerequisites that were read from another account.
+
+State backups are written to `~/.idp-platform/state-backups`. They used to go to `/private/tmp`, which macOS empties.
+
+Reports keep their fixed paths, so run a new environment from its own checkout and copy only reviewed reports into this repository. That leaves the earlier evidence unchanged.
+
 ## Foundation and remaining work
 
 The initial foundation uses Kubernetes 1.36, one private `m7i.large` worker, two physical zones, one NAT gateway and the existing network/identity constraints. Compatible earlier addon pins are retained. The node AMI release is freshly resolved and pinned through AWS's current recommendation. CoreDNS and EBS activation follow installation of the reviewed system network policies.

@@ -11,6 +11,8 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+from platform_core.local_environment import select_profile, state_backups
+
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE = ROOT / ".local/cloud"
 EVIDENCE = ROOT / "evidence/terraform-storage"
@@ -47,6 +49,7 @@ def run(args: list[str], *, env: dict | None = None, name: str, allowed: tuple =
 def aws(args: list[str], *, name: str) -> dict:
     if args[0] == "sts" and args[1] != "get-caller-identity":
         raise ValueError("Credential-issuing calls must use an in-memory client without response logging.")
+    select_profile(ROOT)
     output = run(["aws", *args, "--region", "us-east-1", "--output", "json", "--no-cli-pager"], name=name)
     return json.loads(output) if output.strip() else {}
 
@@ -60,6 +63,21 @@ def identity(expected_account: str) -> dict:
     if current["Account"] != expected_account or current["Arn"].endswith(":root"):
         raise RuntimeError("Use a non-root operator in the selected account.")
     return current
+
+
+def check_local_state(selected: dict) -> None:
+    """Refuse bootstrap state left by another environment before Terraform reads it."""
+    path = ROOT / ".local/terraform/bootstrap.tfstate"
+    if not path.exists():
+        return
+    buckets = {
+        instance["attributes"].get("bucket")
+        for resource in json.loads(path.read_text()).get("resources", [])
+        if resource["mode"] == "managed"
+        for instance in resource["instances"]
+    }
+    if buckets - {selected["state_bucket_name"]}:
+        raise RuntimeError("This bootstrap state belongs to another environment. Use a new checkout.")
 
 
 def input_checksums() -> dict[str, str]:
@@ -112,6 +130,7 @@ def plan() -> dict:
     if selected["region"] != "us-east-1":
         raise RuntimeError("This bootstrap profile is restricted to the selected us-east-1 region.")
     identity(selected["account_id"])
+    check_local_state(selected)
     checksums = input_checksums()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     for path, checksum in checksums.items():
@@ -173,7 +192,7 @@ def backup_state() -> Path | None:
     source = ROOT / ".local/terraform/bootstrap.tfstate"
     if not source.exists():
         return None
-    destination = Path("/private/tmp/idp-bootstrap-state-backups") / config()["state_bucket_name"]
+    destination = state_backups() / config()["state_bucket_name"]
     destination.mkdir(parents=True, exist_ok=True, mode=0o700)
     snapshot = destination / f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%S%fZ')}.tfstate"
     shutil.copyfile(source, snapshot)
@@ -184,6 +203,7 @@ def backup_state() -> Path | None:
 def apply(expected_sha256: str) -> dict:
     record = json.loads((PRIVATE / "plan-record.json").read_text())
     current = identity(config()["account_id"])
+    check_local_state(config())
     validate_apply(
         record,
         plan_sha256=hashlib.sha256((PRIVATE / "bootstrap.tfplan").read_bytes()).hexdigest(),

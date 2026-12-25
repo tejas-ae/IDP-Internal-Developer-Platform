@@ -9,6 +9,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from platform_core.local_environment import require_own_project
+
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = [
     "docker",
@@ -160,6 +162,7 @@ def main() -> None:
     args = parser.parse_args()
     if not (ROOT / ".env").exists() or not (ROOT / ".local/secrets/catalog-password").exists():
         parser.error("Run make configure first.")
+    require_own_project(ROOT)
     if args.action == "check":
         verify()
     elif args.action == "up":

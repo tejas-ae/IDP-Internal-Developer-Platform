@@ -17,6 +17,7 @@ from functools import wraps
 from pathlib import Path
 
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, run, write_private
+from platform_core.local_environment import state_backups
 
 
 @contextmanager
@@ -300,7 +301,14 @@ def committed(snapshot: dict[str, str]) -> str:
 def prepare() -> dict:
     selected = config()
     current = identity(selected["account_id"])
-    prereqs = json.loads((ROOT / "evidence/aws-foundations/preflight.json").read_text())
+    report = (ROOT / "evidence/aws-foundations/preflight.json").read_bytes()
+    # The public report omits the account, so a private record ties it to the one that was checked.
+    if json.loads((PRIVATE / "foundation-preflight.json").read_text()) != {
+        "account_id": selected["account_id"],
+        "report_sha256": hashlib.sha256(report).hexdigest(),
+    }:
+        raise RuntimeError("The prerequisites were read from another account. Run the preflight again.")
+    prereqs = json.loads(report)
     observed = datetime.fromisoformat(prereqs["observed_at"])
     if not prereqs["success"] or not timedelta(0) <= datetime.now(UTC) - observed <= timedelta(hours=24):
         raise RuntimeError("Refresh the read-only prerequisites before preparing a foundation plan.")
@@ -789,7 +797,7 @@ def apply(plan_sha256: str, operation: str = "initial") -> dict:
             raise RuntimeError("Reviewed system policy content changed; plan again.")
         if operation == "storage-repair":
             storage_repair_check()
-    directory = Path(tempfile.mkdtemp(prefix="idp-foundation-state-", dir="/private/tmp"))
+    directory = Path(tempfile.mkdtemp(prefix="foundation-", dir=state_backups()))
     directory.chmod(0o700)
     saved = directory / "reviewed.tfplan"
     saved.write_bytes(saved_bytes)

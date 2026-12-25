@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from platform_core.local_environment import select_profile
+
 ROOT = Path(__file__).resolve().parents[1]
 REGION = "us-east-1"
 QUOTES = (
@@ -92,6 +94,7 @@ def main() -> None:
     committed = subprocess.run(
         ["git", "show", f"HEAD:{relative_source}"], cwd=ROOT, capture_output=True, check=False
     )
+    select_profile(ROOT)
     rows = [quote(*item) for item in QUOTES]
     fixed = sum(Decimal(row["estimated_usd_per_day"]) for row in rows)
     allowance = Decimal("0.60")
