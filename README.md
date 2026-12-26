@@ -8,7 +8,7 @@ Give developers one place to request, release, and inspect a service. Give platf
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/portal-light.jpg">
-  <img src="docs/images/portal-dark.jpg" alt="The developer portal: one line through six flat shapes for the six steps of a request, with the current step in blue and its details below">
+  <img src="docs/images/portal-dark.jpg" alt="The developer portal: four numbers about all services, and one line through six icons for the six steps of a request, with the current step in blue and its details below">
 </picture>
 
 *The local developer portal in demo mode, rendered from this source. The example data works without AWS credentials. [How it looks, and why](docs/PORTAL_DESIGN.md)*
@@ -43,7 +43,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/**. The home page explains the platform in five drawings. Choose **Open the portal**, then **inventory-api**, inspect a step in the service journey, then choose **Watch replay** to step through the operation. **New service** shows everything that can be requested. A request you send there moves on by itself, lives in browser memory and is gone after a reload.
+Open **http://127.0.0.1:5173/**. The home page explains the platform in five drawings. Choose **Dashboard**, then **inventory-api**, inspect a step in the service journey, then choose **Watch replay** to step through the operation. **New service** shows everything that can be requested. A request you send there moves on by itself, lives in browser memory and is gone after a reload.
 
 For an authenticated local catalog, follow the [local prerequisites](docs/LOCAL_SETUP.md), start Docker Desktop, and run `make setup`, `make catalog-init`, and `make identity-up` from the repository root. Follow the [catalog and CLI guide](docs/CATALOG_API.md) for the default API or the [portal connection guide](portal/README.md#connect-a-live-catalog) for browser sign-in.
 
@@ -173,7 +173,7 @@ The removal protocol first blocks new service changes and reconciles outstanding
 | Service from the portal | A developer's request in the portal became a running web service in about seven minutes, without a typed command. | [Guide](docs/SERVICE_REQUESTS.md#the-first-one) · [Report](evidence/aws-install/portal-request-check.json) |
 | Other kinds of services | A message queue was requested in the portal, created on AWS, used and deleted again. A machine, a database and a bucket have only run with simulated answers from AWS so far. | [Service templates](docs/SERVICE_TEMPLATES.md) · [Report](evidence/aws-install/queue-check.json) |
 | Automatic health check | The API asks each web service every 30 seconds and the portal shows the current answer. Tried with the running service in the new account. | [Health check](docs/HEALTH_CHECK.md) |
-| Portal verification | 406 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
+| Portal verification | 408 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
 
 **A release took about 70 seconds** in each of three accounts: 68.7, 70.4 and 69.8 seconds from the accepted request to the recorded result. That includes operator activation, worker setup, publication, deployment and endpoint verification. It ends before the later recovery from a worker that is stopped on purpose, which took 16 seconds each time. Three runs are a consistent path and not a promise, and a comparable manual baseline is still missing. [Measurement definitions and intervals](docs/MEASUREMENTS.md#second-release-in-the-third-account)
 

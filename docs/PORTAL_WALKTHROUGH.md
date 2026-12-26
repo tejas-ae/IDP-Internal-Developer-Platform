@@ -19,9 +19,9 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 
 | # | Page | What must be visible | What it shows |
 | --- | --- | --- | --- |
-| 1 | Overview, first step chosen | Service name, **Completed**, release, generation 2, all shapes filled | Every step of the second release has its own record |
+| 1 | Overview, first step chosen | The four numbers, service name, **Completed**, release, generation 2, all icons filled | Every step of the second release has its own record |
 | 2 | Overview, step **Publish & promote**, tab **Evidence** | The commits and the image digest | Where the statement comes from |
-| 3 | Overview, scrolled down | The four numbers, **What happened** and **Requests** | The first thing a team looks at in the morning |
+| 3 | Overview, scrolled down | **What happened** and **Requests** | What a team looks at in the morning |
 | 4 | Services | The cards with **Healthy now** and the time of the last check | The API asks the running services itself and says when it did |
 | 5 | Services, scrolled down | Intent on the left, last observation on the right | What was asked for and what was seen stay apart |
 | 6 | Requests | The history with generation 2 and generation 1 | The first request is still there after the release |
@@ -29,8 +29,9 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 | 8 | Architecture, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
 | 9 | Overview in the light theme, and once in a narrow window | The same service | Both themes and the phone layout |
 | 10 | Services, then the link that shows deleted services, then `test-service` | **Deleted**, with its three steps | The removal was verified by a separate check |
-| 0 | The home page, first screen, with drawing A-101 | One step highlighted, the explanation next to it | How a request travels through the system |
-| 11 | Services, then the link that shows deleted services, then `test-new`, then its first request under **Requests** | **Completed**, create, generation 1, all shapes filled | A request from the portal that became a running service without a typed command |
+| 0 | The home page, first screen, when the line has run through | The headline, **Dashboard** and all six icons filled | How a request becomes a running service |
+| 12 | The home page, section **Architecture**, drawing A-101 | One step highlighted, the explanation next to it | How the parts work together |
+| 11 | Services, then the link that shows deleted services, then `test-new`, then its first request under **Requests** | **Completed**, create, generation 1, all icons filled | A request from the portal that became a running service without a typed command |
 
 ## The video
 
@@ -38,7 +39,7 @@ About five minutes, in your own words. Say what is recorded and what is not.
 
 | Part | Screen | What to explain |
 | --- | --- | --- |
-| 1 | Overview | One request goes through six steps. A filled shape is recorded, a dotted one means the catalog does not know |
+| 1 | Overview | One request goes through six steps. A filled icon is recorded, a dotted one means the catalog does not know |
 | 2 | Overview, step by step | Which system does each step, and what must be true before it counts |
 | 3 | Evidence tab | A result names its commit and image, so it can be checked later |
 | 4 | **New service**, up to the review | A developer asks here and nowhere else. The [watching program](SERVICE_REQUESTS.md) carries it out within its limits. Close the form without sending it, or send it and show the status moving. A real service costs about $24 a month |
