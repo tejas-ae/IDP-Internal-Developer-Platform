@@ -1378,13 +1378,16 @@ def test_a_push_that_does_not_work_is_tried_once(command, own, github, every_pus
 
 def test_other_work_goes_on_when_github_does_not_answer(command, own, github, every_push, ask, monkeypatch):
     every_push(own())
-    other, command.head = ask("shop"), SOURCE
+    other = ask("shop")
 
     def silence(*_):
         raise subprocess.TimeoutExpired("git", 30)
 
     monkeypatch.setattr(command.module, "newest_commit", silence)
-    assert other["name"] in command.module.next_step(LARGE, KINDS) and github.builds == []
+    # That a creation works has its own tests. Here it only has to get its turn.
+    monkeypatch.setattr(command.module, "carry_out", lambda *_: "created")
+    assert command.module.next_step(LARGE, KINDS) == f"demo-team/{other['name']}: created"
+    assert github.builds == []
 
 
 def test_a_service_from_elsewhere_keeps_its_pushes(command, own, github, every_push):
