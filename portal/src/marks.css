@@ -7,10 +7,10 @@
   color: var(--ink);
   fill: none;
   stroke: currentColor;
-  stroke-width: 3.4;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: color 0.35s ease;
+  transition: color var(--calm) var(--ease);
 }
 .mark :is(path, circle, rect, g) {
   transform-box: view-box;
@@ -18,7 +18,7 @@
 }
 .mark .solid {
   fill: currentColor;
-  transition: fill 0.35s ease;
+  transition: fill var(--calm) var(--ease);
 }
 .mark .run {
   opacity: 0;
@@ -27,9 +27,6 @@
 }
 .mark.active {
   color: var(--active);
-  filter: drop-shadow(
-    0 0 var(--glow-wide) color-mix(in srgb, var(--active) 70%, transparent)
-  );
 }
 .mark.failed {
   color: var(--crit);

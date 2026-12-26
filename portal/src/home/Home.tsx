@@ -7,6 +7,7 @@ import { useSeen } from "../motion";
 import { useTheme } from "../theme";
 import { maker } from "../titles";
 import { Timeline, Trace } from "./charts";
+import { StepMark } from "../StepMark";
 import { Line } from "./Line";
 import {
   DemoDoor,
@@ -52,16 +53,14 @@ const longest = Math.max(...removed.parts.map((part) => part.seconds));
 
 function Section({
   id,
-  no,
   label,
   title,
   tone,
   children,
 }: {
   id: string;
-  no: string;
   label: string;
-  title: string;
+  title: ReactNode;
   tone?: string;
   children: ReactNode;
 }) {
@@ -75,10 +74,7 @@ function Section({
       aria-labelledby={id + "-title"}
     >
       <div className="wide">
-        <p className="number">
-          <b>{no}</b>
-          {label}
-        </p>
+        <p className="number">{label}</p>
         <h2 id={id + "-title"}>{title}</h2>
         {children}
       </div>
@@ -107,9 +103,11 @@ export default function Home() {
           <div className="wide">
             <div className="opening">
               <div>
+                <p className="number">Developer platform</p>
                 <h1>
                   One request in.
-                  <br />A running service out.
+                  <br />
+                  <em>A running service out.</em>
                 </h1>
                 <p>
                   A free developer platform for your own AWS account. It builds
@@ -128,18 +126,24 @@ export default function Home() {
 
         <Section
           id="architecture"
-          no="1.0"
           label="Architecture"
-          title="The whole platform in five drawings."
+          title={
+            <>
+              The whole platform in <em>five drawings.</em>
+            </>
+          }
         >
           <Studio />
         </Section>
 
         <Section
           id="how-it-works"
-          no="2.0"
           label="How it works"
-          title={`From a request to a running service in ${minutes} minutes.`}
+          title={
+            <>
+              From a request to a running service in <em>{minutes} minutes.</em>
+            </>
+          }
         >
           <div className="panels">
             <figure>
@@ -197,9 +201,12 @@ export default function Home() {
 
         <Section
           id="recovery"
-          no="3.0"
           label="When something breaks"
-          title="It expects answers to get lost."
+          title={
+            <>
+              It expects <em>answers to get lost.</em>
+            </>
+          }
           tone="tint"
         >
           <div className="panels">
@@ -229,9 +236,12 @@ export default function Home() {
 
         <Section
           id="removal"
-          no="4.0"
           label="Deleting a service"
-          title="Deleted means that a search found nothing."
+          title={
+            <>
+              Deleted means that <em>a search found nothing.</em>
+            </>
+          }
         >
           <div className="panels">
             <div>
@@ -287,9 +297,12 @@ export default function Home() {
 
         <Section
           id="ownership"
-          no="5.0"
           label="What you need"
-          title="Your server, your Git, your AWS account."
+          title={
+            <>
+              Your server, your Git, <em>your AWS account.</em>
+            </>
+          }
         >
           <div className="owners">
             <div>
@@ -341,8 +354,11 @@ export default function Home() {
         </Section>
 
         <section id="try-it" className="flat" aria-labelledby="try-it-title">
+          <StepMark step={4} state="complete" />
           <div className="wide">
-            <h2 id="try-it-title">See it run, then make it yours.</h2>
+            <h2 id="try-it-title">
+              See it run, <em>then make it yours.</em>
+            </h2>
             <div className="try">
               <div>
                 <p>

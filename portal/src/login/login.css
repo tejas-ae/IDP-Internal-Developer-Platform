@@ -14,7 +14,7 @@
   align-items: center;
   justify-content: flex-end;
   padding: clamp(48px, 8vw, 96px) clamp(32px, 6vw, 96px) clamp(48px, 8vw, 96px)
-    max(var(--gutter), calc((100vw - 1280px) / 2));
+    max(var(--gutter), calc((100vw - 1216px) / 2));
 }
 .login main > section > div {
   width: 100%;
@@ -22,13 +22,12 @@
   margin-right: auto;
 }
 .home.login h1 {
-  margin: 30px 0 18px;
-  font-size: clamp(2.25rem, 4.2vw, 3.5rem);
+  margin: 16px 0 16px;
+  font-size: clamp(2.125rem, 3.8vw, 3.125rem);
 }
 .login section p:not(.number) {
-  max-width: 30rem;
+  max-width: 28rem;
   color: var(--ink-2);
-  font-size: 1.0625rem;
 }
 .login section :is(.action, .login-note, .small-print) {
   margin-top: 28px;
@@ -37,36 +36,21 @@
   margin-top: 16px;
 }
 .login section .login-note {
-  padding: 14px 18px;
+  padding: 13px 18px;
   border: 1px solid var(--hair);
   border-left: 3px solid var(--warn);
+  border-radius: 8px;
+  background: var(--sheet);
   color: var(--ink);
-  font-size: 1rem;
+  font-size: 0.9375rem;
 }
 .login section .action {
-  height: 54px;
-  border-color: var(--draw);
-  border-radius: 0;
-  background: var(--draw);
-  color: var(--paper);
-  font-size: 1.0625rem;
-}
-.login section .action:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: var(--ink);
-}
-.login section .action.quiet {
-  border-color: var(--draw);
-  background: none;
-  color: var(--draw);
-}
-.login section .action.quiet:hover {
-  border-color: var(--ink);
-  background: none;
-  color: var(--ink);
+  height: 46px;
+  padding: 0 26px;
 }
 .login section .small-print {
-  font-size: 0.9375rem;
+  color: var(--ink-3);
+  font-size: 0.875rem;
 }
 
 /* The six steps of the platform, large and quiet, behind the other way in. */
@@ -75,14 +59,14 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  padding: clamp(40px, 6vw, 80px) max(var(--gutter), calc((100vw - 1280px) / 2))
+  padding: clamp(40px, 6vw, 80px) max(var(--gutter), calc((100vw - 1216px) / 2))
     clamp(40px, 6vw, 80px) clamp(32px, 6vw, 96px);
-  background: var(--blue);
-  color: #ffffff;
+  border-left: 1px solid var(--flat-line);
+  background: var(--flat);
 }
 .login .pattern {
   --mark: 100%;
-  --ink: #ffffff;
+  --ink: var(--flat-line);
   position: absolute;
   inset: 0;
   display: grid;
@@ -90,7 +74,6 @@
   align-content: space-evenly;
   gap: 40px 9%;
   padding: 4% 5%;
-  opacity: 0.34;
 }
 /* So large, they are drawn like everything on the sheets: with a thin line and nothing filled. */
 .login .pattern .mark {
@@ -102,7 +85,8 @@
 .login .doors {
   position: relative;
   width: 100%;
-  max-width: 460px;
+  max-width: 420px;
+  margin-inline: auto;
 }
 @media (max-width: 900px) {
   .home.login main {

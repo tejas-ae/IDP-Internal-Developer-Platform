@@ -220,7 +220,7 @@ describe("Nobody can mix up the demo and the portal", () => {
       viewLinkHash({ workspace: "aws", mode: "live", page: "Services" }),
     ]) {
       const html = page(hash, false);
-      expect(html).toContain("Open your platform.");
+      expect(html.replace(/<\/?em>/g, "")).toContain("Open your platform.");
       expect(html).toContain("Nobody can sign in here yet.");
       expect(html).toContain('href="/demo/"');
       for (const portal of ["New service", "journey", "inventory-api"])

@@ -2,8 +2,10 @@ import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { entrance } from "./entry";
 import { titles } from "./titles";
-import "@fontsource-variable/mona-sans/standard.css";
+import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/newsreader/opsz-italic.css";
 import "./style.css";
 
 const { page, address } = entrance(location);

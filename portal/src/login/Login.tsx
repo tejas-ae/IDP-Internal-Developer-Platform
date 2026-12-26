@@ -41,10 +41,10 @@ export default function Login({
       <main id="start">
         <section aria-labelledby="login-title">
           <div>
-            <p className="number">
-              <b>Team</b>Sign in
-            </p>
-            <h1 id="login-title">Open your platform.</h1>
+            <p className="number">Sign in</p>
+            <h1 id="login-title">
+              Open <em>your platform.</em>
+            </h1>
             {configured() ? (
               <>
                 <p>
