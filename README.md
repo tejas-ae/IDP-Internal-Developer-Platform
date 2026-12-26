@@ -10,7 +10,7 @@ Give developers one place to request, release, and inspect a service. Give platf
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/portal-dark.jpg">
-  <img src="docs/images/portal-light.jpg" alt="The demo of the developer portal on warm paper: a strip with the speed, four numbers about all services, and one line through six icons for the six steps of a request, with the current step in orange and its details below">
+  <img src="docs/images/portal-light.jpg" alt="The demo of the developer portal in white and navy: a strip with the speed, four numbers about all services, and one line through six icons for the six steps of a request, with the current step in orange and its details below">
 </picture>
 
 *A service on its way through the demo, rendered from this source. **[Try it online](https://idp-tejas-ae.vercel.app)**. It needs no account and creates nothing on AWS. [What the demo can do](docs/PORTAL_DEMO.md) · [How the portal looks, and why](docs/PORTAL_DESIGN.md)*
