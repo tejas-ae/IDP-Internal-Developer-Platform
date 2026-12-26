@@ -23,13 +23,14 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 | 5 | Wait about eight minutes | Overview, **Completed**, first step chosen | Every step has its own record |
 | 6 | Step **Build and test**, tab **Evidence** | The commit of the app and the image | Where the statement comes from |
 | 7 | **Services** | The card with **Healthy now** | The API asks the app itself and says when it did |
-| 8 | On GitHub, open [server.mjs](https://github.com/tejas-ae/idp-example-app/blob/main/server.mjs) of the example, press the pencil, change the words **It runs.** and commit. Then press **Release** in the portal | The dialog | What changes and what stays |
-| 9 | Confirm and wait three minutes | Overview, generation 2, **Completed** | A new version at the same address |
-| 10 | **Requests**, then **Compare requests** | Both requests with their commits and images | What is different, without calling it better |
-| 11 | **Architecture**, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
-| 12 | Overview once in the light theme, and once in a narrow window | Both | The other theme and the phone layout |
-| 13 | **Delete** next to the name | The dialog, before the name is typed | Nobody deletes by a slip |
-| 14 | Type the name and wait about nine minutes. Then **Services** and the link that shows deleted ones | The deleted service with its three steps | The removal was checked by a second program |
+| 8 | Further down on the same page, switch on **Release every push** | The switch, and what it says | A developer only pushes from now on |
+| 9 | On GitHub, open [server.mjs](https://github.com/tejas-ae/idp-example-app/blob/main/server.mjs) of the example, press the pencil, change the words **It runs.** and commit. Touch nothing in the portal and wait four minutes | Overview, generation 2, **Completed** | The push went online by itself, at the same address |
+| 10 | **Requests**, choose generation 1 in the history | The earlier version with **Go back to this version** | Every version that was online can come back |
+| 11 | **Requests**, then **Compare requests** | Both requests with their commits and images | What is different, without calling it better |
+| 12 | **Architecture**, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
+| 13 | Overview once in the light theme, and once in a narrow window | Both | The other theme and the phone layout |
+| 14 | **Delete** next to the name | The dialog, before the name is typed | Nobody deletes by a slip |
+| 15 | Type the name and wait about nine minutes. Then **Services** and the link that shows deleted ones | The deleted service with its three steps | The removal was checked by a second program |
 
 The name `guestbook` stays reserved afterwards. For another round, choose another one.
 
@@ -45,7 +46,7 @@ About five minutes, in your own words, with the same service. Say what is record
 | 4 | Overview, step by step | Which system does each step, and what must be true before it counts. A filled icon is recorded, a dotted one means the catalog does not know |
 | 5 | Evidence tab | A result names its commit and image, so it can be checked later |
 | 6 | Services | Asking for a service and seeing it healthy are two different facts |
-| 7 | Release | The old version answers until the new one is ready. If the new one is broken, nothing changes |
+| 7 | Release every push | A push goes online by itself. The old version answers until the new one is ready. If the new one is broken, the last good one stays or comes back |
 | 8 | Architecture | The runner may change infrastructure, the publisher may push images, and neither may do both |
 | 9 | Delete, and the deleted service | Both writers are blocked first, then things go in order, and a second program looks for leftovers |
 
