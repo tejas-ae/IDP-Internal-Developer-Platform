@@ -144,13 +144,19 @@ def run_map(runs, repository_id, workflow_id):
     return result
 
 
+# GitHub's list and its view of one attempt can give the same run times that are a second apart.
+ENDPOINT_TIMES = {"created_at", "updated_at"}
+
+
 def same_run_execution(attempt, listed):
-    """Compare validated pins across endpoints; updated_at is endpoint-local.
+    """Compare validated pins across endpoints; times belong to the endpoint that gave them.
 
     Each endpoint still needs its own exact before/after comparison. Do not use
     a timestamp tolerance or drop source, identity, attempt, status or conclusion.
     """
-    return set(attempt) == set(listed) and all(attempt[k] == listed[k] for k in listed if k != "updated_at")
+    return set(attempt) == set(listed) and all(
+        attempt[k] == listed[k] for k in listed if k not in ENDPOINT_TIMES
+    )
 
 
 class PublicationRunReader:
@@ -270,7 +276,7 @@ def publication_work_preconditions(binding, snapshot, physical, repository_id, n
         "publication_closure_attempt_inventory",
     )
     attempts = {}
-    identity = ("id", "workflow_id", "path", "head_sha", "head_branch", "event", "created_at")
+    identity = ("id", "workflow_id", "path", "head_sha", "head_branch", "event")
     for row in physical["attempts"]:
         pin = run_pin(row, repository_id, workflow["id"])
         key = (pin["id"], pin["run_attempt"])

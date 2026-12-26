@@ -398,12 +398,15 @@ def test_production_github_adapter_uses_get_only_and_drops_aws_environment(closu
     assert check(closure, result)["terminal_attempts"] == 2 and len(wire) == 8
 
 
-def test_endpoint_local_update_times_do_not_change_execution_identity(closure):
+@pytest.mark.parametrize("later", [("updated_at",), ("created_at", "updated_at")])
+def test_endpoint_local_times_do_not_change_execution_identity(closure, later):
+    """GitHub gave the creation of one run as 01:47:33 in its list and as 01:47:34 for its attempt."""
     reader = closure[2]
     for value in reader.attempts.values():
-        value["updated_at"] = (datetime.fromisoformat(value["updated_at"]) + timedelta(seconds=1)).isoformat()
+        for key in later:
+            value[key] = (datetime.fromisoformat(value[key]) + timedelta(seconds=1)).isoformat()
     physical = collect(closure)
-    assert physical["attempts"][0]["updated_at"] != physical["runs_before"][0]["updated_at"]
+    assert all(physical["attempts"][0][key] != physical["runs_before"][0][key] for key in later)
     assert physical["latest_attempts_after"][0] == physical["attempts"][0]
     assert check(closure, physical)["terminal_attempts"] == 2
 
@@ -418,7 +421,13 @@ def test_latest_attempt_readbacks_count_against_the_existing_read_budget(closure
 
 @pytest.mark.parametrize(
     "field,value",
-    [("updated_at", None), ("conclusion", "failure"), ("head_sha", "f" * 40), ("run_attempt", 2)],
+    [
+        ("updated_at", None),
+        ("created_at", "2026-01-01T00:00:00+00:00"),
+        ("conclusion", "failure"),
+        ("head_sha", "f" * 40),
+        ("run_attempt", 2),
+    ],
 )
 def test_latest_attempt_endpoint_must_remain_stable(closure, field, value):
     reader = closure[2]
