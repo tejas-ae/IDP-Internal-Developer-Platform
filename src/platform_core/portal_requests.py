@@ -9,7 +9,8 @@ import json
 from psycopg.errors import RaiseException
 from psycopg.rows import dict_row
 
-from platform_core.templates import APPLICATION
+from platform_core.endpoint_verification import base_address
+from platform_core.templates import WEB
 
 WAITING = """
     SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
@@ -21,7 +22,7 @@ WAITING = """
     WHERE o.kind = 'create' AND o.state = 'accepted' AND s.desired_state = 'present'
         AND b.attempts = 0 AND b.delivered_at IS NULL AND b.quarantined_at IS NULL
         AND (b.workflow_type = 'TerraformServiceV1' OR (
-            s.template = 'python-http' AND b.dispatch_state = 'ready'
+            s.template IN ('python-http', 'own-app') AND b.dispatch_state = 'ready'
             AND b.workflow_type IN ('ServiceRequestWorkflowV1', 'AwsServiceRequestWorkflowV1')
             AND (b.workflow_namespace IS NULL
                 OR b.workflow_namespace = 'complete-' || left(replace(s.id::text, '-', ''), 12))))
@@ -102,7 +103,7 @@ def reserve(pool) -> list[dict]:
     found = waiting(pool)
     with pool.connection() as connection:
         for request in found:
-            if request["template"] != APPLICATION:
+            if request["template"] not in WEB:
                 continue
             own = namespace(request["service_id"])
             connection.execute(
@@ -127,6 +128,16 @@ def _show(pool, operation_id, step, states):
 def begin(pool, operation_id: str) -> None:
     """Show in the portal that the work has started. The workflow takes over from here."""
     _show(pool, operation_id, "preparing", ["accepted"])
+
+
+def begin_build(pool, operation_id: str) -> None:
+    """Show in the portal that the app of a developer is being built and tested. Nothing was created yet."""
+    _show(pool, operation_id, "building", ["accepted"])
+
+
+def wait_again(pool, operation_id: str) -> None:
+    """The build is over. Whatever comes next begins like a new request."""
+    _show(pool, operation_id, "accepted", ["accepted"])
 
 
 def begin_deletion(pool, operation_id: str) -> None:
@@ -161,4 +172,4 @@ def needs_a_look(pool, operation_id: str) -> None:
 def address(result) -> str | None:
     """The public address of a finished web service, without the path of its health check."""
     endpoint = (result if isinstance(result, dict) else json.loads(result or "{}")).get("endpoint")
-    return endpoint.removesuffix("/health/ready") if isinstance(endpoint, str) else None
+    return base_address(endpoint) if isinstance(endpoint, str) else None

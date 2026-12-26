@@ -49,6 +49,7 @@ from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.endpoint_verification import (
     ApplicationObserver,
     EndpointCatalog,
+    EndpointRejected,
     notify_completions,
     verify_release,
 )
@@ -256,6 +257,17 @@ class Session(creation.CompletionSession):
     def save(self):
         write_private(self.path, self.journal)
 
+    def ready_path(self):
+        """Where this service answers when it is ready. The app of a developer has a path of its own."""
+        return self.journal["app"]["health_path"] if self.journal.get("app") else "/health/ready"
+
+    def expected(self):
+        """The answer that shows from outside that this version is online."""
+        if self.journal.get("app"):
+            return {"path": self.ready_path()}
+        version = "build-" + self.journal["source_commit"][:12]
+        return {"service_id": self.sid, "generation": self.journal["generation"], "version": version}
+
     def submit(self, snapshot, account):
         if snapshot["generation"] == 1:
             super().submit_application(snapshot, account)
@@ -311,7 +323,11 @@ class Session(creation.CompletionSession):
             with psycopg.connect(self.settings.conninfo("owner")) as c:
                 c.execute("SELECT catalog.bind_build_run(%s,%s,'1')", (self.op, str(run_id)))
 
-        publication = publisher.dispatch(self.journal, "main", "publish", on_ack=bind, journal_path=self.path)
+        # The image of a developer's app exists already. Another run built it and saw it answer.
+        tested = {"app_run": self.journal["app_run"]} if self.journal.get("app") else {}
+        publication = publisher.dispatch(
+            self.journal, "main", "publish", on_ack=bind, journal_path=self.path, more=tested
+        )
         receipt, archive = publisher.artifact(publication, self.directory)
         if publication["conclusion"] != "success" or not receipt["success"]:
             raise RuntimeError("reconcile_original_hosted_publication")
@@ -382,7 +398,7 @@ class Session(creation.CompletionSession):
         route = output["route"]["value"]
         write_private(self.directory / "public-route.json", route)
         for value in [
-            application_network(self.sid, network),
+            application_network(self.sid, network, self.journal.get("app", {}).get("internet", False)),
             binding(self.sid, route, network, variables["account_id"]),
         ]:
             if get(value["kind"], value["metadata"]["name"], APPS) is not None:
@@ -421,7 +437,7 @@ class Session(creation.CompletionSession):
             "publisher_role_id": publisher_role["RoleId"],
             "load_balancer_arn": lb["LoadBalancerArn"],
             "target_group_arn": route["target_group_arn"],
-            "endpoint": routing.public_url(route["hostname"]) + "/health/ready",
+            "endpoint": routing.public_url(route["hostname"]) + self.ready_path(),
             "branch": self.journal["git_branch"],
         }
 
@@ -431,11 +447,7 @@ class Session(creation.CompletionSession):
         account = json.loads((PRIVATE / "context.json").read_text())["account_id"]
         self.submit(snapshot, account)
         app, deployment = wait_ready(self.sid, snapshot["publication"]["candidate_commit"])
-        expected = {
-            "service_id": self.sid,
-            "generation": snapshot["generation"],
-            "version": "build-" + snapshot["source_commit"][:12],
-        }
+        expected = self.expected()
         pod = routing.wait_public(
             self.sid, route["target_group_arn"], routing.public_url(route["hostname"]), expected
         )
@@ -466,8 +478,13 @@ class Session(creation.CompletionSession):
                 c.execute("SELECT catalog.select_release_endpoint(%s,%s)", (self.op, write_id))
             else:
                 c.execute(
-                    "SELECT catalog.select_endpoint_verification(%s,%s,'aws_http',%s)",
-                    (self.op, write_id, routing.public_url(route["hostname"]) + "/health/ready"),
+                    "SELECT catalog.select_endpoint_verification(%s,%s,%s,%s)",
+                    (
+                        self.op,
+                        write_id,
+                        "aws_app" if self.journal.get("app") else "aws_http",
+                        routing.public_url(route["hostname"]) + self.ready_path(),
+                    ),
                 )
         profiles = new_folder(self.directory, "endpoint-profiles-" + str(self.journal["generation"]))
         self.profile, expires = observer_fixture.profile(
@@ -479,9 +496,17 @@ class Session(creation.CompletionSession):
         self.save()
         with ConnectionPool(self.settings.conninfo("endpoint_verifier"), min_size=1, max_size=1) as pool:
             with application_client(self.profile) as client:
-                admitted = verify_release(
-                    EndpointCatalog(pool), self.op, ApplicationObserver(client, self.sid)
-                )
+                observer = ApplicationObserver(client, self.sid)
+                # The version from before may take its time to end. Only then is the new one alone.
+                deadline = time.monotonic() + 60
+                while True:
+                    try:
+                        admitted = verify_release(EndpointCatalog(pool), self.op, observer)
+                        break
+                    except EndpointRejected as error:
+                        if str(error) != "another_image_is_still_running" or time.monotonic() > deadline:
+                            raise
+                        time.sleep(2)
         return str(admitted["id"])
 
     async def finish_create(self):

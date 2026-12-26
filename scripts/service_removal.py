@@ -61,7 +61,7 @@ from platform_core.service_removal import (
     step_proof,
 )
 from platform_core.state_handoff import AwsStateHandoffApi, claim, release_lock
-from platform_core.templates import APPLICATION
+from platform_core.templates import WEB
 from platform_core.workflow_catalog import WorkflowCatalog
 from platform_core.workflow_config import WorkflowSettings, local_docker_network
 from platform_core.workflow_models import ActivityRef, OperationRef
@@ -191,11 +191,15 @@ def docker(*arguments):
     return subprocess.run(["docker", *arguments], capture_output=True, text=True, timeout=60, check=False)
 
 
+def worker_name(service_id):
+    return "idp-delete-" + service_id.replace("-", "")[:12]
+
+
 def start_worker(service, execution):
     """Run the worker that finishes the request in the catalog. It has no cloud credentials."""
     image = json.loads((PRIVATE / "delete-worker-image.json").read_text())
     require(image["input_checksums"] == delete_worker_image.inputs(), "rebuild_the_delete_worker_image")
-    name = "idp-delete-" + service.id.replace("-", "")[:12]
+    name = worker_name(service.id)
     found = docker("inspect", name)
     if found.returncode == 0:
         current = json.loads(found.stdout)[0]
@@ -354,7 +358,7 @@ def own_secrets(service, pool):
 
     They go with the last service. Until then, removing them would stop the others from publishing.
     """
-    others = (row for row in on_aws(pool) if row["template"] == APPLICATION)
+    others = (row for row in on_aws(pool) if row["template"] in WEB)
     return {} if any(row["service_id"] != service.id for row in others) else service.journal["secrets"]
 
 

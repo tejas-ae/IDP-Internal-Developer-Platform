@@ -490,7 +490,9 @@ def prepare(recovery=False, service=None, fresh=False):
         netname = binding_name(journal["service_id"])
         net = get("NetworkPolicy", netname, APPS)
         network_selection = json.loads((ROUTING_DIRECTORY / "network.json").read_text())
-        pins.append(network_policy_pin(net, application_network(journal["service_id"], network_selection)))
+        outgoing = journal.get("app", {}).get("internet", False)
+        wanted = application_network(journal["service_id"], network_selection, outgoing)
+        pins.append(network_policy_pin(net, wanted))
         deployment = get("Deployment", name, APPS)
         require(
             len(deployment["spec"]["template"]["spec"]["containers"]) == 1

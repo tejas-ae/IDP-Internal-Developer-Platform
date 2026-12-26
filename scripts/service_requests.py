@@ -24,6 +24,7 @@ from pathlib import Path
 
 import aws_delete_prepare as preparation
 import aws_release_check as release
+import own_app_build as own_app
 import psycopg
 import public_routing_fixture as routing
 import publisher_check as publisher
@@ -38,9 +39,11 @@ from platform_core.config import Settings
 from platform_core.endpoint_verification import EndpointCatalog, notify_completions
 from platform_core.local_environment import select_profile
 from platform_core.operator_process import launch_lock
+from platform_core.own_app import newest_commit
 from platform_core.portal_requests import (
     address,
     begin,
+    begin_build,
     begin_deletion,
     begin_release,
     close_release,
@@ -50,10 +53,11 @@ from platform_core.portal_requests import (
     on_aws,
     releases,
     reserve,
+    wait_again,
 )
 from platform_core.runner_contract import Rejected
 from platform_core.template_delivery import apply, plan
-from platform_core.templates import APPLICATION, load_templates
+from platform_core.templates import OWN_APP, WEB, check_inputs, load_templates
 
 FOLDER = PRIVATE / "services"
 # Three web services, or the same money for something else.
@@ -106,7 +110,7 @@ class PortalSession(release.Session):
 
     def rest(self):
         if self.releasing:
-            removal.docker("stop", "--time", "5", self.releasing)
+            removal.docker("stop", "-t", "5", self.releasing)
 
     async def finish_version(self):
         """Tell the waiting workflow about the proof. What the catalog then records is the result."""
@@ -221,6 +225,60 @@ def newest_source(session, wait=time.sleep):
     raise RuntimeError("the_new_head_of_main_did_not_pass_its_checks_in_time")
 
 
+# When the branch of an app that needs a correction was last looked at. Once a minute is enough.
+LOOKED = {}
+
+
+def needs_a_correction(request, settings):
+    """Whether the last build of this app failed, and its branch still shows the same commit."""
+    if request["template"] != OWN_APP:
+        return False
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        last = own_app.last_build(pool, request["operation_id"])
+    if last is None or last["reason"] is None:
+        return False
+    if time.monotonic() - LOOKED.get(request["operation_id"], -60) < 60:
+        return True
+    LOOKED[request["operation_id"]] = time.monotonic()
+    return newest_commit(request["inputs"]["repository"], request["inputs"]["branch"]) in {
+        None,
+        last["commit"],
+    }
+
+
+def tested(request, inputs, settings, again=False):
+    """The newest commit of an app, built on GitHub and seen to answer. Nothing exists in the cloud before that."""
+    try:
+        inputs = check_inputs(load_templates(ROOT)[OWN_APP], inputs)
+        commit = newest_commit(inputs["repository"], inputs["branch"])
+    except (Rejected, subprocess.SubprocessError) as error:
+        raise NotYet(f"{name(request)}: {error}") from None
+    if commit is None:
+        raise NotYet(
+            f"{name(request)}: nobody can read branch {inputs['branch']} of {inputs['repository']} "
+            "without signing in."
+        )
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        last = own_app.last_build(pool, request["operation_id"])
+        if own_app.still_there(last, commit):
+            run = last["run_id"]
+        elif not again and own_app.paused(request["operation_id"], commit):
+            raise NotYet(f"{name(request)}: its last build gave no result. It is tried again within an hour.")
+        else:
+            say(f"{name(request)}: building commit {commit[:12]} of {inputs['repository']} on GitHub")
+            begin_build(pool, request["operation_id"])
+            try:
+                run = own_app.build(pool, request, inputs, commit)
+            except own_app.NotAccepted:
+                raise
+            except own_app.PROBLEMS as error:
+                raise NotYet(f"{name(request)}: {str(error).replace('_', ' ') or 'no answer'}.") from error
+            finally:
+                wait_again(pool, request["operation_id"])
+    say(f"{name(request)}: commit {commit[:12]} answered in its test run")
+    return {"app": inputs | {"commit": commit}, "app_run": run}
+
+
 def deliver(session):
     """Every step from the reserved request to the recorded result. The catalog checks each of them."""
     say("Preparing the infrastructure and starting its workflow")
@@ -236,10 +294,8 @@ def deliver(session):
     wait_ready(session.sid, snapshot["publication"]["candidate_commit"])
     say("Creating the load balancer. This is the longest step")
     route, _ = session.route(snapshot)
-    source = session.journal["source_commit"]
-    expected = {"service_id": session.sid, "generation": 1, "version": "build-" + source[:12]}
     pod = routing.wait_public(
-        session.sid, route["target_group_arn"], routing.public_url(route["hostname"]), expected
+        session.sid, route["target_group_arn"], routing.public_url(route["hostname"]), session.expected()
     )
     if not pod["status"]["containerStatuses"][0]["imageID"].endswith("@" + snapshot["image_digest"]):
         raise RuntimeError("another_image_is_running")
@@ -266,7 +322,7 @@ def keep(session, result, publication):
     session.save()
 
 
-def web_service(request, folder, source, settings, catalog_identity):
+def web_service(request, folder, source, settings, catalog_identity, app):
     """Build, deploy and check a web service. Its journal is what a later release or removal starts from."""
     session = PortalSession(
         settings,
@@ -290,6 +346,8 @@ def web_service(request, folder, source, settings, catalog_identity):
             "release_attempted": False,
             "completed": False,
             "started_at": datetime.now(UTC).isoformat(),
+            # Only an app of a developer: what was asked for, its commit and the run that tested it.
+            **app,
         },
     )
     session.save()
@@ -315,15 +373,15 @@ def from_template(request):
     return ", ".join(f"{output['label']}: {output['value']}" for output in result["outputs"])
 
 
-def carry_out(request, folder, source, settings, catalog_identity):
+def carry_out(request, folder, source, settings, catalog_identity, app):
     """Create one service, show in the portal that it started and, if it comes to that, that it stopped."""
     folder.mkdir(parents=True, mode=0o700)
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
         begin(pool, request["operation_id"])
         started = time.monotonic()
         try:
-            if request["template"] == APPLICATION:
-                outcome = web_service(request, folder, source, settings, catalog_identity)
+            if request["template"] in WEB:
+                outcome = web_service(request, folder, source, settings, catalog_identity, app)
             else:
                 outcome = from_template(request)
         except BaseException as error:
@@ -344,7 +402,7 @@ def is_first(service_id):
 def is_ours(request):
     """Only what this installation created, and has the records of, can be deleted here."""
     service_id = request["service_id"]
-    if request["template"] != APPLICATION:
+    if request["template"] not in WEB:
         return (PRIVATE / "operator/template" / service_id / "last-result.json").exists()
     return (FOLDER / service_id / "journal.json").exists() or is_first(service_id)
 
@@ -445,7 +503,9 @@ def release_service(request, settings):
         lock = launch_lock(session.directory)
     except Rejected:
         raise NotYet(f"Another program is working on {request['name']} right now.") from None
-    say(f"{name(request)}: releasing" + (f" commit {source[:12]}" if source else ", continuing"))
+    own = session.journal.get("app")
+    what = f"the newest commit of {own['repository']}" if own else f"commit {(source or '')[:12]}"
+    say(f"{name(request)}: releasing {what}" if source else f"{name(request)}: releasing, continuing")
     with lock, ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
         begin_release(pool, session.op)
         try:
@@ -453,6 +513,10 @@ def release_service(request, settings):
                 raise RuntimeError("it_was_interrupted_before_anything_was_changed")
             if source and request["source_commit"] not in (None, source):
                 raise RuntimeError("this_commit_is_not_the_newest_one")
+            if own and not request["written"]:
+                session.journal.update(tested(request, {k: own[k] for k in own if k != "commit"}, settings))
+                session.save()
+                begin_release(pool, session.op)
             new_version(session, request, source)
         except BaseException as error:
             write_private(log, traceback.format_exc())
@@ -460,7 +524,11 @@ def release_service(request, settings):
             if session.state()["state"] == "succeeded":
                 # Only the last answer was late. The catalog has the result.
                 pass
-            elif close_release(pool, session.op, REASONS.get(str(error), CLOSED)):
+            elif close_release(
+                pool,
+                session.op,
+                str(error) if isinstance(error, own_app.NotAccepted) else REASONS.get(str(error), CLOSED),
+            ):
                 with contextlib.suppress(Exception):
                     asyncio.run(session.dismiss())
                 raise Stopped(
@@ -479,14 +547,14 @@ def release_service(request, settings):
         settle(session.sid, settings)
         result = session.state()["result"]
     return (
-        f"{name(request)}: version {result['source_commit'][:12]} is online after "
+        f"{name(request)}: version {result.get('app_commit', result['source_commit'])[:12]} is online after "
         f"{time.monotonic() - started:.0f} seconds. {address(result)}"
     )
 
 
 def remove(request, settings):
     """The removal in its fixed order. Each part continues where an earlier run ended."""
-    if request["template"] != APPLICATION:
+    if request["template"] not in WEB:
         say("Writing the plan of the removal")
         review = plan(request["service_id"])
         say(f"Applying exactly this plan: {len(review['changes'])} resources")
@@ -511,6 +579,9 @@ def remove(request, settings):
         removal.remove(service, checksum)
         say("Looking for anything that is left")
         removal.verify(service, checksum)
+        # Its workflow server and workers have nothing to do any more. They stop, and they stay.
+        helpers = service.journal["completion_runtime"]["containers"]
+        removal.docker("stop", "-t", "5", *helpers, removal.worker_name(service.id))
 
 
 def delete(request, settings):
@@ -590,6 +661,11 @@ def next_step(budget, kinds, only=None):
                 f"{', '.join(map(name, requests))}: waiting for a person. "
                 f"On its own the watch creates only {', '.join(kinds)}."
             )
+        # A person who names a request wants another try. The watch waits for the next commit.
+        faulty = [r for r in chosen if needs_a_correction(r, settings)]
+        chosen = [r for r in chosen if r not in faulty]
+        if faulty and not chosen:
+            raise NotYet(f"{', '.join(map(name, faulty))}: the build failed. The next commit is tried.")
     if not chosen:
         return "Nothing is waiting."
     # Something small may pass a request that is too large for the rest of the budget.
@@ -603,16 +679,21 @@ def next_step(budget, kinds, only=None):
     # What was started is never started again without a person.
     if folder.exists():
         raise Stopped(f"{request['name']} was started before. Look into {folder.relative_to(ROOT)}")
-    source = None
-    if request["template"] == APPLICATION:
+    source, app = None, {}
+    if request["template"] in WEB:
         source = ready()
     else:
         signed_in()
+    if request["template"] == OWN_APP:
+        try:
+            app = tested(request | {"generation": 1}, request["inputs"], settings, again=only is not None)
+        except own_app.NotAccepted as error:
+            raise NotYet(f"{name(request)} was not built: {error} The next commit is tried.") from None
     say(
         f"{name(request)}: starting, {request['template']}"
         + (f" from commit {source[:12]}" if source else "")
     )
-    return f"{name(request)}: {carry_out(request, folder, source, settings, catalog_identity)}"
+    return f"{name(request)}: {carry_out(request, folder, source, settings, catalog_identity, app)}"
 
 
 def release_named(only):
@@ -694,9 +775,9 @@ def main():
     parser.add_argument(
         "--kinds",
         nargs="+",
-        default=[APPLICATION],
+        default=list(WEB),
         choices=list(load_templates(ROOT)),
-        help="What the watch creates without a person, only the web service by default",
+        help="What the watch creates without a person, only the two web services by default",
     )
     parser.add_argument("--pause", type=int, default=10, help="Seconds between two looks")
     args = parser.parse_args()

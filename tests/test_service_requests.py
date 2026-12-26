@@ -2,6 +2,7 @@
 
 import importlib
 import json
+from itertools import count
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -529,7 +530,14 @@ def leave(request, command, ask, owner, client, headers, monkeypatch):
 
         return run
 
-    retained = SimpleNamespace(folder=command.folder.parent, account="111122223333", journal={})
+    retained = SimpleNamespace(
+        id="b9a05f34-a8c4-4956-a116-b9d83e319b3f",
+        folder=command.folder.parent,
+        account="111122223333",
+        journal={"completion_runtime": {"containers": ["its workflow server", "its worker"]}},
+    )
+    command.docker = []
+    monkeypatch.setattr(module.removal, "docker", lambda *words: command.docker.append(words))
 
     def start(service, approved):
         if approved is None:
@@ -559,6 +567,9 @@ def test_a_deletion_goes_first_and_through_every_part_in_order(command, leave, a
     news = command.module.next_step(LARGE, WEB)
     assert command.steps == PARTS and f"demo-team/{left['name']}: deleted after" in news
     assert operation(left)["execution_step"] == "preparing"
+    # Its helpers on this machine stop. They are not removed.
+    helpers = ("its workflow server", "its worker", "idp-delete-b9a05f34a8c4")
+    assert command.docker == [("stop", "-t", "5", *helpers)]
 
 
 @pytest.mark.parametrize("part", PARTS)
@@ -637,8 +648,8 @@ def running(command, ask, owner, catalog_settings, monkeypatch):
     module, session = command.module, command.module.PortalSession
     command.head, command.stopped, command.runs = SECOND, [], iter(range(100, 200))
 
-    def service(name="shop"):
-        asked = ask(name)
+    def service(name="shop", **more):
+        asked = ask(name, **more)
         requests.reserve(owner)
         folder = command.folder / asked["service_id"]
         folder.mkdir(parents=True)
@@ -934,3 +945,197 @@ def test_a_service_from_elsewhere_is_not_released(command, running, release, cap
     assert "release, accepted, not created here" in capsys.readouterr().out
     with pytest.raises(command.module.NotYet, match="Nobody asked for a release"):
         command.module.release_named("unknown")
+
+
+APP = {"repository": "tejas-ae/idp-example-app", "health_path": "/healthz", "internet": True}
+# The catalog of all tests is the same one, and a run on GitHub belongs to one request.
+RUNS = count(700)
+KINDS = ["python-http", "own-app"]
+
+
+@pytest.fixture
+def github(command, monkeypatch):
+    """GitHub as far as an own app needs it: the head of its branch, and a build that is good or bad."""
+    module = command.module.own_app
+    world = SimpleNamespace(commit="1" * 40, reason=None, report=True, builds=[], runs=[])
+
+    def dispatch(request, inputs, commit):
+        command.steps.append("test run")
+        world.builds.append(commit)
+        world.runs.append(str(next(RUNS)))
+        return int(world.runs[-1])
+
+    def report_of(run, wanted):
+        assert wanted["repository"] == APP["repository"] and wanted["app_commit"] == world.builds[-1]
+        if not world.report:
+            return None
+        if world.reason:
+            return {"passed": False, "reason": world.reason}
+        return {"passed": True, "image_config_digest": "sha256:" + "a" * 64}
+
+    monkeypatch.setattr(command.module, "newest_commit", lambda repository, branch: world.commit)
+    monkeypatch.setattr(module, "dispatch", dispatch)
+    monkeypatch.setattr(module, "finished", lambda run: {"id": run, "head_sha": SOURCE})
+    monkeypatch.setattr(module, "report_of", report_of)
+    monkeypatch.setattr(module, "PRIVATE", command.folder.parent)
+    monkeypatch.setattr(module, "STARTED", {})
+    monkeypatch.setattr(command.module, "LOOKED", {})
+    (command.folder.parent / "app-builds").mkdir()
+    return world
+
+
+def test_an_own_app_is_built_and_seen_to_answer_before_anything_is_created(command, github, ask, operation):
+    asked = ask("mine", template="own-app", inputs=APP)
+    assert f"{asked['name']}: finished" in command.module.next_step(LARGE, KINDS)
+    assert command.steps == ["test run", *ORDER]
+    journal = json.loads((command.folder / asked["service_id"] / "journal.json").read_text())
+    assert journal["app"] == APP | {"branch": "main", "memory": "256", "commit": github.commit}
+    assert [journal["app_run"]] == github.runs and journal["source_commit"] == SOURCE
+    session = command.module.PortalSession(None, journal, command.folder / "unused.json")
+    assert session.expected() == {"path": "/healthz"}
+    assert operation(asked)["requested_source_commit"] == github.commit
+
+
+def test_a_broken_app_creates_nothing_and_waits_for_the_next_commit(command, github, ask, operation):
+    asked, github.reason = ask("mine", template="own-app", inputs=APP), "GET /healthz answered 404."
+    with pytest.raises(command.module.NotYet, match="was not built: GET /healthz answered 404"):
+        command.module.next_step(LARGE, KINDS)
+    seen = operation(asked)
+    assert (seen["state"], seen["execution_step"], seen["build_error"]) == (
+        "accepted",
+        "accepted",
+        github.reason,
+    )
+    assert command.steps == ["test run"] and not command.folder.exists()
+    # The same commit is not built again, and others are not held up by it.
+    with pytest.raises(command.module.NotYet, match="the build failed. The next commit is tried"):
+        command.module.next_step(LARGE, KINDS)
+    other = ask("shop")
+    assert other["name"] in command.module.next_step(LARGE, KINDS)
+    github.commit, github.reason = "2" * 40, None
+    command.module.LOOKED.clear()
+    assert "finished" in command.module.next_step(LARGE, KINDS)
+    assert github.builds == ["1" * 40, "2" * 40] and operation(asked)["build_error"] is None
+
+
+def test_the_branch_of_a_broken_app_is_not_asked_all_the_time(command, github, ask, monkeypatch):
+    ask("mine", template="own-app", inputs=APP)
+    github.reason, looks = "The image was not built.", []
+    monkeypatch.setattr(command.module, "newest_commit", lambda *asked: looks.append(asked) or github.commit)
+    for _ in range(5):
+        with pytest.raises(command.module.NotYet):
+            command.module.next_step(LARGE, KINDS)
+    assert len(github.builds) == 1 and len(looks) == 2
+
+
+def test_a_person_can_try_the_same_commit_again(command, github, ask):
+    asked, github.reason = ask("mine", template="own-app", inputs=APP), "The image was not built."
+    with pytest.raises(command.module.NotYet, match="was not built"):
+        command.module.next_step(LARGE, KINDS)
+    github.reason = None
+    assert "finished" in command.module.next_step(LARGE, KINDS, asked["name"])
+    assert github.builds == ["1" * 40] * 2
+
+
+def test_a_build_without_a_result_is_not_started_again_and_again(
+    command, github, ask, operation, monkeypatch
+):
+    asked = ask("mine", template="own-app", inputs=APP)
+
+    def lost(run):
+        raise RuntimeError("the_build_on_github_is_still_running")
+
+    finished = command.module.own_app.finished
+    monkeypatch.setattr(command.module.own_app, "finished", lost)
+    with pytest.raises(command.module.NotYet, match="still running"):
+        command.module.next_step(LARGE, KINDS)
+    assert operation(asked)["execution_step"] == "accepted"
+    monkeypatch.setattr(command.module.own_app, "finished", finished)
+    with pytest.raises(command.module.NotYet, match="tried again within an hour"):
+        command.module.next_step(LARGE, KINDS)
+    assert len(github.builds) == 1
+    assert "finished" in command.module.next_step(LARGE, KINDS, asked["name"])
+
+
+def test_a_run_that_github_ended_counts_as_a_failed_build(command, github, ask, operation):
+    asked, github.report = ask("mine", template="own-app", inputs=APP), False
+    with pytest.raises(command.module.NotYet, match="did not end properly"):
+        command.module.next_step(LARGE, KINDS)
+    assert operation(asked)["build_error"] == command.module.own_app.UNFINISHED
+
+
+def test_a_tested_image_is_used_after_an_interruption(command, github, ask, monkeypatch):
+    asked = ask("mine", template="own-app", inputs=APP)
+    carry_out = command.module.carry_out
+    monkeypatch.setattr(command.module, "carry_out", lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+    with pytest.raises(KeyboardInterrupt):
+        command.module.next_step(LARGE, KINDS)
+    monkeypatch.setattr(command.module, "carry_out", carry_out)
+    assert asked["name"] in command.module.next_step(LARGE, KINDS)
+    assert len(github.builds) == 1
+
+
+def test_a_repository_that_nobody_can_read_leaves_the_request_waiting(command, github, ask):
+    ask("mine", template="own-app", inputs=APP)
+    github.commit = None
+    with pytest.raises(
+        command.module.NotYet, match="nobody can read branch main of tejas-ae/idp-example-app"
+    ):
+        command.module.next_step(LARGE, KINDS)
+    assert github.builds == []
+
+
+@pytest.fixture
+def own(command, running, github, owner):
+    """A running service that was created from the first commit of an own app."""
+
+    def service():
+        made = running("mine", template="own-app", inputs=APP)
+        path = command.folder / made["service_id"] / "journal.json"
+        app = APP | {"branch": "main", "memory": "256", "commit": "1" * 40}
+        path.write_text(json.dumps(json.loads(path.read_text()) | {"app": app, "app_run": "1"}))
+        github.commit = "2" * 40
+        return made
+
+    return service
+
+
+def test_a_release_of_an_own_app_takes_its_next_commit(command, own, github, release, operation):
+    service = own()
+    asked = release(service, 1)
+    news = command.module.next_step(LARGE, KINDS)
+    assert command.steps == ["test run", *STEPS] and "is online" in news
+    after = kept(command, service)
+    assert (after["app"]["commit"], [after["app_run"]]) == ("2" * 40, github.runs)
+    assert after["app"]["health_path"] == "/healthz" and after["generation"] == 2
+    assert operation(asked)["requested_source_commit"] == "2" * 40
+
+
+def test_a_broken_release_of_an_own_app_keeps_the_running_version(command, own, github, release, operation):
+    service = own()
+    before = kept(command, service)
+    asked, github.reason = release(service, 1), "Nothing answered on port 8080 within 90 seconds."
+    with pytest.raises(command.module.Stopped, match="was not released: Nothing answered.*keeps running"):
+        command.module.next_step(LARGE, KINDS)
+    seen = operation(asked)
+    assert seen["state"] == "failed" and seen["result"]["reason"] == github.reason
+    assert command.steps == ["test run", "dismiss"] and kept(command, service) == before
+    github.reason, github.commit = None, "3" * 40
+    release(service, 2)
+    assert "is online" in command.module.next_step(LARGE, KINDS)
+    assert kept(command, service)["app"]["commit"] == "3" * 40
+
+
+@pytest.mark.parametrize(
+    "inputs,reason",
+    [
+        ({}, "GitHub repository: please fill this in"),
+        ({"repository": "somebody/app"}, "builds only repositories of tejas-ae"),
+        ({"repository": "tejas-ae/empty"}, "There is no Dockerfile at the top of tejas-ae/empty"),
+        (APP | {"branch": "main;id"}, "Branch: use letters"),
+    ],
+)
+def test_a_wrong_repository_is_told_right_away(client, headers, inputs, reason):
+    body = {"team": "demo-team", "name": "app-" + uuid4().hex[:8], "template": "own-app", "inputs": inputs}
+    answer = client.post("/v1/services", json=body, headers=headers | {"Idempotency-Key": uuid4().hex})
+    assert answer.status_code == 422 and reason in answer.json()["detail"]
