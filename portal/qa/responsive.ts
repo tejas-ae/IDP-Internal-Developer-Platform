@@ -101,7 +101,9 @@ document.querySelector("#measure")!.addEventListener("click", () => {
             inside_viewport: bounds.left >= 0 && bounds.right <= viewport,
           }
         : null,
-      demo_label_present: doc.body.innerText.includes("Demo workspace."),
+      demo_label_present: !!doc
+        .querySelector<HTMLElement>(".demo-strip")
+        ?.innerText.includes("Demo"),
     },
     null,
     2,

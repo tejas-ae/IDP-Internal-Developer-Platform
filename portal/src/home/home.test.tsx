@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { answered, costs, created, released, removed } from "./facts";
+import { answered, costs, created, released, removed } from "../facts";
 import Home from "./Home";
 import { sheets } from "./sheets";
 import request from "../../../evidence/aws-install/portal-request-check.json";
@@ -10,6 +10,13 @@ import deletion from "../../../evidence/aws-install/portal-deletion-check.json";
 import estimate from "../../../evidence/aws-foundations/cost-estimate.json";
 
 describe("the numbers", () => {
+  it("of the demo are the measured ones as well", () => {
+    // The steps of the demo are compared with these reports in demo/demo.test.ts.
+    expect(answered.closed).toBe(another.closed_release.seconds);
+    expect(answered.steps).toEqual(
+      another.release.steps.map((step) => step.seconds),
+    );
+  });
   it("are the measured ones", () => {
     expect(created.steps.map((step) => step.seconds)).toEqual(
       request.steps.map((step) => step.seconds),
@@ -54,7 +61,7 @@ describe("the page", () => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
     html = renderToStaticMarkup(<Home />);
   });
-  it("has one main heading, named sections and a way into the portal", () => {
+  it("has one main heading and named sections", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     for (const id of [
       "architecture",
@@ -65,9 +72,24 @@ describe("the page", () => {
       "try-it",
     ])
       expect(html).toContain(`aria-labelledby="${id}-title"`);
-    // The dashboard is one click away, at the top and below the headline.
-    expect(html).toMatch(/<header>.*href="\/app\/">Dashboard<.*<\/header>/s);
-    expect(html).toContain("Open the dashboard");
+  });
+  it("shows two ways in, at the top and before everything else, and says what each one is", () => {
+    const header = html.slice(0, html.indexOf("</header>"));
+    expect(header).toContain('href="/demo/">Try the demo</a>');
+    expect(header).toContain('href="/login/">Sign in</a>');
+    const doors = html.slice(html.indexOf("<h1"), html.indexOf('class="line"'));
+    expect(doors.split('class="door').length - 1).toBe(3);
+    expect(doors).toMatch(/Demo<.*No account needed.*nothing real is created/s);
+    expect(doors).toMatch(/href="\/demo\/">Start the demo/);
+    expect(doors).toMatch(/Team<.*With your account.*Requests are real/s);
+    expect(doors).toMatch(/href="\/login\/">Sign in/);
+    // One word for one thing: nobody has to know what a dashboard would be.
+    expect(html).not.toMatch(/dashboard/i);
+  });
+  it("names who made it and a way to reach them, without a private address", () => {
+    expect(html).toMatch(/built by<\/dt><dd>Tejas Attarde/i);
+    expect(html).toContain('<a href="https://github.com/tejas-ae">');
+    expect(html).not.toMatch(/mailto:|[a-z0-9.]+@[a-z0-9]+\.[a-z]/i);
   });
   it("tells the way of a request in six short steps", () => {
     const line = html.slice(html.indexOf('class="line"'));

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Operation, Service } from "./domain";
 import { dateLabel, operationStatus } from "./domain";
-import type { OperationPage } from "./history";
+import type { OperationEvidence, OperationPage } from "./history";
 import type { api } from "./api";
 import { useOperationEvidence } from "./useOperationRecords";
 import {
@@ -21,7 +21,7 @@ export function OperationComparison({
   loading,
   error,
   active,
-  demo,
+  proofOf,
   client,
   onInspect,
 }: {
@@ -30,7 +30,8 @@ export function OperationComparison({
   loading: boolean;
   error: string;
   active: boolean;
-  demo: boolean;
+  /** The demo has its records at hand and asks nobody for them. */
+  proofOf?: (operation: Operation) => OperationEvidence | null;
   client: typeof api;
   onInspect: (operation: Operation) => void;
 }) {
@@ -45,9 +46,17 @@ export function OperationComparison({
   );
   const left = pair?.[0] ?? null,
     right = pair?.[1] ?? null;
-  const first = useOperationEvidence(left, active && open && !demo, client),
-    second = useOperationEvidence(right, active && open && !demo, client);
-  const canInspect = !!pair && (demo || active);
+  const read = active && open && !proofOf;
+  const [first, second] = [
+    useOperationEvidence(left, read, client),
+    useOperationEvidence(right, read, client),
+  ].map((loaded, i) => {
+    const operation = pair?.[i];
+    return proofOf && operation
+      ? { ...loaded, value: proofOf(operation) }
+      : loaded;
+  });
+  const canInspect = !!pair && active;
   function renderValue(value: string | null, source?: string) {
     if (value === null) return <span className="muted">Not supplied</span>;
     return source === "executor_source" ? (
@@ -85,9 +94,7 @@ export function OperationComparison({
             facts and operation-wide references.
           </p>
           <p className="small">
-            {demo
-              ? "Illustrative context. This demo has no two-generation history for one service; comparison is unavailable."
-              : `${items.length} eligible operations loaded for ${service?.name ?? "this service"}. Newest history page observed ${dateLabel(page?.observed_at ?? null)}. Load older records or refresh in Service operation history above.`}
+            {`${items.length} eligible operations loaded for ${service?.name ?? "this service"}. Newest history page observed ${dateLabel(page?.observed_at ?? null)}. Load older records or refresh in Service operation history above.`}
           </p>
           {loading && (
             <p role="status">
@@ -102,7 +109,7 @@ export function OperationComparison({
                 : "History unavailable for this scope; no comparison rows are displayed."}
             </p>
           )}
-          {!demo && items.length >= 2 ? (
+          {items.length >= 2 ? (
             <>
               <div className="comparison-selectors">
                 <label>
@@ -288,12 +295,10 @@ export function OperationComparison({
               )}
             </>
           ) : (
-            !demo && (
-              <div className="empty">
-                Two different generations are needed. No extra request is
-                created to populate this view.
-              </div>
-            )
+            <div className="empty">
+              Two different generations are needed. No extra request is created
+              to populate this view.
+            </div>
           )}
         </div>
       </details>

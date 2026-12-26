@@ -18,6 +18,8 @@
   --warn: #f0b03c;
   --crit: #ff5d70;
   --focus: #c9d3ff;
+  /* The pages in front of the portal, and the strip that says "demo". */
+  --blue: #14227e;
   --glow: 12px;
   --glow-wide: 26px;
   --bar: 72px;
@@ -47,6 +49,7 @@
   --warn: #b87700;
   --crit: #c4183f;
   --focus: #2a41d8;
+  --blue: #1c36c9;
   --glow: 0px;
   --glow-wide: 0px;
   color-scheme: light;
@@ -404,9 +407,14 @@ button.mobile-menu {
   gap: 2px;
   margin-left: auto;
 }
-.workspace-pill {
-  max-width: 200px;
+.account-pill {
+  max-width: 220px;
   margin: 0 10px 0 6px;
+}
+.account-pill svg {
+  flex: none;
+}
+.account-pill span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -483,8 +491,14 @@ button.mobile-menu {
 :is(.sheet, .replay-current, .architecture-map-viewport, .navigation-notice) {
   box-shadow: inset 0 0 0 1px var(--edge);
 }
-.sheet > .lead {
+.sheet .lead {
   color: var(--ink);
+}
+.now {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 28px;
 }
 .replay {
   display: flex;
@@ -600,7 +614,8 @@ button.mobile-menu {
 }
 .tabs {
   display: flex;
-  gap: 26px;
+  flex-wrap: wrap;
+  gap: 4px 26px;
 }
 .tabs button {
   min-height: 32px;
@@ -642,6 +657,7 @@ button.mobile-menu {
 }
 .outputs {
   margin-top: 8px;
+  overflow-wrap: anywhere;
 }
 .detail-event,
 .evidence-record,
@@ -1440,50 +1456,19 @@ th small {
   gap: 10px;
   margin-top: 28px;
 }
-.connection-options {
+.account {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin: 22px 0;
+  gap: 22px;
 }
-.connection-options > * {
-  min-height: 218px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 8px;
-  padding: 20px;
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
-  text-align: left;
-  white-space: normal;
-}
-.connection-options > .chosen {
-  border-color: var(--ink);
-}
-.connection-options strong {
-  margin-top: 6px;
-  font-size: 1.0625rem;
-}
-.connection-options p {
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-  font-weight: 400;
-}
-.connection-options > * > :last-child {
-  margin-top: auto;
-}
-.connection-options > button > span {
-  display: inline-flex;
+.account .modal-actions {
   align-items: center;
-  gap: 7px;
+  margin-top: 0;
 }
 .workspace-choices {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 18px 0;
+  margin: 12px 0;
 }
 .workspace-choices .chosen {
   border-color: var(--ink);
@@ -1681,9 +1666,66 @@ input[aria-invalid="true"] {
   margin-top: 3px;
   color: var(--ink-3);
 }
-.confirm-form label {
+.confirm-form label:not(.switch) {
   display: grid;
   gap: 9px;
+}
+.confirm-form .switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.confirm-form .switch small {
+  display: block;
+  color: var(--ink-3);
+}
+/* One of a few, with a sentence about each */
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 540;
+}
+.confirm-form .choices label {
+  display: flex;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+}
+.choices label + label {
+  margin-top: -1px;
+}
+.choices label:first-of-type {
+  border-radius: 14px 14px 0 0;
+}
+.choices label:last-of-type {
+  border-radius: 0 0 14px 14px;
+}
+.choices label:has(:checked) {
+  position: relative;
+  border-color: var(--active);
+  background: color-mix(in srgb, var(--active) 9%, transparent);
+}
+.choices input {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin: 2px 0 0;
+  accent-color: var(--active);
+}
+.choices strong {
+  font-weight: 560;
+}
+.choices small {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-2);
 }
 .confirm-form .modal-actions,
 .confirm-form .form-error {
@@ -1752,6 +1794,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: max-content;
   max-width: calc(100vw - 32px);
   padding: 13px 20px;
   border-radius: 14px;
@@ -1759,6 +1802,9 @@ kbd {
   color: var(--bg);
   font-size: 0.9375rem;
   transform: translateX(-50%);
+}
+.toast svg {
+  flex: none;
 }
 
 /* The journey draws itself once, from left to right. After that, only what is at work moves. */
@@ -1841,7 +1887,11 @@ kbd {
   .navigation {
     gap: 18px;
   }
-  .workspace-pill {
+  .account-pill {
+    width: 42px;
+    padding: 0;
+  }
+  .account-pill span {
     display: none;
   }
   .architecture-layout {
@@ -1981,12 +2031,22 @@ kbd {
   .replay {
     flex-wrap: wrap;
   }
-  .two,
-  .connection-options {
+  .two {
     grid-template-columns: 1fr;
   }
-  .connection-options > * {
-    min-height: 0;
+  /* An address needs the whole line. */
+  .facts.outputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts.outputs dt {
+    padding-bottom: 0;
+  }
+  .facts.outputs dd {
+    padding-top: 2px;
+    border-top: 0;
+  }
+  .now {
+    flex-direction: column;
   }
   .modal {
     padding: 22px 20px;

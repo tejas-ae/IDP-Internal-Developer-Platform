@@ -1,0 +1,532 @@
+/* The demo: a strip that is always in sight, a guide, and a look behind the scenes. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.demo-strip {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--blue);
+  color: #ffffff;
+  font-size: 0.9375rem;
+}
+.demo-strip > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(1240px, 100%);
+  min-height: 48px;
+  margin: 0 auto;
+  padding: 7px var(--gutter);
+}
+.demo-strip strong {
+  padding: 1px 9px;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 6px;
+  font-weight: 620;
+}
+.demo-strip p {
+  flex: 1;
+  color: rgb(255 255 255 / 0.86);
+}
+.demo-strip :is(button, a) {
+  min-height: 32px;
+  border-color: rgb(255 255 255 / 0.5);
+  border-radius: 9px;
+  color: #ffffff;
+  font-size: 0.875rem;
+}
+.demo-strip :is(button, a):hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.14);
+}
+.demo-strip :is(button, a):focus-visible {
+  outline-color: #ffffff;
+}
+.demo-strip .start-over {
+  padding: 0 11px;
+  border-color: transparent;
+}
+.demo-strip a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.speeds {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 9px;
+}
+.speeds button {
+  padding: 0 11px;
+  border: 0;
+  border-radius: 0;
+}
+.speeds button + button {
+  border-left: 1px solid rgb(255 255 255 / 0.34);
+}
+.speeds button[aria-pressed="true"],
+.speeds button[aria-pressed="true"]:hover {
+  background: #ffffff;
+  color: #14227e;
+  font-weight: 600;
+}
+/* On a phone there is no room for words. */
+.speeds .tight {
+  display: none;
+}
+.speeds button:focus-visible {
+  outline-offset: -4px;
+}
+.speeds button[aria-pressed="true"]:focus-visible {
+  outline-color: #14227e;
+}
+
+/* Five steps through the life of a service */
+.guide {
+  position: relative;
+  margin: 6px 0 26px;
+  padding: 18px 60px 20px 24px;
+  border-radius: 20px;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.guide ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.guide li {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.guide li i {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+}
+.guide li.done i {
+  color: var(--good);
+}
+.guide li.current {
+  color: var(--ink);
+  font-weight: 560;
+}
+.guide li.current i {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+.guide > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+  min-height: 42px;
+  margin-top: 14px;
+}
+.guide > div p {
+  max-width: 66ch;
+  color: var(--ink-2);
+}
+.guide > div strong {
+  color: var(--ink);
+}
+.guide > div button {
+  flex: none;
+}
+.guide > .icon-btn {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  color: var(--ink-3);
+}
+
+/* What is happening right now */
+.ticker {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.ticker b {
+  margin-right: 5px;
+  color: var(--ink);
+  font-weight: 560;
+}
+.ticker span {
+  margin-left: 14px;
+  color: color-mix(in srgb, var(--active) 74%, var(--ink));
+  white-space: nowrap;
+}
+
+.next {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Behind the scenes */
+.live-run .panel-head {
+  align-items: flex-end;
+}
+.run-time {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.run-time strong {
+  color: var(--ink);
+}
+.run-time button {
+  font-family: var(--font);
+}
+.run-bar {
+  height: 3px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line);
+}
+.run-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.run-body {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 28px;
+  min-height: 330px;
+}
+.log {
+  height: 0;
+  min-height: 100%;
+  overflow-y: auto;
+  padding: 14px 18px 18px;
+  border-radius: 18px;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-family: var(--mono);
+  font-size: 0.7813rem;
+  line-height: 1.5;
+}
+.log li {
+  display: grid;
+  grid-template-columns: 40px 74px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 3px 0;
+  color: var(--ink-2);
+}
+.log li.main {
+  margin-top: 9px;
+  color: var(--ink);
+}
+.log :is(time, b) {
+  color: var(--ink-3);
+  font-weight: 440;
+}
+.log li.main b {
+  color: var(--ink-2);
+}
+.log span {
+  overflow-wrap: anywhere;
+}
+.log.active li:last-child span::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 1.1em;
+  margin-left: 6px;
+  background: var(--active);
+  vertical-align: -0.2em;
+}
+.infra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+.infra > div {
+  display: grid;
+  gap: 20px;
+}
+.infra h3 {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.infra h3 small {
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 440;
+}
+.infra ul {
+  display: grid;
+  gap: 7px;
+}
+.infra li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 54px;
+  padding: 6px 34px 6px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: var(--sheet);
+  transition:
+    border-color 0.4s ease,
+    background 0.4s ease,
+    color 0.4s ease;
+}
+.infra li svg {
+  flex: none;
+}
+.infra li span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.infra li strong {
+  font-size: 0.9375rem;
+}
+.infra li small {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+}
+/* The same marks as everywhere: filled is there, blue is at work, dotted is not established. */
+.infra li::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 4px);
+  right: 15px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.infra .there::after {
+  background: var(--good);
+}
+.infra :is(.planned, .gone) {
+  border-style: dashed;
+  background: none;
+  color: var(--ink-3);
+}
+.infra .gone strong {
+  text-decoration: line-through;
+}
+.infra :is(.making, .changing, .removing) {
+  border-color: var(--active);
+  background: color-mix(in srgb, var(--active) 11%, var(--sheet));
+}
+.infra :is(.making, .changing, .removing) :is(svg, small) {
+  color: color-mix(in srgb, var(--active) 74%, var(--ink));
+}
+.infra :is(.making, .changing, .removing)::after {
+  background: var(--active);
+}
+
+/* The plan that the visitor reads as the operator */
+.plan {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.plan li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 5px 0;
+}
+.plan b {
+  color: var(--good);
+  font-family: var(--mono);
+}
+.plan.removal b {
+  color: var(--crit);
+}
+.plan span {
+  color: var(--ink-3);
+}
+
+/* The page of a service, as its users would see it */
+.browser {
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+}
+.browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--wash);
+}
+.browser-bar > svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.browser-bar code {
+  flex: 1;
+}
+.browser-page {
+  display: grid;
+  align-items: center;
+  min-height: 150px;
+  padding: 20px;
+}
+.browser-page pre {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.answers {
+  display: grid;
+  gap: 9px;
+  margin: 18px 0 12px;
+}
+.answers > span {
+  display: flex;
+  gap: 3px;
+  height: 20px;
+  overflow: hidden;
+}
+.answers i {
+  flex: 0 0 7px;
+  border-radius: 2px;
+}
+.answers .odd {
+  background: var(--good);
+}
+.answers .even {
+  background: var(--active);
+}
+.answers .none {
+  border: 1px solid var(--crit);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .run-bar i {
+    transition: width 0.5s linear;
+  }
+  .infra :is(.making, .changing, .removing)::after,
+  .log.active li:last-child span::after {
+    animation: blink 1.1s ease-in-out infinite;
+  }
+  .infra :is(.making, .changing, .removing)::after {
+    animation-name: pulse;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--active) 60%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 9px transparent;
+  }
+}
+
+@media (max-width: 1000px) {
+  .demo-strip p span,
+  .demo-strip .start-over span {
+    display: none;
+  }
+  .run-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .log {
+    height: 320px;
+    min-height: 0;
+  }
+}
+@media (max-width: 720px) {
+  .demo-strip > div {
+    gap: 8px;
+  }
+  .demo-strip p {
+    font-size: 0;
+  }
+  .speeds .tight {
+    display: inline;
+  }
+  .speeds .roomy {
+    display: none;
+  }
+  .guide {
+    padding: 16px 18px 18px;
+  }
+  /* Only the current step has room. */
+  .guide li:not(.current) {
+    display: none;
+  }
+  .guide > div {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ticker span {
+    display: block;
+    margin: 4px 0 0;
+  }
+  .next {
+    justify-content: flex-start;
+  }
+  .run-time {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 389px) {
+  .demo-strip > div {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .speeds {
+    flex: none;
+  }
+  .speeds button {
+    padding: 0 8px;
+  }
+  .demo-strip .start-over {
+    padding: 0 6px;
+  }
+  .demo-strip a {
+    padding: 0 10px;
+  }
+}

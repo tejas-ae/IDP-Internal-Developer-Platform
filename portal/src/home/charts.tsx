@@ -1,4 +1,4 @@
-import { created, released } from "./facts";
+import { created, released } from "../facts";
 
 const total = created.steps.reduce((sum, step) => sum + step.seconds, 0);
 

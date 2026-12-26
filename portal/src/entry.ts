@@ -1,35 +1,51 @@
 import { parseViewLink } from "./navigationModel";
 
-/** The portal lives here. The root shows the home page. */
+/** Every entrance has an address of its own, so a link says where it leads. */
+export const demoPath = "/demo/";
+export const loginPath = "/login/";
+/** The portal of the people who are signed in. */
 export const portalPath = "/app/";
-/** Places on the home page that a link may name. */
-export const homeSections = [
-  "architecture",
-  "drawings",
-  "how-it-works",
-  "recovery",
-  "trust",
-  "removal",
-  "ownership",
-  "try-it",
-] as const;
+
+export type Entrance = "home" | "demo" | "login" | "app";
+const paths = { demo: demoPath, login: loginPath, app: portalPath };
+/** The examples of the demo have these IDs. No real service gets one. */
+const example = /^00000000-0000-4000-8000-0{11}[1-6]$/;
 
 /**
- * The address inside the portal, or null for the home page.
+ * Which page an address opens, and the address it should have.
  *
- * Links from before the home page existed, and the answer of the sign-in page, still arrive at the
- * root. They belong to the portal and keep everything they carry.
+ * Links from before the entrances existed, and the answer of the identity server, still arrive at the root.
+ * They are handed on with everything they carry.
  */
-export function portalAddress({
+export function entrance({
   pathname,
   search,
   hash,
-}: Pick<Location, "pathname" | "search" | "hash">): string | null {
-  if (pathname.startsWith(portalPath)) return pathname + search + hash;
+}: Pick<Location, "pathname" | "search" | "hash">): {
+  page: Entrance;
+  address: string;
+} {
+  const at = (page: Exclude<Entrance, "home">) => ({
+    page,
+    address: paths[page] + search + hash,
+  });
   const query = new URLSearchParams(search);
-  const returning =
-    query.has("state") && (query.has("code") || query.has("error"));
-  const named = (homeSections as readonly string[]).includes(hash.slice(1));
-  const linked = !named && parseViewLink(hash).kind !== "none";
-  return returning || linked ? portalPath + search + hash : null;
+  if (query.has("state") && (query.has("code") || query.has("error")))
+    return at("app");
+  // A link to a view says itself whether it belongs to the demo.
+  const link = parseViewLink(hash);
+  if (link.kind === "view")
+    return at(link.value.mode === "demo" ? "demo" : "app");
+  if (link.kind === "legacy" && example.test(link.service)) return at("demo");
+  for (const page of ["demo", "login", "app"] as const)
+    if ((pathname + "/").startsWith(paths[page])) return at(page);
+  if (link.kind === "legacy") return at("app");
+  // What looks like a link to a view but is none is explained in the portal. Everything else is a place on this page.
+  if (link.kind === "invalid" && hash.includes("="))
+    return at(
+      new URLSearchParams(hash.slice(1)).get("mode") === "demo"
+        ? "demo"
+        : "app",
+    );
+  return { page: "home", address: pathname + search + hash };
 }

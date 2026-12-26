@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { CircleArrowUp, Undo2 } from "lucide-react";
 import { Lines } from "./DeleteDialog";
+import { VersionChoice } from "./demo/VersionChoice";
+import type { Broken } from "./demo/world";
 import { versionName } from "./domain";
 import type { Operation, Service } from "./domain";
 import { Badge, Modal } from "./ui";
@@ -17,6 +20,7 @@ const stays = [
 export function ReleaseDialog({
   service,
   earlier = null,
+  pushed = null,
   demo,
   busy,
   error,
@@ -27,13 +31,36 @@ export function ReleaseDialog({
   service: Service;
   /** The request that brought the version online that should come back. */
   earlier?: Operation | null;
+  /** The commit that waits on the branch. Only the demo knows it before somebody looks. */
+  pushed?: string | null;
   demo: boolean;
   busy: boolean;
   error: string;
   allowed: boolean;
   onClose: () => void;
-  onRelease: () => void;
+  /** In the demo, the new version can be broken on purpose. */
+  onRelease: (broken?: Broken) => void;
 }) {
+  const [broken, setBroken] = useState<Broken>();
+  const { source } = service;
+  // In the demo nobody writes code. Without a commit that waits, it needs a new one.
+  const invents = demo && !earlier && !pushed;
+  const branch = <strong>{source?.branch}</strong>;
+  const commit = invents ? (
+    <>
+      Nobody has pushed to {branch} since the last release, so the demo makes up
+      a commit. It
+    </>
+  ) : pushed ? (
+    <>
+      Commit <strong>{pushed.slice(0, 7)}</strong>, the newest one of {branch}{" "}
+      in {source?.repository},
+    </>
+  ) : (
+    <>
+      The newest commit of {branch} in {source?.repository}
+    </>
+  );
   return (
     <Modal
       title={
@@ -47,7 +74,7 @@ export function ReleaseDialog({
         className="confirm-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (allowed && !busy) onRelease();
+          if (allowed && !busy) onRelease(broken);
         }}
       >
         {demo && (
@@ -63,11 +90,10 @@ export function ReleaseDialog({
           </p>
         ) : (
           <p>
-            {service.source ? (
+            {source ? (
               <>
-                The newest commit of <strong>{service.source.branch}</strong> in{" "}
-                {service.source.repository} is built and tested first. Only if
-                it answers, it replaces the running version.{" "}
+                {commit} is built and tested first. Only if it answers, it
+                replaces the running version.{" "}
               </>
             ) : (
               "The newest version that passed all checks replaces the running one. "
@@ -77,12 +103,27 @@ export function ReleaseDialog({
           </p>
         )}
         <div className="confirm-lists">
-          <Lines
-            title="Changes"
-            items={service.source ? ownChanges : changes}
-          />
+          <Lines title="Changes" items={source ? ownChanges : changes} />
           <Lines title="Stays" items={stays} kept />
         </div>
+        {invents && source && (
+          <VersionChoice value={broken} onChange={setBroken} />
+        )}
+        {invents && !source && (
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={!!broken}
+              onChange={(e) =>
+                setBroken(e.target.checked ? "early" : undefined)
+              }
+            />
+            <span>
+              Break this version on purpose
+              <small>See that the running one stays online</small>
+            </span>
+          </label>
+        )}
         {error && (
           <div className="form-error" role="alert">
             {error}

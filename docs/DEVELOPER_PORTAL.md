@@ -107,6 +107,8 @@ Separate application shell/design tokens, authentication/API client, domain type
 
 Live mode uses authenticated responses: no fake metrics, fabricated events, simulated request progress or unsupported actions. Display unavailable evidence and capabilities intentionally.
 
+> Implemented on December 26, 2026. [What the demo does today](PORTAL_DEMO.md). It has an address of its own, and there is no switch between the two any more.
+
 Demo mode uses deterministic, visibly labeled local fixtures isolated from live controls and credentials. Include successful creation, slow provisioning, real-shaped worker interruption/recovery, deployment failure, held release and held deletion scenarios. Derive examples from reviewed records where safe, retaining their historical/synthetic classification and source bindings. A demo clock may animate playback; it cannot drive live side effects. Switching to live requires an explicit context change and clears fixture state. Demo mode must work without AWS credentials or new cloud spending.
 
 ## Work order inside the existing portal item

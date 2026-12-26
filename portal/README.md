@@ -1,6 +1,6 @@
 # Developer workspace
 
-An interactive local portal for the existing platform API. The first slice provides a request journey, step inspector, timeline, service catalog, request controls and deterministic demo replay. Demo examples are illustrations, not recorded deployments.
+An interactive portal for the platform API, with a home page in front of it and a [demo](../docs/PORTAL_DEMO.md) that needs neither an account nor a server. It has a request journey, step inspector, timeline, service catalog and request controls. What the demo shows is made up in the browser and proves no deployment.
 
 The first screen shows the journey of one request as a line through six flat shapes. A filled shape is recorded, a blue one is in progress and a dotted one is not established. Each shape is a button, and the details of the selected step are below it, with arrow-key tabs. [How it looks, and why](../docs/PORTAL_DESIGN.md)
 
@@ -13,7 +13,14 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/** for the home page, or **http://127.0.0.1:5173/app/** for the portal. The server binds only to loopback. Demo mode needs no identity server, catalog or AWS access. Create/release/delete demo requests change browser memory only; reload restores the examples. Theme and mode are public local preferences.
+| Address | What opens |
+| --- | --- |
+| **http://127.0.0.1:5173/** | The home page with both ways in |
+| **http://127.0.0.1:5173/demo/** | The demo. It needs no identity server, catalog or AWS access |
+| **http://127.0.0.1:5173/login/** | The sign-in for people with an account |
+| **http://127.0.0.1:5173/app/** | The portal, or the sign-in page as long as nobody is signed in |
+
+The server binds only to loopback. What somebody does in the demo stays in the session storage of that browser tab. A reload keeps it, **Start over** and closing the tab end it. The theme is a public local preference. [How to put the site online](../docs/PORTAL_DEMO.md#put-the-site-online)
 
 ```sh
 npm test
@@ -36,8 +43,8 @@ The dedicated client and local connection are now exercised. [Connection details
 
    It uses the existing restricted API database identity and the default local catalog, without migration or worker startup. The CLI's `platform-cli` configuration remains unchanged.
 3. Copy `.env.example` to ignored `.env.local` in this portal directory, then run `npm run dev`. These are public identity coordinates, never secrets.
-4. Choose the live workspace and **Sign in to workspace**. Use the existing local developer account and its private local password. Readers can inspect their own team; their create/release/delete controls are disabled. An outsider sees only their own team. No new membership is granted by the client.
-5. Confirm the authenticated team listing and real catalog. An empty catalog is valid. Vite proxies only `/api` to the fixed loopback API. The signed-in badge proves browser authentication; a successful refresh separately establishes catalog connectivity. Neither proves deployment health.
+4. Open **http://127.0.0.1:5173/login/** and choose **Continue to sign-in**. Use the existing local developer account and its private local password. Readers can inspect their own team; their create/release/delete controls are disabled. An outsider sees only their own team. No new membership is granted by the client.
+5. Confirm the authenticated team listing and real catalog. An empty catalog is valid. Vite proxies only `/api` to the fixed loopback API. Your name in the top bar proves browser authentication; a successful refresh separately establishes catalog connectivity. Neither proves deployment health.
 
 A new installation gets [the portal's public client](identity/platform-portal.example.json) with `make identity-up`. Keycloak imports a realm only once, so an existing realm needs it added by an authorized Keycloak administrator. Confirm its exact redirect/origin, PKCE S256, `platform-api` audience and existing `basic`, `platform:read`, `platform:write` default scopes. Do not overwrite the realm or reuse CLI session files. The example grants no team membership. Existing setup has no retained administrator account; any future privileged change needs its own reviewed recovery path.
 
@@ -54,7 +61,7 @@ The SDK keeps tokens in memory. No CLI session file is read, and no token is sto
 | Operation history | Per-service stored requests, 25 per page, up to 200 loaded; explicit refresh and generation cursor |
 | Journey | Conceptual dependencies; intermediate completion is never inferred from a later step |
 | Timeline | Catalog snapshots plus bounded reviewed saved workflow events when configured; each source is labeled |
-| Replay | Separate illustrative demo replay and read-only recorded workflow playback with original IDs, timestamps, attempts and explicit omissions |
+| Replay | Any finished request of the demo, and separately the read-only recorded workflow playback with original IDs, timestamps, attempts and explicit omissions |
 | Create | Maintained `python-http`, `dev`, writer team; service name validated |
 | Release | Exact lowercase 40-character commit and expected generation |
 | Delete | Named service confirmation and expected generation; request acceptance proves no removal |
@@ -74,9 +81,9 @@ Capture timing: portal screenshots are deferred until the final walkthrough. The
 
 Use your own original screenshots; keep filename, case and bytes. Destination: **`evidence/developer-portal/screenshots/`** in the main repository. Do not include identity tokens, credentials, private catalog rows or unrelated windows.
 
-1. Open the URL above in a wide browser. Keep **Demo workspace** visible. On **Overview**, select **inventory-api** and the **Provision infrastructure** node, with the inspector's **Overview** tab open. Capture the journey and its demo notice.
-2. Click **New service**, choose a kind of service, configure a demo name, continue to **Review**, and capture the review with **Demo, nothing leaves this browser** visible. Close it without needing a cloud request.
-3. Optional responsive proof: use a narrow browser, open **Architecture**, choose a step and capture its visible inspector below the map. Optional replay proof: **Watch replay**, scrub to an early event and capture the labeled event position.
+1. Open the demo in a wide browser and keep the blue strip visible. On **Overview**, select **inventory-api** and the **Provision infrastructure** node, with the inspector's **Overview** tab open. Capture the journey.
+2. Click **New service**, choose a kind of service, configure a demo name, continue to **Review**, and capture the review with **Demo, nothing leaves this browser** visible.
+3. Optional responsive proof: use a narrow browser, open **Architecture**, choose a step and capture its visible inspector below the map. Optional replay proof: open a finished service, choose **Watch replay**, scrub to an early line and capture its position.
 
 Screenshots establish rendered UI only. They do not prove live login, deployment, removal, costs or learner proficiency. Await review before staging originals. The final demonstration video and live end-to-end evidence remain open.
 
@@ -90,7 +97,7 @@ Use the same `evidence/developer-portal/screenshots/` destination and preserve o
 Do not submit another request just to reproduce a screenshot. Reopen the retained generation-one record. Current access proves only this local catalog connection; no new AWS observation is established.
 ## Inspect recorded AWS work
 
-Open the workspace button in the top bar after sign-in and choose **Retained AWS · Read only** when the server advertises it. This separate view reads existing records, including the original create and release. All lifecycle controls are disabled. Health uses its original observation date; refreshing the catalog does not check AWS. The [workspace guide](../docs/PORTAL_WORKSPACES.md) covers optional private server binding, read-only enforcement, switching and exact owner captures.
+Open the button with your name in the top bar after sign-in and choose **Retained AWS · Read only** when the server advertises it. This separate view reads existing records, including the original create and release. All lifecycle controls are disabled. Health uses its original observation date; refreshing the catalog does not check AWS. The [workspace guide](../docs/PORTAL_WORKSPACES.md) covers optional private server binding, read-only enforcement, switching and exact owner captures.
 
 The [saved-event guide](../docs/PORTAL_EVENTS.md) adds the optional private history manifest, source labels, event omissions, recorded attempts and safe timeline/inspector behavior. It reads original exports without contacting Temporal or AWS. Raw payloads and artifact files are not exposed.
 

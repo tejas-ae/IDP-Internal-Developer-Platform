@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mayWrite, requestTeam } from "./permissions";
-import { demoServices } from "./demo";
+import { demoServices } from "./fixtures";
 const memberships = [
   { slug: "platform", role: "reader" },
   { slug: "other-team", role: "writer" },

@@ -2390,3 +2390,31 @@ These three had only run against a simulated AWS. Each of them was now requested
 **The database.** Its own rule was right, and still nobody could connect. A connection needs two permissions, one to come in and one to go out, and the second one belongs to somebody else. Neither the cluster nor a virtual machine had it. A machine has it now. An app needs more than that: a way through the network of the cluster, the address and the password. That is a feature of its own.
 
 **What the tests had shown.** Everything that a description can show: private, encrypted, tagged, exactly the listed parts. A simulated AWS accepts a database that nobody can reach. [What was tried, with the times](SERVICE_TEMPLATES.md#the-first-run-of-each-kind) · [Report](../evidence/aws-install/other-kinds-check.json)
+
+## Give the demo and the sign-in separate doors
+
+Date: December 26, 2026, America/New_York.
+
+The owner wants to be able to put the site online, and found its entrance confusing. One button called "Dashboard" opened a portal that was a demo until somebody found the switch in a dialog. Whoever chose the other side without a connection stood in an empty portal.
+
+**What leads where?** The address decides. `/demo/` is always the demo, `/login/` is the sign-in, and `/app/` shows the sign-in page until somebody is signed in. [Both ways in](PORTAL_DEMO.md) are on the first screen and say what happens behind them. Links from before still lead to the right side.
+
+**What should a demo show?** The old one had five examples that never moved, and a request that took a step every two and a half seconds. Now the visitor gets the whole platform with both roles: a log with the words of the real program, the infrastructure that appears and disappears part by part, plans to approve, a version that can be broken, and a program that can be stopped halfway. Everything takes the seconds of the recorded runs, and a test compares them with the reports.
+
+**How does it stay consistent?** Only what somebody did is stored. How far a request is, what exists and who answers is worked out from that and from one clock. The old demo moved its state forward with a timer, and a reload lost everything that the visitor had done.
+
+**What was found on the way?** The numbers of the demo and of the home page now come from [one file](../portal/src/facts.ts). A site without HTTPS has no `crypto.randomUUID`, so the old demo would have failed there with its first request. The name of the owner was meant to go into `pyproject.toml` as well. Three worker images are built from that file, and each of them would have counted as outdated, so it is in the [notice](../NOTICE) instead.
+
+The sign-in was tested with a stand-in for the identity server and the API, not with the real Keycloak. Nothing was created on AWS for this.
+
+## Play the automatic releases in the demo
+
+Date: December 26, 2026, America/New_York.
+
+The demo knew every step of the platform except the newest one. The switch for every push could be used, but nobody pushed. Now the visitor does: an example app follows its branch, and [a push is a step of the guide](PORTAL_DEMO.md#what-somebody-can-do-there).
+
+**What is a push in the demo?** A commit that is made up. The visitor only says how it ends: it works, it fails its test run, or it fails only in the cluster. The seconds are those of the [recorded pushes](../evidence/aws-install/push-check.json), and a test compares them.
+
+**Who asks for the release?** The platform, with the rules of the real program. It looks once a minute and only when nothing else is to do, takes the newest commit and gives each one try. After a version that is not healthy it goes back, and a person who went back by hand is not overruled. All of this is worked out from the pushes and the clock, so no timer has to run for it.
+
+**What was found on the way?** Visitors who push, release, stop and switch in random order were played against the demo, 300 of them with 70 actions each. After every action, nothing that had been shown before was allowed to change. This found an old mistake: with three services waiting, the log of the last one named the service directly before it, not the one that was at work. A small version of this check now runs with the other tests. And an address without a hyphen did not fit on a phone.

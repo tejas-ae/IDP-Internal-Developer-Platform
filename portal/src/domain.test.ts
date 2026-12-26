@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  demoEvents,
-  demoOperations,
-  demoProjection,
-  demoServices,
-} from "./demo";
+import { demoOperations, demoServices } from "./fixtures";
 import {
   describeSteps,
   duration,
@@ -281,17 +276,6 @@ describe("Catalog facts and journey projection", () => {
     expect(duration({ ...demoOperations[0], finished_at: "invalid" })).toBe(
       "Unavailable",
     );
-  });
-  it("replays only explicit illustrative events", () => {
-    expect(demoProjection(0)).toEqual([
-      "complete",
-      "waiting",
-      "waiting",
-      "waiting",
-      "waiting",
-      "waiting",
-    ]);
-    expect(demoProjection(demoEvents.length - 1)[2]).toBe("active");
   });
   it.each(["a", "bad name", "Uppercase", "1service", "x".repeat(41)])(
     "refuses unsupported service name %s",

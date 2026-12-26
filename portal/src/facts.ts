@@ -1,4 +1,4 @@
-/** Every measured number on the home page, next to the report it comes from. A test compares them. */
+/** Every measured number on the home page and in the demo, next to the report it comes from. Tests compare them. */
 export const created = {
   report: "evidence/aws-install/portal-request-check.json",
   day: "December 25, 2026",
@@ -23,6 +23,41 @@ export const released = {
 export const answered = {
   report: "evidence/aws-install/portal-release-check.json",
   requests: 193,
+  /** Compare, image, Git, Argo CD, check. */
+  steps: [5, 51, 10, 11, 7],
+  /** Another release, whose build was cancelled on purpose. From the request until it was closed. */
+  closed: 43,
+};
+/** The first app of a developer that went the whole way without help. */
+export const ownApp = {
+  report: "evidence/aws-install/push-check.json",
+  /** Try it out, infrastructure, publisher role, image, deployment, load balancer, check. */
+  created: [46, 80, 29, 82, 26, 180, 5],
+  /** Try it out, compare, image, Git, Argo CD, check. */
+  released: [40, 5, 66, 3, 19, 20],
+  /** An earlier version that a person chose. Compare, Git, Argo CD, check. Nothing is built. */
+  broughtBack: [5, 3, 20, 20],
+  /** After a push: the look whether a release can start. */
+  looked: 14,
+  /** A version that failed only in the cluster. Try it out, compare, image, Git, and the wait until it was given up. */
+  takenBack: [40, 4, 66, 4, 132],
+  /** The way back that the platform asked for itself. Compare, Git, Argo CD, check. */
+  cameBack: [5, 4, 18, 7],
+};
+const others = "evidence/aws-install/other-kinds-check.json";
+/** The kinds that come from Terraform. The reports have the whole time from the approved plan to the result. */
+export const terraformRuns: Record<
+  string,
+  { report: string; created: number; removed: number }
+> = {
+  "message-queue": {
+    report: "evidence/aws-install/queue-check.json",
+    created: 58,
+    removed: 91,
+  },
+  "storage-bucket": { report: others, created: 12, removed: 10 },
+  "virtual-machine": { report: others, created: 35, removed: 38 },
+  "postgres-database": { report: others, created: 471, removed: 424 },
 };
 /** The names are ours, the keys and seconds are those of the report. */
 export const removed = {

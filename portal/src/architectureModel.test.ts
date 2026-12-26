@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoOperations, demoServices } from "./demo";
+import { demoOperations, demoServices } from "./fixtures";
 import type { OperationEvidence } from "./history";
 import type { WorkflowEvents } from "./workflowEvents";
 import {

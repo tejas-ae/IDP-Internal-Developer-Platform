@@ -11,8 +11,11 @@ type Read<T> = { value: T | null; loading: boolean; error: string };
 /** The names and addresses that a finished service gives its owner. */
 export function Outputs({
   items,
+  onOpen,
 }: {
   items: { id: string; label: string; value: string }[];
+  /** The addresses of the demo lead to a page of the demo. */
+  onOpen?: () => void;
 }) {
   return (
     <dl className="facts outputs">
@@ -20,7 +23,11 @@ export function Outputs({
         <div key={item.id}>
           <dt>{item.label}</dt>
           <dd>
-            {/^https?:\/\//.test(item.value) ? (
+            {onOpen && /^http:/.test(item.value) ? (
+              <button className="link" onClick={onOpen}>
+                {item.value}
+              </button>
+            ) : !onOpen && /^https?:\/\//.test(item.value) ? (
               <a
                 className="link"
                 href={item.value}
@@ -55,6 +62,7 @@ export function StepDetails({
   artifacts,
   repository,
   onTab,
+  onOpen,
 }: {
   step: number;
   /** Its place among the steps that this kind of request has. */
@@ -72,6 +80,7 @@ export function StepDetails({
   artifacts: Read<ArtifactView>;
   repository: string;
   onTab: (tab: string) => void;
+  onOpen?: () => void;
 }) {
   const related = events.filter((e) => e.node === step);
   const records =
@@ -135,12 +144,12 @@ export function StepDetails({
               {step === 5 && outputs.length > 0 && (
                 <div className="wide">
                   <h3>What you can use</h3>
-                  <Outputs items={outputs} />
+                  <Outputs items={outputs} onOpen={onOpen} />
                 </div>
               )}
               <p className="fine">
                 {demo
-                  ? "An illustrative example. The timeline belongs to demo playback."
+                  ? "The demo plays every step. In the portal of a real platform, a filled step has a record of its own."
                   : "A current catalog snapshot. A filled step has a record of its own."}
               </p>
             </div>
@@ -190,14 +199,14 @@ export function StepDetails({
             <>
               <p>
                 {demo
-                  ? "Demo events are synthetic illustrations. They are not AWS proof."
+                  ? "The demo made these records up. They look like the real ones and prove nothing about AWS."
                   : "Catalog timestamps and operation references only. Intermediate step artifacts and current workload health are not established here."}
               </p>
               {!demo && evidence.loading && (
                 <p role="status">Loading recorded evidence…</p>
               )}
               {!demo && evidence.error && <p role="alert">{evidence.error}</p>}
-              {!demo && evidence.value && (
+              {evidence.value && (
                 <>
                   <small className="block muted">
                     Observed {dateLabel(evidence.value.observed_at)}, catalog

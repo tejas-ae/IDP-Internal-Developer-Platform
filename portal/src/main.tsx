@@ -1,18 +1,27 @@
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { portalAddress } from "./entry";
+import { entrance } from "./entry";
+import { titles } from "./titles";
 import "@fontsource-variable/mona-sans/standard.css";
 import "@fontsource-variable/geist-mono";
 import "./style.css";
 
-const address = portalAddress(location);
-if (address) history.replaceState(null, "", address);
-// Two pages, two bundles. A visitor of the home page does not load the portal.
-const Page = address
-  ? lazy(() => import("./App"))
-  : lazy(() => import("./home/Home"));
+const { page, address } = entrance(location);
+if (address !== location.pathname + location.search + location.hash)
+  history.replaceState(null, "", address);
+document.title = titles[page];
+// Every page has a bundle of its own. A visitor of the home page does not load the portal.
+const Home = lazy(() => import("./home/Home"));
+const Login = lazy(() => import("./login/Login"));
+const App = lazy(() => import("./App"));
 createRoot(document.getElementById("root")!).render(
   <Suspense fallback={null}>
-    <Page />
+    {page === "home" ? (
+      <Home />
+    ) : page === "login" ? (
+      <Login />
+    ) : (
+      <App demo={page === "demo"} />
+    )}
   </Suspense>,
 );

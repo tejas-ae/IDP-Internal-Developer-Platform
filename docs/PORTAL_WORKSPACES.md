@@ -5,7 +5,7 @@ The portal can read the existing AWS experiment catalog alongside local developm
 ## Use the view
 
 1. Open the local portal and sign in with an existing team account.
-2. Open the workspace button in the top bar. Choose **Retained AWS · Read only**.
+2. Open the button with your name in the top bar. Under **Which catalog**, choose **Retained AWS · Read only**.
 3. Open **Requests** to select generation two (release) or generation one (create). Return to **Overview** for the selected operation's journey and **Evidence** tab.
 4. Open **Services** to see recorded health and its observation date. New service, release and deletion controls are disabled even for a team writer.
 5. Choose **Local development** to return to the separate local request. Switching discards displayed services, operations, history and evidence; it preserves saved local retry identities. No AWS operation is submitted by switching.
