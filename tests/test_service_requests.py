@@ -2,6 +2,7 @@
 
 import importlib
 import json
+import subprocess
 from itertools import count
 from pathlib import Path
 from types import SimpleNamespace
@@ -570,6 +571,19 @@ def test_a_deletion_goes_first_and_through_every_part_in_order(command, leave, a
     # Its helpers on this machine stop. They are not removed.
     helpers = ("its workflow server", "its worker", "idp-delete-b9a05f34a8c4")
     assert command.docker == [("stop", "-t", "5", *helpers)]
+
+
+def test_a_finished_deletion_stays_finished_when_docker_does_not_answer(
+    command, leave, operation, monkeypatch
+):
+    left = leave("old")
+
+    def hangs(*words):
+        raise subprocess.TimeoutExpired("docker", 60)
+
+    monkeypatch.setattr(command.module.removal, "docker", hangs)
+    assert "deleted after" in command.module.next_step(LARGE, WEB)
+    assert operation(left)["execution_step"] == "preparing"
 
 
 @pytest.mark.parametrize("part", PARTS)

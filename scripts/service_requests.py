@@ -555,6 +555,15 @@ def release_service(request, settings):
     )
 
 
+def stop_helpers(service):
+    """The workflow server and the workers of a removed service have nothing to do any more. They stay, but
+    they stop. The service is gone by now, whatever Docker says about them.
+    """
+    helpers = service.journal.get("completion_runtime", {}).get("containers", [])
+    with contextlib.suppress(subprocess.SubprocessError, OSError):
+        removal.docker("stop", "-t", "5", *helpers, removal.worker_name(service.id))
+
+
 def remove(request, settings):
     """The removal in its fixed order. Each part continues where an earlier run ended."""
     if request["template"] not in WEB:
@@ -582,9 +591,7 @@ def remove(request, settings):
         removal.remove(service, checksum)
         say("Looking for anything that is left")
         removal.verify(service, checksum)
-        # Its workflow server and workers have nothing to do any more. They stop, and they stay.
-        helpers = service.journal["completion_runtime"]["containers"]
-        removal.docker("stop", "-t", "5", *helpers, removal.worker_name(service.id))
+        stop_helpers(service)
 
 
 def delete(request, settings):
