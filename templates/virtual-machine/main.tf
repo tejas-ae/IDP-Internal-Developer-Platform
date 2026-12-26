@@ -89,7 +89,7 @@ resource "aws_iam_instance_profile" "machine" {
   role = aws_iam_role.machine.name
 }
 
-# Nothing may come in, only HTTPS may go out.
+# Nothing may come in. HTTPS may go out, and PostgreSQL to the databases of the platform.
 resource "aws_security_group" "machine" {
   name        = local.name
   description = "Private machine without incoming connections"
@@ -100,6 +100,13 @@ resource "aws_security_group" "machine" {
     to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    description = "PostgreSQL inside the platform"
+    from_port   = 5432
+    to_port     = 5432
+    protocol    = "tcp"
+    cidr_blocks = [data.aws_vpc.platform.cidr_block]
   }
 }
 

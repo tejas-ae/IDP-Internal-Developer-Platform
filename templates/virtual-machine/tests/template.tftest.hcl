@@ -26,7 +26,8 @@ run "private_machine" {
       aws_instance.machine.root_block_device[0].encrypted &&
       aws_instance.machine.root_block_device[0].volume_size == 20 &&
       length(aws_security_group.machine.ingress) == 0 &&
-      [for rule in aws_security_group.machine.egress : rule.to_port] == [443]
+      { for rule in aws_security_group.machine.egress : rule.to_port => one(rule.cidr_blocks) } ==
+      { 443 = "0.0.0.0/0", 5432 = "10.42.0.0/16" }
     )
     error_message = "The machine must stay private, encrypted and closed to incoming connections."
   }

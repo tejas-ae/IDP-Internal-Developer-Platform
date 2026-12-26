@@ -1,7 +1,7 @@
 {
   "name": "postgres-database",
   "title": "PostgreSQL database",
-  "summary": "A managed database with daily backups, reachable only from inside the platform",
+  "summary": "A managed database with daily backups. A virtual machine of the platform can use it, an app not yet",
   "cost": "From about $14 a month, also while it is idle",
   "monthly": 0,
   "delivery": "terraform",

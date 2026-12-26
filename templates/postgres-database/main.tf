@@ -75,7 +75,7 @@ resource "aws_db_subnet_group" "database" {
   subnet_ids = data.aws_subnets.private.ids
 }
 
-# Only programs inside the platform's own network can connect.
+# Only the platform's own network gets in. Whoever connects also needs a way out, as the virtual machine has.
 resource "aws_security_group" "database" {
   name        = local.name
   description = "PostgreSQL from inside the platform"
