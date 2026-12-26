@@ -4,15 +4,15 @@ The portal has one story to tell: a request goes through six steps, and each ste
 
 ![The request journey](images/portal-light.jpg)
 
-## Paper and ink
+## Black, or paper and ink
 
-The pages look like a well-kept notebook: warm paper, dark ink, very thin lines, and squares that show up behind the large sheet and fade out. Nothing on them shines. The eye should go to the one thing that moves, because that is what is at work.
+The site opens in black. The sun at the top turns it into a well-kept notebook: warm paper, dark ink, very thin lines, and squares that show up behind the large sheet and fade out. Nothing shines in either of them. The eye should go to the one thing that moves, because that is what is at work.
 
 - **Orange has one meaning.** Something is being done right now. Green is there, red needs somebody, and everything else is ink.
 - **Three typefaces, each with one job.** [Geist](https://github.com/vercel/geist-font) for everything that is read, its monospaced sister for logs and names from machines, and [Newsreader](https://github.com/productiontype/Newsreader) for titles, for large numbers and for the few words in italics that matter in a headline. All of them are free and part of the build, so the portal asks no other server for anything.
 - **The overview is a stage, the other pages are for work.** There everything is a size smaller, with the same air around it.
 - **What matters stays open.** Everything else is folded in behind a line with a plus. Services had two screens of facts below the cards before, and the architecture page explained itself before it showed the drawing.
-- **There is a black theme too.** It is black and not gray, so an OLED screen switches those pixels off. Its ink stays warm.
+- **Black is black and not gray**, so an OLED screen switches those pixels off. The ink on it stays warm. The browser only remembers a theme that somebody has chosen.
 
 ## Six icons
 
@@ -51,8 +51,25 @@ The [kinds of services](SERVICE_TEMPLATES.md) are drawn with the same line, such
 - The page opens on the step that the record names as the current one.
 - Text that explains a limit stays on the page, in plain words and next to the fact it limits.
 - Movement means something. The line draws itself once, in the order in which the work happens. After that only the step that is at work moves, with a signal on its way there. An icon also shows its movement while somebody points at it.
-- **Everything moves at one pace.** Things come in gently and leave a little faster. From one page to the next, the bar at the top stands still and the line in it glides to the new place. Dialogs and messages go the way they came, and folds open softly. [One file](../portal/src/style.css) has the speed and the curve for all of it. A browser that cannot do this shows the next page at once, and so does everybody who asks their system for less movement.
+- **Everything moves at one pace, like a spring.** It starts softly, never jumps and comes to rest. From one page to the next, the bar at the top stands still and the line in it glides to the new place. [One file](../portal/src/style.css) has the speed and the curve for all of it.
+- **Nothing changes in one single picture.** Home page, sign-in and demo glide into each other without loading a new page. A dialog grows and shrinks with its content. What leaves fades while the next thing comes. The exception is the list of the search: whoever types wants the answer at once.
+- A browser that cannot do this shows the next state at once, and so does everybody who asks their system for less movement.
 - The numbers leave out what was deleted. It stays in the history.
+
+## How smooth it is
+
+"It feels rough" was true, and the usual measurement did not see it: no picture ever came late. So every click was filmed, and the question was how much of the change happens in one single picture. All of it means a hard cut. A single movement with this curve cannot do better than about 8 %.
+
+| What somebody does | Before | Now |
+| --- | ---: | ---: |
+| From the home page to the demo | 57 % | 7 % |
+| From the home page to the sign-in | 61 % | 9 % |
+| The next step in a dialog | 100 % | 9 % |
+| Another kind of service in a dialog | 96 % | 8 % |
+| The menu on a phone | 100 % | 10 % |
+| Another tab in the details of a step | 81 % | 8 % |
+
+One film of each, in the same browser on the same machine, December 26, 2026.
 
 ## Why it is not in 3D
 
