@@ -26,10 +26,10 @@ export function requestSentence(
     case "Completed":
       if (operation.trigger === "database")
         return operation.chosen_database
-          ? `The app uses the database ${operation.chosen_database} since ${dateLabel(operation.finished_at)}. Its version has not changed.`
-          : `The app uses no database since ${dateLabel(operation.finished_at)}. Its data stays there.`;
+          ? `The app was connected to the database ${operation.chosen_database} on ${dateLabel(operation.finished_at)}. Its version stayed the same.`
+          : `The app was disconnected from its database on ${dateLabel(operation.finished_at)}. Its data stays there.`;
       if (operation.version_of)
-        return `Version ${versionName(operation)} is online again since ${dateLabel(operation.finished_at)}.${operation.trigger === "return" && reason ? ` The one after it was started and was not healthy. ${reason}` : ""}`;
+        return `Version ${versionName(operation)} is online again since ${dateLabel(operation.finished_at)}.${operation.trigger === "return" && reason ? ` What came after it was not healthy. ${reason}` : ""}`;
       return `This ${operation.kind} request finished on ${dateLabel(operation.finished_at)}.`;
     case "Deleted":
       return `This service was deleted on ${dateLabel(operation.finished_at)}. Its history stays here.`;
@@ -45,9 +45,11 @@ export function requestSentence(
       return `The change is saved and starts by itself. ${waiting(operation)}`;
     case "Going back":
       return operation.trigger === "return"
-        ? `The new version was started and is not healthy.${reason ? ` ${reason}` : ""} The last good one is coming back.`
+        ? `The last change was started and is not healthy.${reason ? ` ${reason}` : ""} The last good one is coming back.`
         : `Version ${versionName(operation)} is coming back. Nothing is built for it, so this takes about a minute.`;
     case "Taken back":
+      if (operation.trigger === "database")
+        return `The app was started ${operation.chosen_database ? `with the database ${operation.chosen_database}` : "without its database"} and was not healthy.${reason ? ` ${reason}` : ""} It went back to how it was before.`;
       return `This version was started and was not healthy.${reason ? ` ${reason}` : ""} The version from before came back.`;
     case "Waiting to go back":
     case "Waiting to be released":
@@ -55,6 +57,8 @@ export function requestSentence(
     case "Waiting to be deleted":
       return `The deletion is saved. Nobody has started it yet. ${waiting(operation)}`;
     case "Failed":
+      if (reason && operation.trigger === "database")
+        return `The database of this app did not change. ${reason} The app keeps running as before.`;
       if (reason && operation.kind === "release")
         return `This release did not happen. ${reason} The version from before keeps running, and you can release again.`;
       return failed >= 0

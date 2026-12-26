@@ -176,9 +176,11 @@ describe("The database of an app", () => {
 
 describe("The request behind it", () => {
   it("says what it does, while it works and afterwards", () => {
-    expect(say(change)).toMatch(/^The app uses the database orders since /);
+    expect(say(change)).toMatch(
+      /^The app was connected to the database orders on /,
+    );
     expect(say({ ...change, chosen_database: null })).toMatch(
-      /^The app uses no database since .* Its data stays there\.$/,
+      /^The app was disconnected from its database on .* Its data stays there\.$/,
     );
     const working = { ...change, state: "running", finished_at: null };
     working.execution_step = "waiting_deployment";
@@ -186,6 +188,24 @@ describe("The request behind it", () => {
     expect(say(working)).toContain("started once more with its new setting");
     const saved = { ...working, state: "accepted", execution_step: "accepted" };
     expect(operationStatus(saved).label).toBe("Waiting to change its database");
+    // The version is the same as before, so nobody may think that it was the problem.
+    const failed = { ...change, state: "failed", went_back: true };
+    expect(say(failed)).toMatch(
+      /^The app was started with the database orders and was not healthy\./,
+    );
+    expect(say({ ...failed, chosen_database: null })).toContain(
+      "without its database and was not healthy",
+    );
+    expect(
+      requestSentence(
+        { ...failed, went_back: false },
+        [],
+        [],
+        "The database could not be reached.",
+      ),
+    ).toBe(
+      "The database of this app did not change. The database could not be reached. The app keeps running as before.",
+    );
     const steps = describeSteps("release", "own-app", true, "database");
     expect(steps[3].title).toBe("Prepare its database");
     expect(describeSteps("release", "own-app", true)[3].title).toBe(
