@@ -1,0 +1,218 @@
+{
+  "classification": "The first machine, the first database and the first bucket on AWS, each requested in the portal, tried out and deleted again",
+  "collected": "Read from the catalog, the plans of the operator commands, AWS itself, a shell on the machine and a container in the cluster",
+  "bucket": {
+    "template": "storage-bucket",
+    "settings": {
+      "keep_versions": true
+    },
+    "create": {
+      "operation_id": "c6c1b90e-14d2-4a73-b4c0-3d444cfef866",
+      "requested_at": "2026-12-26T15:41:13+00:00",
+      "finished_at": "2026-12-26T15:42:05+00:00",
+      "source_commit": "ca3fb2d69d2bc8b0db1803bdf91a4d99cbc8e243",
+      "plan": [
+        "aws_s3_bucket.files",
+        "aws_s3_bucket_ownership_controls.files",
+        "aws_s3_bucket_policy.files",
+        "aws_s3_bucket_public_access_block.files",
+        "aws_s3_bucket_server_side_encryption_configuration.files",
+        "aws_s3_bucket_versioning.files"
+      ],
+      "seconds_from_the_start_of_the_apply": 12
+    },
+    "delete": {
+      "operation_id": "0e55e864-545e-4856-90a3-24e9b9ec41f0",
+      "requested_at": "2026-12-26T15:43:30+00:00",
+      "finished_at": "2026-12-26T16:15:49+00:00",
+      "source_commit": "10196aa1fbbc48141464094e122cb141c76ae069",
+      "plan": [
+        "aws_s3_bucket.files",
+        "aws_s3_bucket_ownership_controls.files",
+        "aws_s3_bucket_policy.files",
+        "aws_s3_bucket_public_access_block.files",
+        "aws_s3_bucket_server_side_encryption_configuration.files",
+        "aws_s3_bucket_versioning.files"
+      ],
+      "seconds_of_the_last_apply": 10,
+      "first_try_with_a_file_inside": {
+        "file_and_earlier_version_still_there": true,
+        "stranger": 403,
+        "gone_before_the_file_was_found": [
+          "public access block",
+          "rule for encrypted connections",
+          "versioning"
+        ],
+        "left_for_the_last_plan": [
+          "aws_s3_bucket.files"
+        ]
+      },
+      "second_try_with_the_corrected_program": {
+        "started": false,
+        "said": "the bucket still holds files empty it first",
+        "portal_says_why": true,
+        "file_and_earlier_version_still_there": true
+      }
+    },
+    "tried": {
+      "public_access_blocked": true,
+      "encrypted": "AES256",
+      "keeps_versions": "Enabled",
+      "owner_decides_alone": "BucketOwnerEnforced",
+      "tags": [
+        "ManagedBy",
+        "Project",
+        "ServiceId"
+      ],
+      "file_and_its_earlier_version_came_back": true,
+      "file_is_encrypted": "AES256",
+      "stranger": 403,
+      "owner_without_encryption": "refused",
+      "making_a_file_public": "refused"
+    }
+  },
+  "machine": {
+    "template": "virtual-machine",
+    "settings": {
+      "size": "t4g.small",
+      "disk_gb": 8
+    },
+    "create": {
+      "operation_id": "bb53a00b-45e5-4079-869e-2be4a3d6ef7b",
+      "requested_at": "2026-12-26T15:42:18+00:00",
+      "finished_at": "2026-12-26T15:43:55+00:00",
+      "source_commit": "ca3fb2d69d2bc8b0db1803bdf91a4d99cbc8e243",
+      "plan": [
+        "aws_iam_instance_profile.machine",
+        "aws_iam_role.machine",
+        "aws_iam_role_policy_attachment.shell",
+        "aws_instance.machine",
+        "aws_security_group.machine"
+      ],
+      "seconds_from_the_start_of_the_apply": 35
+    },
+    "delete": {
+      "operation_id": "817f3c0d-68cc-41df-9b10-27e483967dea",
+      "requested_at": "2026-12-26T15:45:24+00:00",
+      "finished_at": "2026-12-26T15:46:30+00:00",
+      "source_commit": "ca3fb2d69d2bc8b0db1803bdf91a4d99cbc8e243",
+      "plan": [
+        "aws_iam_instance_profile.machine",
+        "aws_iam_role.machine",
+        "aws_iam_role_policy_attachment.shell",
+        "aws_instance.machine",
+        "aws_security_group.machine"
+      ],
+      "seconds_from_the_start_of_the_apply": 38
+    },
+    "tried": {
+      "state": "running",
+      "type": "t4g.small",
+      "public_address": false,
+      "ssh_key": false,
+      "metadata_needs_a_token": true,
+      "open_ports": 0,
+      "ways_out": [
+        443
+      ],
+      "disk": {
+        "gb": 8,
+        "type": "gp3",
+        "encrypted": true,
+        "goes_with_the_machine": true
+      },
+      "seconds_from_its_start_until_its_shell_can_be_opened": 45,
+      "command": "Success",
+      "inside": {
+        "machine": "arch=aarch64 cpus=2 memory=1840MB disk=8G",
+        "system": "Amazon Linux 2023.12.20261219",
+        "https": "200",
+        "http": "000",
+        "metadata_without_token": "401",
+        "list_buckets_exit": "254",
+        "list_machines_exit": "254"
+      }
+    }
+  },
+  "database": {
+    "template": "postgres-database",
+    "settings": {
+      "size": "db.t4g.micro",
+      "storage_gb": 20,
+      "backup_days": 1
+    },
+    "create": {
+      "operation_id": "165fb47a-aac9-4d04-b58c-6ecf80c2370c",
+      "requested_at": "2026-12-26T15:45:46+00:00",
+      "finished_at": "2026-12-26T15:55:00+00:00",
+      "source_commit": "ca3fb2d69d2bc8b0db1803bdf91a4d99cbc8e243",
+      "plan": [
+        "aws_db_instance.database",
+        "aws_db_subnet_group.database",
+        "aws_security_group.database"
+      ],
+      "seconds_from_the_start_of_the_apply": 471
+    },
+    "delete": {
+      "operation_id": "33e2d7d2-c615-4311-ac4d-765a4aa8aecb",
+      "requested_at": "2026-12-26T15:58:14+00:00",
+      "finished_at": "2026-12-26T16:05:37+00:00",
+      "source_commit": "ca3fb2d69d2bc8b0db1803bdf91a4d99cbc8e243",
+      "plan": [
+        "aws_db_instance.database",
+        "aws_db_subnet_group.database",
+        "aws_security_group.database"
+      ],
+      "seconds_from_the_start_of_the_apply": 424
+    },
+    "tried": {
+      "engine": "postgres 17.9",
+      "size": "db.t4g.micro",
+      "storage_gb": 20,
+      "public": false,
+      "encrypted": true,
+      "backup_days": 1,
+      "password_kept_by_aws": "active",
+      "open_to": [
+        [
+          5432,
+          "the platform's network"
+        ]
+      ],
+      "from_the_laptop": "no answer",
+      "from_a_container_in_the_cluster": "no connection",
+      "its_own_log": "ready to accept connections",
+      "first_daily_backup": "available, encrypted"
+    }
+  },
+  "checks": {
+    "every_plan_had_exactly_the_parts_of_its_template": true,
+    "a_second_plan_found_no_difference": true,
+    "bucket_is_private_encrypted_and_keeps_versions": true,
+    "bucket_refuses_strangers_and_open_connections": true,
+    "machine_is_private_without_a_key_or_an_open_port": true,
+    "machine_opens_its_shell_through_aws": true,
+    "machine_may_not_list_other_resources": true,
+    "database_is_private_encrypted_and_backed_up": true,
+    "a_full_bucket_keeps_its_files": true,
+    "the_corrected_program_stops_before_anything_is_removed": true,
+    "all_three_are_deleted": true,
+    "nothing_is_left_but_the_last_snapshot_of_the_database": true
+  },
+  "found": {
+    "a_full_bucket_lost_its_protection": {
+      "what": "While its first deletion was refused, the public access block, the rule for encrypted connections and the versioning were removed. The files stayed",
+      "corrected_in": "a0d6b47"
+    },
+    "nobody_could_use_the_database": {
+      "what": "It lets in the network of the platform, but neither the cluster nor a virtual machine had a way out to it",
+      "corrected_in": "10196aa for virtual machines. Not tried on AWS yet, and an app still has no way"
+    }
+  },
+  "limits": [
+    "One run of each kind in its smallest size",
+    "An operator read and applied every plan",
+    "Nobody has connected to the database. What is known about it comes from AWS and from its own log"
+  ],
+  "success": true
+}

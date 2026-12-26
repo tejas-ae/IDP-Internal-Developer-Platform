@@ -4,7 +4,7 @@
 
 Updated December 26, 2026.
 
-**The complete lifecycle of a service has run on AWS: create, release, recover, delete. It now also works for [a developer's own code](OWN_APPS.md#the-first-app-on-aws) from a GitHub repository, and [every push can go online by itself](OWN_APPS.md#the-first-pushes-on-aws).** The platform was built in the new account on December 25, 2026 with the [install guide](AWS_INSTALL.md) and is still there. All nine services that were created in it have been [deleted from the portal](SERVICE_REMOVAL.md#the-first-live-removal), so none runs at the moment. [Reports and times](../evidence/aws-install/README.md). Next are the final pictures, the recording and the other kinds of services. The earlier demonstration environment was torn down on November 29.
+**The complete lifecycle of a service has run on AWS: create, release, recover, delete. It now also works for [a developer's own code](OWN_APPS.md#the-first-app-on-aws) from a GitHub repository, and [every push can go online by itself](OWN_APPS.md#the-first-pushes-on-aws).** The platform was built in the new account on December 25, 2026 with the [install guide](AWS_INSTALL.md) and is still there. All twelve services that were created in it have been [deleted from the portal](SERVICE_REMOVAL.md#the-first-live-removal), so none runs at the moment. [Reports and times](../evidence/aws-install/README.md). Next are the final pictures and the recording. The earlier demonstration environment was torn down on November 29.
 
 | Area | State | Evidence |
 | --- | --- | --- |
@@ -18,9 +18,9 @@ Updated December 26, 2026.
 | Writer denial | Verified live. AWS refused both writers, in running and in new sessions | [Writer check](WRITER_CHECK.md#the-first-live-check) |
 | Terraform state-lock handoff | Used live once, also across a killed program | [Lock handoff](STATE_LOCK_HANDOFF.md) |
 | Ordered service removal | Verified live with one service, one deliberate kill and a separate search for leftovers | [Service removal](SERVICE_REMOVAL.md#the-first-live-removal) |
-| Other kinds of services | Four reviewed Terraform templates behind one form. The queue has run on AWS, the other three only against a simulated account | [Service templates](SERVICE_TEMPLATES.md) · [Queue](../evidence/aws-install/queue-check.json) |
+| Other kinds of services | Four reviewed Terraform templates behind one form. Each has run on AWS once. Two mistakes were found and corrected. An app cannot use a database yet | [Service templates](SERVICE_TEMPLATES.md#the-first-run-of-each-kind) · [Queue](../evidence/aws-install/queue-check.json) · [The other three](../evidence/aws-install/other-kinds-check.json) |
 
-The complete hosted checks pass for the version that did all of this last, `main` at `7b0d6e5`, in run [51961959138](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51961959138). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
+The complete hosted checks pass for the newest code, `main` at `10196aa`, in run [51971941379](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51971941379). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
 
 ## Checkpoints before the teardown
 

@@ -208,6 +208,22 @@ Source `7b0d6e5`, service `push-check`, December 26, 2026. The [example app](htt
 
 A probe asked the public address twice a second. All 1,309 requests between the acceptance and the result of these five changes were answered, the slowest after 1,046 milliseconds. These are single runs of a small app that starts in two seconds and that nobody else used. Active human time was not measured. [Report](../evidence/aws-install/push-check.json)
 
+## First machine, database and bucket
+
+December 26, 2026. Requested in the portal, planned and applied by an operator with the [commands for these kinds](SERVICE_TEMPLATES.md#carry-it-out), smallest size each.
+
+| Interval | Seconds | Boundary |
+| --- | ---: | --- |
+| Bucket, creation | 12 | Start of the apply through the recorded result, with the comparison by a second plan |
+| Machine, creation | 35 | The same |
+| Machine, until its shell can be opened | 45 | Its start through its first report to AWS |
+| Machine, deletion | 38 | Start of the apply through the recorded result, with the search for leftovers |
+| Database, creation | 471 | Start of the apply through the recorded result |
+| Database, deletion | 424 | The same, with the last snapshot |
+| Bucket, deletion | 10 | The apply after it had been emptied, through the recorded result |
+
+These are single runs. The time an operator needs to read a plan is not in them. [Report](../evidence/aws-install/other-kinds-check.json)
+
 ## First live removal
 
 Source `dcecd2d`, service `test-service`, December 25, 2026. One actual deletion after a confirmation in the portal, with the program killed once on purpose.

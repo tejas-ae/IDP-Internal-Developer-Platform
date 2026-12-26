@@ -2378,3 +2378,15 @@ Every new version still needed a click, and one that passed its test run but fai
 **A mistake that a test found.** Two services of one team can follow the same branch. The key of the second request was the same as the first one, so it was never released, without any error. The service is part of the key now.
 
 **On AWS** an app was created without help, two pushes went online by themselves, and a version that answers 500 only inside a cluster was taken back. Its reason stood in the portal, and nobody was ever sent to it. [What happened, with the times](OWN_APPS.md#the-first-pushes-on-aws) · [Report](../evidence/aws-install/push-check.json)
+
+## Try a machine, a database and a bucket on AWS
+
+Date: December 26, 2026, America/New_York.
+
+These three had only run against a simulated AWS. Each of them was now requested in the portal, created, tried out and deleted. All plans were what the templates promise, and the second plan found no difference. Two mistakes showed up only because somebody used the things.
+
+**The bucket.** The form promises that a bucket with files is not removed. That was true for the files and not for the rules around them. Terraform removes what depends on the bucket first and the bucket last, so it found the files when their protection was gone. The question is now asked before the first step. The order inside Terraform cannot be turned around, since a rule without its bucket makes no sense.
+
+**The database.** Its own rule was right, and still nobody could connect. A connection needs two permissions, one to come in and one to go out, and the second one belongs to somebody else. Neither the cluster nor a virtual machine had it. A machine has it now. An app needs more than that: a way through the network of the cluster, the address and the password. That is a feature of its own.
+
+**What the tests had shown.** Everything that a description can show: private, encrypted, tagged, exactly the listed parts. A simulated AWS accepts a database that nobody can reach. [What was tried, with the times](SERVICE_TEMPLATES.md#the-first-run-of-each-kind) · [Report](../evidence/aws-install/other-kinds-check.json)

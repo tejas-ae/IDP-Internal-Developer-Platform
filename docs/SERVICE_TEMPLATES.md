@@ -69,6 +69,7 @@ The commands need the same private files as the [installation](AWS_INSTALL.md), 
 | Terraform stopped halfway | Read its private log, then `plan` again. The new plan contains only what is missing, and makes again what was half made |
 | The terminal closed or the laptop slept during an apply | `plan` again. It refuses as long as the old Terraform is still working. Afterwards it closes that run and continues from what is there |
 | The comparison finds a difference | The request stays open. Look at the difference in `comparison.log`, then repeat the same `apply`. It only checks |
+| The bucket still holds files | Nothing was removed, and the portal says what the deletion waits for. `plan` again when its owner has emptied it. The watching program looks once a minute |
 | AWS still lists something after a removal | Repeat the same `apply` a few minutes later, since that list is slow. If something stays, it needs a person |
 | Terraform was killed and its lock in S3 stayed | This needs a person too. Compare the owner and time of the lock with the stopped run before anybody removes it |
 
@@ -76,7 +77,25 @@ The commands need the same private files as the [installation](AWS_INSTALL.md), 
 
 The developer requests the deletion in the portal. The commands stay the same, and `plan` now lists what will go. A removal is finished when the saved state is empty and AWS lists nothing with the service's tag any more.
 
-Data gets special care. A bucket that still holds files is not removed. A database leaves one last snapshot, which stays until somebody deletes it. The disk of a machine is removed with it, and the form says so before anybody asks for one.
+Data gets special care. S3 is asked for files before anything is removed. A bucket that still holds some keeps them, and with them the rules that protect them. Earlier versions count too, and **Empty** in the S3 console removes all of them. A database leaves one last snapshot, which stays until somebody deletes it. The disk of a machine is removed with it, and the form says so before anybody asks for one.
+
+## The first run of each kind
+
+On December 26, 2026 each of the four was requested in the portal, created on AWS, tried out and deleted again. An operator compared every plan with its template first.
+
+| Kind | Created, seconds | Deleted, seconds | What was tried |
+| --- | ---: | ---: | --- |
+| Message queue | 58 | 91 | A message was sent, received and finished |
+| Storage bucket | 12 | 10 | A file and its earlier version came back. A stranger, a connection without encryption and an attempt to make a file public were refused |
+| Virtual machine | 35 | 38 | Its shell opened through AWS 45 seconds after its start. It has no public address, no key and no open port, HTTPS was the only way out, and it may not list other resources |
+| PostgreSQL database | 471 | 424 | It is private and encrypted and has a first backup, and the operator's laptop gets no answer from it. Its own log says that it takes connections. Nobody has connected to it, for the reason below |
+
+Two things were wrong that a simulated AWS could not show. Both are corrected:
+
+- **A full bucket lost its protection.** Its deletion was requested with a file inside. The file stayed, as promised. But Terraform removes the bucket last, so the public access block, the rule for encrypted connections and the versioning were gone already. Now S3 is asked first. The same bucket was then refused before anything started, emptied and deleted.
+- **Nobody could use the database.** It lets in the network of the platform, but the machines of the cluster and the virtual machines had no way out to it. A virtual machine has one now, for PostgreSQL and inside this network only. This part has not been tried on AWS yet.
+
+[Report](../evidence/aws-install/other-kinds-check.json) · [Report on the queue](../evidence/aws-install/queue-check.json)
 
 ## Add a kind
 
@@ -121,11 +140,13 @@ Both find new folders on their own. A drawing in [the portal](../portal/src/Temp
 
 ## Limits
 
-- **Of the four Terraform templates, only the queue has run on AWS.** On December 26, 2026 one was requested in the portal, created in 58 seconds, used with a real message and deleted in 91. [Report](../evidence/aws-install/queue-check.json). For the other three, the request, the catalog and the operator commands were run together against a real PostgreSQL server, with simulated answers from Terraform and AWS. The Terraform files went through the real Terraform and AWS provider against a local imitation of AWS: created, compared without a difference and removed.
+- Each kind has run on AWS once, in its smallest size. These are single runs and no promise.
+- **An app cannot use a database yet.** Its container has no way out to it and does not learn the address or the password. A virtual machine has the way, but somebody has to enter both.
+- The shell of a machine and the password of a database need an AWS login. The portal shows their names, not their content.
 - Settings cannot be changed after the creation. Remove the service and ask for a new one.
 - If a template changes later, remove an older service from the commit that created it. The catalog records that commit.
 - These plans run with the operator's own rights, on the operator's machine. The web service uses a [restricted runner](RUNNER_PERMISSIONS.md) in the cluster.
-- A web service does not learn the address of a database by itself, and nothing gives it access to a bucket or a queue yet.
+- Nothing gives a web service access to a bucket or a queue yet.
 - One region and one development environment.
 
 [Templates](../templates) · [Reading and checking them](../src/platform_core/templates.py) · [Operator commands](../src/platform_core/template_delivery.py) · [Catalog](../migrations/versions/catalog_service_templates.py) · [Request form](../portal/src/RequestDialog.tsx)
