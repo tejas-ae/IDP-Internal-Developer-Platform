@@ -18,7 +18,8 @@ Updated December 26, 2026.
 | Writer denial | Verified live. AWS refused both writers, in running and in new sessions | [Writer check](WRITER_CHECK.md#the-first-live-check) |
 | Terraform state-lock handoff | Used live once, also across a killed program | [Lock handoff](STATE_LOCK_HANDOFF.md) |
 | Ordered service removal | Verified live with one service, one deliberate kill and a separate search for leftovers | [Service removal](SERVICE_REMOVAL.md#the-first-live-removal) |
-| Other kinds of services | Four reviewed Terraform templates behind one form. Each has run on AWS once. Two mistakes were found and corrected. An app cannot use a database yet | [Service templates](SERVICE_TEMPLATES.md#the-first-run-of-each-kind) · [Queue](../evidence/aws-install/queue-check.json) · [The other three](../evidence/aws-install/other-kinds-check.json) |
+| An app and its database | An app gets a user and a database of its own, tested with a real PostgreSQL and a simulated cluster. Not on AWS yet | [Use a database](OWN_APPS.md#use-a-database) |
+| Other kinds of services | Four reviewed Terraform templates behind one form. Each has run on AWS once. Two mistakes were found and corrected | [Service templates](SERVICE_TEMPLATES.md#the-first-run-of-each-kind) · [Queue](../evidence/aws-install/queue-check.json) · [The other three](../evidence/aws-install/other-kinds-check.json) |
 
 The complete hosted checks pass for the newest code, `main` at `10196aa`, in run [51971941379](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51971941379). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
 

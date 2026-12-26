@@ -143,7 +143,7 @@ Both find new folders on their own. A drawing in [the portal](../portal/src/Temp
 ## Limits
 
 - Each kind has run on AWS once, in its smallest size. These are single runs and no promise.
-- **An app cannot use a database yet.** Its container has no way out to it and does not learn the address or the password. A virtual machine has the way, but somebody has to enter both.
+- **A virtual machine is not connected to a database by itself.** It has the way, but somebody has to enter the address and the password. An [app of your own](OWN_APPS.md#use-a-database) gets both from the platform.
 - The shell of a machine and the password of a database need an AWS login. The portal shows their names, not their content.
 - Settings cannot be changed after the creation. Remove the service and ask for a new one.
 - If a template changes later, remove an older service from the commit that created it. The catalog records that commit.
