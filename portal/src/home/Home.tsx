@@ -5,17 +5,12 @@ import { demoPath, loginPath } from "../entry";
 import { answered, costs, created, owned, released, removed } from "../facts";
 import { useSeen } from "../motion";
 import { useTheme } from "../theme";
+import { isPublic, repository } from "../repository";
 import { maker } from "../titles";
 import { Timeline, Trace } from "./charts";
 import { StepMark } from "../StepMark";
 import { Line } from "./Line";
-import {
-  DemoDoor,
-  LoginDoor,
-  repository,
-  SiteFooter,
-  SiteHeader,
-} from "./Site";
+import { DemoDoor, LoginDoor, SiteFooter, SiteHeader } from "./Site";
 import { Studio } from "./Studio";
 
 const leaves = [
@@ -374,14 +369,16 @@ export default function Home() {
                   </a>
                 </div>
               </div>
-              <div>
-                <p>Or start the same on your own machine:</p>
-                <pre tabIndex={0} aria-label="Commands to start the demo">
-                  <code>{`git clone ${repository}.git
+              {isPublic && (
+                <div>
+                  <p>Or start the same on your own machine:</p>
+                  <pre tabIndex={0} aria-label="Commands to start the demo">
+                    <code>{`git clone ${repository}.git
 cd IDP-Internal-Developer-Platform/portal
 npm ci && npm run dev`}</code>
-                </pre>
-              </div>
+                  </pre>
+                </div>
+              )}
             </div>
             <dl className="title-block">
               <div>

@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { dateLabel, operationStatus } from "./domain";
 import type { Operation, Service } from "./domain";
 import type { OperationEvidence } from "./history";
+import { sourceFor } from "./repository";
 import type { WorkflowEvents } from "./workflowEvents";
 import {
   architectureEdges,
@@ -295,14 +296,16 @@ export function ArchitectureExplorer({
               <dd>Not supplied by this API</dd>
             </dl>
           ) : null}
-          <a
-            className="link"
-            href={architectureGuide(node)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Read component guide <ArrowUpRight size={13} />
-          </a>
+          {sourceFor(!demo) && (
+            <a
+              className="link"
+              href={architectureGuide(node)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Read component guide <ArrowUpRight size={13} />
+            </a>
+          )}
           <details className="fold">
             <summary>What is recorded about it</summary>
             {service && (

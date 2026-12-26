@@ -1,7 +1,8 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authenticate, configured } from "../auth";
-import { DemoDoor, guide, SiteFooter, SiteHeader } from "../home/Site";
+import { DemoDoor, SiteFooter, SiteHeader } from "../home/Site";
+import { guide, isPublic } from "../repository";
 import { StepMark } from "../StepMark";
 import { useTheme } from "../theme";
 import "./login.css";
@@ -93,14 +94,16 @@ export default function Login({
                   Whoever runs it connects the portal to an identity server and
                   to the API, with three public settings.
                 </p>
-                <a
-                  className="action quiet"
-                  href={guide("portal/README.md#connect-a-live-catalog")}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  How to connect it <ArrowUpRight size={17} />
-                </a>
+                {isPublic && (
+                  <a
+                    className="action quiet"
+                    href={guide("portal/README.md#connect-a-live-catalog")}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    How to connect it <ArrowUpRight size={17} />
+                  </a>
+                )}
               </>
             )}
           </div>

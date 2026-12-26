@@ -78,7 +78,8 @@ export function StepDetails({
   evidence: Read<OperationEvidence>;
   outputs: { id: string; label: string; value: string }[];
   artifacts: Read<ArtifactView>;
-  repository: string;
+  /** Missing where nobody could open it. */
+  repository: string | null;
   onTab: (tab: string) => void;
   onOpen?: () => void;
 }) {
@@ -245,18 +246,22 @@ export function StepDetails({
                   error={artifacts.error}
                 />
               )}
-              <a
-                className="link"
-                href={repository + "/tree/main/evidence"}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Browse platform evidence <ExternalLink size={13} />
-              </a>
-              <p className="fine">
-                Historical platform records are separate from this selected
-                request.
-              </p>
+              {repository && (
+                <>
+                  <a
+                    className="link"
+                    href={repository + "/tree/main/evidence"}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Browse platform evidence <ExternalLink size={13} />
+                  </a>
+                  <p className="fine">
+                    Historical platform records are separate from this selected
+                    request.
+                  </p>
+                </>
+              )}
             </>
           )}
         </div>
