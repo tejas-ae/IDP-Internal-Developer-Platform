@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DeleteDialog } from "./DeleteDialog";
 import { demoOperations, demoServices } from "./demo";
 import type { Operation } from "./domain";
-import { isChangeable, operationStatus } from "./domain";
+import { isChangeable, operationStatus, project } from "./domain";
 import { ReleaseDialog } from "./ReleaseDialog";
 import { requestSentence } from "./summary";
 import { ServiceGrid } from "./ServiceGrid";
@@ -172,7 +172,24 @@ describe("Releasing a service", () => {
   it("says after a failed release that nothing changed", () => {
     const failed = operation(1, { kind: "release", state: "failed" });
     expect(requestSentence(failed, [], [], "The build on GitHub failed.")).toBe(
-      "This release failed. The build on GitHub failed. The version from before keeps running, and you can release again.",
+      "This release did not happen. The build on GitHub failed. The version from before keeps running, and you can release again.",
     );
+  });
+  it("marks the build as the step where a failed release ended", () => {
+    const failed = operation(1, {
+      kind: "release",
+      state: "failed",
+      execution_step: "complete",
+      finished_at: "2026-12-26T03:38:38Z",
+      recorded_steps: [0, 1, 5],
+    });
+    expect(project(failed)).toEqual([
+      "complete",
+      "complete",
+      "unknown",
+      "failed",
+      "unknown",
+      "unknown",
+    ]);
   });
 });

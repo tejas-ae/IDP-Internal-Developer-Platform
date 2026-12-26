@@ -29,7 +29,7 @@ export function requestSentence(
       return `The deletion is saved. Nobody has started it yet. ${waiting(operation)}`;
     case "Failed":
       if (reason && operation.kind === "release")
-        return `This release failed. ${reason} The version from before keeps running, and you can release again.`;
+        return `This release did not happen. ${reason} The version from before keeps running, and you can release again.`;
       return failed >= 0
         ? `This request stopped. “${titles[failed]}” needs attention.`
         : "This request stopped and needs attention.";

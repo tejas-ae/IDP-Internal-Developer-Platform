@@ -228,7 +228,11 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
     )[o.state] ?? { label: "Unknown", tone: "unknown" }
   );
 }
+/** The catalog closes a release only as long as nothing was written to Git, so it never got past step 3. */
+const closedRelease = (o: Operation) =>
+  o.kind === "release" && o.state === "failed";
 export function nodeFor(o: Operation): number | null {
+  if (closedRelease(o)) return 3;
   if (o.kind === "delete")
     return (
       (
@@ -269,7 +273,8 @@ export function project(o: Operation | null, template = APPLICATION): Status[] {
     result[2] = "complete";
   // A record fills its own step. What is known about the current step stays.
   for (const step of o.recorded_steps ?? [])
-    if (result[step] === "unknown") result[step] = "complete";
+    if (result[step] === "unknown" && !(closedRelease(o) && step > 3))
+      result[step] = "complete";
   return result;
 }
 export function snapshotEvents(o: Operation): JourneyEvent[] {

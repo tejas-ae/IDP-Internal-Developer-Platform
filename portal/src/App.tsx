@@ -640,24 +640,19 @@ function WorkspaceApp({
       controller = new AbortController();
       try {
         const detail = await api.service(selected, controller.signal);
-        if (!cancelled)
-          setServices((items) =>
-            items.map((x) => (x.id === selected ? detail : x)),
-          );
-        if (detail.operation_id) {
-          const op = await api.operation(
-            detail.operation_id,
-            controller.signal,
-          );
-          if (cancelled) return;
+        const op = detail.operation_id
+          ? await api.operation(detail.operation_id, controller.signal)
+          : null;
+        if (cancelled) return;
+        // Both together, so a card never stands there without its request.
+        setServices((items) =>
+          items.map((x) => (x.id === selected ? detail : x)),
+        );
+        if (op)
           setOperations((items) => [
             ...items.filter((x) => x.service_id !== selected),
             op,
           ]);
-          setServices((items) =>
-            items.map((x) => (x.id === selected ? detail : x)),
-          );
-        }
       } catch (e) {
         if (!cancelled && !controller.signal.aborted)
           setError(
@@ -919,12 +914,24 @@ function WorkspaceApp({
           : "Request accepted. Deployment is not yet confirmed.",
     );
     try {
-      if (typeof accepted.service_id === "string") {
-        const detail = await api.service(
-          accepted.service_id,
-          AbortSignal.timeout(15000),
+      if (
+        typeof accepted.service_id === "string" &&
+        typeof accepted.operation_id === "string"
+      ) {
+        const signal = AbortSignal.timeout(15000);
+        const [detail, op] = await Promise.all([
+          api.service(accepted.service_id, signal),
+          api.operation(accepted.operation_id, signal),
+        ]);
+        setServices((xs) =>
+          xs.some((x) => x.id === detail.id)
+            ? xs.map((x) => (x.id === detail.id ? detail : x))
+            : [...xs, detail],
         );
-        setServices((xs) => [...xs.filter((x) => x.id !== detail.id), detail]);
+        setOperations((xs) => [
+          ...xs.filter((x) => x.service_id !== detail.id),
+          op,
+        ]);
         setSelected(detail.id);
       }
     } catch {
