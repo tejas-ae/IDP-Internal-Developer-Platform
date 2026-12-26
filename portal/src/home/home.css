@@ -416,9 +416,12 @@
   border-left: 1px solid var(--hair);
 }
 .home .legend li {
+  display: grid;
+  grid-template-rows: auto 0fr;
   border-bottom: 1px solid var(--hair);
   border-left: 2px solid transparent;
   transition:
+    grid-template-rows var(--calm) var(--ease),
     border-color var(--calm) var(--ease),
     background-color var(--calm) var(--ease);
 }
@@ -437,19 +440,30 @@
   font-size: 0.75rem;
   font-weight: 600;
 }
+/* Only the current one is open. The others are there without any height, and nobody reads them out. */
 .home .legend p {
-  display: none;
-  padding: 0 18px 18px 34px;
+  min-height: 0;
+  padding: 0 18px 0 34px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    padding var(--calm) var(--ease),
+    opacity var(--calm) var(--ease),
+    visibility var(--calm);
   color: var(--ink-2);
   font-size: 0.875rem;
   line-height: 1.5;
 }
 .home .legend .current {
+  grid-template-rows: auto 1fr;
   border-left-color: var(--active);
   background: color-mix(in srgb, var(--active) 7%, transparent);
 }
 .home .legend .current p {
-  display: block;
+  padding-bottom: 18px;
+  opacity: 1;
+  visibility: visible;
 }
 
 /* Ink */
@@ -998,10 +1012,6 @@
   }
   .home .seen .bars i {
     animation: reach 1s var(--ease) backwards;
-  }
-  .home .studio .drawing,
-  .home .legend .current p {
-    animation: appear var(--calm) var(--ease);
   }
   /* Pause stops everything that moves, also the lines. */
   .home .playing .wire.on:not(.stop) {

@@ -14,7 +14,7 @@ import {
   textHint,
 } from "./templates";
 import type { Draft, Settings, Template, TemplateInput } from "./templates";
-import { Badge, Modal } from "./ui";
+import { Badge, Modal, Swap } from "./ui";
 
 export type RequestKind = "new" | "release" | "delete";
 export type RequestDraft = {
@@ -132,8 +132,10 @@ export function RequestDialog({
   const [chosenTeam, setTeam] = useState("");
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Each step replaces the last one, so the keyboard continues at its beginning.
-    body.current?.querySelector<HTMLElement>("[data-first]")?.focus();
+    // Each step replaces the last one, so the keyboard continues at its beginning. The last one is still leaving.
+    body.current
+      ?.querySelector<HTMLElement>(".present [data-first]")
+      ?.focus({ preventScroll: true });
   }, [step]);
   // A membership can end while the form is open.
   const team = teams.includes(chosenTeam) ? chosenTeam : (teams[0] ?? "");
@@ -182,106 +184,108 @@ export function RequestDialog({
                 </li>
               ))}
             </ol>
-            {step === 0 || !template ? (
-              <ul className="template-list" aria-label="Kinds of services">
-                {templates.map((t, i) => (
-                  <li key={t.name}>
-                    <button
-                      className="template-choice"
-                      data-first={i === 0 ? "" : undefined}
-                      onClick={() => choose(t)}
+            <Swap id={`${step}`}>
+              {step === 0 || !template ? (
+                <ul className="template-list" aria-label="Kinds of services">
+                  {templates.map((t, i) => (
+                    <li key={t.name}>
+                      <button
+                        className="template-choice"
+                        data-first={i === 0 ? "" : undefined}
+                        onClick={() => choose(t)}
+                      >
+                        <TemplateMark name={t.name} />
+                        <span>
+                          <strong>{t.title}</strong>
+                          <span>{t.summary}</span>
+                          <small>{t.cost}</small>
+                        </span>
+                        <ArrowRight size={18} strokeWidth={1.6} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : step === 1 ? (
+                <div className="form-fields">
+                  <p className="chosen-template">
+                    <TemplateMark name={template.name} />
+                    <strong>{template.title}</strong>
+                  </p>
+                  <label>
+                    Service name
+                    <input
+                      data-first=""
+                      value={name}
+                      onChange={(e) =>
+                        setName(e.target.value.trim().toLowerCase())
+                      }
+                      placeholder="e.g. inventory"
+                      maxLength={40}
+                    />
+                    <small>
+                      2 to 40 lowercase letters, digits or hyphens. Start with a
+                      letter.
+                    </small>
+                  </label>
+                  <label>
+                    Owner team
+                    <select
+                      value={team}
+                      onChange={(e) => setTeam(e.target.value)}
                     >
-                      <TemplateMark name={t.name} />
-                      <span>
-                        <strong>{t.title}</strong>
-                        <span>{t.summary}</span>
-                        <small>{t.cost}</small>
-                      </span>
-                      <ArrowRight size={18} strokeWidth={1.6} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : step === 1 ? (
-              <div className="form-fields">
-                <p className="chosen-template">
-                  <TemplateMark name={template.name} />
-                  <strong>{template.title}</strong>
-                </p>
-                <label>
-                  Service name
-                  <input
-                    data-first=""
-                    value={name}
-                    onChange={(e) =>
-                      setName(e.target.value.trim().toLowerCase())
-                    }
-                    placeholder="e.g. inventory"
-                    maxLength={40}
-                  />
-                  <small>
-                    2 to 40 lowercase letters, digits or hyphens. Start with a
-                    letter.
-                  </small>
-                </label>
-                <label>
-                  Owner team
-                  <select
-                    value={team}
-                    onChange={(e) => setTeam(e.target.value)}
-                  >
-                    {teams.map((slug) => (
-                      <option key={slug}>{slug}</option>
-                    ))}
-                  </select>
-                </label>
-                {template.inputs.map((field) => (
-                  <SettingField
-                    key={field.name}
-                    field={field}
-                    draft={draft}
-                    onChange={(value) =>
-                      setDraft((all) => ({ ...all, [field.name]: value }))
-                    }
-                  />
-                ))}
-                <p className="form-cost" aria-live="polite">
-                  {costText(template, settings)}
-                </p>
-              </div>
-            ) : (
-              <div className="review">
-                <h3 tabIndex={-1} data-first="">
-                  Review your request
-                </h3>
-                <dl>
-                  <dt>Service</dt>
-                  <dd>{template.title}</dd>
-                  <dt>Name</dt>
-                  <dd>{name}</dd>
-                  <dt>Team</dt>
-                  <dd>{team}</dd>
-                  <dt>Environment</dt>
-                  <dd>Development</dd>
-                  {settings &&
-                    template.inputs.map((field) => (
-                      <div key={field.name}>
-                        <dt>{field.label}</dt>
-                        <dd>{settingText(field, settings[field.name])}</dd>
-                      </div>
-                    ))}
-                  <dt>Cost</dt>
-                  <dd>{costText(template, settings)}</dd>
-                  <dt>When you remove it</dt>
-                  <dd>{template.removal}</dd>
-                </dl>
-                <p>
-                  {isOwnApp(template.name)
-                    ? "This saves your request. Your app is built and tested first. Nothing is created before it answered."
-                    : "This saves your request. Nothing is created before its exact plan has been checked."}
-                </p>
-              </div>
-            )}
+                      {teams.map((slug) => (
+                        <option key={slug}>{slug}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {template.inputs.map((field) => (
+                    <SettingField
+                      key={field.name}
+                      field={field}
+                      draft={draft}
+                      onChange={(value) =>
+                        setDraft((all) => ({ ...all, [field.name]: value }))
+                      }
+                    />
+                  ))}
+                  <p className="form-cost" aria-live="polite">
+                    {costText(template, settings)}
+                  </p>
+                </div>
+              ) : (
+                <div className="review">
+                  <h3 tabIndex={-1} data-first="">
+                    Review your request
+                  </h3>
+                  <dl>
+                    <dt>Service</dt>
+                    <dd>{template.title}</dd>
+                    <dt>Name</dt>
+                    <dd>{name}</dd>
+                    <dt>Team</dt>
+                    <dd>{team}</dd>
+                    <dt>Environment</dt>
+                    <dd>Development</dd>
+                    {settings &&
+                      template.inputs.map((field) => (
+                        <div key={field.name}>
+                          <dt>{field.label}</dt>
+                          <dd>{settingText(field, settings[field.name])}</dd>
+                        </div>
+                      ))}
+                    <dt>Cost</dt>
+                    <dd>{costText(template, settings)}</dd>
+                    <dt>When you remove it</dt>
+                    <dd>{template.removal}</dd>
+                  </dl>
+                  <p>
+                    {isOwnApp(template.name)
+                      ? "This saves your request. Your app is built and tested first. Nothing is created before it answered."
+                      : "This saves your request. Nothing is created before its exact plan has been checked."}
+                  </p>
+                </div>
+              )}
+            </Swap>
           </>
         )}
       </div>

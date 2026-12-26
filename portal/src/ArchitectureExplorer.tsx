@@ -17,6 +17,7 @@ import {
 } from "./architectureModel";
 import type { ArchitectureMode } from "./architectureModel";
 import { isApplication } from "./templates";
+import { Glide, Swap } from "./ui";
 
 const perspectives: [ArchitectureMode, string][] = [
   ["systems", "Systems"],
@@ -265,132 +266,141 @@ export function ArchitectureExplorer({
           className="panel architecture-inspector"
           aria-label="Component inspector"
         >
-          <span className="inspector-step">{node.group}</span>
-          <h2 ref={inspector} tabIndex={-1}>
-            {node.title}
-          </h2>
-          {edge && (
-            <p className="architecture-warning">
-              Selected relation: {edge.label}. This is a design relationship.
-            </p>
-          )}
-          <h3>{mode === "trust" ? "Authority boundary" : "Responsibility"}</h3>
-          <p>{mode === "trust" ? node.boundary : node.role}</p>
-          {mode !== "trust" && (
-            <>
-              <h3>Authority boundary</h3>
-              <p>{node.boundary}</p>
-            </>
-          )}
-          <p className="architecture-warning">
-            <ShieldCheck size={15} />
-            {node.limit}
-          </p>
-          {mode === "resources" && node.id !== "service" ? (
-            <dl className="control-facts">
-              <dt>Native identifier</dt>
-              <dd>Unavailable</dd>
-              <dt>Owner binding</dt>
-              <dd>Unverified</dd>
-              <dt>Current presence</dt>
-              <dd>Not supplied by this API</dd>
-            </dl>
-          ) : null}
-          {sourceFor(!demo) && (
-            <a
-              className="link"
-              href={architectureGuide(node)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Read component guide <ArrowUpRight size={13} />
-            </a>
-          )}
-          <details className="fold">
-            <summary>What is recorded about it</summary>
-            {service && (
-              <>
+          <Glide>
+            <Swap id={`${mode}:${node.id}:${relation}`}>
+              <div className="inspected">
+                <span className="inspector-step">{node.group}</span>
+                <h2 ref={inspector} tabIndex={-1}>
+                  {node.title}
+                </h2>
+                {edge && (
+                  <p className="architecture-warning">
+                    Selected relation: {edge.label}. This is a design
+                    relationship.
+                  </p>
+                )}
                 <h3>
-                  {demo ? "Illustrative catalog context" : "Catalog context"}
+                  {mode === "trust" ? "Authority boundary" : "Responsibility"}
                 </h3>
-                <dl className="control-facts">
-                  <dt>Owner team</dt>
-                  <dd>{service.team}</dd>
-                  <dt>Desired generation</dt>
-                  <dd>g{service.generation}</dd>
-                  <dt>Selected request</dt>
-                  <dd>
-                    {request
-                      ? `${request.kind} · g${request.generation}`
-                      : "Not loaded"}
-                  </dd>
-                </dl>
-              </>
-            )}
-            {mode !== "resources" && (
-              <>
-                <h3>Related saved workflow records</h3>
-                <p className="muted small">
-                  These are dated records mapped to this conceptual step. They
-                  do not prove that every named system ran or that its
-                  permissions are effective.
+                <p>{mode === "trust" ? node.boundary : node.role}</p>
+                {mode !== "trust" && (
+                  <>
+                    <h3>Authority boundary</h3>
+                    <p>{node.boundary}</p>
+                  </>
+                )}
+                <p className="architecture-warning">
+                  <ShieldCheck size={15} />
+                  {node.limit}
                 </p>
-                {related.slice(0, 4).map((event) => (
-                  <div className="architecture-record" key={event.id}>
-                    <strong>{event.title}</strong>
-                    <time dateTime={event.time}>{event.time}</time>
-                    <p>{event.detail}</p>
+                {mode === "resources" && node.id !== "service" ? (
+                  <dl className="control-facts">
+                    <dt>Native identifier</dt>
+                    <dd>Unavailable</dd>
+                    <dt>Owner binding</dt>
+                    <dd>Unverified</dd>
+                    <dt>Current presence</dt>
+                    <dd>Not supplied by this API</dd>
+                  </dl>
+                ) : null}
+                {sourceFor(!demo) && (
+                  <a
+                    className="link"
+                    href={architectureGuide(node)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Read component guide <ArrowUpRight size={13} />
+                  </a>
+                )}
+              </div>
+            </Swap>
+            <details className="fold">
+              <summary>What is recorded about it</summary>
+              {service && (
+                <>
+                  <h3>
+                    {demo ? "Illustrative catalog context" : "Catalog context"}
+                  </h3>
+                  <dl className="control-facts">
+                    <dt>Owner team</dt>
+                    <dd>{service.team}</dd>
+                    <dt>Desired generation</dt>
+                    <dd>g{service.generation}</dd>
+                    <dt>Selected request</dt>
+                    <dd>
+                      {request
+                        ? `${request.kind} · g${request.generation}`
+                        : "Not loaded"}
+                    </dd>
+                  </dl>
+                </>
+              )}
+              {mode !== "resources" && (
+                <>
+                  <h3>Related saved workflow records</h3>
+                  <p className="muted small">
+                    These are dated records mapped to this conceptual step. They
+                    do not prove that every named system ran or that its
+                    permissions are effective.
+                  </p>
+                  {related.slice(0, 4).map((event) => (
+                    <div className="architecture-record" key={event.id}>
+                      <strong>{event.title}</strong>
+                      <time dateTime={event.time}>{event.time}</time>
+                      <p>{event.detail}</p>
+                    </div>
+                  ))}
+                  {!related.length && (
+                    <p className="muted small">
+                      No related records in the supplied projection. This does
+                      not establish that no activity occurred.
+                    </p>
+                  )}
+                  {related.length > 4 && (
+                    <p className="muted small">
+                      {related.length - 4} more related records remain in the
+                      full request timeline.
+                    </p>
+                  )}
+                </>
+              )}
+              <div className="architecture-references">
+                <h3>References of the whole request</h3>
+                <p className="muted small">
+                  These belong to the selected operation as a whole. They do not
+                  establish this component's current state.
+                </p>
+                {references.map((r) => (
+                  <div key={r.id}>
+                    <small>{r.label}</small>
+                    <code>{r.value}</code>
                   </div>
                 ))}
-                {!related.length && (
+                {!references.length && (
                   <p className="muted small">
-                    No related records in the supplied projection. This does not
-                    establish that no activity occurred.
+                    No matching recorded references available.
                   </p>
                 )}
-                {related.length > 4 && (
-                  <p className="muted small">
-                    {related.length - 4} more related records remain in the full
-                    request timeline.
-                  </p>
-                )}
-              </>
-            )}
-            <div className="architecture-references">
-              <h3>References of the whole request</h3>
-              <p className="muted small">
-                These belong to the selected operation as a whole. They do not
-                establish this component's current state.
-              </p>
-              {references.map((r) => (
-                <div key={r.id}>
-                  <small>{r.label}</small>
-                  <code>{r.value}</code>
-                </div>
-              ))}
-              {!references.length && (
+              </div>
+              <div className="actions">
+                <button onClick={onEvidence} disabled={!request}>
+                  Open operation evidence
+                </button>
+                <button onClick={onTimeline} disabled={!request}>
+                  Open full timeline
+                </button>
+              </div>
+              {!demo && (
                 <p className="muted small">
-                  No matching recorded references available.
+                  {history?.operation_id === request?.id &&
+                  history?.coverage === "saved_workflow_history"
+                    ? `${history.events.length} of ${history.raw_event_count} saved events included; ${history.omitted_event_count} omitted. Read ${dateLabel(history.observed_at)}.`
+                    : "No reviewed saved history for this selection."}
                 </p>
               )}
-            </div>
-            <div className="actions">
-              <button onClick={onEvidence} disabled={!request}>
-                Open operation evidence
-              </button>
-              <button onClick={onTimeline} disabled={!request}>
-                Open full timeline
-              </button>
-            </div>
-            {!demo && (
-              <p className="muted small">
-                {history?.operation_id === request?.id &&
-                history?.coverage === "saved_workflow_history"
-                  ? `${history.events.length} of ${history.raw_event_count} saved events included; ${history.omitted_event_count} omitted. Read ${dateLabel(history.observed_at)}.`
-                  : "No reviewed saved history for this selection."}
-              </p>
-            )}
-          </details>
+            </details>
+          </Glide>
         </aside>
       </div>
     </section>

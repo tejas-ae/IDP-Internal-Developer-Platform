@@ -40,10 +40,11 @@
   --control: 38px;
   --side: 16px;
   --row: 15px;
-  /* One pace for everything that moves: it starts at once and comes to rest gently. */
-  --ease: cubic-bezier(0.22, 0.7, 0.24, 1);
-  --quick: 0.18s;
-  --calm: 0.36s;
+  /* One pace for everything that moves, like a spring: it starts softly, never jumps and comes to rest. */
+  --ease: cubic-bezier(0.3, 0, 0.15, 1);
+  --quick: 0.25s;
+  --calm: 0.55s;
+  --leave: 0.3s;
   font-family: var(--font);
   font-size: 16px;
   line-height: 1.55;
@@ -54,6 +55,33 @@
   scrollbar-gutter: stable;
   interpolate-size: allow-keywords;
   -webkit-font-smoothing: antialiased;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease: linear(
+      0,
+      0.049,
+      0.157,
+      0.285,
+      0.411,
+      0.526,
+      0.625,
+      0.707,
+      0.775,
+      0.828,
+      0.87,
+      0.903,
+      0.929,
+      0.948,
+      0.963,
+      0.974,
+      0.983,
+      0.989,
+      0.994,
+      0.997,
+      1
+    );
+  }
 }
 :root[data-theme="dark"] {
   /* True black: on an OLED screen these pixels are off. The ink stays warm. */
@@ -1538,13 +1566,13 @@ th small {
 .architecture-inspector {
   font-size: var(--text);
 }
-.architecture-inspector > * + * {
+.inspected > * + * {
   margin-top: 10px;
 }
-.architecture-inspector > .fold {
+.inspected + .fold {
   margin-top: 24px;
 }
-.architecture-inspector > h3 {
+.inspected > h3 {
   margin-top: 20px;
 }
 .architecture-inspector h3 + p {
@@ -1617,6 +1645,33 @@ th small {
 }
 .navigation-notice > * + * {
   margin-top: 12px;
+}
+
+/* A box that takes on the size of what is in it, one picture after the other. The room around it is for the
+   ring of whatever has the focus, and it is in nobody's way. */
+.glide {
+  box-sizing: content-box;
+  margin: -20px;
+  padding: 20px;
+  overflow: clip;
+  pointer-events: none;
+  transition: height var(--calm) var(--ease);
+}
+/* Margins at its edges belong to it, or the last line would be cut off. */
+.glide > div {
+  display: flow-root;
+  pointer-events: auto;
+}
+
+/* The last one lies over the next one until it is gone, and the box already has the size of the next one. */
+.swap {
+  position: relative;
+  display: flow-root;
+}
+.swap > .past {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
 }
 
 /* Dialogs */
@@ -2038,7 +2093,24 @@ kbd {
 @keyframes sink {
   to {
     opacity: 0;
-    translate: 0 6px;
+    translate: 0 8px;
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.985;
+  }
+}
+@keyframes lower {
+  from {
+    translate: 0 -100%;
+  }
+}
+@keyframes lift {
+  to {
+    translate: 0 -100%;
   }
 }
 @keyframes draw {
@@ -2075,17 +2147,26 @@ kbd {
     animation: rise 0.5s var(--ease) backwards;
     animation-delay: calc(var(--order) * 120ms + 100ms);
   }
-  .details-content > * {
-    animation: come var(--calm) var(--ease);
+  .swap > .past {
+    animation: vanish var(--leave) var(--ease) both;
+  }
+  .swap > .past + .present {
+    animation: appear var(--calm) var(--ease) backwards;
+  }
+  /* The details of a step come from the side where the step is. */
+  .details .swap > .past + .present {
+    animation-name: come;
   }
   .numbers strong,
   .event,
-  .log li,
-  .modal > :not(.modal-title) {
+  .log li {
     animation: rise var(--calm) var(--ease) backwards;
   }
+  .command-results button {
+    animation: appear var(--calm) var(--ease) backwards;
+  }
   .modal[open] {
-    animation: rise var(--calm) var(--ease);
+    animation: unfold var(--calm) var(--ease);
   }
   .modal[open]::backdrop {
     animation: appear var(--calm) var(--ease);
@@ -2094,17 +2175,21 @@ kbd {
     animation: rise var(--calm) var(--ease);
   }
   :is(.modal, .toast).leaving {
-    animation: sink 0.2s ease-in both;
+    animation: sink var(--leave) var(--ease) both;
     pointer-events: none;
   }
   .modal.leaving::backdrop {
-    animation: vanish 0.2s ease-in both;
+    animation: vanish var(--leave) var(--ease) both;
   }
 }
 
 /* From one page to the next. The bar at the top stays, and what is below it glides over. */
-.topbar {
+.topbar,
+.home > header {
   view-transition-name: bar;
+}
+:is(.topbar, .home > header) .brand {
+  view-transition-name: brand;
 }
 .demo-strip {
   view-transition-name: strip;
@@ -2113,11 +2198,24 @@ kbd {
   /* Whoever is in a hurry can go on clicking. */
   pointer-events: none;
 }
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--calm);
+  animation-timing-function: var(--ease);
+}
 ::view-transition-old(root) {
-  animation: vanish 0.12s ease-out both;
+  animation: vanish var(--leave) var(--ease) both;
 }
 ::view-transition-new(root) {
-  animation: rise 0.4s var(--ease) 0.06s both;
+  animation: rise var(--calm) var(--ease) 0.08s both;
+}
+/* The strip belongs to the demo only. It comes down with it and goes up again. */
+::view-transition-new(strip):only-child {
+  animation: lower var(--calm) var(--ease) both;
+}
+::view-transition-old(strip):only-child {
+  animation: lift var(--calm) var(--ease) both;
 }
 :root[data-moving="page"]::view-transition-old(bar),
 :root[data-moving="page"]::view-transition-old(strip) {
@@ -2129,7 +2227,7 @@ kbd {
 }
 /* From paper to black, everything changes together. */
 :root[data-moving="theme"]::view-transition-new(root) {
-  animation: appear 0.42s var(--ease) both;
+  animation: appear var(--calm) var(--ease) both;
 }
 :root[data-moving="theme"]::view-transition-old(root) {
   animation: none;
@@ -2187,16 +2285,34 @@ kbd {
     gap: 6px;
     padding: 15px var(--gutter) 40px;
     background: var(--bg);
+    opacity: 0;
+    translate: 0 -12px;
     overflow-y: auto;
+    transition:
+      opacity var(--calm) var(--ease),
+      translate var(--calm) var(--ease),
+      display var(--calm) allow-discrete;
   }
   .navigation.open {
     display: flex;
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    .navigation.open {
+      opacity: 0;
+      translate: 0 -12px;
+    }
   }
   /* The bar is a layer of its own, because it stands still between two pages. With its menu open, it comes
-     before everything else. */
-  .topbar:has(.navigation.open) {
+     before everything else, and it stays there until the menu is gone. */
+  .topbar {
     position: relative;
+    transition: z-index 0s var(--calm);
+  }
+  .topbar:has(.navigation.open) {
     z-index: 40;
+    transition-delay: 0s;
   }
   button.mobile-navigation-close {
     display: inline-flex;
