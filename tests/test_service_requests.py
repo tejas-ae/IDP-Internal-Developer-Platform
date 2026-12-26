@@ -293,6 +293,31 @@ def test_the_watch_says_each_reason_once_and_goes_on_after_a_stopped_request(com
     assert operation(asked["first"])["execution_step"] == "reconciliation_required"
 
 
+def test_the_watch_survives_a_lost_database_and_goes_on(command, monkeypatch, capsys):
+    answers = [psycopg.OperationalError("the laptop was asleep"), "Nothing is waiting."]
+
+    def step(*_):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    class Enough(Exception):
+        pass
+
+    def pause(seconds):
+        if not answers:
+            raise Enough
+
+    monkeypatch.setattr(command.module, "next_step", step)
+    with pytest.raises(Enough):
+        command.module.watch(LARGE, WEB, 10, pause)
+    said = capsys.readouterr().out
+    assert "unexpected happened: OperationalError" in said and "asleep" not in said
+    assert "Nothing is waiting." in said
+    assert "asleep" in (command.folder.parent / "watch-failure.log").read_text()
+
+
 def test_the_owner_of_a_role_is_the_service_and_not_the_secret(command):
     module = importlib.import_module("publish_service_image")
     configured = "arn:aws:iam::111122223333:role/idp-publish-" + "a" * 32

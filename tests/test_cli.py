@@ -212,8 +212,10 @@ def test_expired_session_requires_login(monkeypatch, tmp_path):
     assert "expired-test-token" not in result.output
 
 
-@pytest.mark.parametrize("command", ["release", "delete"])
-def test_lifecycle_command_preserves_key_after_lost_response(monkeypatch, tmp_path, command):
+@pytest.mark.parametrize(
+    "command,commit", [("release", ["--source-commit", "a" * 40]), ("release", []), ("delete", [])]
+)
+def test_lifecycle_command_preserves_key_after_lost_response(monkeypatch, tmp_path, command, commit):
     monkeypatch.setenv("IDP_TOKEN_FILE", str(tmp_path / "session.json"))
     main.save_session(
         {"access_token": "test-access-token", "api_url": main.api_url(), "expires_at": time.time() + 60}
@@ -237,7 +239,7 @@ def test_lifecycle_command_preserves_key_after_lost_response(monkeypatch, tmp_pa
         "keep-this-change-key",
     ]
     if command == "release":
-        args += ["--source-commit", "a" * 40]
+        args += commit
     result = CliRunner().invoke(main.app, args)
     assert result.exit_code == 1 and "keep-this-change-key" in result.output
     assert "test-access-token" not in result.output
@@ -246,6 +248,8 @@ def test_lifecycle_command_preserves_key_after_lost_response(monkeypatch, tmp_pa
         assert seen[0].method == "DELETE" and seen[0].url.params["expected_generation"] == "3"
     else:
         assert seen[0].method == "POST" and b'"expected_generation":3' in seen[0].content
+        # Without a commit, the newest checked version is released.
+        assert (b"source_commit" in seen[0].content) == bool(commit)
 
 
 def test_create_sends_the_template_and_its_settings_in_their_own_types(monkeypatch):

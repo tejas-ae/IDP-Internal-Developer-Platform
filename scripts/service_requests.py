@@ -666,6 +666,13 @@ def watch(budget, kinds, pause, wait=time.sleep):
             news = next_step(budget, kinds)
         except (NotYet, Stopped) as reason:
             news = str(reason)
+        except Exception as error:
+            # A laptop that wakes up can miss its database or network at any point. What was started then
+            # waits for a person, like everything else that stops. The next requests go on.
+            write_private(PRIVATE / "watch-failure.log", traceback.format_exc())
+            news = (
+                f"Something unexpected happened: {type(error).__name__}. Read .local/cloud/watch-failure.log"
+            )
         if news != said:
             say(news)
             said = news
