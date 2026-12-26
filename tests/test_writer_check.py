@@ -19,6 +19,7 @@ from test_runner_drain import physical_for
 from test_state_reservation import state_case
 from test_writer_barriers import setup as barriers  # noqa: F401
 
+from platform_core import publication_action
 from platform_core.delete_execution import CHECKS
 from platform_core.runner_contract import Rejected, digest
 from platform_core.runner_jobs import verify_existing_job
@@ -364,6 +365,20 @@ def test_a_lost_policy_reply_is_settled_by_reading_in_the_same_run(world):
         api.put = lost
     writer_proof(world.check())
     assert world.writes() == COMPLETE
+
+
+def test_an_answer_that_came_too_late_is_asked_for_again(world, monkeypatch):
+    """An answer of AWS once took a minute. The block was in place, and still the removal stopped."""
+    late = []
+
+    def fresh(timestamp, now):
+        if world.s["p_api"].writes and not late:
+            late.append(timestamp)
+            raise Rejected("delete_guard_stale_observation")
+
+    monkeypatch.setattr(publication_action, "fresh", fresh)
+    writer_proof(world.check())
+    assert late and world.writes() == COMPLETE
 
 
 @pytest.mark.parametrize(

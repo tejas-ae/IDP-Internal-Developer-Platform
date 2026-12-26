@@ -88,7 +88,8 @@ def _send(arguments):
         env=environment,
         capture_output=True,
         text=True,
-        timeout=60,
+        # A question that is not answered soon is asked again. A change gets the time that it needs.
+        timeout=20 if arguments[1].startswith(READS) else 60,
         check=False,
     )
     if result.returncode:
@@ -477,6 +478,12 @@ def run_check(parts, *, clock=time.monotonic, sleep=time.sleep, now=lambda: date
             return all(call() for call in calls)
         except (AwsFailure, subprocess.TimeoutExpired) as error:
             parts.progress("block not confirmed yet: " + str(getattr(error, "code", "timeout")))
+            return False
+        except Rejected as error:
+            # One slow answer makes a whole reading too old. Nothing was decided with it, so read again.
+            if str(error) != "delete_guard_stale_observation":
+                raise
+            parts.progress("block not confirmed yet: the last reading took too long")
             return False
 
     require(parts.lock.acquire() is True, "writer_check_state_lock_is_unresolved")
