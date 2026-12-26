@@ -14,11 +14,9 @@ from platform_core.ci_contract import identity_receipt
 from platform_core.publication import build_request, validate_candidate
 from platform_core.runner_contract import Rejected
 
-REQUIRED_CHECKS = {
+PUBLISHED = {
     "signed_github_execution_verified",
     "exact_source_checks_already_passed",
-    "linux_amd64_nonroot_image",
-    "tested_image_matches_selected_request",
     "exact_aws_publisher_role",
     "owned_immutable_repository",
     "iam_administration_denied",
@@ -30,6 +28,9 @@ REQUIRED_CHECKS = {
     "registry_manifest_digest_matches",
     "registry_image_is_the_tested_image",
 }
+REQUIRED_CHECKS = PUBLISHED | {"linux_amd64_nonroot_image", "tested_image_matches_selected_request"}
+# An app of a developer was built and tested by another job. This one compares, and never starts it.
+APP_CHECKS = PUBLISHED | {"linux_amd64_image", "app_build_run_verified", "app_image_is_the_tested_one"}
 
 
 class GithubReader:
@@ -156,10 +157,11 @@ def verify_selected_build(selected, reader, trust):
     if digest != record["digest"]:
         raise Rejected("build_artifact_archive_digest_changed")
     receipt, receipt_sha = decode_receipt(data)
+    app = selected.get("app")
     if (
         type(receipt.get("generation")) is not int
         or receipt.get("mode") != "publish"
-        or receipt.get("checks") != {k: True for k in REQUIRED_CHECKS}
+        or receipt.get("checks") != dict.fromkeys(APP_CHECKS if app else REQUIRED_CHECKS, True)
         or any(type(v) is not bool for v in receipt["checks"].values())
     ):
         raise Rejected("publication_checks_incomplete")
@@ -185,7 +187,18 @@ def verify_selected_build(selected, reader, trust):
         r"sha256:[a-f0-9]{64}", config
     ):
         raise Rejected("publisher_principal_or_image_config_changed")
-    return {
+    version = {}
+    if app:
+        # The catalog knows which build passed. Exactly that image has to be the published one.
+        version = {k: receipt.get(k) for k in ("app_repository", "app_commit", "app_run_id")}
+        if version | {"image": config} != {
+            "app_repository": app["repository"],
+            "app_commit": app["commit"],
+            "app_run_id": app["run_id"],
+            "image": app["image_config_digest"],
+        }:
+            raise Rejected("published_app_is_not_the_tested_one")
+    return version | {
         **{
             k: request[k]
             for k in [

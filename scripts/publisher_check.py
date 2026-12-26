@@ -167,13 +167,14 @@ def artifact(run, directory, kind="publication"):
     }
 
 
-def dispatch(journal, branch, mode, on_ack=None, *, journal_path=None):
+def dispatch(journal, branch, mode, on_ack=None, *, journal_path=None, more=None):
     journal_path = JOURNAL if journal_path is None else journal_path
     inputs = {
         "service_id": journal["service_id"],
         "operation_id": journal["operation_id"],
         "generation": str(journal.get("generation", 1)),
         "mode": mode,
+        **(more or {}),
     }
     journal["dispatch_pending"] = {"ref": branch, "mode": mode, "requested_at": datetime.now(UTC).isoformat()}
     write_private(journal_path, journal)
