@@ -117,22 +117,23 @@ def on_aws(pool) -> list[dict]:
     return _rows(pool, ON_AWS)
 
 
-def _show(pool, operation_id, step, states):
+def _show(pool, operation_id, step, states) -> bool:
     with pool.connection() as connection:
-        connection.execute(
+        changed = connection.execute(
             "UPDATE catalog.operations SET execution_step = %s WHERE id = %s AND state = ANY(%s)",
             (step, operation_id, states),
         )
+        return changed.rowcount == 1
 
 
-def begin(pool, operation_id: str) -> None:
-    """Show in the portal that the work has started. The workflow takes over from here."""
-    _show(pool, operation_id, "preparing", ["accepted"])
+def begin(pool, operation_id: str) -> bool:
+    """Show in the portal that the work has started, and take the request. False if it was cancelled."""
+    return _show(pool, operation_id, "preparing", ["accepted"])
 
 
-def begin_build(pool, operation_id: str) -> None:
+def begin_build(pool, operation_id: str) -> bool:
     """Show in the portal that the app of a developer is being built and tested. Nothing was created yet."""
-    _show(pool, operation_id, "building", ["accepted"])
+    return _show(pool, operation_id, "building", ["accepted"])
 
 
 def wait_again(pool, operation_id: str) -> None:

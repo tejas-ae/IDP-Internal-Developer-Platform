@@ -266,7 +266,8 @@ def tested(request, inputs, settings, again=False):
             raise NotYet(f"{name(request)}: its last build gave no result. It is tried again within an hour.")
         else:
             say(f"{name(request)}: building commit {commit[:12]} of {inputs['repository']} on GitHub")
-            begin_build(pool, request["operation_id"])
+            if not begin_build(pool, request["operation_id"]):
+                raise NotYet(f"{name(request)} was cancelled.")
             try:
                 run = own_app.build(pool, request, inputs, commit)
             except own_app.NotAccepted:
@@ -375,9 +376,11 @@ def from_template(request):
 
 def carry_out(request, folder, source, settings, catalog_identity, app):
     """Create one service, show in the portal that it started and, if it comes to that, that it stopped."""
-    folder.mkdir(parents=True, mode=0o700)
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
-        begin(pool, request["operation_id"])
+        # From here on, the developer can no longer cancel the request.
+        if not begin(pool, request["operation_id"]):
+            raise NotYet(f"{name(request)} was cancelled.")
+        folder.mkdir(parents=True, mode=0o700)
         started = time.monotonic()
         try:
             if request["template"] in WEB:

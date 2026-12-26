@@ -1139,3 +1139,29 @@ def test_a_wrong_repository_is_told_right_away(client, headers, inputs, reason):
     body = {"team": "demo-team", "name": "app-" + uuid4().hex[:8], "template": "own-app", "inputs": inputs}
     answer = client.post("/v1/services", json=body, headers=headers | {"Idempotency-Key": uuid4().hex})
     assert answer.status_code == 422 and reason in answer.json()["detail"]
+
+
+@pytest.mark.parametrize("template", KINDS)
+def test_a_cancelled_request_is_never_started(command, github, ask, client, headers, operation, template):
+    """The developer cancels in the moment between the look of the watch and the start of its work."""
+    asked = ask("mine", template=template, **({"inputs": APP} if template == "own-app" else {}))
+    look = command.module.look
+
+    def then_cancel(settings):
+        seen = look(settings)
+        answer = client.delete(
+            f"/v1/services/{asked['service_id']}?expected_generation=1",
+            headers=headers | {"Idempotency-Key": uuid4().hex},
+        )
+        assert answer.status_code == 202 and answer.json()["state"] == "cancelled"
+        return seen
+
+    command.module.look = then_cancel
+    try:
+        with pytest.raises(command.module.NotYet, match="was cancelled"):
+            command.module.next_step(LARGE, KINDS)
+    finally:
+        command.module.look = look
+    assert command.steps == [] and not command.folder.exists()
+    assert operation(asked)["state"] == "cancelled"
+    assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
