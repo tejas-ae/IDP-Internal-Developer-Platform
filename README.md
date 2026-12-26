@@ -117,6 +117,7 @@ flowchart TB
     Browser["Portal OIDC client"] --> API["API · team authorization"]
     CLI["CLI OIDC client"] --> API
     API --> Catalog[("Catalog · restricted application role")]
+    Foreign["GitHub Actions · build of a developer's app, no identity at all"] -->|Image, compared by checksum| GH
     GH["GitHub Actions · repository and main-branch trust"] -->|AWS OIDC| Publisher["Service publisher identity"]
     Publisher --> ECR["Service ECR repository"]
     Job["Scoped job on EKS"] -->|EKS Pod Identity| Runner["Service infrastructure identity"]
@@ -125,7 +126,7 @@ flowchart TB
     Argo["Argo CD · separate read access"] -->|Read desired revision| Git
 ```
 
-[Browser identity](docs/PORTAL_CONNECTION.md) · [Image publisher permissions](docs/IMAGE_PUBLICATION.md) · [Runner permissions](docs/RUNNER_PERMISSIONS.md) · [Git publication and recovery](docs/GIT_PUBLICATION.md)
+[Browser identity](docs/PORTAL_CONNECTION.md) · [Code of a developer](docs/OWN_APPS.md#what-keeps-this-safe) · [Image publisher permissions](docs/IMAGE_PUBLICATION.md) · [Runner permissions](docs/RUNNER_PERMISSIONS.md) · [Git publication and recovery](docs/GIT_PUBLICATION.md)
 
 ### 4. Application traffic on AWS
 
