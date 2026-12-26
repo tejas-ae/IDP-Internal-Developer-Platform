@@ -750,3 +750,25 @@ def test_the_audit_refuses_an_incomplete_list(removed):
     removed.aws = lambda args: {**aws(args), "NextToken": "more"}
     with pytest.raises(Rejected, match="removal_audit_list_is_incomplete"):
         removed.audit()
+
+
+def test_a_secret_that_somebody_forgot_is_found_by_its_label(monkeypatch):
+    from types import SimpleNamespace
+
+    from platform_core import removal_audit
+
+    asked = []
+
+    def kube(arguments, **_):
+        asked.append(arguments)
+        listed = f"database-1 u-1 {SID}\ndatabase-2 u-2 {OTHER}\n"
+        return SimpleNamespace(stdout=listed if "secrets" in arguments else '{"items": []}')
+
+    monkeypatch.setattr(removal_audit, "kube", kube)
+    audit = object.__new__(removal_audit.RemovalAudit)
+    audit.selection, audit.objects = {"kubernetes": []}, removal_audit.cluster_objects
+    audit.marks = (SID, SID.replace("-", "")[:16])
+    assert audit.cluster_left() == ["Secret/idp-apps/database-1"]
+    # What is inside of a Secret is never asked for.
+    [query] = [arguments[-1] for arguments in asked if "secrets" in arguments]
+    assert query.startswith("jsonpath=") and ".data" not in query

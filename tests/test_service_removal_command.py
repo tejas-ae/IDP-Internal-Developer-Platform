@@ -124,11 +124,13 @@ def service(database, created, before, shared_reservation_case, monkeypatch, tmp
     }.items():
         monkeypatch.setattr(command, name, value)
     monkeypatch.setattr(command.publisher, "api", lambda *args: world.github(*args))
-    monkeypatch.setattr(
-        removal_audit,
-        "kube",
-        lambda args, name: SimpleNamespace(stdout=json.dumps({"items": list(world.objects.values())})),
-    )
+
+    def kube(args, name):
+        # The secrets are listed on their own, as plain lines. This service never used a database.
+        listed = "" if "secrets" in args else json.dumps({"items": list(world.objects.values())})
+        return SimpleNamespace(stdout=listed)
+
+    monkeypatch.setattr(removal_audit, "kube", kube)
     # The pauses are for real AWS delays. Their order is checked in the tests of the single steps.
     monkeypatch.setattr("platform_core.service_removal.IAM_SECONDS", 0)
     monkeypatch.setattr("platform_core.service_removal.POLL_SECONDS", 0)

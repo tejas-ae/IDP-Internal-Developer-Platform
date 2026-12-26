@@ -8,7 +8,7 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
-from platform_core.cloud_delivery import kube
+from platform_core.cloud_delivery import APPS, kube
 from platform_core.deletion_inventory import checksum, object_pin, require
 from platform_core.parallel import together
 
@@ -49,9 +49,31 @@ CURRENT_TABLES = {"services", "outbox"}
 PROGRESS = {"state", "execution_step", "workflow_run_id", "workflow_namespace", "finished_at", "result"}
 
 
+# A Secret is found by its label. What is inside stays in the cluster.
+SECRETS = (
+    '{range .items[*]}{.metadata.name} {.metadata.uid} {.metadata.labels.idp\\.local/service-id}{"\\n"}{end}'
+)
+
+
 def cluster_objects():
     found = kube(["get", ",".join(KINDS), "--all-namespaces", "-o", "json"], name="removal-audit")
-    return json.loads(found.stdout)["items"]
+    listed = kube(
+        ["get", "secrets", "-n", APPS, "-l", "idp.local/service-id", "-o", "jsonpath=" + SECRETS],
+        name="removal-audit-secrets",
+    )
+    secrets = [
+        {
+            "kind": "Secret",
+            "metadata": {
+                "name": name,
+                "namespace": APPS,
+                "uid": uid,
+                "labels": {"idp.local/service-id": service},
+            },
+        }
+        for name, uid, service in map(str.split, listed.stdout.splitlines())
+    ]
+    return json.loads(found.stdout)["items"] + secrets
 
 
 class RemovalAudit:
