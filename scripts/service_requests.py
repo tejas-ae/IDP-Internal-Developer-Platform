@@ -133,7 +133,7 @@ class PortalSession(release.Session):
             self.journal.update(app=own | {"commit": first["app"]["commit"]}, app_run=first["app"]["run_id"])
         self.save()
 
-    def unhealthy(self):
+    def unhealthy(self, code):
         """Why the new version does not work, for its developer. Not knowing it does not stop the way back."""
         pods, told, mine = [], [], str(self.journal["generation"])
         with contextlib.suppress(RuntimeError, ValueError, subprocess.SubprocessError):
@@ -143,7 +143,8 @@ class PortalSession(release.Session):
                 if pod["metadata"].get("annotations", {}).get("idp.local/generation") == mine
             ]
             told = told_about(pods)
-        return why(pods, told, self.ready_path(), self.journal.get("app", {}).get("memory", "96"))
+        memory = self.journal.get("app", {}).get("memory", "96")
+        return why(pods, told, self.ready_path(), memory, outside=code.startswith("public_route"))
 
     async def finish_version(self):
         """Tell the waiting workflow about the proof. What the catalog then records is the result."""
@@ -594,9 +595,9 @@ def new_version(session, request, source):
     asyncio.run(session.finish_version())
 
 
-def give_up(pool, session):
+def give_up(pool, session, code):
     """The new version runs and is not healthy: close its release, and ask for the last good one."""
-    reason = session.unhealthy()
+    reason = session.unhealthy(code)
     if not return_release(pool, session.op, reason):
         return None
     with contextlib.suppress(Exception):
@@ -655,7 +656,11 @@ def release_service(request, settings):
             if session.state()["state"] == "succeeded":
                 # Only the last answer was late. The catalog has the result.
                 pass
-            elif isinstance(error, NotHealthy) and not returning and (unhealthy := give_up(pool, session)):
+            elif (
+                isinstance(error, NotHealthy)
+                and not returning
+                and (unhealthy := give_up(pool, session, str(error)))
+            ):
                 # Both requests are on record now. The second one follows below.
                 pass
             elif close_release(

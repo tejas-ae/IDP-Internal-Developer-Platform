@@ -21,8 +21,11 @@ def gave_up(deployment):
     )
 
 
-def why(pods, told, path, memory):
-    """One sentence for the developer. The Pods say how a container ended, the events what its checks got."""
+def why(pods, told, path, memory, outside=False):
+    """One sentence for the developer. The Pods say how a container ended, the events what its checks got.
+
+    `outside` says that the cluster was content, and only the public address did not answer.
+    """
     states = [
         state
         for pod in pods
@@ -47,4 +50,6 @@ def why(pods, told, path, memory):
         return f"Nothing answered on port {PORT}."
     if "deadline exceeded" in told or "Client.Timeout" in told:
         return f"GET {path} did not answer within 3 seconds."
+    if outside:
+        return "It runs in the cluster, but its public address did not answer."
     return "It did not become healthy in time."

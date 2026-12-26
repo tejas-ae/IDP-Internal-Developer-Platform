@@ -140,6 +140,13 @@ def test_the_developer_reads_what_went_wrong(pods, told, sentence):
     assert said == sentence and "10.0.0.7" not in said
 
 
+def test_a_version_that_only_its_address_does_not_reach():
+    healthy = [container({"running": {}})]
+    assert why(healthy, [], "/", "256", outside=True).startswith("It runs in the cluster, but its public")
+    # What the cluster noted says more than that.
+    assert "answered 502" in why(healthy, ["statuscode: 502"], "/", "256", outside=True)
+
+
 @pytest.fixture
 def proven(monkeypatch):
     monkeypatch.syspath_prepend("scripts")

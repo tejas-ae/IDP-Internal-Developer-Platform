@@ -1279,9 +1279,9 @@ def test_a_way_back_that_stops_is_continued(command, own, release, operation, mo
     command.unhealthy = {2}
     give_up = command.module.give_up
 
-    def then_fail(pool, session):
+    def then_fail(*what):
         command.fail = step
-        return give_up(pool, session)
+        return give_up(*what)
 
     monkeypatch.setattr(command.module, "give_up", then_fail)
     with pytest.raises(command.module.Stopped, match="The last good version is not back yet.*continues"):
