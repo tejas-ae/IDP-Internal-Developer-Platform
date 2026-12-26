@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc --noEmit && tsc --noEmit -p qa/tsconfig.json && vite build",
-    "build:public": "VITE_OIDC_URL= VITE_OIDC_REALM= VITE_OIDC_CLIENT_ID= npm run build",
+    "build:public": "VITE_OIDC_URL= VITE_OIDC_REALM= VITE_OIDC_CLIENT_ID= vite build",
     "qa:records": "vite --config qa/vite.config.ts",
     "test": "vitest run",
     "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
