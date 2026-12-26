@@ -21,6 +21,7 @@ from uuid import UUID, uuid5
 
 import httpx
 
+from platform_core.cloud_bootstrap import signed_in_run
 from platform_core.delete_execution import CHECKS
 from platform_core.deletion_inventory import checksum, object_pin, of_verified_builds, require
 from platform_core.local_manifests import service_name
@@ -83,7 +84,7 @@ def _send(arguments):
     environment.update(
         AWS_MAX_ATTEMPTS="1", AWS_RETRY_MODE="standard", AWS_PAGER="", AWS_CLI_AUTO_PROMPT="off"
     )
-    result = subprocess.run(
+    result = signed_in_run(
         ["aws", *arguments, "--region", "us-east-1", "--output", "json", "--no-cli-pager"],
         env=environment,
         capture_output=True,
@@ -105,7 +106,7 @@ class KubectlReader:
         self.prefix = list(prefix)
 
     def get(self, path, follow_redirects=False):
-        result = subprocess.run(
+        result = signed_in_run(
             [*self.prefix, "get", "--raw", path], capture_output=True, text=True, timeout=30, check=False
         )
         return httpx.Response(

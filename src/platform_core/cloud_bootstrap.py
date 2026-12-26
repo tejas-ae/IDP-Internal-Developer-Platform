@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -38,8 +39,28 @@ def write_private(path: Path, data: dict | str) -> None:
     path.chmod(0o600)
 
 
+def signed_in_run(args: list[str], *, wait=time.sleep, **options):
+    """Run a program that uses the operator's login, and start it again if only the login was in the way.
+
+    The login is renewed every quarter of an hour. Programs that start in the same moment all renew it, and
+    AWS refuses some of them. Such a program ends before it has sent its own request. Starting it again is
+    therefore safe, also for a change.
+    """
+    for pause in (1, 2, 4):
+        result = subprocess.run(args, **options)
+        said = (
+            result.stderr
+            if isinstance(result.stderr, str)
+            else (result.stderr or b"").decode(errors="replace")
+        )
+        if not result.returncode or "CreateOAuth2Token" not in said:
+            return result
+        wait(pause)
+    return subprocess.run(args, **options)
+
+
 def run(args: list[str], *, env: dict | None = None, name: str, allowed: tuple = (0,)) -> str:
-    result = subprocess.run(args, cwd=ROOT, env=env, capture_output=True, text=True, timeout=180, check=False)
+    result = signed_in_run(args, cwd=ROOT, env=env, capture_output=True, text=True, timeout=180, check=False)
     write_private(PRIVATE / f"{name}.log", result.stdout + result.stderr)
     if result.returncode not in allowed:
         raise RuntimeError(f"{name} failed; inspect its private log. No raw AWS output is displayed.")

@@ -15,7 +15,7 @@ import httpx
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from platform_core.cloud_bootstrap import PRIVATE, ROOT, write_private
+from platform_core.cloud_bootstrap import PRIVATE, ROOT, signed_in_run, write_private
 from platform_core.cloud_foundation import committed, serialized
 from platform_core.cloud_system_network import PREFIX, check_policies
 from platform_core.git_delivery import branch_name, oid
@@ -41,7 +41,7 @@ def inputs():
 
 def kube(args, *, value=None, name="delivery", check=True, timeout=60):
     prefix = [part for part in PREFIX if not part.startswith("--request-timeout=")]
-    result = subprocess.run(
+    result = signed_in_run(
         prefix + ["--request-timeout=" + str(max(1, timeout - 5)) + "s"] + args,
         input=json.dumps(value) if value is not None else None,
         capture_output=True,

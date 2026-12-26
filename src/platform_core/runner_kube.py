@@ -1,12 +1,11 @@
 """Submit approved Jobs once; observers reconnect without deleting writers."""
 
 import json
-import subprocess
 import time
 from copy import deepcopy
 from pathlib import Path
 
-from platform_core.cloud_bootstrap import write_private
+from platform_core.cloud_bootstrap import signed_in_run, write_private
 from platform_core.runner_contract import Rejected, digest
 from platform_core.runner_jobs import verify_existing_job
 
@@ -21,7 +20,7 @@ class KubeRunner:
 
     def call(self, arguments, label, *, delegated=False, allowed=False):
         prefix = self.prefix + (["--as=" + self.submitter] if delegated else [])
-        result = subprocess.run(prefix + arguments, capture_output=True, text=True, timeout=180, check=False)
+        result = signed_in_run(prefix + arguments, capture_output=True, text=True, timeout=180, check=False)
         write_private(self.directory / (label + ".log"), result.stdout + result.stderr)
         if result.returncode and not allowed:
             raise RuntimeError(label)
