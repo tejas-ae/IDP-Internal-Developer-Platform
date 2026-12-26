@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CheckCircle2, LogOut, Search } from "lucide-react";
+import { ArrowUpRight, LogOut, Search } from "lucide-react";
 import {
   apiFor,
   availableTemplates,
@@ -53,9 +53,10 @@ import { StepDetails } from "./StepDetails";
 import { TopBar } from "./TopBar";
 import { demoPath, entrance } from "./entry";
 import Login from "./login/Login";
+import { smoothly } from "./motion";
 import { useTheme } from "./theme";
 import { maker } from "./titles";
-import { Badge, Modal } from "./ui";
+import { Badge, Farewell, Modal, Toast } from "./ui";
 import { seemsHealthy } from "./health";
 import { requestSentence } from "./summary";
 import {
@@ -462,8 +463,8 @@ function WorkspaceApp({
   useEffect(() => {
     // A phone paints the edge of its screen like the top of the page.
     const [light, dark] = demo
-      ? ["#1c36c9", "#14227e"]
-      : ["#f4f5f7", "#000000"];
+      ? ["#f6e6d2", "#20150a"]
+      : ["#f2efe8", "#000000"];
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", theme === "light" ? light : dark);
@@ -690,13 +691,25 @@ function WorkspaceApp({
     setMobile(false);
     document.querySelector<HTMLButtonElement>(".mobile-menu")?.focus();
   }
-  function go(value: string) {
-    setTarget({ kind: "none" });
-    setPage(value);
-    setMobile(false);
-    window.history.replaceState(null, "", location.pathname + location.search);
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>("main h1")?.focus(),
+  /** `also` is what changes together with the page, so that nobody sees it half done. */
+  function go(value: string, also?: () => void) {
+    smoothly(
+      "page",
+      () => {
+        also?.();
+        setTarget({ kind: "none" });
+        setPage(value);
+        setMobile(false);
+        window.history.replaceState(
+          null,
+          "",
+          location.pathname + location.search,
+        );
+      },
+      () =>
+        document
+          .querySelector<HTMLElement>("main h1")
+          ?.focus({ preventScroll: true }),
     );
   }
   function select(s: Service) {
@@ -805,21 +818,22 @@ function WorkspaceApp({
   }
   /** The request of the visitor begins, and the page shows it. */
   function follow(id: string) {
-    setTarget({ kind: "none" });
-    setSelected(id);
-    window.history.replaceState(
-      null,
-      "",
-      location.pathname + location.search + "#service=" + id,
-    );
-    setSelectedOperation("");
-    setModal(null);
-    setNode(null);
-    setTab("Overview");
-    setReplayed("");
-    setPlaying(false);
-    setPage("Overview");
-    window.scrollTo({ top: 0 });
+    smoothly("page", () => {
+      setTarget({ kind: "none" });
+      setSelected(id);
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + "#service=" + id,
+      );
+      setSelectedOperation("");
+      setModal(null);
+      setNode(null);
+      setTab("Overview");
+      setReplayed("");
+      setPlaying(false);
+      setPage("Overview");
+    });
   }
   function submitInDemo(draft: RequestDraft, broken?: Broken) {
     if (modal === "new") {
@@ -937,9 +951,11 @@ function WorkspaceApp({
     clearPending();
     setSelectedOperation("");
     history.refresh();
-    setPending(null);
-    setModal(null);
-    setPage("Overview");
+    smoothly("page", () => {
+      setPending(null);
+      setModal(null);
+      setPage("Overview");
+    });
     setToast(
       modal === "delete"
         ? "Deletion saved. The status here shows when it starts and ends."
@@ -977,23 +993,17 @@ function WorkspaceApp({
     }
   }
 
-  const openJourney = (s: Service) => {
-    select(s);
-    go("Overview");
-  };
+  const openJourney = (s: Service) => go("Overview", () => select(s));
   const openStep = (index: number | null, view = "Overview") => {
     setNode(index);
     setTab(view);
   };
-  const openEvidence = () => {
-    openStep(null, "Evidence");
-    go("Overview");
-  };
-  const inspect = (o: Operation) => {
-    setSelectedOperation(o.id);
-    openStep(null);
-    go("Overview");
-  };
+  const openEvidence = () => go("Overview", () => openStep(null, "Evidence"));
+  const inspect = (o: Operation) =>
+    go("Overview", () => {
+      setSelectedOperation(o.id);
+      openStep(null);
+    });
   // The strip at the top says everything about the demo.
   const notice = demo ? null : (
     <p className={"notice" + (error ? " warning" : "")}>
@@ -1035,15 +1045,16 @@ function WorkspaceApp({
     };
   };
   function startOver() {
-    simulation.startOver();
-    setSelected("");
-    setSelectedOperation("");
-    setReplayed("");
-    setPlaying(false);
-    setNode(null);
-    setTab("Overview");
-    setModal(null);
-    go("Overview");
+    go("Overview", () => {
+      simulation.startOver();
+      setSelected("");
+      setSelectedOperation("");
+      setReplayed("");
+      setPlaying(false);
+      setNode(null);
+      setTab("Overview");
+      setModal(null);
+    });
     setToast("The demo starts from the beginning.");
   }
   const renderHistory = () => (
@@ -1112,10 +1123,11 @@ function WorkspaceApp({
             key={e.id}
             disabled={e.node === null}
             onClick={() => {
-              if (e.node !== null) setNode(e.node);
-              setTab("Activity");
-              if (page === "Activity") setPage("Overview");
-              window.scrollTo({ top: 0 });
+              smoothly("page", () => {
+                if (e.node !== null) setNode(e.node);
+                setTab("Activity");
+                if (page === "Activity") setPage("Overview");
+              });
             }}
           >
             <time dateTime={e.time}>
@@ -1382,7 +1394,7 @@ function WorkspaceApp({
             }
             copyable={demo ? null : !targetBlocked}
             linkCommits={!demo}
-            onService={select}
+            onService={(s) => smoothly("page", () => select(s))}
             onStep={(i) => openStep(i, tab)}
             onCopy={copyView}
             onRelease={
@@ -1532,11 +1544,12 @@ function WorkspaceApp({
                         <button
                           className="event"
                           key={o.id}
-                          onClick={() => {
-                            if (s) select(s);
-                            setNode(null);
-                            window.scrollTo({ top: 0 });
-                          }}
+                          onClick={() =>
+                            smoothly("page", () => {
+                              if (s) select(s);
+                              setNode(null);
+                            })
+                          }
                         >
                           <span>
                             <strong>{s?.name ?? "Service request"}</strong>
@@ -1629,11 +1642,12 @@ function WorkspaceApp({
                           : ""
                   }
                   onService={select}
-                  onRequest={() => {
-                    setSelectedOperation("");
-                    openStep(null);
-                    go("Overview");
-                  }}
+                  onRequest={() =>
+                    go("Overview", () => {
+                      setSelectedOperation("");
+                      openStep(null);
+                    })
+                  }
                   onEvidence={() => {
                     setSelectedOperation("");
                     openEvidence();
@@ -1749,181 +1763,180 @@ function WorkspaceApp({
           </a>
         </footer>
       </main>
-      {toast && (
-        <div className="toast" role="status">
-          <CheckCircle2 size={17} />
-          {toast}
-        </div>
-      )}
-      {modal === "search" && (
-        <Modal title="Jump to your workspace" onClose={() => setModal(null)}>
-          <CommandPalette
-            commands={navigationCommands(services, [
-              ...operations,
-              ...(historyPage?.items ?? []),
-            ])}
-            onSelect={(command) => {
-              if (command.service) {
+      <Farewell open={!!toast}>{toast && <Toast>{toast}</Toast>}</Farewell>
+      <Farewell open={modal !== null}>
+        {modal === "search" && (
+          <Modal title="Jump to your workspace" onClose={() => setModal(null)}>
+            <CommandPalette
+              commands={navigationCommands(services, [
+                ...operations,
+                ...(historyPage?.items ?? []),
+              ])}
+              onSelect={(command) => {
                 const destination = services.find(
                   (s) => s.id === command.service,
                 );
-                if (!destination) return;
-                select(destination);
-                if (command.operation) setSelectedOperation(command.operation);
-                setNode(null);
-                setTab("Overview");
-              }
-              go(command.page);
+                if (command.service && !destination) return;
+                go(command.page, () => {
+                  if (destination) {
+                    select(destination);
+                    if (command.operation)
+                      setSelectedOperation(command.operation);
+                    setNode(null);
+                    setTab("Overview");
+                  }
+                  setModal(null);
+                });
+              }}
+            />
+          </Modal>
+        )}
+        {modal === "account" && (
+          <Modal title={accountLabel()} onClose={() => setModal(null)}>
+            <div className="account">
+              {teams.length ? (
+                <dl className="facts">
+                  {teams.map((t) => (
+                    <div key={t.slug}>
+                      <dt>{t.slug}</dt>
+                      <dd>
+                        {t.role === "writer"
+                          ? "You may create, release and delete"
+                          : "You may look, but not change anything"}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="muted">
+                  {loading
+                    ? "Your teams are being loaded."
+                    : "You are not a member of a team yet."}
+                </p>
+              )}
+              {available.length > 1 && (
+                <div>
+                  <h3>Which catalog</h3>
+                  <div
+                    className="workspace-choices"
+                    role="group"
+                    aria-label="Catalog workspace"
+                  >
+                    {available.map((choice) => (
+                      <button
+                        key={choice}
+                        className={workspace === choice ? "chosen" : ""}
+                        disabled={busy || workspace === choice}
+                        onClick={() => {
+                          if (!busy) onWorkspaceChange(choice);
+                        }}
+                      >
+                        {choice === "aws"
+                          ? "Retained AWS · Read only"
+                          : "Local development"}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="small muted">
+                    Another catalog has its own services, history and evidence.
+                    A request that you have sent stays saved.
+                  </p>
+                </div>
+              )}
+              <p className="small muted">
+                Your session stays in the memory of this page. After a reload
+                you sign in again.
+              </p>
+              <div className="modal-actions">
+                <a className="link" href={demoPath}>
+                  Open the demo
+                </a>
+                <button onClick={() => void signOut()}>
+                  <LogOut size={16} />
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </Modal>
+        )}
+        {modal === "plan" && run && (
+          <PlanDialog
+            run={run}
+            template={templates.find((t) => t.name === run.service.template)!}
+            onApprove={() => {
+              simulation.approve(run.request.id);
               setModal(null);
             }}
+            onRefuse={() => {
+              simulation.refuse(run.request.id);
+              setModal(null);
+            }}
+            onClose={() => setModal(null)}
           />
-        </Modal>
-      )}
-      {modal === "account" && (
-        <Modal title={accountLabel()} onClose={() => setModal(null)}>
-          <div className="account">
-            {teams.length ? (
-              <dl className="facts">
-                {teams.map((t) => (
-                  <div key={t.slug}>
-                    <dt>{t.slug}</dt>
-                    <dd>
-                      {t.role === "writer"
-                        ? "You may create, release and delete"
-                        : "You may look, but not change anything"}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="muted">
-                {loading
-                  ? "Your teams are being loaded."
-                  : "You are not a member of a team yet."}
-              </p>
-            )}
-            {available.length > 1 && (
-              <div>
-                <h3>Which catalog</h3>
-                <div
-                  className="workspace-choices"
-                  role="group"
-                  aria-label="Catalog workspace"
-                >
-                  {available.map((choice) => (
-                    <button
-                      key={choice}
-                      className={workspace === choice ? "chosen" : ""}
-                      disabled={busy || workspace === choice}
-                      onClick={() => {
-                        if (!busy) onWorkspaceChange(choice);
-                      }}
-                    >
-                      {choice === "aws"
-                        ? "Retained AWS · Read only"
-                        : "Local development"}
-                    </button>
-                  ))}
-                </div>
-                <p className="small muted">
-                  Another catalog has its own services, history and evidence. A
-                  request that you have sent stays saved.
-                </p>
-              </div>
-            )}
-            <p className="small muted">
-              Your session stays in the memory of this page. After a reload you
-              sign in again.
-            </p>
-            <div className="modal-actions">
-              <a className="link" href={demoPath}>
-                Open the demo
-              </a>
-              <button onClick={() => void signOut()}>
-                <LogOut size={16} />
-                Sign out
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
-      {modal === "plan" && run && (
-        <PlanDialog
-          run={run}
-          template={templates.find((t) => t.name === run.service.template)!}
-          onApprove={() => {
-            simulation.approve(run.request.id);
-            setModal(null);
-          }}
-          onRefuse={() => {
-            simulation.refuse(run.request.id);
-            setModal(null);
-          }}
-          onClose={() => setModal(null)}
-        />
-      )}
-      {modal === "browser" && playedService && (
-        <DemoBrowser
-          played={played}
-          service={playedService}
-          onClose={() => setModal(null)}
-        />
-      )}
-      {modal === "push" && playedService && (
-        <PushDialog
-          service={playedService}
-          onClose={() => setModal(null)}
-          onPush={(everyPush, broken) =>
-            pushInDemo(playedService.id, everyPush, broken)
-          }
-        />
-      )}
-      {modal === "release" && !pending && service && (
-        <ReleaseDialog
-          service={service}
-          earlier={earlier}
-          pushed={waiting?.push.commit}
-          demo={demo}
-          busy={busy}
-          error={formError}
-          allowed={maySubmit(service.team)}
-          onClose={() => setModal(null)}
-          onRelease={(broken) =>
-            demo
-              ? submitInDemo(unchanged(service), broken)
-              : submit(unchanged(service))
-          }
-        />
-      )}
-      {modal === "delete" && !pending && service && (
-        <DeleteDialog
-          service={service}
-          unstarted={isCancellable(currentOperation)}
-          template={templates.find((t) => t.name === service.template)}
-          demo={demo}
-          busy={busy}
-          error={formError}
-          allowed={maySubmit(service.team)}
-          onClose={() => setModal(null)}
-          onDelete={() => submit(unchanged(service))}
-        />
-      )}
-      {(modal === "new" ||
-        ((modal === "release" || modal === "delete") && pending)) && (
-        <RequestDialog
-          kind={modal}
-          demo={demo}
-          templates={templates}
-          teams={teams.filter((t) => t.role === "writer").map((t) => t.slug)}
-          pending={pending}
-          busy={busy}
-          error={formError}
-          suggestion={demo ? freeName(services) : ""}
-          maySubmit={maySubmit}
-          onClose={() => setModal(null)}
-          onSubmit={submit}
-        />
-      )}
+        )}
+        {modal === "browser" && playedService && (
+          <DemoBrowser
+            played={played}
+            service={playedService}
+            onClose={() => setModal(null)}
+          />
+        )}
+        {modal === "push" && playedService && (
+          <PushDialog
+            service={playedService}
+            onClose={() => setModal(null)}
+            onPush={(everyPush, broken) =>
+              pushInDemo(playedService.id, everyPush, broken)
+            }
+          />
+        )}
+        {modal === "release" && !pending && service && (
+          <ReleaseDialog
+            service={service}
+            earlier={earlier}
+            pushed={waiting?.push.commit}
+            demo={demo}
+            busy={busy}
+            error={formError}
+            allowed={maySubmit(service.team)}
+            onClose={() => setModal(null)}
+            onRelease={(broken) =>
+              demo
+                ? submitInDemo(unchanged(service), broken)
+                : submit(unchanged(service))
+            }
+          />
+        )}
+        {modal === "delete" && !pending && service && (
+          <DeleteDialog
+            service={service}
+            unstarted={isCancellable(currentOperation)}
+            template={templates.find((t) => t.name === service.template)}
+            demo={demo}
+            busy={busy}
+            error={formError}
+            allowed={maySubmit(service.team)}
+            onClose={() => setModal(null)}
+            onDelete={() => submit(unchanged(service))}
+          />
+        )}
+        {(modal === "new" ||
+          ((modal === "release" || modal === "delete") && pending)) && (
+          <RequestDialog
+            kind={modal}
+            demo={demo}
+            templates={templates}
+            teams={teams.filter((t) => t.role === "writer").map((t) => t.slug)}
+            pending={pending}
+            busy={busy}
+            error={formError}
+            suggestion={demo ? freeName(services) : ""}
+            maySubmit={maySubmit}
+            onClose={() => setModal(null)}
+            onSubmit={submit}
+          />
+        )}
+      </Farewell>
     </div>
   );
 }
