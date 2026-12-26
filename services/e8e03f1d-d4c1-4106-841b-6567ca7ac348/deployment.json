@@ -1,0 +1,159 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "annotations": {
+      "idp.local/app-commit": "766065e7365ea1aeaf2b32dca456e4b029258ee1",
+      "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
+      "idp.local/generation": "1",
+      "idp.local/image-digest": "sha256:484bc8e693ad69d06c565b51ff1101f58a5b2d0e3def68edde9ab352a91b76bc",
+      "idp.local/operation-id": "8124a385-ad1c-4d1a-b485-6aad234a5f0a",
+      "idp.local/source-commit": "9e35333226c094252312424e37ef5fcd771ca0b1"
+    },
+    "labels": {
+      "app.kubernetes.io/name": "svc-e8e03f1dd4c14106841b6567ca7ac348",
+      "idp.local/service-id": "e8e03f1d-d4c1-4106-841b-6567ca7ac348"
+    },
+    "name": "svc-e8e03f1dd4c14106841b6567ca7ac348",
+    "namespace": "idp-apps"
+  },
+  "spec": {
+    "progressDeadlineSeconds": 120,
+    "replicas": 1,
+    "revisionHistoryLimit": 2,
+    "selector": {
+      "matchLabels": {
+        "app.kubernetes.io/name": "svc-e8e03f1dd4c14106841b6567ca7ac348",
+        "idp.local/service-id": "e8e03f1d-d4c1-4106-841b-6567ca7ac348"
+      }
+    },
+    "strategy": {
+      "rollingUpdate": {
+        "maxSurge": 1,
+        "maxUnavailable": 0
+      },
+      "type": "RollingUpdate"
+    },
+    "template": {
+      "metadata": {
+        "annotations": {
+          "idp.local/app-commit": "766065e7365ea1aeaf2b32dca456e4b029258ee1",
+          "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
+          "idp.local/generation": "1",
+          "idp.local/image-digest": "sha256:484bc8e693ad69d06c565b51ff1101f58a5b2d0e3def68edde9ab352a91b76bc",
+          "idp.local/operation-id": "8124a385-ad1c-4d1a-b485-6aad234a5f0a",
+          "idp.local/source-commit": "9e35333226c094252312424e37ef5fcd771ca0b1"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "svc-e8e03f1dd4c14106841b6567ca7ac348",
+          "idp.local/service-id": "e8e03f1d-d4c1-4106-841b-6567ca7ac348"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "env": [
+              {
+                "name": "SERVICE_ID",
+                "value": "e8e03f1d-d4c1-4106-841b-6567ca7ac348"
+              },
+              {
+                "name": "SERVICE_GENERATION",
+                "value": "1"
+              },
+              {
+                "name": "PORT",
+                "value": "8080"
+              },
+              {
+                "name": "APP_COMMIT",
+                "value": "766065e7365ea1aeaf2b32dca456e4b029258ee1"
+              }
+            ],
+            "image": "service-image@sha256:484bc8e693ad69d06c565b51ff1101f58a5b2d0e3def68edde9ab352a91b76bc",
+            "imagePullPolicy": "IfNotPresent",
+            "livenessProbe": {
+              "failureThreshold": 3,
+              "httpGet": {
+                "path": "/",
+                "port": "http"
+              },
+              "periodSeconds": 10,
+              "timeoutSeconds": 3
+            },
+            "name": "app",
+            "ports": [
+              {
+                "containerPort": 8080,
+                "name": "http"
+              }
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": "http"
+              },
+              "periodSeconds": 5,
+              "timeoutSeconds": 3
+            },
+            "resources": {
+              "limits": {
+                "cpu": "500m",
+                "ephemeral-storage": "512Mi",
+                "memory": "256Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "ephemeral-storage": "128Mi",
+                "memory": "256Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              },
+              "readOnlyRootFilesystem": true
+            },
+            "startupProbe": {
+              "failureThreshold": 45,
+              "httpGet": {
+                "path": "/",
+                "port": "http"
+              },
+              "periodSeconds": 2,
+              "timeoutSeconds": 3
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/tmp",
+                "name": "tmp"
+              }
+            ]
+          }
+        ],
+        "enableServiceLinks": false,
+        "securityContext": {
+          "runAsGroup": 10001,
+          "runAsNonRoot": true,
+          "runAsUser": 10001,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "serviceAccountName": "svc-e8e03f1dd4c14106841b6567ca7ac348",
+        "volumes": [
+          {
+            "emptyDir": {
+              "sizeLimit": "128Mi"
+            },
+            "name": "tmp"
+          }
+        ]
+      }
+    }
+  }
+}
