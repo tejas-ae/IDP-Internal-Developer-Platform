@@ -22,7 +22,7 @@ from uuid import UUID, uuid5
 import httpx
 
 from platform_core.delete_execution import CHECKS
-from platform_core.deletion_inventory import checksum, object_pin, require
+from platform_core.deletion_inventory import checksum, object_pin, of_verified_builds, require
 from platform_core.local_manifests import service_name
 from platform_core.parallel import together
 from platform_core.publication_action import ActionPublicationFence
@@ -258,10 +258,13 @@ class CheckRun:
 
 
 class Registry:
-    """Compare the service's images with the admitted builds. The only extra names are check tags."""
+    """Compare the service's images with the admitted builds. The only extra names are check tags.
 
-    def __init__(self, call, service_id):
-        self.call, self.name = call, "idp/services/" + service_id
+    A closed release never went online, but its build may have left an image. That one belongs to us too.
+    """
+
+    def __init__(self, call, service_id, closed=frozenset()):
+        self.call, self.name, self.closed = call, "idp/services/" + service_id, closed
 
     def images(self):
         body = self.call(["ecr", "describe-images", "--repository-name", self.name])
@@ -278,7 +281,8 @@ class Registry:
             for key, tags in images.items()
         }
         require(
-            remaining == {key: sorted(tags) for key, tags in published.items()},
+            of_verified_builds(remaining, self.closed)
+            == {key: sorted(tags) for key, tags in published.items()},
             "writer_check_images_do_not_match_the_admitted_builds",
         )
         return images
@@ -289,7 +293,9 @@ def published_images(pool, service_id):
     with pool.connection() as c:
         rows = c.execute(
             "SELECT r.proof->>'image_digest',r.proof->>'image_tag' FROM catalog.build_results r "
-            "JOIN catalog.build_requests b ON b.operation_id=r.operation_id WHERE b.service_id=%s",
+            "JOIN catalog.build_requests b ON b.operation_id=r.operation_id "
+            "JOIN catalog.operations o ON o.id=r.operation_id "
+            "WHERE b.service_id=%s AND NOT (o.kind='release' AND o.state='failed')",
             (service_id,),
         ).fetchall()
     images = {}

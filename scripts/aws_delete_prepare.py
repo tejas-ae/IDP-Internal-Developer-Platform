@@ -31,6 +31,7 @@ from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.deletion_inventory import (
     catalog_boundary,
     checksum,
+    closed_builds,
     image_inventory,
     network_policy_pin,
     object_pin,
@@ -345,23 +346,6 @@ def role_inventory(profile, state, directory):
     return {"role_id": role["RoleId"], "boundary_id": policy["PolicyId"]}
 
 
-def built_images(journal):
-    """Every image that our own builds left in the registry, also one of a release that was closed later."""
-    expected, folder = {}, Path(journal["directory"])
-    receipts = {p.name.removesuffix("-receipt.json"): p for p in folder.glob("*-receipt.json")}
-    for run, path in sorted(receipts.items()):
-        receipt = json.loads(path.read_text())
-        require(
-            receipt["service_id"] == journal["service_id"]
-            and (receipt["success"] is True or int(run) not in journal["runs"]),
-            "delete_preparation_foreign_image_receipt",
-        )
-        if receipt["success"] is True:
-            expected.setdefault(receipt["image_digest"], []).append(receipt["image_tag"])
-    require({str(run) for run in journal["runs"]} <= receipts.keys(), "delete_preparation_receipt_missing")
-    return expected
-
-
 def numbered(folder, name):
     return folder / f"{name}-{len(list(folder.glob(name + '-*'))) + 1}"
 
@@ -583,13 +567,22 @@ def prepare(recovery=False, service=None, fresh=False):
             repo_pins[label] = repository_pin(repo, tags, sid, state["arn"], repo["createdAt"])
             expected = {}
             if label == "service":
-                expected = built_images(journal)
+                for run_id in journal["runs"]:
+                    receipt = json.loads(
+                        (Path(journal["directory"]) / (str(run_id) + "-receipt.json")).read_text()
+                    )
+                    require(
+                        receipt["service_id"] == sid and receipt["success"] is True,
+                        "delete_preparation_foreign_image_receipt",
+                    )
+                    expected.setdefault(receipt["image_digest"], []).append(receipt["image_tag"])
                 require(previous["image_digest"] in expected, "delete_preparation_release_image_missing")
             images = aws(
                 ["ecr", "describe-images", "--repository-name", state["name"]],
                 name="delete-preparation-images-" + label,
             )
-            repo_pins[label]["images"] = image_inventory(images, expected)
+            with psycopg.connect(settings.conninfo("owner")) as c:
+                repo_pins[label]["images"] = image_inventory(images, expected, closed_builds(c, sid))
         check(
             ("original_and_auxiliary_repositories" if first else "original_repository")
             + "_owned_and_all_images_reconciled",

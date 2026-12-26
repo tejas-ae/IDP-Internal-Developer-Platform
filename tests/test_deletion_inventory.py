@@ -400,25 +400,23 @@ def test_every_release_counts_and_a_closed_one_changes_nothing(journal, rows):
             catalog_boundary(changed, running, result)
 
 
-def test_the_images_of_a_closed_release_are_known_too(preparation, tmp_path):
-    journal = {"service_id": "ours", "directory": str(tmp_path), "runs": [7]}
+def test_the_image_of_a_closed_release_is_known_by_its_build():
+    """Generation 3 was closed after its build 78 had pushed an image. The catalog bound that build to it."""
+    ours, left = "sha256:" + "1" * 64, "sha256:" + "2" * 64
+    verified, closed = {ours: ["g2-" + "a" * 12 + "-r77-a1"]}, {(3, "78")}
 
-    def receipt(run, success=True, service="ours"):
-        value = {"service_id": service, "success": success, "image_digest": f"d{run}", "image_tag": f"t{run}"}
-        (tmp_path / f"{run}-receipt.json").write_text(json.dumps(value))
+    def inventory(*tags, known=closed):
+        images = [{"imageDigest": ours, "imageTags": verified[ours]}]
+        images += [{"imageDigest": left, "imageTags": list(tags)}] if tags else []
+        return image_inventory({"imageDetails": images}, verified, known)
 
-    with pytest.raises(Rejected, match="receipt_missing"):
-        preparation.built_images(journal)
-    receipt(7)
-    # One release was closed after its build, another one because its build failed.
-    receipt(8)
-    receipt(9, success=False)
-    assert preparation.built_images(journal) == {"d7": ["t7"], "d8": ["t8"]}
-    with pytest.raises(Rejected, match="foreign_image_receipt"):
-        preparation.built_images(journal | {"runs": [7, 9]})
-    receipt(8, service="somebody else's")
-    with pytest.raises(Rejected, match="foreign_image_receipt"):
-        preparation.built_images(journal)
+    tag = "g3-" + "b" * 12 + "-r78-a1"
+    assert inventory() == verified and inventory(tag) == verified | {left: [tag]}
+    for unknown in (("latest",), (tag, "latest"), (tag.replace("r78", "r79"),), (tag.replace("g3", "g4"),)):
+        with pytest.raises(Rejected, match="unreconciled_images"):
+            inventory(*unknown)
+    with pytest.raises(Rejected, match="unreconciled_images"):
+        inventory(tag, known=frozenset())
 
 
 @pytest.mark.parametrize("seconds", [-6, 121])

@@ -26,6 +26,14 @@ def positive(value):
     return type(value) is int and decimal(str(value))
 
 
+def closed(row):
+    """The build of a release that was closed. Its image never went online."""
+    return isinstance(row, dict) and (row.get("operation_kind"), row.get("operation_state")) == (
+        "release",
+        "failed",
+    )
+
+
 def selected_builds(binding, snapshot, repository_id, now=None):
     """No new selection, binding, migration or runtime grant is performed here."""
     validate_snapshot(binding, snapshot, now)
@@ -33,6 +41,9 @@ def selected_builds(binding, snapshot, repository_id, now=None):
     require(decimal(repository_id), "publication_closure_repository")
     rows = snapshot.get("build_requests")
     require(isinstance(rows, list) and bool(rows), "publication_closure_builds_missing")
+    # A release can be closed before GitHub started its build, and then there is no run to wait for.
+    # Every run that exists is read later anyway, whatever it was started for.
+    rows = [row for row in rows if not closed(row) or row.get("run_id") is not None]
     operations, generations, runs = set(), set(), set()
     for row in rows:
         require(
@@ -294,8 +305,9 @@ def publication_work_preconditions(binding, snapshot, physical, repository_id, n
         require(same_run_execution(latest[rid], r), "publication_closure_latest_attempt_changed")
     for row in selections:
         pin = attempts.get((int(row["run_id"]), int(row["run_attempt"])))
+        # A release is also closed when main moved on and GitHub built another commit than the chosen one.
         require(
-            pin is not None and pin["head_sha"] == row["source_commit"],
+            pin is not None and (closed(row) or pin["head_sha"] == row["source_commit"]),
             "publication_closure_selected_run_missing_or_changed",
         )
     return {

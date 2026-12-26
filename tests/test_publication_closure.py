@@ -5,6 +5,7 @@ import json
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 from test_delete_guard import case  # noqa: F401
@@ -100,6 +101,32 @@ def collect(closure):
 
 def check(closure, physical):
     return publication_work_preconditions(closure[0], closure[1], physical, REPOSITORY)
+
+
+@pytest.mark.parametrize("run", [None, "103"])
+def test_a_closed_release_is_no_obstacle(closure, monkeypatch, run):
+    """GitHub never started its build, or it built another commit because main had moved on."""
+    binding, snapshot, reader, _ = closure
+    # Whether the rest of the snapshot fits has its own tests.
+    monkeypatch.setattr("platform_core.publication_closure.validate_snapshot", lambda *_: None)
+    # It came between the version that runs and the deletion.
+    binding["generation"] += 1
+    row = snapshot["build_requests"][1] | {
+        "operation_id": str(uuid4()),
+        "generation": binding["generation"] - 1,
+        "source_commit": "c" * 40,
+        "run_id": run,
+        "operation_state": "failed",
+    }
+    snapshot["build_requests"].append(row)
+    if run:
+        reader.runs.append(run_for(row) | {"head_sha": "e" * 40})
+        reader.attempts[(103, 1)] = deepcopy(reader.runs[-1])
+    assert collect(closure)["binding"] == binding
+    # The same differences in a release that went online are never accepted.
+    row["operation_state"] = "succeeded"
+    with pytest.raises(Rejected, match="unbound_or_foreign_build|missing_or_changed"):
+        collect(closure)
 
 
 def test_original_builds_are_read_without_mutation_and_result_is_not_full_fencing(closure):

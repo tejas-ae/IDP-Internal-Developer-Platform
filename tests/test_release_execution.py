@@ -19,10 +19,12 @@ from test_git_delivery import BRANCH, delivery, store  # noqa: F401
 
 from platform_core.application_delivery import publish_application, select_manifest
 from platform_core.catalog import Catalog, Conflict
+from platform_core.deletion_inventory import closed_builds
 from platform_core.git_delivery import publish_desired
 from platform_core.publication import build_request
 from platform_core.release_execution import ReleaseCatalog
 from platform_core.workflow_models import ActivityRef, OperationRef
+from platform_core.writer_check import published_images
 from platform_worker.cloud import CloudCatalog
 
 pytestmark = pytest.mark.integration
@@ -501,3 +503,22 @@ def test_only_the_operator_closes_a_release_or_chooses_its_commit(database, newe
     ):
         with psycopg.connect(database.conninfo(role)) as c, pytest.raises(InsufficientPrivilege):
             c.execute(statement, (newest["operation_id"],))
+
+
+def test_the_builds_of_closed_releases_are_told_apart(database, created, release_built):
+    service, first = (
+        created["service"],
+        "SELECT image_digest FROM catalog.build_results WHERE operation_id=%s",
+    )
+    running = owner(database, first, created["operation"])["image_digest"]
+    with ConnectionPool(database.conninfo("owner"), min_size=1, max_size=1) as pool:
+
+        def known():
+            with pool.connection() as c:
+                closed = closed_builds(c, service)
+            return set(published_images(pool, service)), closed
+
+        assert known() == ({running, "sha256:" + "e" * 64}, set())
+        # Its image is in the registry and accepted, but it never went online.
+        close(database, release_built["operation"])
+        assert known() == ({running}, {(2, "456")})

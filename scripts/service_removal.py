@@ -41,7 +41,7 @@ from platform_core.cloud_system_network import PREFIX
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.delete_execution import DeleteVerifier, deletion_plan, notify_deletions
 from platform_core.delete_guard import DeleteGuardCatalog, action_binding
-from platform_core.deletion_inventory import require
+from platform_core.deletion_inventory import closed_builds, require
 from platform_core.git_delivery import GitStore
 from platform_core.local_environment import select_profile
 from platform_core.operator_process import launch_lock
@@ -300,6 +300,8 @@ def writer_parts(service, pool, binding, backend, attempt):
             check_jobs=known,
         ).observe()
 
+    with pool.connection() as c:
+        closed = closed_builds(c, service.id)
     return Parts(
         lock=open_state_lock(pool, binding, backend, guard),
         publisher=fences[0],
@@ -323,7 +325,7 @@ def writer_parts(service, pool, binding, backend, attempt):
             ),
             folder / f"attempt-{attempt}" / "dispatch.json",
         ),
-        registry=Registry(operator_call, service.id),
+        registry=Registry(operator_call, service.id, closed),
         published=lambda: published_images(pool, service.id),
         observe=observe,
     )

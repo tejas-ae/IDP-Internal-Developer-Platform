@@ -158,7 +158,30 @@ def network_policy_pin(current, expected):
     return object_pin(current, "NetworkPolicy", metadata["name"], metadata["namespace"])
 
 
-def image_inventory(response, expected):
+def closed_builds(connection, service_id):
+    """The builds of releases that were closed, as pairs of generation and run."""
+    return {
+        (generation, run)
+        for generation, run in connection.execute(
+            "SELECT b.generation,b.run_id FROM catalog.build_requests b "
+            "JOIN catalog.operations o ON o.id=b.operation_id WHERE b.service_id=%s "
+            "AND o.kind='release' AND o.state='failed' AND b.run_id IS NOT NULL",
+            (service_id,),
+        ).fetchall()
+    }
+
+
+def of_verified_builds(images, closed):
+    """Leave out what a closed release left behind. The only tag of such an image names its build."""
+
+    def leftover(tags):
+        found = re.fullmatch(r"g([0-9]+)-[0-9a-f]{12}-r([0-9]+)-a[0-9]+", tags[0]) if len(tags) == 1 else None
+        return found is not None and (int(found[1]), found[2]) in closed
+
+    return {digest: tags for digest, tags in images.items() if not leftover(tags)}
+
+
+def image_inventory(response, expected, closed=frozenset()):
     require(
         not response.get("nextToken") and not response.get("NextToken"), "delete_inventory_images_incomplete"
     )
@@ -173,7 +196,10 @@ def image_inventory(response, expected):
             "delete_inventory_image_identity",
         )
         observed[digest] = sorted(tags)
-    require(observed == {k: sorted(v) for k, v in expected.items()}, "delete_inventory_unreconciled_images")
+    require(
+        of_verified_builds(observed, closed) == {k: sorted(v) for k, v in expected.items()},
+        "delete_inventory_unreconciled_images",
+    )
     return observed
 
 
