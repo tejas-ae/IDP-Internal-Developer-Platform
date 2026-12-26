@@ -354,7 +354,8 @@ class Session(creation.CompletionSession):
             published = publish_desired(
                 DeliveryCatalog(pool),
                 self.op,
-                GitStore(ROOT / ".local/git-delivery" / self.op, branch),
+                # One cache for all services. A new one would fetch the whole history again, about 60 MB.
+                GitStore(ROOT / ".local/git-delivery/shared", branch),
                 author,
             )
             snapshot = DeliveryCatalog(pool).snapshot(self.op)
