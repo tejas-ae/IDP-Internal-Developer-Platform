@@ -1,11 +1,11 @@
 {
   "app": {
-    "commit": "7ab3024cb83f3a39d73bbb27bf0e76b346d8b076",
+    "commit": "9c4c22ef662273b3bcf5c47d8a4515a05c19a3ff",
     "repository": "tejas-ae/idp-example-app"
   },
-  "generation": 2,
-  "image_digest": "sha256:fed4fd9dfcf9023ff73c0c83d4ef78e89b0ad7b9b7734316f8232920b19509ea",
-  "operation_id": "9d93acd6-4420-4fc0-8c33-13cb58f24e17",
+  "generation": 3,
+  "image_digest": "sha256:78e0d6150166fe59c32ed02378d405e5375f79738132c480b64fb1bee56ae97d",
+  "operation_id": "498e3d04-4cbc-4c14-9938-54f342ccc5e3",
   "registry_binding": "operator-selected Argo application configuration required",
   "service_id": "352fe124-fe9f-427f-ae9f-228cb5e1ad70",
   "source_commit": "7b0d6e59e2dbd934f73c99e9da51724aa9ccdab2"
