@@ -1,0 +1,167 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "annotations": {
+      "idp.local/app-commit": "d4cf9ffed148dd67b3cb968f9a2ac7d558e8168e",
+      "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
+      "idp.local/generation": "1",
+      "idp.local/image-digest": "sha256:b18b509655c00102b2946ec23cc6b6b16476fd270903498ccdbf8b4dadde047d",
+      "idp.local/operation-id": "dd492a0b-871f-45c3-9ce1-236fc2eb3d69",
+      "idp.local/source-commit": "7b0d6e59e2dbd934f73c99e9da51724aa9ccdab2"
+    },
+    "labels": {
+      "app.kubernetes.io/name": "svc-352fe124fe9f427fae9f228cb5e1ad70",
+      "idp.local/service-id": "352fe124-fe9f-427f-ae9f-228cb5e1ad70"
+    },
+    "name": "svc-352fe124fe9f427fae9f228cb5e1ad70",
+    "namespace": "idp-apps"
+  },
+  "spec": {
+    "minReadySeconds": 10,
+    "progressDeadlineSeconds": 120,
+    "replicas": 1,
+    "revisionHistoryLimit": 2,
+    "selector": {
+      "matchLabels": {
+        "app.kubernetes.io/name": "svc-352fe124fe9f427fae9f228cb5e1ad70",
+        "idp.local/service-id": "352fe124-fe9f-427f-ae9f-228cb5e1ad70"
+      }
+    },
+    "strategy": {
+      "rollingUpdate": {
+        "maxSurge": 1,
+        "maxUnavailable": 0
+      },
+      "type": "RollingUpdate"
+    },
+    "template": {
+      "metadata": {
+        "annotations": {
+          "idp.local/app-commit": "d4cf9ffed148dd67b3cb968f9a2ac7d558e8168e",
+          "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
+          "idp.local/generation": "1",
+          "idp.local/image-digest": "sha256:b18b509655c00102b2946ec23cc6b6b16476fd270903498ccdbf8b4dadde047d",
+          "idp.local/operation-id": "dd492a0b-871f-45c3-9ce1-236fc2eb3d69",
+          "idp.local/source-commit": "7b0d6e59e2dbd934f73c99e9da51724aa9ccdab2"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "svc-352fe124fe9f427fae9f228cb5e1ad70",
+          "idp.local/service-id": "352fe124-fe9f-427f-ae9f-228cb5e1ad70"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "env": [
+              {
+                "name": "SERVICE_ID",
+                "value": "352fe124-fe9f-427f-ae9f-228cb5e1ad70"
+              },
+              {
+                "name": "SERVICE_GENERATION",
+                "value": "1"
+              },
+              {
+                "name": "PORT",
+                "value": "8080"
+              },
+              {
+                "name": "APP_COMMIT",
+                "value": "d4cf9ffed148dd67b3cb968f9a2ac7d558e8168e"
+              }
+            ],
+            "image": "service-image@sha256:b18b509655c00102b2946ec23cc6b6b16476fd270903498ccdbf8b4dadde047d",
+            "imagePullPolicy": "IfNotPresent",
+            "lifecycle": {
+              "preStop": {
+                "sleep": {
+                  "seconds": 15
+                }
+              }
+            },
+            "livenessProbe": {
+              "failureThreshold": 3,
+              "httpGet": {
+                "path": "/healthz",
+                "port": "http"
+              },
+              "periodSeconds": 10,
+              "timeoutSeconds": 3
+            },
+            "name": "app",
+            "ports": [
+              {
+                "containerPort": 8080,
+                "name": "http"
+              }
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/healthz",
+                "port": "http"
+              },
+              "periodSeconds": 5,
+              "timeoutSeconds": 3
+            },
+            "resources": {
+              "limits": {
+                "cpu": "500m",
+                "ephemeral-storage": "512Mi",
+                "memory": "256Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "ephemeral-storage": "128Mi",
+                "memory": "256Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              },
+              "readOnlyRootFilesystem": true
+            },
+            "startupProbe": {
+              "failureThreshold": 45,
+              "httpGet": {
+                "path": "/healthz",
+                "port": "http"
+              },
+              "periodSeconds": 2,
+              "timeoutSeconds": 3
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/tmp",
+                "name": "tmp"
+              }
+            ]
+          }
+        ],
+        "enableServiceLinks": false,
+        "securityContext": {
+          "runAsGroup": 10001,
+          "runAsNonRoot": true,
+          "runAsUser": 10001,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "serviceAccountName": "svc-352fe124fe9f427fae9f228cb5e1ad70",
+        "volumes": [
+          {
+            "emptyDir": {
+              "sizeLimit": "128Mi"
+            },
+            "name": "tmp"
+          }
+        ]
+      }
+    }
+  }
+}
