@@ -62,7 +62,7 @@ from platform_core.portal_requests import (
 )
 from platform_core.rollout import NotHealthy, why
 from platform_core.runner_contract import Rejected
-from platform_core.template_delivery import apply, plan
+from platform_core.template_delivery import StillFull, apply, plan
 from platform_core.templates import OWN_APP, WEB, check_inputs, load_templates
 
 FOLDER = PRIVATE / "services"
@@ -84,6 +84,9 @@ REASONS = {
     "publication_artifact_missing_or_ambiguous": "The build on GitHub failed.",
     "this_commit_is_not_the_newest_one": "Only the newest version of main can be built. The request named another one.",
 }
+
+
+FILES = "{}: its bucket still holds files. It is deleted when it is empty."
 
 
 class NotYet(RuntimeError):
@@ -762,6 +765,14 @@ def remove(request, settings):
         stop_helpers(service)
 
 
+# When a bucket was found full. Its deletion waits, and once a minute is often enough to look again.
+FULL = {}
+
+
+def still_full(request):
+    return time.monotonic() - FULL.get(request["operation_id"], -60) < 60
+
+
 def delete(request, settings):
     """Delete one service. Only a deletion that was requested for exactly this service gets here."""
     if not is_ours(request):
@@ -771,6 +782,10 @@ def delete(request, settings):
         begin_deletion(pool, request["operation_id"])
         try:
             remove(request, settings)
+        except StillFull:
+            FULL[request["operation_id"]] = time.monotonic()
+            wait_again(pool, request["operation_id"])
+            raise NotYet(FILES.format(name(request))) from None
         except BaseException as error:
             folder = PRIVATE / "service-removal" / request["service_id"]
             folder.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -820,6 +835,10 @@ def next_step(budget, kinds, only=None):
         for r in changes
         if only is None and r["execution_step"] == "accepted" and r["template"] in kinds and is_ours(r)
     ]
+    # Whatever else is said below, the owner of a full bucket has to hear about it too.
+    waits = [r for r in changes if still_full(r)]
+    files = "".join(" " + FILES.format(name(r)) for r in waits)
+    changes = [r for r in changes if r not in waits]
     if changes and changes[0]["kind"] == "release":
         return release_service(changes[0], settings)
     if changes:
@@ -843,13 +862,15 @@ def next_step(budget, kinds, only=None):
         if requests and not chosen:
             raise NotYet(
                 f"{', '.join(map(name, requests))}: waiting for a person. "
-                f"On its own the watch creates only {', '.join(kinds)}."
+                f"On its own the watch creates only {', '.join(kinds)}.{files}"
             )
         # A person who names a request wants another try. The watch waits until there is something new.
         held = [(r, reason) for r in chosen if (reason := held_up(r, settings))]
         chosen = [r for r in chosen if r not in [r for r, _ in held]]
         if held and not chosen:
-            raise NotYet(" ".join(f"{name(r)}: {reason}." for r, reason in held))
+            raise NotYet(" ".join(f"{name(r)}: {reason}." for r, reason in held) + files)
+    if not chosen and files:
+        raise NotYet(files.strip())
     if not chosen:
         return "Nothing is waiting."
     # Something small may pass a request that is too large for the rest of the budget.

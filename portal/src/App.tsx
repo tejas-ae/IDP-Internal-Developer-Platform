@@ -1273,7 +1273,13 @@ function WorkspaceApp({
               isDemoJourney && replay
                 ? demoEvents[cursor].detail
                 : service
-                  ? requestSentence(operation, states, titles, reason)
+                  ? requestSentence(
+                      operation,
+                      states,
+                      titles,
+                      reason,
+                      isApplication(service.template),
+                    )
                   : leads.Overview
             }
             titles={titles}

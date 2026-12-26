@@ -39,6 +39,9 @@ class Cloud:
         self.disks = []
         self.service = None
         self.disk = 20
+        self.template = "virtual-machine"
+        # What a bucket holds, in the words of S3, and how often somebody asked.
+        self.files, self.looks = {}, 0
 
     @property
     def applies(self):
@@ -47,7 +50,7 @@ class Cloud:
     def run(self, arguments, *, env, name, allowed=(0,)):
         step = arguments[2]
         assert env["AWS_PROFILE"] == "idp-test"
-        assert arguments[:2] == ["terraform", "-chdir=templates/virtual-machine"]
+        assert arguments[:2] == ["terraform", "-chdir=templates/" + self.template]
         folder = self.private / "operator/template" / self.service
         if step == "init":
             (folder / "data").mkdir(exist_ok=True)
@@ -57,11 +60,17 @@ class Cloud:
             assert ("-destroy" in arguments) == (self.mode == "delete")
             (folder / "selected.tfplan").write_text(uuid4().hex)
         elif step == "show":
-            machine = load_templates(delivery.ROOT)["virtual-machine"]
-            text = json.dumps(plan_for(machine, self.mode)[0])
+            kind = load_templates(delivery.ROOT)[self.template]
+            text = json.dumps(plan_for(kind, self.mode)[0])
             plan = json.loads(text.replace("f4f61d41-83c1-4a7f-a332-28bf685b0797", self.service))
-            plan["variables"]["disk_gb"]["value"] = self.disk
+            if "disk_gb" in plan["variables"]:
+                plan["variables"]["disk_gb"]["value"] = self.disk
+            for row in plan["resource_changes"]:
+                if row["address"] == "aws_s3_bucket.files" and self.mode == "delete":
+                    row["change"]["before"]["bucket"] = "idp-files"
             return json.dumps(plan)
+        elif step == "output" and self.template == "storage-bucket":
+            return json.dumps({"bucket": {"value": "idp-files", "sensitive": False}})
         elif step == "output":
             return json.dumps(
                 {
@@ -77,7 +86,7 @@ class Cloud:
 
     def spawn(self, command, *, real=subprocess.Popen, **options):
         """A small program in the place of Terraform. Without an exit code it works until it is stopped."""
-        assert command[:3] == ["terraform", "-chdir=templates/virtual-machine", "apply"]
+        assert command[:3] == ["terraform", "-chdir=templates/" + self.template, "apply"]
         assert command[-1].endswith(f"template/{self.service}/selected.tfplan")
         assert options["env"]["AWS_PROFILE"] == "idp-test"
         work = (
@@ -87,6 +96,10 @@ class Cloud:
         return self.children[-1]
 
     def aws(self, arguments, *, name):
+        if arguments[0] == "s3api":
+            assert arguments[1:4] == ["list-object-versions", "--bucket", "idp-files"]
+            self.looks += 1
+            return self.files
         if arguments[0] == "ec2":
             assert arguments[-1] == f"Name=tag:ServiceId,Values={self.service}"
             if arguments[1] == "describe-volumes":
@@ -131,8 +144,8 @@ def ask(client, headers, cloud):
     def request(**inputs):
         body = {
             "team": "demo-team",
-            "name": "machine-" + uuid4().hex[:12],
-            "template": "virtual-machine",
+            "name": "asked-" + uuid4().hex[:12],
+            "template": cloud.template,
             "inputs": inputs,
         }
         accepted = client.post(
@@ -205,7 +218,11 @@ def test_a_stopped_apply_needs_a_new_plan(ask, state, cloud):
     checksum = delivery.plan(service)["plan_sha256"]
     cloud.exit_code = 1
     stops("terraform_stopped", delivery.apply, service, checksum)
-    assert state(accepted)["state"] == "running"
+    # The portal does not pretend that it is still at work.
+    assert (state(accepted)["state"], state(accepted)["execution_step"]) == (
+        "running",
+        "reconciliation_required",
+    )
     cloud.exit_code = 0
     again = delivery.plan(service)["plan_sha256"]
     assert again != checksum
@@ -299,6 +316,56 @@ def test_a_removal_is_done_when_aws_lists_nothing_any_more(ask, state, cloud, cl
     assert state(removal)["state"] == "succeeded"
 
 
+@pytest.fixture
+def bucket(ask, cloud, client, headers):
+    """A bucket that exists and shall be deleted."""
+    cloud.template, cloud.tracked = "storage-bucket", 6
+    service = ask()["service_id"]
+    delivery.apply(service, delivery.plan(service)["plan_sha256"])
+    removal = client.delete(
+        f"/v1/services/{service}?expected_generation=1", headers=headers | {"Idempotency-Key": uuid4().hex}
+    ).json()
+    cloud.mode, cloud.tracked = "delete", 0
+    return removal
+
+
+FILE, ONLY_EARLIER = {"Versions": [{"Key": "note.txt"}]}, {"DeleteMarkers": [{"Key": "note.txt"}]}
+
+
+@pytest.mark.parametrize("files", [FILE, ONLY_EARLIER])
+def test_a_full_bucket_keeps_its_files_and_its_protection(bucket, state, cloud, files):
+    """Terraform removes the bucket last. What protects the files would be gone before it finds them."""
+    service, cloud.files = bucket["service_id"], files
+    stops("still_holds_files", delivery.plan, service)
+    seen = state(bucket)
+    assert (seen["state"], seen["execution_step"]) == ("accepted", "accepted")
+    assert seen["delivery_error"] == "STILL_HOLDS_FILES"
+    cloud.files = {}
+    checksum = delivery.plan(service)["plan_sha256"]
+    assert state(bucket)["delivery_error"] is None
+    # Somebody puts a file in while the plan is read.
+    cloud.files = files
+    stops("still_holds_files", delivery.apply, service, checksum)
+    assert state(bucket)["state"] == "accepted" and cloud.applies == 1
+    cloud.files = {}
+    assert delivery.apply(service, checksum)["status"] == "absent"
+    assert state(bucket)["state"] == "succeeded" and cloud.applies == 2
+
+
+def test_a_removal_that_had_begun_says_the_same(bucket, state, cloud):
+    service, cloud.exit_code = bucket["service_id"], 1
+    stops("terraform_stopped", delivery.apply, service, delivery.plan(service)["plan_sha256"])
+    cloud.files, cloud.exit_code = FILE, 0
+    stops("still_holds_files", delivery.plan, service)
+    seen = state(bucket)
+    assert (seen["execution_step"], seen["delivery_error"]) == (
+        "reconciliation_required",
+        "STILL_HOLDS_FILES",
+    )
+    cloud.files = {}
+    assert delivery.apply(service, delivery.plan(service)["plan_sha256"])["status"] == "absent"
+
+
 def test_only_what_still_exists_is_a_leftover(cloud):
     cloud.service = "s"
     machine = f"arn:aws:ec2:us-east-1:{ACCOUNT}:instance/i-0123456789abcdef0"
@@ -367,3 +434,25 @@ def test_a_person_continues_where_the_command_stopped(ask, state, cloud, request
     cloud.exit_code = 0
     assert delivery.apply(service, delivery.plan(service)["plan_sha256"])["status"] == "verified"
     assert state(accepted)["state"] == "succeeded" and cloud.applies == 2
+
+
+def test_the_watch_waits_for_an_empty_bucket_and_goes_on_with_others(
+    bucket, ask, state, cloud, requests, monkeypatch
+):
+    monkeypatch.setattr(requests, "PRIVATE", cloud.private)
+    monkeypatch.setattr(requests, "FULL", {})
+    kinds, service, cloud.files = ["storage-bucket"], cloud.service, FILE
+    for _ in range(3):
+        with pytest.raises(requests.NotYet, match="still holds files. It is deleted when it is empty"):
+            requests.next_step(1_000_000, kinds)
+    # It is asked once a minute, and the portal shows that nobody works on it.
+    assert cloud.looks == 1 and state(bucket)["execution_step"] == "accepted" and cloud.applies == 1
+    # Another request does not wait for it.
+    cloud.mode, cloud.tracked = "create", 6
+    other = ask()
+    assert "finished after" in requests.next_step(1_000_000, kinds)
+    assert state(other)["state"] == "succeeded"
+    requests.FULL.clear()
+    cloud.mode, cloud.tracked, cloud.service, cloud.files = "delete", 0, service, {}
+    assert "deleted after" in requests.next_step(1_000_000, kinds)
+    assert state(bucket)["state"] == "succeeded"

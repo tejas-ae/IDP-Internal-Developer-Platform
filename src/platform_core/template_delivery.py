@@ -27,6 +27,7 @@ from platform_core.operator_terraform import (
     public,
     validate_selection,
 )
+from platform_core.portal_requests import needs_a_look
 from platform_core.runner_contract import Rejected, digest
 from platform_core.state_handoff import close_interrupted
 from platform_core.templates import load_templates, shown_outputs, validate_template_plan
@@ -56,6 +57,10 @@ REQUEST = """
     JOIN catalog.teams t ON t.id = o.team_id
     JOIN catalog.outbox b ON b.operation_id = o.id AND b.workflow_type = 'TerraformServiceV1'
 """
+
+
+class StillFull(Rejected):
+    """The owner has files in there. Nothing was removed, and the same request goes on when it is empty."""
 
 
 def owner_pool():
@@ -122,6 +127,11 @@ class Work:
     def terraform(self, arguments, name, allowed=(0,)):
         return run(self.prefix + arguments, env=self.env, name=name, allowed=allowed)
 
+    def shown(self):
+        """What the saved plan would do."""
+        saved = str(self.directory / "selected.tfplan")
+        return json.loads(self.terraform(["show", "-json", saved], "template-plan-inspection"))
+
     def prepare(self):
         write_private(self.directory / "variables.json", self.variables)
         write_private(self.directory / "backend.json", self.backend)
@@ -139,6 +149,41 @@ class Work:
         actual = json.loads((self.directory / "data/terraform.tfstate").read_text())["backend"]["config"]
         if any(actual.get(key) != value for key, value in self.backend.items()):
             raise Rejected("template_backend_mismatch")
+
+
+def full(removal):
+    """Whether a bucket in this plan still holds a file, or an earlier version of one.
+
+    Terraform would find out as well, but last. By then the rules that protect the files are gone.
+    """
+    for row in removal["resource_changes"]:
+        if row["address"].startswith("aws_s3_bucket.") and row["change"]["actions"] == ["delete"]:
+            bucket = row["change"]["before"]["bucket"]
+            query = ["s3api", "list-object-versions", "--bucket", bucket, "--max-items", "1"]
+            found = aws(query, name="template-files")
+            if found.get("Versions") or found.get("DeleteMarkers"):
+                return True
+    return False
+
+
+def ask_if_empty(work, removal):
+    """Before anything is removed. The portal shows why a removal waits, and forgets it when it goes on."""
+    waits = full(removal)
+    _, pool = owner_pool()
+    with pool, pool.connection() as c:
+        c.execute(
+            "UPDATE catalog.outbox SET last_error_code=%s WHERE operation_id=%s",
+            ("STILL_HOLDS_FILES" if waits else None, work.request["operation_id"]),
+        )
+        if waits:
+            # A removal that had begun before is not at work any more. One that had not just goes on waiting.
+            c.execute(
+                "UPDATE catalog.operations SET execution_step='reconciliation_required' "
+                "WHERE id=%s AND state='running'",
+                (work.request["operation_id"],),
+            )
+    if waits:
+        raise StillFull("the_bucket_still_holds_files_empty_it_first")
 
 
 @serialized
@@ -173,8 +218,10 @@ def plan(service_id):
         "template-plan",
     )
     saved.chmod(0o600)
-    raw = json.loads(work.terraform(["show", "-json", str(saved)], "template-plan-inspection"))
+    raw = work.shown()
     changes = validate_template_plan(raw, work.template, work.variables, work.mode)
+    if work.mode == "delete":
+        ask_if_empty(work, raw)
     if snapshot != work.checksums():
         raise Rejected("template_source_changed_during_plan")
     record = {
@@ -244,6 +291,9 @@ def apply(service_id, checksum):
                 mode=work.mode,
                 now=datetime.now(UTC),
             )
+            if work.mode == "delete":
+                # Something may have been put in since the plan was read.
+                ask_if_empty(work, work.shown())
             with pool.connection() as c:
                 c.execute(
                     "SELECT catalog.begin_terraform(%s,%s,%s,%s)",
@@ -260,6 +310,7 @@ def apply(service_id, checksum):
                 folder=work.folder,
             )
             if not report["success"]:
+                needs_a_look(pool, record["operation_id"])
                 raise Rejected("terraform_stopped_read_its_private_log_and_plan_again")
         result = observe(work)
         with pool.connection() as c:

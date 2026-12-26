@@ -9,9 +9,17 @@ export function requestSentence(
   states: Status[],
   titles: string[],
   reason?: string,
+  /** A web service goes in an order of its own. For everything else Terraform decides. */
+  application = true,
 ) {
   if (!operation) return "No request is loaded for this service.";
   const label = operationStatus(operation).label;
+  if (
+    operation.kind === "delete" &&
+    !operation.finished_at &&
+    operation.delivery_error === "STILL_HOLDS_FILES"
+  )
+    return "The deletion waits, because the bucket still holds files. They stay. Empty it, with all earlier versions, and then the deletion can go on.";
   const active = states.indexOf("active"),
     failed = states.indexOf("failed");
   switch (label) {
@@ -22,7 +30,9 @@ export function requestSentence(
     case "Deleted":
       return `This service was deleted on ${dateLabel(operation.finished_at)}. Its history stays here.`;
     case "Deleting":
-      return "This service is being deleted. Its writers are blocked first, then everything goes in a fixed order. This can take a quarter of an hour.";
+      return application
+        ? "This service is being deleted. Its writers are blocked first, then everything goes in a fixed order. This can take a quarter of an hour."
+        : "This service is being deleted. Terraform removes exactly what belongs to it. Then AWS is asked whether anything is left.";
     case "Releasing":
       return `${operation.trigger === "push" ? "A push started this release. " : ""}The newest version is being built and put online. The version from before answers until it is ready.`;
     case "Going back":

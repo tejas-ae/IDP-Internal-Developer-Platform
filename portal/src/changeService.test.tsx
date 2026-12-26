@@ -7,7 +7,7 @@ import { isChangeable, operationStatus, project } from "./domain";
 import { ReleaseDialog } from "./ReleaseDialog";
 import { requestSentence } from "./summary";
 import { ServiceGrid } from "./ServiceGrid";
-import { bundledTemplates } from "./templates";
+import { bundledTemplates, settingText } from "./templates";
 
 const [inventory, payments] = demoServices;
 const operation = (index: number, change: Partial<Operation>): Operation => ({
@@ -97,6 +97,46 @@ describe("Deleting a service", () => {
     expect(html).not.toContain("load balancer");
     expect(html).toContain("until an operator starts it");
     expect(html).not.toContain("by itself");
+  });
+});
+
+describe("A service that comes from Terraform", () => {
+  const deletion = (change: Partial<Operation>) =>
+    operation(0, {
+      kind: "delete",
+      state: "accepted",
+      execution_step: "accepted",
+      delivery_status: "held",
+      ...change,
+    });
+  const say = (o: Operation, application?: boolean) =>
+    requestSentence(o, project(o), [], undefined, application);
+  it("says that a full bucket waits, and what to do", () => {
+    const waits = deletion({ delivery_error: "STILL_HOLDS_FILES" });
+    expect(operationStatus(waits).label).toBe("Waiting to be deleted");
+    expect(say(waits, false)).toContain("the bucket still holds files");
+    // The same when it had begun before.
+    const begun = {
+      state: "running",
+      execution_step: "reconciliation_required",
+    };
+    expect(say({ ...waits, ...begun }, false)).toBe(say(waits, false));
+    expect(say(deletion({}), false)).toContain("Nobody has started it yet");
+  });
+  it("does not promise the order of a web service", () => {
+    const working = deletion({ state: "running", execution_step: "deleting" });
+    expect(say(working, false)).toContain("Terraform removes exactly");
+    expect(say(working)).toContain("writers are blocked first");
+  });
+  it("counts one day as one day", () => {
+    const database = bundledTemplates.find(
+      (t) => t.name === "postgres-database",
+    )!;
+    const days = database.inputs.find((i) => i.name === "backup_days")!;
+    expect([1, 7].map((n) => settingText(days, n))).toEqual([
+      "1 day",
+      "7 days",
+    ]);
   });
 });
 

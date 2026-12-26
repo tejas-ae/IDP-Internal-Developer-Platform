@@ -224,7 +224,8 @@ export function settingText(field: TemplateInput, value: Setting) {
   if (field.type === "switch") return value ? "Yes" : "No";
   if (field.type === "choice")
     return field.options.find((o) => o.value === value)?.label ?? `${value}`;
-  return [value, field.unit].filter((part) => part !== undefined).join(" ");
+  const unit = value === 1 ? field.unit?.replace(/days$/, "day") : field.unit;
+  return [value, unit].filter((part) => part !== undefined).join(" ");
 }
 /** What these settings cost. Where use decides about the price, the sentence of the template stays. */
 export function costText(template: Template, settings: Settings | null) {
