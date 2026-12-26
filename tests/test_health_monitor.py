@@ -27,7 +27,9 @@ class World:
     """The catalog's rows and the answer of the service. Tests change them between two rounds."""
 
     def __init__(self):
-        self.rows = [{"id": SERVICE, "endpoint": ENDPOINT}]
+        self.rows = [
+            {"id": SERVICE, "template": "python-http", "endpoint": ENDPOINT, "generation": 2},
+        ]
         self.answer = httpx.Response(200, json=READY)
         self.asked = []
         self.address = "93.184.216.34"
@@ -73,6 +75,24 @@ def test_a_ready_answer_of_the_right_service_is_healthy(monitor, world):
     url, host, headers = world.asked[0]
     assert url == "http://93.184.216.34/health/ready" and host == "idp-test-1.us-east-1.elb.amazonaws.com"
     assert not {"authorization", "cookie"} & set(headers)
+
+
+def test_an_app_of_a_developer_is_healthy_when_it_answers_at_its_own_path(monitor, world):
+    world.rows[0] |= {
+        "template": "own-app",
+        "endpoint": ENDPOINT.replace("/health/ready", "/"),
+        "generation": 3,
+    }
+    world.answer = httpx.Response(200, text="<h1>Hello</h1>")
+    monitor.round()
+    # It does not tell its version, so the newest proven one is shown.
+    assert (monitor.state(SERVICE)["status"], monitor.state(SERVICE)["generation"]) == ("healthy", 3)
+    assert world.asked[0][0] == "http://93.184.216.34/"
+    world.answer = httpx.Response(302, headers={"location": "http://169.254.169.254/"})
+    monitor.round()
+    monitor.round()
+    assert monitor.state(SERVICE)["status"] == "unhealthy"
+    assert all("169.254" not in url for url, *_ in world.asked)
 
 
 @pytest.mark.parametrize(
@@ -128,7 +148,7 @@ def test_two_wrong_answers_in_a_row_are_told_and_one_is_not(monitor, world, answ
     ],
 )
 def test_other_addresses_are_never_called(monitor, world, endpoint):
-    world.rows = [{"id": SERVICE, "endpoint": endpoint}]
+    world.rows = [{"id": SERVICE, "template": "python-http", "endpoint": endpoint, "generation": 2}]
     monitor.round()
     monitor.round()
     assert monitor.state(SERVICE)["status"] == "unhealthy" and world.asked == []

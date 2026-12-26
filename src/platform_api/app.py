@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from uuid import UUID
 
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -21,10 +22,11 @@ from platform_api.saved_history import SavedHistories
 from platform_core.catalog import Catalog, Conflict, Forbidden, NotFound
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.operation_evidence import operation_evidence
+from platform_core.own_app import cannot_be_built
 from platform_core.report_artifacts import unavailable_artifacts
 from platform_core.runner_contract import Rejected
 from platform_core.telemetry import configure_logging, event
-from platform_core.templates import APPLICATION, check_inputs, load_templates
+from platform_core.templates import APPLICATION, OWN_APP, check_inputs, load_templates
 from platform_core.workflow_events import unavailable_events
 
 
@@ -53,6 +55,7 @@ def create_app(
     settings: Settings | None = None,
     verifier: TokenVerifier | None = None,
     monitor: HealthMonitor | None = None,
+    github: httpx.Client | None = None,
 ) -> FastAPI:
     settings = settings or Settings.load()
     configure_logging()
@@ -74,6 +77,8 @@ def create_app(
     templates = {} if aws_only else load_templates(settings.root)
     if aws_only not in {None, "1"} or (aws_only and retained is None):
         raise RuntimeError("AWS-only API requires a reviewed retained catalog binding")
+    # Only to see whether a repository can be built. It never sends anything about a user.
+    github = github or httpx.Client(trust_env=False)
     # A retained catalog describes the past, so its services are not asked.
     if not aws_only:
         monitor = monitor or HealthMonitor(pool, configured_seconds())
@@ -293,6 +298,10 @@ def create_app(
             inputs = check_inputs(template, request.inputs)
         except Rejected as error:
             raise HTTPException(422, str(error)) from None
+        if template.name == OWN_APP:
+            problem = cannot_be_built(inputs["repository"], inputs["branch"], github)
+            if problem:
+                raise HTTPException(422, problem)
         # A web service has no settings. Its saved requests keep their original form.
         if template.inputs:
             accepted["inputs"] = inputs

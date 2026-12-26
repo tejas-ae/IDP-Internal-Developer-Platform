@@ -3,8 +3,11 @@
 import re
 from datetime import UTC, datetime
 
+from platform_core.own_app import source_url
+from platform_core.templates import FORMATS
+
 SOURCE_REPOSITORY = "https://github.com/tejas-ae/IDP-Internal-Developer-Platform"
-ADDRESS = re.compile(r"http://[a-z0-9-]+(\.[a-z0-9-]+)*(:[0-9]{1,5})?/health/ready")
+ADDRESS = re.compile(r"(http://[a-z0-9-]+(\.[a-z0-9-]+)*(:[0-9]{1,5})?)" + FORMATS["path"])
 
 
 def recorded_steps(kind: str | None, state: str | None, run: str | None, result: dict | None) -> list[int]:
@@ -53,8 +56,13 @@ def operation_evidence(operation: dict) -> dict:
 
     result = operation.get("result")
     result = result if isinstance(result, dict) else {}
+    # An own app names a commit of the developer's repository, which everybody can read.
+    source = operation.get("source")
+    own = source_url(source["repository"]) if source else None
     for key, label, value in [
-        ("requested_source", "Requested application revision", operation.get("requested_source_commit")),
+        ("app_source", "Commit of your app", operation.get("requested_source_commit"))
+        if own
+        else ("requested_source", "Requested application revision", operation.get("requested_source_commit")),
         ("executor_source", "Recorded executor source", result.get("source_commit")),
         ("application_revision", "Recorded application revision", result.get("git_commit")),
         ("image_digest", "Recorded image digest", result.get("image_digest")),
@@ -63,8 +71,8 @@ def operation_evidence(operation: dict) -> dict:
         length = 71 if key == "image_digest" else 40
         if not isinstance(value, str) or len(value) != length or not re.fullmatch(pattern, value):
             continue
-        # Only the executor revision belongs to this repository. Application source may not.
-        href = f"{SOURCE_REPOSITORY}/commit/{value}" if key == "executor_source" else None
+        repository = {"executor_source": SOURCE_REPOSITORY, "app_source": own}.get(key)
+        href = f"{repository}/commit/{value}" if repository else None
         record(key, label, value, "source" if href else "reference", href=href)
     # A request that an operator refused, or a release that was closed before it changed anything.
     if (operation["state"], result.get("status")) in {("cancelled", "refused"), ("failed", "unchanged")}:
@@ -75,8 +83,9 @@ def operation_evidence(operation: dict) -> dict:
         record("output_" + output["name"], output["label"], output["value"], "output", 5)
     # Where a finished web service answers. Only its team can read this record.
     endpoint = result.get("endpoint")
-    if operation["state"] == "succeeded" and isinstance(endpoint, str) and ADDRESS.fullmatch(endpoint):
-        record("output_address", "Address", endpoint.removesuffix("/health/ready"), "output", 5)
+    address = ADDRESS.fullmatch(endpoint) if isinstance(endpoint, str) else None
+    if operation["state"] == "succeeded" and address:
+        record("output_address", "Address", address[1], "output", 5)
 
     return {
         "operation_id": operation_id,

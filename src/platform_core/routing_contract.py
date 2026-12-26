@@ -262,7 +262,7 @@ def validate(plan, profile, variables, mode, partial=False):
             health = tg["health_check"][0]
             require(
                 tg["deregistration_delay"] == "5"
-                and health["path"] == "/health/ready"
+                and health["path"] == variables["health_path"]
                 and health["matcher"] == "200"
                 and health["interval"] == 5
                 and health["timeout"] == 2

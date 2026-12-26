@@ -5,6 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
+import httpx
 import jwt
 import psycopg
 import pytest
@@ -99,7 +100,10 @@ def catalog_settings():
 
 @pytest.fixture
 def client(catalog_settings, verifier):
-    with TestClient(create_app(catalog_settings, verifier)) as client:
+    # No test asks GitHub. A repository without a Dockerfile has "empty" in its name here.
+    answer = httpx.MockTransport(lambda request: httpx.Response(404 if "empty" in str(request.url) else 200))
+    github = httpx.Client(transport=answer)
+    with TestClient(create_app(catalog_settings, verifier, github=github)) as client:
         yield client
 
 

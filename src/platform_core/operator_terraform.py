@@ -9,6 +9,7 @@ import time
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import psycopg
 from psycopg_pool import ConnectionPool
 
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run, write_private
@@ -88,6 +89,16 @@ def selected(profile, service_id, inject_failure=False):
         backend["workspace_key_prefix"] = "operator-discovery/oidc"
     elif profile == "routing-controller":
         backend["workspace_key_prefix"] = "operator-discovery/routing-controller"
+    return variables, backend
+
+
+def chosen(profile, service_id, inject_failure=False):
+    """The selection of a plan, with what only the catalog knows: where the app of a developer answers."""
+    variables, backend = selected(profile, service_id, inject_failure)
+    if profile == "routing":
+        with psycopg.connect(operator_catalog().conninfo("owner")) as c:
+            path = c.execute("SELECT catalog.own_app(%s)->>'health_path'", (service_id,)).fetchone()[0]
+        variables["health_path"] = path or "/health/ready"
     return variables, backend
 
 
@@ -461,7 +472,7 @@ def catalog_identity(pool, settings):
 def plan(profile, service_id, mode, inject_failure=False, partial=False):
     if profile in {"oidc", "routing-controller"} and mode != "create":
         raise Rejected("shared_provider_teardown_requires_owner_approval")
-    variables, backend = selected(profile, service_id, inject_failure)
+    variables, backend = chosen(profile, service_id, inject_failure)
     directory, _ = paths(profile, service_id)
     no_unresolved_writer(directory)
     settings = operator_catalog()
@@ -558,7 +569,7 @@ def apply(profile, service_id, checksum, removal=None):
     if record.get("partial") and removal is None:
         raise Rejected("only_a_removal_may_apply_a_partial_destroy")
     stored = json.loads((directory / "variables.json").read_text())
-    variables, backend = selected(profile, service_id, stored.get("inject_failure", False))
+    variables, backend = chosen(profile, service_id, stored.get("inject_failure", False))
     if stored != variables or json.loads((directory / "backend.json").read_text()) != backend:
         raise Rejected("operator_private_selection_changed")
     raw = (directory / "selected.tfplan").read_bytes()

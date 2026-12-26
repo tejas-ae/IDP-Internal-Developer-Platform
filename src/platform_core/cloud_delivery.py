@@ -181,14 +181,13 @@ def policy(name, namespace, selector, ingress=None, egress=None):
     )
 
 
-def network():
-    def peer(name):
-        return {"podSelector": {"matchLabels": {"app.kubernetes.io/name": name}}}
+def port(number, protocol="TCP"):
+    return {"protocol": protocol, "port": number}
 
-    def port(number, protocol="TCP"):
-        return {"protocol": protocol, "port": number}
 
-    dns = {
+def internet():
+    """HTTPS to public addresses, and the names for them. Never this network or the metadata of the machine."""
+    names = {
         "to": [
             {
                 "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
@@ -197,6 +196,16 @@ def network():
         ],
         "ports": [port(53, "UDP"), port(53)],
     }
+    private = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "127.0.0.0/8"]
+    public = {"to": [{"ipBlock": {"cidr": "0.0.0.0/0", "except": private}}], "ports": [port(443)]}
+    return names, public
+
+
+def network():
+    def peer(name):
+        return {"podSelector": {"matchLabels": {"app.kubernetes.io/name": name}}}
+
+    dns, public = internet()
     redis = {"to": [peer("argocd-redis")], "ports": [port(6379)]}
     return [
         policy("idp-delivery-deny", CONTROL, {}),
@@ -223,23 +232,7 @@ def network():
             egress=[
                 dns,
                 redis,
-                {
-                    "to": [
-                        {
-                            "ipBlock": {
-                                "cidr": "0.0.0.0/0",
-                                "except": [
-                                    "10.0.0.0/8",
-                                    "172.16.0.0/12",
-                                    "192.168.0.0/16",
-                                    "169.254.0.0/16",
-                                    "127.0.0.0/8",
-                                ],
-                            }
-                        }
-                    ],
-                    "ports": [port(443)],
-                },
+                public,
             ],
         ),
         policy(

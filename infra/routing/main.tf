@@ -16,6 +16,13 @@ variable "service_id" {
 variable "vpc_id" { type = string }
 variable "node_security_group_id" { type = string }
 variable "public_subnet_ids" { type = list(string) }
+variable "health_path" {
+  type = string
+  validation {
+    condition     = can(regex("^/[A-Za-z0-9._~/-]{0,99}$", var.health_path))
+    error_message = "Use a plain path such as /health/ready."
+  }
+}
 variable "owner" { type = string }
 variable "expires_at" { type = string }
 provider "aws" {
@@ -73,7 +80,7 @@ resource "aws_lb_target_group" "application" {
   target_type          = "ip"
   deregistration_delay = 5
   health_check {
-    path                = "/health/ready"
+    path                = var.health_path
     matcher             = "200"
     interval            = 5
     timeout             = 2

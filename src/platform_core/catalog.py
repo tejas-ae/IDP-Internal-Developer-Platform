@@ -10,6 +10,18 @@ from psycopg_pool import ConnectionPool
 
 from platform_core.operation_evidence import recorded_steps
 
+# What a developer calls the version. For an own app this is a commit of its own repository. A release of
+# the platform's web service learns its commit when the work starts.
+VERSION = """coalesce(build.app_commit, o.request->>'source_commit', (SELECT e.source_commit
+    FROM catalog.release_executions e WHERE e.operation_id = o.id)) AS requested_source_commit"""
+# The last build of an own app. It has a reason only if it failed.
+LAST_BUILD = """LEFT JOIN LATERAL (SELECT a.app_commit, a.reason FROM catalog.app_builds a
+    WHERE a.operation_id = o.id ORDER BY a.built_at DESC LIMIT 1) build ON true"""
+# Where the code of an own app comes from. NULL for every other kind of service.
+SOURCE = """CASE WHEN s.template = 'own-app' THEN (SELECT jsonb_build_object(
+        'repository', first.request#>>'{inputs,repository}', 'branch', first.request#>>'{inputs,branch}')
+    FROM catalog.operations first WHERE first.service_id = s.id AND first.kind = 'create') END AS source"""
+
 
 class Forbidden(Exception):
     pass
@@ -143,8 +155,9 @@ class Catalog:
     def services(self, issuer: str, subject: str, limit: int, offset: int) -> list[dict]:
         with self.pool.connection() as connection:
             rows = connection.execute(
-                """SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
+                f"""SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
+                          {SOURCE}, build.reason AS operation_build_error,
                           o.id AS operation_id, o.kind AS operation_kind,
                           o.state AS operation_state, o.execution_step AS operation_step,
                           o.accepted_at AS operation_accepted_at, o.finished_at AS operation_finished_at,
@@ -157,6 +170,7 @@ class Catalog:
                    JOIN catalog.memberships m ON m.team_id = s.team_id
                    LEFT JOIN catalog.operations o ON o.service_id = s.id AND o.generation = s.generation
                    LEFT JOIN catalog.outbox b ON b.operation_id = o.id
+                   {LAST_BUILD}
                    WHERE m.issuer = %s AND m.subject = %s
                    ORDER BY s.created_at, s.id LIMIT %s OFFSET %s""",
                 (issuer, subject, limit, offset),
@@ -172,13 +186,15 @@ class Catalog:
     def service(self, issuer: str, subject: str, service_id: UUID) -> dict:
         with self.pool.connection() as connection:
             row = connection.execute(
-                """SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
+                f"""SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
+                          {SOURCE}, build.reason AS operation_build_error,
                           o.id AS operation_id, o.kind AS operation_kind,
                           o.state AS operation_state, o.execution_step AS operation_step
                    FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id
                    JOIN catalog.memberships m ON m.team_id = s.team_id
                    JOIN catalog.operations o ON o.service_id = s.id AND o.generation = s.generation
+                   {LAST_BUILD}
                    WHERE s.id = %s AND m.issuer = %s AND m.subject = %s""",
                 (service_id, issuer, subject),
             ).fetchone()
@@ -189,19 +205,17 @@ class Catalog:
     def operation(self, issuer: str, subject: str, operation_id: UUID) -> dict:
         with self.pool.connection() as connection:
             row = connection.execute(
-                """SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
+                f"""SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                           o.finished_at, o.result, o.workflow_id, o.workflow_run_id,
                           o.execution_step, b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                          b.dispatch_state,
-                          -- A release of the newest version learns its commit when the work starts.
-                          coalesce(o.request->>'source_commit', (SELECT e.source_commit
-                              FROM catalog.release_executions e WHERE e.operation_id = o.id))
-                              AS requested_source_commit,
+                          b.dispatch_state, {VERSION}, {SOURCE}, build.reason AS build_error,
                           CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                WHEN b.dispatch_state = 'held' THEN 'held'
                                WHEN b.delivered_at IS NOT NULL THEN 'delivered' ELSE 'pending' END AS delivery_status
                    FROM catalog.operations o JOIN catalog.outbox b ON b.operation_id = o.id
+                   JOIN catalog.services s ON s.id = o.service_id
                    JOIN catalog.memberships m ON m.team_id = o.team_id
+                   {LAST_BUILD}
                    WHERE o.id = %s AND m.issuer = %s AND m.subject = %s""",
                 (operation_id, issuer, subject),
             ).fetchone()
@@ -216,21 +230,19 @@ class Catalog:
         with self.pool.connection() as connection:
             # One statement preserves the visibility check even for an empty page.
             rows = connection.execute(
-                """SELECT history.* FROM catalog.services s
+                f"""SELECT history.* FROM catalog.services s
                    JOIN catalog.memberships m ON m.team_id = s.team_id
                    LEFT JOIN LATERAL (
                      SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                             o.finished_at, o.workflow_id, o.workflow_run_id, o.execution_step,
                             b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                            b.dispatch_state, o.result,
-                            coalesce(o.request->>'source_commit', (SELECT e.source_commit
-                                FROM catalog.release_executions e WHERE e.operation_id = o.id))
-                                AS requested_source_commit,
+                            b.dispatch_state, o.result, {VERSION}, build.reason AS build_error,
                             CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                  WHEN b.dispatch_state = 'held' THEN 'held'
                                  WHEN b.delivered_at IS NOT NULL THEN 'delivered'
                                  ELSE 'pending' END AS delivery_status
                      FROM catalog.operations o JOIN catalog.outbox b ON b.operation_id = o.id
+                     {LAST_BUILD}
                      WHERE o.service_id = s.id AND o.team_id = s.team_id
                        AND (%s::bigint IS NULL OR o.generation < %s)
                      ORDER BY o.generation DESC LIMIT %s

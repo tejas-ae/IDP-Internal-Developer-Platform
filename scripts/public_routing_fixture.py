@@ -61,6 +61,9 @@ def wait_empty(arn, observation, timeout=45):
 def verified_response(url, expected):
     try:
         with httpx.Client(timeout=4, trust_env=False, follow_redirects=False) as client:
+            # An app of a developer answers in its own words, at the path that its developer named.
+            if "path" in expected:
+                return client.get(url + expected["path"]).status_code == 200
             ready = client.get(url + "/health/ready")
             version = client.get(url + "/version")
         return (

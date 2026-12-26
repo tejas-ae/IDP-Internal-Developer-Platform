@@ -14,7 +14,16 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, run, write_private
-from platform_core.cloud_delivery import APPS, apply, ensure_owned, kube, own, parse_documents, policy
+from platform_core.cloud_delivery import (
+    APPS,
+    apply,
+    ensure_owned,
+    internet,
+    kube,
+    own,
+    parse_documents,
+    policy,
+)
 from platform_core.cloud_foundation import committed, serialized, terraform_environment, validate_backend
 from platform_core.cloud_system_network import check_policies
 from platform_core.publication import comparable_policy
@@ -522,7 +531,8 @@ def binding(sid, route, network, account):
     )
 
 
-def application_network(sid, network):
+def application_network(sid, network, outgoing=False):
+    """Requests come in from the load balancer only. Nothing goes out, unless the developer asked for it."""
     return policy(
         binding_name(sid),
         APPS,
@@ -533,6 +543,7 @@ def application_network(sid, network):
                 "ports": [{"protocol": "TCP", "port": 8080}],
             }
         ],
+        egress=list(internet()) if outgoing else [],
     )
 
 

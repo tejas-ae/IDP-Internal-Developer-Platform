@@ -13,22 +13,33 @@ from temporalio.client import WorkflowExecutionStatus
 
 from platform_core.application_delivery import WRITE_ID, identity
 from platform_core.local_manifests import service_name
+from platform_core.templates import FORMATS
 from platform_core.workflow_models import execution_protocol
+
+# The web service of the platform answers here with its own identity. An app of a developer names its path.
+READY = "/health/ready"
 
 
 class EndpointRejected(RuntimeError):
     pass
 
 
+def base_address(endpoint):
+    """The address that people open: without the path that only shows whether the service is ready."""
+    url = urlsplit(endpoint)
+    return url.scheme + "://" + url.netloc
+
+
 def target_address(endpoint, profile, resolver=socket.getaddrinfo):
     url = urlsplit(endpoint)
+    own = profile == "aws_app"
     if (
         url.scheme != "http"
         or url.username
         or url.password
         or url.query
         or url.fragment
-        or url.path != "/health/ready"
+        or (not re.fullmatch(FORMATS["path"], url.path) if own else url.path != READY)
     ):
         raise EndpointRejected("endpoint_outside_selected_profile")
     try:
@@ -39,7 +50,7 @@ def target_address(endpoint, profile, resolver=socket.getaddrinfo):
         if url.hostname != "127.0.0.1" or url.port is None or not 1 <= port <= 65535:
             raise EndpointRejected("invalid_local_fixture_endpoint")
         addresses = ["127.0.0.1"]
-    elif profile == "aws_http":
+    elif profile in {"aws_http", "aws_app"}:
         if port != 80 or not re.fullmatch(
             r"[a-z0-9-]+\.(?:us-east-1\.elb|elb\.us-east-1)\.amazonaws\.com", url.hostname or ""
         ):
@@ -68,6 +79,17 @@ def unique_object(pairs):
             raise EndpointRejected("duplicate_endpoint_json_key")
         value[key] = item
     return value
+
+
+def answers(client, url, host, deadline):
+    """Whether an app says 200 at the path that its developer named. What it says is its own business."""
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        return False
+    with client.stream(
+        "GET", url, headers={"Host": host}, timeout=min(4, remaining), follow_redirects=False
+    ) as response:
+        return response.status_code == 200
 
 
 def release_response(client, url, host, deadline):
@@ -103,6 +125,11 @@ def probe_release(snapshot, client=None, resolver=socket.getaddrinfo):
 
 def _probe(snapshot, client, base, host):
     deadline = time.monotonic() + 8
+    if snapshot["profile"] == "aws_app":
+        path = urlsplit(snapshot["endpoint"]).path
+        if not answers(client, base + path, host, deadline):
+            raise EndpointRejected("endpoint_not_ready")
+        return {"answer": {"path": path, "status": 200}}
     ready = release_response(client, base + "/health/ready", host, deadline)
     version = release_response(client, base + "/version", host, deadline)
     expected = {"service_id": snapshot["service_id"], "generation": snapshot["generation"]}
@@ -110,7 +137,7 @@ def _probe(snapshot, client, base, host):
         "version": "build-" + snapshot["source_commit"][:12]
     }:
         raise EndpointRejected("endpoint_release_identity_mismatch")
-    return ready, version
+    return {"ready": ready, "version": version}
 
 
 class ApplicationObserver:
@@ -157,6 +184,12 @@ def check_application(snapshot, value):
     return metadata["resourceVersion"]
 
 
+def running_images(value):
+    """The images of all Pods that belong to this application right now, as Argo CD sees them."""
+    images = value.get("status", {}).get("summary", {}).get("images") or []
+    return sorted({image.rpartition("@")[2] for image in images})
+
+
 class EndpointCatalog:
     def __init__(self, pool):
         self.pool = pool
@@ -201,8 +234,15 @@ def verify_release(catalog, operation, application_api, endpoint_client=None, re
     if application_api.name != snapshot["manifest"]["metadata"]["name"]:
         raise EndpointRejected("application_observer_target_mismatch")
     check_application(snapshot, application_api.read())
-    ready, version = probe_release(snapshot, endpoint_client, resolver)
-    resource_version = check_application(snapshot, application_api.read())
+    answer = probe_release(snapshot, endpoint_client, resolver)
+    current = application_api.read()
+    resource_version = check_application(snapshot, current)
+    if app := snapshot.get("app"):
+        # An app does not tell which version it is. The images of its Pods do.
+        answer |= {"images": running_images(current)}
+        answer |= {"app_repository": app["repository"], "app_commit": app["commit"]}
+        if answer["images"] != [snapshot["image_digest"]]:
+            raise EndpointRejected("another_image_is_still_running")
     if time.monotonic() - started > 12:
         raise EndpointRejected("deployment_observation_interval_exceeded")
     proof = {
@@ -220,8 +260,7 @@ def verify_release(catalog, operation, application_api, endpoint_client=None, re
         "application_resource_version": resource_version,
         "argo_revision": snapshot["git_commit"],
         "argo_health": "Healthy",
-        "ready": ready,
-        "version": version,
+        **answer,
     }
     # The server locks and rechecks intent after both network observations.
     return catalog.admit(operation, proof, observed)

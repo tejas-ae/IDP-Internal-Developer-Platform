@@ -13,6 +13,7 @@ import httpx
 
 from platform_core.cloud_delivery import CONTROL, OWNER, application
 from platform_core.local_manifests import service_name
+from platform_core.own_app import source_url
 
 WRITE_ID = "idp.local/application-write-id"
 
@@ -85,6 +86,11 @@ def select_manifest(snapshot, account, anchor):
         "idp.local/source-commit": snapshot["source_commit"],
         "idp.local/image-digest": snapshot["image_digest"],
     }
+    if app := snapshot.get("app"):
+        desired["metadata"]["annotations"] |= {
+            "idp.local/app-source": source_url(app["repository"]),
+            "idp.local/app-commit": app["commit"],
+        }
     return metadata["uid"], desired
 
 

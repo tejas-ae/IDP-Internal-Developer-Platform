@@ -11,7 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
-from platform_core.local_manifests import manifests
+from platform_core.local_manifests import manifests, own_app
+from platform_core.own_app import source_url
 
 REPOSITORY = "https://github.com/tejas-ae/IDP-Internal-Developer-Platform.git"
 
@@ -45,12 +46,18 @@ def bundle(snapshot):
         "idp.local/source-commit": source,
         "idp.local/image-digest": digest,
     }
+    app = snapshot.get("app")
+    if app:
+        annotations["idp.local/app-source"] = source_url(app["repository"])
+        annotations["idp.local/app-commit"] = oid(app["commit"])
     deployment["metadata"]["annotations"] = annotations
     deployment["spec"]["template"]["metadata"]["annotations"] = annotations
     container = deployment["spec"]["template"]["spec"]["containers"][0]
     container["image"] = "service-image@" + digest
     container["imagePullPolicy"] = "IfNotPresent"
     deployment["spec"]["progressDeadlineSeconds"] = 120
+    if app:
+        own_app(deployment, app)
     resources["kustomization.yaml"] = {
         "apiVersion": "kustomize.config.k8s.io/v1beta1",
         "kind": "Kustomization",
@@ -64,6 +71,8 @@ def bundle(snapshot):
         "image_digest": digest,
         "registry_binding": "operator-selected Argo application configuration required",
     }
+    if app:
+        resources["release.json"]["app"] = {"repository": app["repository"], "commit": app["commit"]}
     return {
         f"services/{service}/{name}": json.dumps(value, sort_keys=True, indent=2) + "\n"
         for name, value in sorted(resources.items())

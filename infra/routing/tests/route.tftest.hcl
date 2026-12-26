@@ -5,6 +5,7 @@ variables {
   vpc_id                 = "vpc-test"
   node_security_group_id = "sg-node"
   public_subnet_ids      = ["subnet-a", "subnet-b"]
+  health_path            = "/health/ready"
   owner                  = "test-owner"
   expires_at             = "2026-10-20T00:00:00Z"
 }
@@ -34,6 +35,19 @@ run "backend_rule_and_wrong_tag_probe" {
     )
     error_message = "Backend access and the negative identity fixture must remain separate."
   }
+}
+run "an_app_of_a_developer_answers_at_its_own_path" {
+  command = plan
+  variables { health_path = "/" }
+  assert {
+    condition     = aws_lb_target_group.application.health_check[0].path == "/"
+    error_message = "The load balancer has to ask where the app answers."
+  }
+}
+run "reject_a_path_with_a_query" {
+  command = plan
+  variables { health_path = "/ready?token=x" }
+  expect_failures = [var.health_path]
 }
 run "reject_noncanonical_service_id" {
   command = plan

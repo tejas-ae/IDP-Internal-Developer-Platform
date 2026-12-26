@@ -12,21 +12,29 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 import httpx
 from psycopg import Error as DatabaseError
 from psycopg_pool import PoolTimeout
 
-from platform_core.endpoint_verification import EndpointRejected, release_response, target_address
+from platform_core.endpoint_verification import (
+    READY,
+    EndpointRejected,
+    answers,
+    release_response,
+    target_address,
+)
 from platform_core.telemetry import event
+from platform_core.templates import OWN_APP
 
 # One lost answer can be the network. Two in a row are worth telling.
 MISSES = 2
 TARGETS = """
-    SELECT s.id::text AS id, verified.result->>'endpoint' AS endpoint
+    SELECT s.id::text AS id, s.template, verified.result->>'endpoint' AS endpoint, verified.generation
     FROM catalog.services s
     JOIN LATERAL (
-        SELECT o.result FROM catalog.operations o
+        SELECT o.result, o.generation FROM catalog.operations o
         WHERE o.service_id = s.id AND o.state = 'succeeded' AND o.kind IN ('create', 'release')
         ORDER BY o.generation DESC LIMIT 1
     ) verified ON true
@@ -92,10 +100,17 @@ class HealthMonitor:
 
     def ask(self, target):
         """The generation that answers, or None if this service does not answer as it should."""
-        profile = "local_fixture" if target["endpoint"].startswith("http://127.0.0.1:") else "aws_http"
+        own = target["template"] == OWN_APP
+        local = target["endpoint"].startswith("http://127.0.0.1:")
+        profile = "aws_app" if own else "local_fixture" if local else "aws_http"
         try:
             base, host = target_address(target["endpoint"], profile, self.resolver)
-            answer = release_response(self.client, base + "/health/ready", host, time.monotonic() + 4)
+            if own:
+                # It does not tell which version it is. The newest proven one is the best that is known.
+                path = urlsplit(target["endpoint"]).path
+                ready = answers(self.client, base + path, host, time.monotonic() + 4)
+                return target["generation"] if ready else None
+            answer = release_response(self.client, base + READY, host, time.monotonic() + 4)
         except EndpointRejected, httpx.HTTPError, OSError:
             return None
         # Another service behind the same address is not this one.

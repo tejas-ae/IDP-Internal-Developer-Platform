@@ -70,7 +70,7 @@ def plan(profile, unknown=False):
             )
     else:
         variables |= {k: NETWORK[k] for k in ["vpc_id", "public_subnet_ids"]}
-        variables["service_id"] = SID
+        variables |= {"service_id": SID, "health_path": "/health/ready"}
         common = dict(name=name(SID), vpc_id=NETWORK["vpc_id"], tags=tags(variables))
         tg = common | dict(
             arn="target-arn",
@@ -80,7 +80,7 @@ def plan(profile, unknown=False):
             deregistration_delay="5",
             health_check=[
                 dict(
-                    path="/health/ready",
+                    path=variables["health_path"],
                     matcher="200",
                     interval=5,
                     timeout=2,
@@ -314,6 +314,13 @@ def test_binding_cannot_refer_to_another_account_or_service():
         with pytest.raises(RuntimeError):
             routing.binding(SID, {"target_group_arn": other}, NETWORK, ACCOUNT_ID)
     network = routing.application_network(SID, NETWORK)["spec"]
+    assert network["egress"] == []
+    asked = routing.application_network(SID, NETWORK, outgoing=True)["spec"]
+    assert asked["ingress"] == network["ingress"]
+    names, public = asked["egress"]
+    assert {p["port"] for p in names["ports"]} == {53} and [p["port"] for p in public["ports"]] == [443]
+    # Neither this network nor the metadata of the machine can be reached.
+    assert {"10.0.0.0/8", "172.16.0.0/12", "169.254.0.0/16"} <= set(public["to"][0]["ipBlock"]["except"])
     assert network["ingress"][0]["ports"] == [{"protocol": "TCP", "port": 8080}]
     assert len(network["ingress"][0]["from"]) == 2
 
@@ -331,3 +338,15 @@ def test_pinned_document_selection_excludes_optional_certificate_objects():
         routing.crd_source("---\n".join(documents + documents))
     with pytest.raises(RuntimeError, match="missing"):
         routing.crd_source(documents[0])
+
+
+def test_the_load_balancer_asks_where_the_app_of_a_developer_answers():
+    value, variables = plan("routing")
+    variables["health_path"] = "/healthz"
+    value["variables"]["health_path"] = {"value": "/healthz"}
+    # A plan that still asks the platform's own path is refused.
+    with pytest.raises(Rejected, match="routing_resource_scope"):
+        validate_plan(value, "routing", variables, "create")
+    row = next(r for r in value["resource_changes"] if r["address"] == "aws_lb_target_group.application")
+    row["change"]["after"]["health_check"][0]["path"] = "/healthz"
+    assert len(validate_plan(value, "routing", variables, "create")) == len(ADDRESSES["routing"])

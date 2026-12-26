@@ -3,6 +3,8 @@
 import re
 from uuid import UUID
 
+from platform_core.own_app import PORT, READY_SECONDS
+
 NAMESPACE = "idp-apps"
 REPOSITORY = "git://git-source.argocd.svc.cluster.local:9418/platform.git"
 
@@ -89,6 +91,34 @@ def manifests(service_id, generation, image):
             },
         },
     }
+
+
+def own_app(deployment, app):
+    """Turn the deployment of the platform's own web service into the one for an app of a developer.
+
+    The restrictions stay. What the app decides is where it answers when it is ready, and how much memory
+    it needs. It gets that memory for sure, so that one app cannot push another one off the machine.
+    """
+    pod = deployment["spec"]["template"]["spec"]
+    container = pod["containers"][0]
+    memory = {"256": "256Mi", "512": "512Mi", "1024": "1Gi"}[app["memory"]]
+    answer = {"httpGet": {"path": app["health_path"], "port": "http"}, "timeoutSeconds": 3}
+    # Kubernetes would name the addresses of all other services in the environment of this one.
+    pod["enableServiceLinks"] = False
+    pod["volumes"] = [{"name": "tmp", "emptyDir": {"sizeLimit": "128Mi"}}]
+    container["volumeMounts"] = [{"name": "tmp", "mountPath": "/tmp"}]
+    container["env"] += [
+        {"name": "PORT", "value": str(PORT)},
+        {"name": "APP_COMMIT", "value": app["commit"]},
+    ]
+    container["resources"] = {
+        "requests": {"cpu": "50m", "memory": memory, "ephemeral-storage": "128Mi"},
+        "limits": {"cpu": "500m", "memory": memory, "ephemeral-storage": "512Mi"},
+    }
+    container["startupProbe"] = answer | {"periodSeconds": 2, "failureThreshold": READY_SECONDS // 2}
+    container["readinessProbe"] = answer | {"periodSeconds": 5}
+    container["livenessProbe"] = answer | {"periodSeconds": 10, "failureThreshold": 3}
+    return deployment
 
 
 def application(service_id):
