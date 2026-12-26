@@ -72,7 +72,7 @@ If the request itself was wrong, cancel it with the button next to its name. Tha
 | A build prints commands for GitHub into its log | The log is marked, so GitHub does not read it |
 | The app reads the network or other services | No outgoing traffic without the switch, no account in the cluster, no names of its neighbours |
 | It takes the machine away from others | Fixed memory, half a CPU, 512 MB of disk |
-| "Online" is only a claim | Argo CD has to report exactly the tested image for every Pod, and the public address has to answer |
+| "Online" is only a claim | Argo CD has to have rolled out exactly this version, every Pod has to run the tested image, as the machine reports it, and the public address has to answer |
 
 An app does not tell which version it is, so the platform does not ask. The [web service that comes with it](../templates/python-http/app.py) answers with its identity. An app is recognized by the checksum of its image instead.
 

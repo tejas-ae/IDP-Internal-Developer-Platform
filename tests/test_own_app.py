@@ -391,10 +391,14 @@ def online():
         "status": {
             "sync": {"status": "Synced", "revision": selected["git_commit"]},
             "health": {"status": "Healthy"},
-            "summary": {"images": ["registry/idp/services/x@" + selected["image_digest"]]},
         },
     }
-    world = SimpleNamespace(selected=selected, application=application, status=200, asked=[], proof=None)
+
+    def pod(digest):
+        return {"status": {"containerStatuses": [{"imageID": "registry/idp/services/x@" + digest}]}}
+
+    world = SimpleNamespace(selected=selected, status=200, asked=[], proof=None, pod=pod)
+    world.pods = [pod(selected["image_digest"])]
 
     def answer(request):
         world.asked.append((request.url.path, request.headers["host"]))
@@ -410,7 +414,7 @@ def online():
         catalog = SimpleNamespace(snapshot=lambda operation: selected, admit=admit)
         api = SimpleNamespace(name=manifest["metadata"]["name"], read=lambda: deepcopy(application))
         with httpx.Client(transport=httpx.MockTransport(answer)) as client:
-            return verify_release(catalog, "operation", api, client, dns)
+            return verify_release(catalog, "operation", api, client, dns, lambda: world.pods)
 
     world.verify = verify
     return world
@@ -432,12 +436,16 @@ def test_only_a_plain_yes_counts(online, status):
     assert online.proof is None and len(online.asked) == 1
 
 
-@pytest.mark.parametrize("more", [["registry/x@sha256:" + "0" * 64], None])
-def test_the_version_from_before_has_to_be_gone(online, more):
-    images = online.application["status"]["summary"]["images"]
-    online.application["status"]["summary"]["images"] = images + more if more else []
-    with pytest.raises(EndpointRejected, match="another_image_is_still_running"):
-        online.verify()
+def test_the_version_from_before_has_to_be_gone(online):
+    """It is still ending, or the new one has not reported its image yet."""
+    ours = list(online.pods)
+    for pods in (ours + [online.pod("sha256:" + "0" * 64)], [{"status": {}}], []):
+        online.pods = pods
+        with pytest.raises(EndpointRejected, match="another_image_is_still_running"):
+            online.verify()
+    # Two Pods of the same version are one version.
+    online.pods = ours * 2
+    assert online.verify() == {"id": "seen"}
 
 
 def test_only_an_app_may_choose_its_path():

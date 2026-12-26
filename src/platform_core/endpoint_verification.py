@@ -184,10 +184,15 @@ def check_application(snapshot, value):
     return metadata["resourceVersion"]
 
 
-def running_images(value):
-    """The images of all Pods that belong to this application right now, as Argo CD sees them."""
-    images = value.get("status", {}).get("summary", {}).get("images") or []
-    return sorted({image.rpartition("@")[2] for image in images})
+def running_images(pods):
+    """The images that really run, as the machine reports them for every Pod, also for one that is ending.
+
+    Argo CD does not know them here. It may read Pods only where it deploys, and then it leaves them out.
+    """
+    reported = [
+        c.get("imageID", "") for pod in pods for c in pod.get("status", {}).get("containerStatuses", [])
+    ]
+    return sorted({image.rpartition("@")[2] for image in reported})
 
 
 class EndpointCatalog:
@@ -227,7 +232,10 @@ class EndpointCatalog:
             c.execute("SELECT catalog.ack_completion_notification(%s)", (observation,))
 
 
-def verify_release(catalog, operation, application_api, endpoint_client=None, resolver=socket.getaddrinfo):
+def verify_release(
+    catalog, operation, application_api, endpoint_client=None, resolver=socket.getaddrinfo, pods=lambda: []
+):
+    """`pods` reads the Pods of this service. Only an app of a developer needs that."""
     observed = datetime.now(UTC)
     started = time.monotonic()
     snapshot = catalog.snapshot(operation)
@@ -235,11 +243,10 @@ def verify_release(catalog, operation, application_api, endpoint_client=None, re
         raise EndpointRejected("application_observer_target_mismatch")
     check_application(snapshot, application_api.read())
     answer = probe_release(snapshot, endpoint_client, resolver)
-    current = application_api.read()
-    resource_version = check_application(snapshot, current)
+    resource_version = check_application(snapshot, application_api.read())
     if app := snapshot.get("app"):
         # An app does not tell which version it is. The images of its Pods do.
-        answer |= {"images": running_images(current)}
+        answer |= {"images": running_images(pods())}
         answer |= {"app_repository": app["repository"], "app_commit": app["commit"]}
         if answer["images"] != [snapshot["image_digest"]]:
             raise EndpointRejected("another_image_is_still_running")

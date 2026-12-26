@@ -62,16 +62,16 @@ def ready_active_pod(rows, previous_uid=None):
     return pod
 
 
+def pods_of(sid):
+    """Every Pod of this service, also one that is ending."""
+    query = ["get", "pods", "-n", APPS, "-l", "idp.local/service-id=" + sid, "-o", "json"]
+    return json.loads(kube(query, name="active-workload-pod").stdout)["items"]
+
+
 def wait_active_pod(sid, previous_uid=None, timeout=90):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
-        rows = json.loads(
-            kube(
-                ["get", "pods", "-n", APPS, "-l", "idp.local/service-id=" + sid, "-o", "json"],
-                name="active-workload-pod",
-            ).stdout
-        )["items"]
-        pod = ready_active_pod(rows, previous_uid)
+        pod = ready_active_pod(pods_of(sid), previous_uid)
         if pod is not None:
             return pod
         time.sleep(1)
