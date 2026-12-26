@@ -132,7 +132,9 @@ export function ServiceControlCenter({
           <dd>
             {health
               ? `${health.label}, ${health.detail}`
-              : (service.observed_health ?? "Not known yet")}
+              : service.observed_health === "healthy"
+                ? "Healthy when last seen"
+                : (service.observed_health ?? "Not known yet")}
           </dd>
           {current && (
             <>
@@ -145,7 +147,7 @@ export function ServiceControlCenter({
               <dt>Its status</dt>
               <dd>
                 {operationStatus(current).label}
-                {current.finished_at && ` after ${duration(current)}`}
+                {/^\d/.test(duration(current)) && ` after ${duration(current)}`}
               </dd>
             </>
           )}

@@ -1138,6 +1138,7 @@ button.mobile-menu {
 .control-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 32px clamp(36px, 6vw, 88px);
   margin-top: 22px;
 }
