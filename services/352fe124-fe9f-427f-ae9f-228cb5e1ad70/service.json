@@ -3,11 +3,11 @@
   "kind": "Service",
   "metadata": {
     "annotations": {
-      "idp.local/app-commit": "7ab3024cb83f3a39d73bbb27bf0e76b346d8b076",
+      "idp.local/app-commit": "514cb78656c3daea7d3a8a4877fc4e1e17ec4764",
       "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
-      "idp.local/generation": "4",
-      "idp.local/image-digest": "sha256:fed4fd9dfcf9023ff73c0c83d4ef78e89b0ad7b9b7734316f8232920b19509ea",
-      "idp.local/operation-id": "07e3748d-2675-4681-b3c3-9b1d4c53078b",
+      "idp.local/generation": "5",
+      "idp.local/image-digest": "sha256:986619b0aff2cf7e128776c3edb4b592f5ef5758a967c488134bf7c0188ea468",
+      "idp.local/operation-id": "fe3ce944-d829-46e4-888e-a4aab62b4c18",
       "idp.local/source-commit": "7b0d6e59e2dbd934f73c99e9da51724aa9ccdab2"
     },
     "labels": {
