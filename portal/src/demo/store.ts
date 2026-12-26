@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { logAt, operationAt, readClock, runsOf, serviceAt } from "./run";
+import { settle } from "./automatic";
+import { logAt, operationAt, serviceAt } from "./run";
 import type { Entry, Run } from "./run";
 import * as actions from "./world";
-import type { DemoRequest, DemoService, Speed, World } from "./world";
+import type { Broken, DemoRequest, DemoService, Speed, World } from "./world";
 
 /**
  * The demo lives in this browser tab. It survives a reload and a look at the home page, and it ends with the tab.
@@ -16,7 +17,7 @@ function read(): World {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) ?? "null") as World;
     // Something that cannot be worked out any more, for example from an older version, starts again.
-    if (saved?.version === 1 && runsOf(saved).length) return saved;
+    if (saved?.version === 2) return settle(saved, Date.now()).world;
   } catch {
     /* A private window without storage still has a demo. It only forgets it sooner. */
   }
@@ -36,13 +37,13 @@ function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
-/** Every action happens at a moment of the demo's own clock, which goes on from there. */
+/** Every action happens at a moment of the demo's own clock, which goes on from there. What the platform has asked
+ * for by itself until then came first. */
 function act(update: (world: World, now: number) => World) {
   const real = Date.now();
-  const before = get();
-  const now = readClock(before, runsOf(before), real);
-  const next = update(before, now);
-  set({ ...next, clock: { ...next.clock, base: now, since: real } });
+  const before = settle(get(), real);
+  const next = update(before.world, before.now);
+  set({ ...next, clock: { ...next.clock, base: before.now, since: real } });
 }
 
 export const demo = {
@@ -55,8 +56,10 @@ export const demo = {
     service: string,
     more: Pick<DemoRequest, "broken" | "versionOf"> = {},
   ) => act((w, now) => actions.change(w, now, service, "release", more)),
+  push: (service: string, broken?: Broken) =>
+    act((w, now) => actions.push(w, now, service, broken)),
   everyPush: (service: string, on: boolean) =>
-    act((w) => actions.everyPush(w, service, on)),
+    act((w, now) => actions.everyPush(w, now, service, on)),
   remove: (service: string) =>
     act((w, now) => actions.change(w, now, service, "delete")),
   cancel: (request: string) =>
@@ -83,28 +86,26 @@ export type Demo = {
 };
 /** The demo at this moment. It looks at the clock again and again, as long as somebody looks at it. */
 export function useDemo(active: boolean): Demo {
-  const current = useSyncExternalStore(subscribe, get, get);
+  const stored = useSyncExternalStore(subscribe, get, get);
   const [real, setReal] = useState(() => Date.now());
-  const { speed } = current.clock;
+  const { speed, since } = stored.clock;
   useEffect(() => {
     if (!active) return;
     setReal(Date.now());
     const id = setInterval(() => setReal(Date.now()), speed === 1 ? 500 : 200);
     return () => clearInterval(id);
-  }, [active, speed, current]);
-  const runs = useMemo(
-    () =>
-      runsOf(current).sort((a, b) => b.request.accepted - a.request.accepted),
-    [current],
-  );
+  }, [active, speed, stored]);
   // An action can be newer than the last look at the clock.
-  const now = readClock(current, runs, Math.max(real, current.clock.since));
-  return {
-    now,
-    world: current,
-    runs,
-    logOf: (run) => logAt(run, now),
-  };
+  const last = Math.max(real, since);
+  return useMemo(() => {
+    const { world: current, runs, now } = settle(stored, last);
+    return {
+      now,
+      world: current,
+      runs: runs.sort((a, b) => b.request.accepted - a.request.accepted),
+      logOf: (run) => logAt(run, now),
+    };
+  }, [stored, last]);
 }
 export const servicesOf = ({ world: w, runs, now }: Demo) =>
   w.services.map((service) => serviceAt(runs, service, now));

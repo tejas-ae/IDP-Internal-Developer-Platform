@@ -37,6 +37,12 @@ export const ownApp = {
   released: [40, 5, 66, 3, 19, 20],
   /** An earlier version that a person chose. Compare, Git, Argo CD, check. Nothing is built. */
   broughtBack: [5, 3, 20, 20],
+  /** After a push: the look whether a release can start. */
+  looked: 14,
+  /** A version that failed only in the cluster. Try it out, compare, image, Git, and the wait until it was given up. */
+  takenBack: [40, 4, 66, 4, 132],
+  /** The way back that the platform asked for itself. Compare, Git, Argo CD, check. */
+  cameBack: [5, 4, 18, 7],
 };
 /** The only kind besides the web services that has run on AWS. Counted from the approved plan to the result. */
 export const queue = {

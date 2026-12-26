@@ -8,8 +8,8 @@ export const portalPath = "/app/";
 
 export type Entrance = "home" | "demo" | "login" | "app";
 const paths = { demo: demoPath, login: loginPath, app: portalPath };
-/** The examples of the demo have had these IDs from the beginning. No real service gets one. */
-const example = /^00000000-0000-4000-8000-0{11}[1-5]$/;
+/** The examples of the demo have these IDs. No real service gets one. */
+const example = /^00000000-0000-4000-8000-0{11}[1-6]$/;
 
 /**
  * Which page an address opens, and the address it should have.

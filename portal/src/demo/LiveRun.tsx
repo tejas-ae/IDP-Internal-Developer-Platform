@@ -191,7 +191,11 @@ export function LiveRun({
         aria-valuemax={Math.round(total)}
         aria-valuenow={Math.round(done)}
       >
-        <i style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+        <i
+          // Another request begins at its own place, it does not slide back.
+          key={request}
+          style={{ width: `${total ? (done / total) * 100 : 0}%` }}
+        />
       </div>
       <div className="run-body">
         <ol

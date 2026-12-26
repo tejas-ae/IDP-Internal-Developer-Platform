@@ -73,17 +73,18 @@ It says why somebody is there again, for example after a session has ended. If n
 
 ## The demo
 
-It is [the portal with a small platform in the browser](PORTAL_DEMO.md), so it looks the same. Three things are only there:
+It is [the portal with a small platform in the browser](PORTAL_DEMO.md), so it looks the same. Four things are only there:
 
 - **The strip at the top** is blue like the home page and stays in sight. It says that this is a demo and has the speed, the way back to the start and the sign-in.
-- **The guide** has five steps and always one button for what comes next. It can be hidden.
+- **The guide** has six steps and always one button for what comes next. It can be hidden.
+- **A push** has a dialog, because nobody writes code in the demo. It only asks how the new version ends. A line under the sentence then says where the commit is and what it waits for.
 - **Behind the scenes** shows the log next to the infrastructure. What does not exist yet has a dashed edge, what is at work is blue, what is there has a green dot, and what is gone is crossed out. A word next to it always says the same.
 
 ## Checks
 
 `npm test` covers the sentence under the service name, the line between two steps, the linked views, the addresses and the whole demo, next to the contract tests.
 
-On December 26, 2026, after the entrances were separated, the automated WCAG 2.2 A and AA rules of axe-core were run on 86 views: the home page, both states of the sign-in page, every page of the demo, its states from running to deleted, and all its dialogs, in both themes at 1440 and 390 pixels. They first found two buttons that had no name on a phone. Corrected, they found nothing. Automated rules cover only a part of accessibility. A session with a screen reader is still open.
+On December 26, 2026, after the entrances were separated, the automated WCAG 2.2 A and AA rules of axe-core were run on 110 views: the home page, both states of the sign-in page, every page of the demo, its states from running to deleted, and all its dialogs, in both themes at 1440 and 390 pixels. They first found two buttons that had no name on a phone. Corrected, they found nothing. Automated rules cover only a part of accessibility. A session with a screen reader is still open.
 
 The demo was walked through in a real browser from the first request to the deletion, also from a plain file server without HTTPS. The sign-in was tested with a stand-in for the identity server and the API: signing in and out, a link into the portal, a refusal and a session that ends. It was not tested again with the real Keycloak.
 

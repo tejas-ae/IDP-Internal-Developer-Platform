@@ -77,7 +77,7 @@ flowchart LR
     Back -->|next push| Push
 ```
 
-The watching program compares the branch with the last commit that it built, once a minute. It asks for the release in the name of the person who used the switch.
+The watching program compares the branch with the last commit that it built, once a minute. It asks for the release in the name of the person who used the switch. [The demo](PORTAL_DEMO.md#what-somebody-can-do-there) plays all of this without an account.
 
 - **Nothing gets lost.** What counts is where the branch is now, not a message from GitHub. If the program was off, it finds the push when it starts again.
 - **Only the newest commit is released** after several pushes in a row.

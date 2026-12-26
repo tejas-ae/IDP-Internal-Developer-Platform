@@ -657,6 +657,7 @@ button.mobile-menu {
 }
 .outputs {
   margin-top: 8px;
+  overflow-wrap: anywhere;
 }
 .detail-event,
 .evidence-record,
@@ -1679,6 +1680,53 @@ input[aria-invalid="true"] {
   display: block;
   color: var(--ink-3);
 }
+/* One of a few, with a sentence about each */
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 540;
+}
+.confirm-form .choices label {
+  display: flex;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+}
+.choices label + label {
+  margin-top: -1px;
+}
+.choices label:first-of-type {
+  border-radius: 14px 14px 0 0;
+}
+.choices label:last-of-type {
+  border-radius: 0 0 14px 14px;
+}
+.choices label:has(:checked) {
+  position: relative;
+  border-color: var(--active);
+  background: color-mix(in srgb, var(--active) 9%, transparent);
+}
+.choices input {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin: 2px 0 0;
+  accent-color: var(--active);
+}
+.choices strong {
+  font-weight: 560;
+}
+.choices small {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-2);
+}
 .confirm-form .modal-actions,
 .confirm-form .form-error {
   margin-top: 0;
@@ -1746,6 +1794,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: max-content;
   max-width: calc(100vw - 32px);
   padding: 13px 20px;
   border-radius: 14px;
@@ -1753,6 +1802,9 @@ kbd {
   color: var(--bg);
   font-size: 0.9375rem;
   transform: translateX(-50%);
+}
+.toast svg {
+  flex: none;
 }
 
 /* The journey draws itself once, from left to right. After that, only what is at work moves. */
@@ -1981,6 +2033,17 @@ kbd {
   }
   .two {
     grid-template-columns: 1fr;
+  }
+  /* An address needs the whole line. */
+  .facts.outputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts.outputs dt {
+    padding-bottom: 0;
+  }
+  .facts.outputs dd {
+    padding-top: 2px;
+    border-top: 0;
   }
   .now {
     flex-direction: column;

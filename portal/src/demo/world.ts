@@ -1,10 +1,14 @@
+import { isOwnApp } from "../templates";
 import type { Settings } from "../templates";
+import { openPush, settle } from "./automatic";
+import { madeUp } from "./script";
 
 /**
- * What somebody did in the demo, and when. Nothing else is stored.
+ * What somebody did in the demo, and when.
  *
  * Everything on the screen is worked out from this list and from one clock: how far a request is, what is in
- * the log, what exists on AWS. So a reload, a hidden tab or another speed never lose a step.
+ * the log, what exists on AWS, and what the platform asks for by itself. So a reload, a hidden tab or another
+ * speed never lose a step.
  */
 export type Kind = "create" | "release" | "delete";
 export type DemoService = {
@@ -13,8 +17,17 @@ export type DemoService = {
   team: string;
   template: string;
   settings: Settings;
-  /** The switch that releases every push. Nobody pushes in the demo, so it only keeps its position. */
-  everyPush?: boolean;
+  /** Since when every push is released by itself. Missing while the switch is off. */
+  everyPush?: number;
+};
+/** Early: it fails when it is built or tested, and nothing is touched. Late: only the cluster shows that it does not work. */
+export type Broken = "early" | "late";
+/** A commit that somebody pushed to the branch of an own app. It exists only in the demo. */
+export type Push = {
+  service: string;
+  at: number;
+  commit: string;
+  broken?: Broken;
 };
 export type DemoRequest = {
   id: string;
@@ -27,8 +40,13 @@ export type DemoRequest = {
   approved?: number;
   refused?: number;
   cancelled?: number;
-  /** This version was broken on purpose, so its build fails. */
-  broken?: boolean;
+  /** This version was broken on purpose. */
+  broken?: Broken;
+  /** The commit of the push that it builds. It is not stored, and neither is what the push says about `broken`:
+   * the platform takes the newest one in the moment in which it begins. */
+  commit?: string;
+  /** The platform asked for it itself: after a push, or because the version after this one was not healthy. */
+  trigger?: "push" | "return";
   /** An earlier version comes back: the request that brought it online the first time, and its generation. */
   versionOf?: { id: string; generation: number };
   /** When the program was stopped on purpose, and when it went on. */
@@ -37,10 +55,15 @@ export type DemoRequest = {
 export const speeds = [1, 10, 60] as const;
 export type Speed = (typeof speeds)[number];
 export type World = {
-  version: 1;
+  version: 2;
+  /** What is older was there before the visitor came. */
+  began: number;
   clock: { base: number; since: number; speed: Speed };
   services: DemoService[];
+  /** Those of the platform join them with the next action of the visitor. */
   requests: DemoRequest[];
+  /** In the order in which they happened. */
+  pushes: Push[];
   /** What the guide cannot see in the requests. */
   opened: boolean;
   guide: boolean;
@@ -63,7 +86,7 @@ export function newWorld(real: number): World {
     digit: number,
     name: string,
     template: string,
-    asked: [kind: Kind, before: number, broken?: boolean][],
+    asked: [kind: Kind, before: number, broken?: Broken][],
     settings: Settings = {},
   ) => {
     services.push({
@@ -90,6 +113,13 @@ export function newWorld(real: number): World {
     });
   };
   add(1, "inventory-api", "python-http", [["create", HEAD_START]]);
+  add(6, "guestbook", "own-app", [["create", 31 * hour]], {
+    repository: "tejas-ae/idp-example-app",
+    branch: "main",
+    health_path: "/healthz",
+    memory: "256",
+    internet: false,
+  });
   add(5, "build-machine", "virtual-machine", [["create", 2 * day + 3 * hour]], {
     size: "t4g.small",
     disk_gb: 20,
@@ -100,23 +130,30 @@ export function newWorld(real: number): World {
   ]);
   add(4, "search-api", "python-http", [
     ["create", 6 * day],
-    ["release", 2 * hour, true],
+    ["release", 2 * hour, "early"],
   ]);
   add(3, "notifications", "python-http", [
     ["create", 9 * day],
     ["delete", 4 * day],
   ]);
-  return {
-    version: 1,
+  const bare: World = {
+    version: 2,
+    began: real,
     clock: { base: real, since: real, speed: 1 },
     services,
     requests,
+    pushes: [],
     opened: false,
     guide: true,
   };
+  // The guestbook follows its branch. One push was good, and one came back.
+  const app = exampleId(6);
+  const followed = everyPush(bare, real - 30 * hour, app, true);
+  const good = push(followed, real - 28 * hour, app);
+  return settle(push(good, real - 5 * hour, app, "late"), real).world;
 }
-export const isExample = (request: DemoRequest) =>
-  request.id.startsWith("1000000");
+export const isExample = (world: World, request: DemoRequest) =>
+  request.accepted < world.began;
 
 /** Works without HTTPS too, where randomUUID does not exist. */
 export function newId() {
@@ -159,13 +196,38 @@ export function create(
     ],
   };
 }
-export function change(
+/** Somebody has written a new version. What happens to it is up to the switch, or to whoever releases it. */
+export const push = (
   world: World,
   now: number,
   service: string,
+  broken?: Broken,
+): World => ({
+  ...world,
+  pushes: [
+    ...world.pushes,
+    {
+      service,
+      at: now,
+      commit: madeUp(`push ${service} ${world.pushes.length}`, 40),
+      ...(broken ? { broken } : {}),
+    },
+  ],
+});
+export function change(
+  before: World,
+  now: number,
+  service: string,
   kind: "release" | "delete",
-  more: Pick<DemoRequest, "broken" | "versionOf"> = {},
+  { broken, versionOf }: Pick<DemoRequest, "broken" | "versionOf"> = {},
 ): World {
+  const { template } = before.services.find((s) => s.id === service)!;
+  const builds = kind === "release" && !versionOf && isOwnApp(template);
+  // A new version of an own app is a commit. If nobody has pushed one since the last release, the demo does.
+  const world =
+    builds && !openPush(before, service)
+      ? push(before, now, service, broken)
+      : before;
   return {
     ...world,
     requests: [
@@ -176,16 +238,24 @@ export function change(
         kind,
         generation: latest(world, service).generation + 1,
         accepted: now,
-        ...more,
+        ...(broken && !builds ? { broken } : {}),
+        ...(versionOf ? { versionOf } : {}),
       },
     ],
   };
 }
-export const everyPush = (world: World, service: string, on: boolean) => ({
+export const everyPush = (
+  world: World,
+  now: number,
+  service: string,
+  on: boolean,
+): World => ({
   ...world,
-  services: world.services.map((s) =>
-    s.id === service ? { ...s, everyPush: on } : s,
-  ),
+  services: world.services.map((one) => {
+    if (one.id !== service) return one;
+    const { everyPush: since = now, ...rest } = one;
+    return on ? { ...rest, everyPush: since } : rest;
+  }),
 });
 const edit = (
   world: World,

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { isOwnApp } from "../templates";
+import type { WaitingPush } from "./automatic";
 import { waitOf } from "./format";
 import { answerAt, isOver, stageAt } from "./run";
 import type { Entry, Run } from "./run";
@@ -30,17 +32,54 @@ export function Ticker({
   );
 }
 
+/** A commit that is on the branch and in no release yet, and what happens to it next. */
+export function PushNote({
+  run,
+  played,
+  waiting: { push, at, behind },
+}: {
+  /** The newest request of this service. */
+  run: Run;
+  played: Demo;
+  waiting: WaitingPush;
+}) {
+  const { settings, everyPush } = run.service;
+  const { speed } = played.world.clock;
+  const next = !isOver(stageAt(run, played.now).stage)
+    ? "It comes next, after this request."
+    : everyPush === undefined
+      ? "It waits until you release it."
+      : behind
+        ? `${behind} is finished first.`
+        : "The platform looks there once a minute.";
+  return (
+    <p className="ticker">
+      <b>GitHub</b> Commit {push.commit.slice(0, 7)} is on{" "}
+      {`${settings.branch}`}. {next}
+      {at !== null && isOver(stageAt(run, played.now).stage) && (
+        <span>Seen in {waitOf((at - played.now) / 1000 / speed)}</span>
+      )}
+    </p>
+  );
+}
+
 /** What the visitor can or has to do next with the request on the page. */
 export function NextAction({
   run,
   played,
+  waiting,
   onPlan,
   onOpen,
+  onPush,
+  onRelease,
 }: {
   run: Run;
   played: Demo;
+  waiting: WaitingPush | null;
   onPlan: () => void;
   onOpen: () => void;
+  onPush: () => void;
+  onRelease: () => void;
 }): ReactNode {
   const { stage } = stageAt(run, played.now);
   if (stage === "plan")
@@ -55,14 +94,32 @@ export function NextAction({
         Continue
       </button>
     );
+  if (!answerAt(played.runs, run.service.id, played.now)) return null;
+  const app = isOwnApp(run.service.template);
+  // Nothing happens to this commit by itself.
+  const release =
+    waiting && isOver(stage) && run.service.everyPush === undefined;
   return (
-    !!answerAt(played.runs, run.service.id, played.now) && (
+    <div className="next">
+      {release && (
+        <button className="primary" onClick={onRelease}>
+          Release it
+        </button>
+      )}
+      {app && (
+        <button
+          className={isOver(stage) && !waiting ? "primary" : undefined}
+          onClick={onPush}
+        >
+          Push a commit
+        </button>
+      )}
       <button
-        className={stage === "done" ? "primary" : undefined}
+        className={stage === "done" && !app ? "primary" : undefined}
         onClick={onOpen}
       >
         Open it
       </button>
-    )
+    </div>
   );
 }

@@ -2406,3 +2406,15 @@ The owner wants to be able to put the site online, and found its entrance confus
 **What was found on the way?** The numbers of the demo and of the home page now come from [one file](../portal/src/facts.ts). A site without HTTPS has no `crypto.randomUUID`, so the old demo would have failed there with its first request. The name of the owner was meant to go into `pyproject.toml` as well. Three worker images are built from that file, and each of them would have counted as outdated, so it is in the [notice](../NOTICE) instead.
 
 The sign-in was tested with a stand-in for the identity server and the API, not with the real Keycloak. Nothing was created on AWS for this.
+
+## Play the automatic releases in the demo
+
+Date: December 26, 2026, America/New_York.
+
+The demo knew every step of the platform except the newest one. The switch for every push could be used, but nobody pushed. Now the visitor does: an example app follows its branch, and [a push is a step of the guide](PORTAL_DEMO.md#what-somebody-can-do-there).
+
+**What is a push in the demo?** A commit that is made up. The visitor only says how it ends: it works, it fails its test run, or it fails only in the cluster. The seconds are those of the [recorded pushes](../evidence/aws-install/push-check.json), and a test compares them.
+
+**Who asks for the release?** The platform, with the rules of the real program. It looks once a minute and only when nothing else is to do, takes the newest commit and gives each one try. After a version that is not healthy it goes back, and a person who went back by hand is not overruled. All of this is worked out from the pushes and the clock, so no timer has to run for it.
+
+**What was found on the way?** Visitors who push, release, stop and switch in random order were played against the demo, 300 of them with 70 actions each. After every action, nothing that had been shown before was allowed to change. This found an old mistake: with three services waiting, the log of the last one named the service directly before it, not the one that was at work. A small version of this check now runs with the other tests. And an address without a hyphen did not fit on a phone.

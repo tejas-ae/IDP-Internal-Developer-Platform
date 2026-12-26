@@ -178,6 +178,14 @@
   white-space: nowrap;
 }
 
+.next {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 /* Behind the scenes */
 .live-run .panel-head {
   align-items: flex-end;
@@ -497,7 +505,28 @@
     display: block;
     margin: 4px 0 0;
   }
+  .next {
+    justify-content: flex-start;
+  }
   .run-time {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 389px) {
+  .demo-strip > div {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .speeds {
+    flex: none;
+  }
+  .speeds button {
+    padding: 0 8px;
+  }
+  .demo-strip .start-over {
+    padding: 0 6px;
+  }
+  .demo-strip a {
+    padding: 0 10px;
   }
 }

@@ -1,4 +1,5 @@
-import { isApplication } from "../templates";
+import { APPLICATION, isApplication, isOwnApp } from "../templates";
+import { waitingPush } from "./automatic";
 import { answerAt, isOver, stageAt } from "./run";
 import type { Run } from "./run";
 import type { Demo } from "./store";
@@ -23,6 +24,10 @@ export const guideSteps = [
     text: "The old version answers until the new one is ready. You can also break it on purpose.",
   },
   {
+    title: "Push a commit",
+    text: "An app of your own can follow its branch. You only push, and the platform does the rest. It also takes a bad version back.",
+  },
+  {
     title: "Delete it",
     text: "It counts as deleted when a separate search finds nothing any more.",
   },
@@ -35,7 +40,7 @@ export function guideOf({ runs, world, now }: Demo): {
   /** The step has begun, so there is nothing to press. */
   underWay: boolean;
 } {
-  const sent = runs.filter((run) => !isExample(run.request));
+  const sent = runs.filter((run) => !isExample(world, run.request));
   const ended = (run: Run) =>
     ["done", "failed"].includes(stageAt(run, now).stage);
   const alive = (service: DemoService) =>
@@ -54,20 +59,39 @@ export function guideOf({ runs, world, now }: Demo): {
   const target =
     created.find((r) => isApplication(r.service.template) && alive(r.service))
       ?.service ??
-    world.services.find((s) => alive(s) && answerAt(runs, s.id, now));
+    // The demo cannot show the page of somebody's own app, so it takes one that comes with the platform.
+    world.services.find(
+      (s) =>
+        s.template === APPLICATION && alive(s) && answerAt(runs, s.id, now),
+    );
+  // The newest app stands first, so an app of the visitor goes before the example.
+  const app = world.services.find(
+    (s) => isOwnApp(s.template) && alive(s) && answerAt(runs, s.id, now),
+  );
+  const steps: ((run: Run) => boolean)[] = [
+    () => false,
+    ({ request }) => request.kind === "create",
+    () => false,
+    ({ request }) => request.kind === "release" && !request.trigger,
+    ({ request }) => !!request.trigger,
+    ({ request }) => request.kind === "delete",
+  ];
   const done = [
     created.length > 0,
     created.some(ended),
     world.opened,
-    sent.some((run) => run.request.kind === "release" && ended(run)),
-    sent.some((run) => run.request.kind === "delete" && ended(run)),
+    sent.some((run) => steps[3](run) && ended(run)),
+    sent.some((run) => steps[4](run) && ended(run)),
+    sent.some((run) => steps[5](run) && ended(run)),
   ];
   // What is done stays done, but the steps are shown in their order.
   const open = done.indexOf(false);
   const step = open < 0 ? done.length : open;
-  const kind = [undefined, "create", undefined, "release", "delete"][step];
-  const underWay = sent.some(
-    (run) => run.request.kind === kind && !isOver(stageAt(run, now).stage),
-  );
-  return { step, target, underWay };
+  const pushing = step === 4;
+  const underWay =
+    sent.some(
+      (run) => steps[step]?.(run) && !isOver(stageAt(run, now).stage),
+    ) ||
+    (pushing && !!app && !!waitingPush(world, runs, app.id)?.at);
+  return { step, target: pushing ? app : target, underWay };
 }

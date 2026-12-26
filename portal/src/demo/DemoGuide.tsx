@@ -6,7 +6,7 @@ import { stageAt } from "./run";
 import { demo } from "./store";
 import type { Demo } from "./store";
 
-/** Five steps through the whole life of a service. It ticks them off by itself and always says what comes next. */
+/** Six steps through the whole life of a service. It ticks them off by itself and always says what comes next. */
 export function DemoGuide({
   played,
   run,
@@ -14,6 +14,7 @@ export function DemoGuide({
   onNew,
   onPlan,
   onOpen,
+  onPush,
   onChange,
   onStartOver,
 }: {
@@ -24,13 +25,20 @@ export function DemoGuide({
   onNew: () => void;
   onPlan: () => void;
   onOpen: (service: string) => void;
+  onPush: (service: string) => void;
   onChange: (kind: "release" | "delete", service: string) => void;
   onStartOver: () => void;
 }) {
   const { step, target, underWay } = guideOf(played);
   const current = guideSteps[step];
+  const request = (
+    <button className="primary" onClick={onNew}>
+      New service
+    </button>
+  );
   const change = (kind: "release" | "delete", word: string) => {
-    if (!target || underWay) return null;
+    if (underWay) return null;
+    if (!target) return request;
     const free = mayChange(kind, target.id);
     return (
       <button
@@ -44,9 +52,7 @@ export function DemoGuide({
     );
   };
   const actions: ReactNode[] = [
-    <button className="primary" onClick={onNew}>
-      New service
-    </button>,
+    request,
     run && stageAt(run, played.now).stage === "plan" ? (
       <button className="primary" onClick={onPlan}>
         Read the plan
@@ -56,12 +62,21 @@ export function DemoGuide({
         <button onClick={() => demo.speed(10)}>10 times as fast</button>
       )
     ),
-    target && (
+    target ? (
       <button className="primary" onClick={() => onOpen(target.id)}>
         Open {target.name}
       </button>
+    ) : (
+      request
     ),
     change("release", "Release"),
+    !target
+      ? request
+      : !underWay && (
+          <button className="primary" onClick={() => onPush(target.id)}>
+            Push to {target.name}
+          </button>
+        ),
     change("delete", "Delete"),
     <button onClick={onStartOver}>Start over</button>,
   ];

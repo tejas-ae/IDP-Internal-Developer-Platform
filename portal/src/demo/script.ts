@@ -1,6 +1,6 @@
 import { answered, created, owned, ownApp, queue, removed } from "../facts";
 import { isApplication, isOwnApp, templateResources } from "../templates";
-import type { DemoRequest, DemoService } from "./world";
+import type { Broken, DemoRequest, DemoService } from "./world";
 
 /**
  * What the platform does for each kind of request, in its real order and with its real words.
@@ -54,12 +54,19 @@ export function madeUp(seed: string, length: number) {
       .padStart(8, "0");
   return text.slice(0, length);
 }
-export const commitOf = (service: DemoService, generation: number) =>
-  madeUp(`commit ${service.id} ${generation}`, 40);
-export const digestOf = (service: DemoService, generation: number) =>
-  "sha256:" + madeUp(`image ${service.id} ${generation}`, 64);
-export const revisionOf = (service: DemoService, generation: number) =>
-  madeUp(`git ${service.id} ${generation}`, 40);
+/** The version whose image runs because of a request. After going back, it is older than the request. */
+export const commitOf = (
+  service: DemoService,
+  { commit, generation, versionOf }: DemoRequest,
+) =>
+  commit ??
+  madeUp(`commit ${service.id} ${versionOf?.generation ?? generation}`, 40);
+/** The same commit is always the same image. */
+export const digestOf = (service: DemoService, request: DemoRequest) =>
+  "sha256:" + madeUp(`image ${service.id} ${commitOf(service, request)}`, 64);
+/** Every change has a line of its own in Git, also the way back. */
+export const revisionOf = (service: DemoService, request: DemoRequest) =>
+  madeUp(`git ${service.id} ${request.generation}`, 40);
 /** Names under .example belong to nobody, so no link of the demo leads to a real machine. */
 export const addressOf = (service: DemoService) =>
   `http://${service.name}.demo.example`;
@@ -75,9 +82,9 @@ function createWeb(service: DemoService, request: DemoRequest): Phase[] {
     : [0, ...created.steps.map((step) => step.seconds)];
   const [infrastructure, publisher, image, deployment, balancer, check] = rest;
   const workflow = 15;
-  const commit = commitOf(service, 1).slice(0, 7);
+  const commit = commitOf(service, request).slice(0, 7);
   return [
-    ...(brought ? [tryItOut(service, 1, tryOut)] : []),
+    ...(brought ? [tryItOut(service, request, tryOut)] : []),
     {
       say: "Preparing the infrastructure and starting its workflow",
       seconds: workflow,
@@ -131,7 +138,7 @@ function createWeb(service: DemoService, request: DemoRequest): Phase[] {
             [0.1, "GitHub", "Reads the image as a file and never starts it"],
             [0.35, "AWS", "Signed in without a stored key"],
             [0.6, "GitHub", "The checksum is the one from the test run"],
-            [0.85, "GitHub", `Pushed ${short(digestOf(service, 1))}`],
+            [0.85, "GitHub", `Pushed ${short(digestOf(service, request))}`],
             [0.95, "API", "The proof matches the request"],
           ]
         : [
@@ -139,7 +146,7 @@ function createWeb(service: DemoService, request: DemoRequest): Phase[] {
             [0.24, "GitHub", "Image built and tried out"],
             [0.5, "AWS", "Signed in without a stored key"],
             [0.66, "Check", "Six forbidden things tried, AWS refused all six"],
-            [0.84, "GitHub", `Pushed ${short(digestOf(service, 1))}`],
+            [0.84, "GitHub", `Pushed ${short(digestOf(service, request))}`],
             [0.95, "API", "The proof matches the request"],
           ],
       parts: brought ? [] : [["build", 0.04, 0.84]],
@@ -150,7 +157,11 @@ function createWeb(service: DemoService, request: DemoRequest): Phase[] {
       node: 4,
       step: "waiting_deployment",
       lines: [
-        [0.1, "Git", `The branch says: run ${short(digestOf(service, 1))}`],
+        [
+          0.1,
+          "Git",
+          `The branch says: run ${short(digestOf(service, request))}`,
+        ],
         [0.3, "Argo CD", "In sync with Git"],
         [0.5, "Cluster", "Pod started as an ordinary user"],
         [0.85, "Cluster", "Pod is ready"],
@@ -191,11 +202,11 @@ function createWeb(service: DemoService, request: DemoRequest): Phase[] {
 /** Foreign code answers once in a place without any access to the cloud. Only then is something created. */
 function tryItOut(
   service: DemoService,
-  generation: number,
+  request: DemoRequest,
   seconds: number,
-  broken = false,
 ): Phase {
-  const commit = commitOf(service, generation).slice(0, 7);
+  const broken = request.broken === "early";
+  const commit = commitOf(service, request).slice(0, 7);
   const lines: Line[] = [
     [0.03, "GitHub", `Commit ${commit} of ${service.settings.repository}`],
     [0.14, "GitHub", "This job has no secret and cannot reach AWS"],
@@ -219,7 +230,7 @@ function finalCheck(
   seconds: number,
   answers?: Phase["answers"],
 ): Phase {
-  const version = commitOf(service, versionOf(request)).slice(0, 7);
+  const version = commitOf(service, request).slice(0, 7);
   return {
     say: "Checking the public address and recording the result",
     seconds,
@@ -242,20 +253,18 @@ function finalCheck(
   };
 }
 
-/** What a build says when it is broken, and why the running version does not notice. */
-export const brokenReason = (service: DemoService) =>
+/** Why a version did not stay, in the words of the platform. */
+export const brokenReason = (service: DemoService, broken?: Broken) =>
   own(service)
-    ? `GET ${path(service)} answered 500. It has to answer 200.`
+    ? `GET ${path(service)} answered 500${broken === "late" ? " in the cluster" : ""}. It has to answer 200.`
     : "The build on GitHub failed.";
-
-/** The version whose image runs because of a request. It can be older than the request. */
-export const versionOf = ({ generation, versionOf: earlier }: DemoRequest) =>
-  earlier?.generation ?? generation;
 
 /** Its image was built and tested when it went online the first time, and it is still in the registry. */
 function bringBack(service: DemoService, request: DemoRequest): Phase[] {
-  const [compare, git, replace, check] = ownApp.broughtBack;
-  const digest = short(digestOf(service, versionOf(request)));
+  const [compare, git, replace, check] = request.trigger
+    ? ownApp.cameBack
+    : ownApp.broughtBack;
+  const digest = short(digestOf(service, request));
   return [
     {
       say: "Checking that the service is still the one from the records",
@@ -274,6 +283,42 @@ function bringBack(service: DemoService, request: DemoRequest): Phase[] {
     ...replaceVersion(service, request, digest, [git, replace, check]),
   ];
 }
+const writeVersion = (
+  service: DemoService,
+  digest: string,
+  seconds: number,
+): Phase => ({
+  say: "Writing the new version to Git",
+  seconds,
+  node: own(service) ? 4 : 3,
+  step: "waiting_deployment",
+  resumes: true,
+  lines: [[0.4, "Git", `The branch says: run ${digest}`]],
+  parts: [["branch", 0.05, 0.4]],
+});
+/** It passed its test run, and only here it does not work. Nobody is ever sent to it. */
+const failToReplace = (service: DemoService, seconds: number): Phase => ({
+  say: "Replacing the running version with Argo CD",
+  seconds,
+  node: 4,
+  step: "waiting_deployment",
+  resumes: true,
+  lines: [
+    [0.03, "Argo CD", "In sync with Git"],
+    [0.06, "Cluster", "A new Pod starts next to the old one"],
+    [
+      0.25,
+      "Cluster",
+      `GET ${path(service)} answered 500. The old Pod still answers`,
+    ],
+    [0.6, "Cluster", "Not healthy yet. It has two minutes for that"],
+    [0.96, "Cluster", "The two minutes are over"],
+  ],
+  parts: [
+    ["app", 0.01, 0.03],
+    ["pod", 0.05, 0.98],
+  ],
+});
 /** From the new line in Git to the recorded result. The old version answers until the new one is ready. */
 function replaceVersion(
   service: DemoService,
@@ -282,15 +327,7 @@ function replaceVersion(
   [git, replace, check]: number[],
 ): Phase[] {
   return [
-    {
-      say: "Writing the new version to Git",
-      seconds: git,
-      node: own(service) ? 4 : 3,
-      step: "waiting_deployment",
-      resumes: true,
-      lines: [[0.4, "Git", `The branch says: run ${digest}`]],
-      parts: [["branch", 0.05, 0.4]],
-    },
+    writeVersion(service, digest, git),
     {
       say: "Replacing the running version with Argo CD",
       seconds: replace,
@@ -316,14 +353,17 @@ function replaceVersion(
 
 function releaseWeb(service: DemoService, request: DemoRequest): Phase[] {
   if (request.versionOf) return bringBack(service, request);
-  const { generation, broken } = request;
+  const { broken } = request;
   const brought = own(service);
-  const [tryOut, compare, image, git, replace, check] = brought
-    ? ownApp.released
-    : [0, ...answered.steps];
-  const commit = commitOf(service, generation).slice(0, 7);
-  const digest = short(digestOf(service, generation));
-  if (broken && brought) return [tryItOut(service, generation, tryOut, true)];
+  const [tryOut, compare, image, git, replace, check] = !brought
+    ? [0, ...answered.steps]
+    : broken === "late"
+      ? ownApp.takenBack
+      : ownApp.released;
+  const commit = commitOf(service, request).slice(0, 7);
+  const digest = short(digestOf(service, request));
+  if (broken === "early" && brought)
+    return [tryItOut(service, request, tryOut)];
   const comparing: Phase = {
     say: "Checking that the service is still the one from the records",
     seconds: compare,
@@ -334,7 +374,7 @@ function releaseWeb(service: DemoService, request: DemoRequest): Phase[] {
     ],
   };
   const started: Line = [0.05, "GitHub", `Run started from commit ${commit}`];
-  if (broken)
+  if (broken === "early")
     return [
       comparing,
       {
@@ -371,10 +411,12 @@ function releaseWeb(service: DemoService, request: DemoRequest): Phase[] {
     parts: brought ? [] : [["build", 0.05, 0.84]],
   };
   return [
-    ...(brought ? [tryItOut(service, generation, tryOut)] : []),
+    ...(brought ? [tryItOut(service, request, tryOut)] : []),
     comparing,
     building,
-    ...replaceVersion(service, request, digest, [git, replace, check]),
+    ...(broken === "late"
+      ? [writeVersion(service, digest, git), failToReplace(service, replace)]
+      : replaceVersion(service, request, digest, [git, replace, check])),
   ];
 }
 

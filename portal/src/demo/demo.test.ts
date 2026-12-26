@@ -10,7 +10,8 @@ import {
   operationStatus,
   visibleSteps,
 } from "../domain";
-import { removed } from "../facts";
+import { entrance } from "../entry";
+import { ownApp, removed } from "../facts";
 import { seemsHealthy } from "../health";
 import { requestSentence } from "../summary";
 import { bundledTemplates, startingDraft, readSettings } from "../templates";
@@ -30,7 +31,9 @@ import {
   stageAt,
   statesAt,
 } from "./run";
+import { settle, waitingPush } from "./automatic";
 import { outputsOf, phasesOf, PICKUP, timingOf } from "./script";
+import { outcomeOf } from "./format";
 import { guideOf } from "./guide";
 import {
   change,
@@ -41,6 +44,7 @@ import {
   isExample,
   newId,
   newWorld,
+  push,
   stop,
 } from "./world";
 import type { World } from "./world";
@@ -57,7 +61,12 @@ const settingsOf = (template: string) => {
   })!;
 };
 /** Nothing but the one service that a test is about. */
-const empty: World = { ...newWorld(T), services: [], requests: [] };
+const empty: World = {
+  ...newWorld(T),
+  services: [],
+  requests: [],
+  pushes: [],
+};
 const asked = (template: string, from = empty, now = T, name = "hello") =>
   create(from, now, {
     name,
@@ -126,7 +135,9 @@ describe("The seconds of the demo", () => {
       );
     }
     const { world, end } = finished("python-http");
-    const closed = change(world, end, own(world), "release", { broken: true });
+    const closed = change(world, end, own(world), "release", {
+      broken: "early",
+    });
     const back = run(goneBack(world, end).world);
     expect(back.phases.map((phase) => phase.seconds)).toEqual(
       measured(brought.earlier_version_by_hand.steps),
@@ -313,6 +324,13 @@ describe("One web service after the other", () => {
         (r.start! - T) / 1000,
       ]),
     );
+  it("says who is at work at that moment, and not who comes next", () => {
+    let world = asked("python-http", empty, T, "first");
+    world = asked("python-http", world, s(20), "second");
+    world = asked("python-http", world, s(30), "third");
+    const third = runsOf(world).find((r) => r.service.name === "third")!;
+    expect(third.behind).toBe("first");
+  });
   it("lets the second one wait and says for whom, but no other kind", () => {
     let world = asked("python-http", empty, T, "first");
     world = asked("python-http", world, s(20), "second");
@@ -372,7 +390,7 @@ describe("While a new version is released", () => {
     (kind) => {
       const { world, end } = finished(kind);
       const broken = change(world, end + 1000, own(world), "release", {
-        broken: true,
+        broken: "early",
       });
       const one = run(broken);
       const operation = operationAt(one, one.end!);
@@ -435,13 +453,14 @@ describe("Going back to an earlier version", () => {
     const { world, end } = finished("python-http");
     const { world: back } = goneBack(world, end);
     const runs = runsOf(back);
-    const seen: number[] = [];
+    const seen: string[] = [];
     for (let at = end; at <= run(back).end!; at += 500) {
       const answer = answerAt(runs, own(back), at);
       expect(answer).not.toBeNull();
-      if (seen.at(-1) !== answer!.version) seen.push(answer!.version);
+      if (seen.at(-1) !== answer!.commit) seen.push(answer!.commit);
     }
-    expect(seen).toEqual([1, 2, 1]);
+    expect(seen).toHaveLength(3);
+    expect(seen[2]).toBe(seen[0]);
     const [before, after] = [end, run(back).end!].map((at) =>
       JSON.parse(pageAt(runs, back.services[0], at)!.body!),
     );
@@ -450,19 +469,409 @@ describe("Going back to an earlier version", () => {
   });
 });
 
+/** The same demo later, with everything that the platform has done by itself. */
+const later = (world: World, at: number) => settle(world, at).world;
+const DAY = 86_400_000;
+/** An app that follows its branch. The next look at the branch is 50 seconds away. */
+function following() {
+  const { world, end } = finished("own-app");
+  const from = Math.ceil(end / 60_000) * 60_000 + 10_000;
+  return { world: everyPush(world, from, own(world), true), from };
+}
+const runsOfMine = (world: World) =>
+  runsOf(world).sort((a, b) => a.request.generation - b.request.generation);
+
 describe("The switch for every push", () => {
   it("belongs to an app with a branch, and keeps its position", () => {
     const { world, end } = finished("own-app");
     const at = (one: World) =>
       serviceAt(runsOf(one), one.services[0], end).every_push;
     expect(at(world)).toBe(false);
-    const on = everyPush(world, own(world), true);
+    const on = everyPush(world, end, own(world), true);
     expect(at(on)).toBe(true);
-    // Nobody pushes in the demo, so it asks for nothing by itself.
-    expect(on.requests).toEqual(world.requests);
+    // Whoever switches it on twice changes nothing.
+    expect(everyPush(on, end + 5000, own(world), true)).toEqual(on);
+    expect(at(everyPush(on, end, own(world), false))).toBe(false);
     const { world: other } = finished("python-http");
     expect(at(other)).toBeNull();
   });
+  it("lets nothing happen while it is off, and then takes the newest commit", () => {
+    const { world, end } = finished("own-app");
+    const pushed = push(push(world, end, own(world)), end + 1000, own(world));
+    expect(later(pushed, end + DAY)).toBe(pushed);
+    const waiting = waitingPush(pushed, runsOf(pushed), pushed.services[0].id)!;
+    expect(waiting).toMatchObject({ push: pushed.pushes[1], at: null });
+    const on = everyPush(pushed, end + DAY, own(world), true);
+    const [, release, ...more] = runsOfMine(later(on, end + 2 * DAY));
+    expect(more).toEqual([]);
+    expect(release.request.commit).toBe(pushed.pushes[1].commit);
+    expect(release.request.accepted - end - DAY).toBeLessThanOrEqual(60_000);
+  });
+});
+
+describe("A push", () => {
+  it("is seen within a minute and becomes exactly one release", () => {
+    const { world, from } = following();
+    const pushed = push(world, from, own(world));
+    const seen = from + 50_000;
+    expect(waitingPush(pushed, runsOf(pushed), pushed.services[0].id)!.at).toBe(
+      seen,
+    );
+    expect(later(pushed, seen - 1)).toBe(pushed);
+    const after = later(pushed, seen);
+    const [, release] = runsOfMine(after);
+    expect(release.request).toMatchObject({
+      trigger: "push",
+      accepted: seen,
+      commit: pushed.pushes[0].commit,
+    });
+    // It is not tried twice, however long somebody waits.
+    expect(later(pushed, from + DAY)).toEqual(after);
+    expect(waitingPush(after, runsOf(after), after.services[0].id)).toBeNull();
+    const operation = operationAt(release, release.end!);
+    expect(operation.requested_source_commit).toBe(pushed.pushes[0].commit);
+    expect(operationStatus(operation).label).toBe("Completed");
+    // Like the real catalog, it names the commit of a request only when it is built.
+    expect(operationAt(release, seen).requested_source_commit).toBeNull();
+    const words = logAt(release, seen).map((entry) => entry.text);
+    expect(words).toEqual([
+      "Release accepted, after a push",
+      `platform/hello: commit ${pushed.pushes[0].commit.slice(0, 12)} was pushed to main`,
+      "Looking whether a release can start",
+    ]);
+    const running = operationAt(release, seen + 60_000);
+    expect(requestSentence(running, [], [])).toContain(
+      "A push started this release.",
+    );
+  });
+  it("takes the seconds of the recorded pushes", () => {
+    const measured = (steps: { seconds: number }[]) =>
+      steps.map((step) => step.seconds);
+    const { world, from } = following();
+    const [look, ...rest] = measured(brought.good_push.steps);
+    const [, good] = runsOfMine(
+      later(push(world, from, own(world)), from + DAY),
+    );
+    expect(ownApp.looked).toBe(look);
+    expect((good.start! - good.request.accepted) / 1000).toBe(look);
+    expect(good.phases.map((phase) => phase.seconds)).toEqual(rest);
+    const [, bad, back] = runsOfMine(
+      later(push(world, from, own(world), "late"), from + DAY),
+    );
+    expect(bad.phases.map((phase) => phase.seconds)).toEqual(
+      measured(brought.broken_push.steps.slice(1)),
+    );
+    expect(back.phases.map((phase) => phase.seconds)).toEqual(
+      measured(brought.way_back.steps),
+    );
+  });
+  it("leaves out older commits, also those that came during a release", () => {
+    const { world, from } = following();
+    let next = push(world, from, own(world));
+    next = push(next, from + 20_000, own(world));
+    // The platform is at work now, so these two have to wait for the next look.
+    next = push(next, from + 90_000, own(world));
+    next = push(next, from + 100_000, own(world));
+    const [, first, second, ...more] = runsOfMine(later(next, from + DAY));
+    expect(more).toEqual([]);
+    expect(first.request.commit).toBe(next.pushes[1].commit);
+    expect(second.request.commit).toBe(next.pushes[3].commit);
+    expect(second.request.accepted).toBeGreaterThanOrEqual(first.end!);
+  });
+  it("that comes in the same moment as a look waits for the next one", () => {
+    const { world, from } = following();
+    const look = from + 50_000;
+    const first = later(push(world, from, own(world)), look);
+    const second = push(first, look, own(world));
+    const [, one, two] = runsOfMine(later(second, from + DAY));
+    expect(one.request.commit).toBe(second.pushes[0].commit);
+    expect(two.request.commit).toBe(second.pushes[1].commit);
+    const alone = push(world, look, own(world));
+    const waiting = waitingPush(alone, runsOf(alone), alone.services[0].id)!;
+    expect(waiting.at).toBe(look + 60_000);
+  });
+  it("goes before a new service, and after every other change", () => {
+    const { world, from } = following();
+    const app = own(world);
+    const second = asked("python-http", world, from, "second");
+    const busy = asked("python-http", second, from + 1000, "third");
+    const pushed = push(busy, from + 2000, app);
+    const waiting = waitingPush(pushed, runsOf(pushed), pushed.services[2].id)!;
+    expect(waiting.behind).toBe("second");
+    const order = (one: World) =>
+      runsOf(later(one, from + DAY))
+        .filter((r) => r.request.accepted >= from)
+        .sort((a, b) => a.start! - b.start!)
+        .map((r) => `${r.service.name} ${r.request.kind}`);
+    expect(order(pushed)).toEqual([
+      "second create",
+      "hello release",
+      "third create",
+    ]);
+    // A service from yesterday that nobody needs any more.
+    const old = { ...busy.services[0], id: "old", name: "old" };
+    const [created] = finished("python-http").world.requests;
+    const past = { ...created, id: "o", service: "old", accepted: T - DAY };
+    const more = {
+      ...pushed,
+      services: [...pushed.services, old],
+      requests: [...pushed.requests, past],
+    };
+    expect(order(change(more, from + 3000, "old", "delete"))).toEqual([
+      "second create",
+      "old delete",
+      "hello release",
+      "third create",
+    ]);
+  });
+  it("is also what a release by hand takes, and then it is done", () => {
+    const { world, from } = following();
+    const app = own(world);
+    const pushed = push(world, from, app);
+    const byHand = change(pushed, from + 1000, app, "release");
+    // Another one comes before the platform begins, so this is the newest.
+    const newer = push(byHand, from + 2000, app);
+    expect(waitingPush(newer, runsOf(newer), newer.services[0].id)).toBeNull();
+    const [, release, ...more] = runsOfMine(later(newer, from + DAY));
+    expect(more).toEqual([]);
+    expect(release.request.trigger).toBeUndefined();
+    expect(release.request.commit).toBe(newer.pushes[1].commit);
+  });
+  it("is written by the demo when somebody releases without one", () => {
+    const { world, from } = following();
+    const app = own(world);
+    const options = { broken: "early" } as const;
+    const release = change(world, from, app, "release", options);
+    expect(release.pushes).toMatchObject([{ at: from, broken: "early" }]);
+    const [, closed] = runsOfMine(release);
+    expect(stageAt(closed, closed.end!).stage).toBe("failed");
+    const again = change(release, closed.end!, app, "release");
+    expect(again.pushes).toHaveLength(2);
+    // The web service of the platform has no branch that belongs to somebody.
+    const { world: other, end } = finished("python-http");
+    expect(change(other, end, own(other), "release").pushes).toEqual([]);
+  });
+});
+
+describe("A version that is broken", () => {
+  const kinds = ["early", "late"] as const;
+  it.each(kinds)("is tried once, and the next push again: %s", (broken) => {
+    const { world, from } = following();
+    const app = own(world);
+    const first = later(push(world, from, app, broken), from + DAY);
+    expect(first.requests).toHaveLength(broken === "late" ? 3 : 2);
+    const next = later(push(first, from + DAY, app), from + 2 * DAY);
+    expect(next.requests).toHaveLength(first.requests.length + 1);
+    const last = runsOfMine(next).at(-1)!;
+    expect(stageAt(last, last.end!).stage).toBe("done");
+  });
+  it("never becomes what somebody is sent to", () => {
+    const { world, from } = following();
+    let next = push(world, from, own(world));
+    next = push(next, from + 600_000, own(world), "early");
+    next = push(next, from + 1_200_000, own(world), "late");
+    next = push(next, from + 2_400_000, own(world));
+    const until = from + 3_600_000;
+    const runs = runsOf(later(next, until));
+    const seen: string[] = [];
+    for (let at = from; at < until; at += 500) {
+      const answer = answerAt(runs, own(world), at);
+      expect(answer, `${(at - from) / 1000} seconds`).not.toBeNull();
+      if (seen.at(-1) !== answer!.commit) seen.push(answer!.commit);
+    }
+    expect(seen.slice(1)).toEqual([
+      next.pushes[0].commit,
+      next.pushes[3].commit,
+    ]);
+  });
+  it("is taken back by the platform when only the cluster notices it", () => {
+    const { world, from } = following();
+    const [first] = world.requests;
+    const next = later(push(world, from, own(world), "late"), from + DAY);
+    const [, bad, back] = runsOfMine(next);
+    // One of the two is always on record, and nothing comes between them.
+    expect(back.request).toMatchObject({
+      trigger: "return",
+      accepted: bad.end,
+      versionOf: { id: first.id, generation: 1 },
+    });
+    expect(back.start).toBe(bad.end);
+    const closed = operationAt(bad, bad.end!);
+    expect(closed).toMatchObject({ state: "failed", went_back: true });
+    expect(operationStatus(closed).label).toBe("Taken back");
+    const states = statesAt(bad, bad.end!);
+    expect([states[3], states[4], states[5]]).toEqual([
+      "complete",
+      "failed",
+      "unknown",
+    ]);
+    const why = (at: number, one = back) =>
+      evidenceAt(one, at).records.find((r) => r.id.endsWith(":reason"))!.value;
+    const reason = why(bad.end!, bad);
+    expect(reason).toBe(brought.broken_push.reason);
+    expect(requestSentence(closed, [], [], reason)).toContain(
+      "The version from before came back.",
+    );
+    // The way back says from its beginning why it is needed.
+    const during = operationAt(back, bad.end! + 10_000);
+    expect(operationStatus(during).label).toBe("Going back");
+    expect(requestSentence(during, [], [], why(bad.end! + 10_000))).toContain(
+      `is not healthy. ${reason} The last good one is coming back.`,
+    );
+    const over = operationAt(back, back.end!);
+    expect(over.version_of).toBe(first.id);
+    expect(over.requested_source_commit).toBe(
+      operationAt(runsOfMine(next)[0], bad.end!).requested_source_commit,
+    );
+    expect(logAt(bad, bad.end!).at(-1)!.text).toBe(
+      "platform/hello: the new version is not healthy. Bringing back the last good one",
+    );
+  });
+  it("brings back the last good one, also after two of them", () => {
+    const { world, from } = following();
+    const app = own(world);
+    let next = later(push(world, from, app), from + DAY);
+    for (const day of [1, 2])
+      next = later(push(next, from + day * DAY, app, "late"), from + 3 * DAY);
+    const runs = runsOfMine(next);
+    expect(runs.map((r) => r.request.trigger)).toEqual([
+      undefined,
+      "push",
+      "push",
+      "return",
+      "push",
+      "return",
+    ]);
+    for (const back of [runs[3], runs[5]])
+      expect(back.request.versionOf!.id).toBe(runs[1].request.id);
+    expect(runs.slice(0, 4).map(outcomeOf)).toEqual([
+      "hello is ready.",
+      "The new version of hello is online.",
+      "The new version of hello is not healthy. The last good one is coming back.",
+      "The last good version of hello is online again.",
+    ]);
+  });
+});
+
+describe("What a person has decided", () => {
+  it("stays: the platform does not release a push again after going back", () => {
+    const { world, from } = following();
+    const app = own(world);
+    const [first] = world.requests;
+    const pushed = later(push(world, from, app), from + DAY);
+    const back = change(pushed, from + DAY, app, "release", {
+      versionOf: { id: first.id, generation: 1 },
+    });
+    expect(later(back, from + 2 * DAY)).toBe(back);
+    const next = later(push(back, from + 2 * DAY, app), from + 3 * DAY);
+    expect(next.requests).toHaveLength(4);
+  });
+  it("stays: a deleted app has no pushes any more", () => {
+    const { world, from } = following();
+    const app = own(world);
+    const gone = push(change(world, from, app, "delete"), from + 5000, app);
+    expect(later(gone, from + DAY)).toBe(gone);
+    expect(waitingPush(gone, runsOf(gone), gone.services[0].id)).toBeNull();
+  });
+  it("stays: a release that somebody has stopped keeps the next push waiting", () => {
+    const { world, from } = following();
+    const app = own(world);
+    let next = later(push(world, from, app), from + 170_000);
+    const { id } = next.requests.at(-1)!;
+    expect(canStop(runsOfMine(next)[1], from + 180_000)).toBe(true);
+    next = push(stop(next, from + 180_000, id), from + 190_000, app);
+    expect(later(next, from + DAY)).toBe(next);
+    next = later(goOn(next, from + DAY, id), from + 2 * DAY);
+    expect(next.requests).toHaveLength(3);
+  });
+});
+
+/** Everybody who was there would have to say the same. */
+describe("However somebody looks at the demo", () => {
+  /** The same numbers in every run, so a failure can be repeated. */
+  function dice(seed: number) {
+    let state = seed;
+    return (sides: number) => {
+      state = (Math.imul(state, 1103515245) + 12345) >>> 0;
+      return (state >>> 8) % sides;
+    };
+  }
+  const written = (world: World, at: number) =>
+    Object.fromEntries(
+      runsOf(world)
+        .filter((run) => run.request.accepted <= at)
+        .map((run) => [run.request.id, logAt(run, at)]),
+    );
+  it.each([1, 2, 3, 4])(
+    "the past never changes, nothing overlaps and nothing broken stays: %i",
+    (seed) => {
+      const roll = dice(seed);
+      let world: World = {
+        ...newWorld(T),
+        clock: { base: T, since: T, speed: ([1, 10, 60] as const)[seed % 3] },
+      };
+      let real = T;
+      const app = world.services.find((one) => one.template === "own-app")!.id;
+      for (let i = 0; i < 40; i++) {
+        // Somebody who looks away finds the same as somebody who watches.
+        const from = real;
+        real += (1 + roll(90)) * 1000;
+        let watched = world;
+        for (let at = from; at <= real; at += 2300)
+          watched = settle(watched, at).world;
+        const { world: next, now, runs } = settle(world, real);
+        expect(settle(watched, real)).toEqual({ world: next, now, runs });
+        const before = written(next, now);
+        const mine = runs
+          .filter((run) => run.service.id === app)
+          .sort((a, b) => a.request.generation - b.request.generation);
+        const last = operationAt(mine.at(-1)!, now);
+        const service = serviceAt(runs, mine[0].service, now);
+        const action = roll(8);
+        const broken = ([undefined, undefined, "early", "late"] as const)[
+          roll(4)
+        ];
+        world = next;
+        if (action < 4) world = push(next, now, app, broken);
+        else if (action === 4 && isChangeable(last))
+          world = change(next, now, app, "release", { broken });
+        else if (action === 5)
+          world = everyPush(next, now, app, !service.every_push);
+        else if (action === 6 && next.services.length < 12)
+          world = asked("python-http", next, now, `more-${i}`);
+        else if (action === 7 && canStop(mine.at(-1)!, now))
+          world = stop(next, now, last.id);
+        else if (operationStatus(last).label === "Needs reconciliation")
+          world = goOn(next, now, last.id);
+        world = { ...world, clock: { ...world.clock, base: now, since: real } };
+        // Whatever somebody does, it changes only what comes after it.
+        const after = written(world, now);
+        for (const [id, log] of Object.entries(before))
+          expect(after[id].slice(0, log.length)).toEqual(log);
+        expect(answerAt(runs, app, now)).not.toBeNull();
+      }
+      const runs = runsOf(settle(world, real + DAY).world);
+      const ids = runs.map((run) => run.request.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      const mine = runs
+        .filter((run) => run.service.id === app)
+        .sort((a, b) => a.request.generation - b.request.generation);
+      for (const [i, { request }] of mine.entries()) {
+        expect(request.generation).toBe(i + 1);
+        if (i)
+          expect(request.accepted).toBeGreaterThanOrEqual(mine[i - 1].end!);
+      }
+      const byItself = mine.filter((r) => r.request.trigger === "push");
+      expect(new Set(byItself.map((r) => r.request.commit)).size).toBe(
+        byItself.length,
+      );
+      const work = runs
+        .filter((run) => run.taken !== null)
+        .sort((a, b) => a.taken! - b.taken!);
+      for (let i = 1; i < work.length; i++)
+        expect(work[i].taken!).toBeGreaterThanOrEqual(work[i - 1].left);
+    },
+  );
 });
 
 describe("A program that is stopped on purpose", () => {
@@ -520,6 +929,19 @@ describe("The clock", () => {
     // A computer whose clock is set back does not undo anything.
     expect(read(at(world, 1), s(-100))).toBe(T);
   });
+  it("also hurries to the look at the branch, and through all that follows", () => {
+    const { world, from } = following();
+    const pushed = push(world, from, own(world), "late");
+    const fast: World = {
+      ...pushed,
+      clock: { base: from, since: from, speed: 60 },
+    };
+    const back = runsOf(later(pushed, from + DAY)).at(-1)!;
+    const needed = (back.end! - from) / 60;
+    const now = (real: number) => Math.round(settle(fast, from + real).now);
+    expect(now(needed)).toBe(back.end);
+    expect(now(needed + 5000)).toBe(back.end! + 5000);
+  });
   it("hurries only until the work is done or a person is needed", () => {
     const done = run(asked("python-http")).end!;
     expect(read(at(asked("python-http"), 60), s(3600))).toBeLessThan(
@@ -551,18 +973,38 @@ describe("The first look at the demo", () => {
     expect(status("build-machine")).toBe("Completed");
     expect(status("search-api")).toBe("Failed");
     expect(status("notifications")).toBe("Deleted");
+    // It follows its branch, and the last push was taken back.
+    expect(status("guestbook")).toBe("Completed");
+    const app = services.find((one) => one.name === "guestbook")!;
+    expect(app).toMatchObject({ every_push: true, generation: 4 });
+    expect(
+      runs
+        .filter((r) => r.service.id === app.id)
+        .sort((a, b) => a.request.generation - b.request.generation)
+        .map((r) => operationStatus(operationAt(r, T)).label),
+    ).toEqual(["Completed", "Completed", "Taken back", "Completed"]);
     vi.useFakeTimers({ now: T });
     expect(services.filter(seemsHealthy).map((one) => one.name)).toEqual([
+      "guestbook",
       "build-machine",
       "payments-api",
       "search-api",
     ]);
     vi.useRealTimers();
   });
+  it("has examples whose links lead into the demo from everywhere", () => {
+    for (const { id, name } of world.services)
+      for (const pathname of ["/", "/app/"]) {
+        const link = { pathname, search: "", hash: `#service=${id}` };
+        expect(entrance(link).page, name).toBe("demo");
+      }
+  });
   it("can tell its own examples from what the visitor asks for", () => {
-    expect(world.requests.every(isExample)).toBe(true);
+    const example = (request: World["requests"][number]) =>
+      isExample(world, request);
+    expect(world.requests.every(example)).toBe(true);
     const next = asked("python-http", world);
-    expect(isExample(next.requests.at(-1)!)).toBe(false);
+    expect(example(next.requests.at(-1)!)).toBe(false);
     expect(newId()).toMatch(
       /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
     );
@@ -593,15 +1035,43 @@ describe("The guide", () => {
     expect(at(world, online)).toMatchObject({ step: 2, target });
     world = { ...world, opened: true };
     expect(at(world, online)).toMatchObject({ step: 3, target });
-    world = change(world, online, mine, "release", { broken: true });
+    world = change(world, online, mine, "release", { broken: "early" });
     expect(at(world, online).step).toBe(3);
     const closed = last().end!;
-    expect(at(world, closed)).toMatchObject({ step: 4, target });
+    // The web service of the platform has no branch, so the next step is about an app that has one.
+    const app = { name: "guestbook" };
+    expect(at(world, closed)).toMatchObject({ step: 4, target: app });
     expect(at(world, closed).underWay).toBe(false);
-    world = change(world, closed, mine, "delete");
-    // While it is deleted, nobody is asked to delete the next one.
+    world = push(world, closed, at(world, closed).target!.id);
     expect(at(world, closed)).toMatchObject({ step: 4, underWay: true });
-    expect(at(world, last().end!).step).toBe(5);
+    const seen = later(world, closed + 65_000);
+    expect(at(seen, closed + 65_000)).toMatchObject({
+      step: 4,
+      underWay: true,
+    });
+    const pushed = closed + 600_000;
+    world = later(world, pushed);
+    expect(at(world, pushed)).toMatchObject({ step: 5, target });
+    world = change(world, pushed, mine, "delete");
+    // While it is deleted, nobody is asked to delete the next one.
+    expect(at(world, pushed)).toMatchObject({ step: 5, underWay: true });
+    expect(at(world, last().end!).step).toBe(6);
+  });
+  it("wants a push to an app of the visitor, if there is one", () => {
+    let world = asked("own-app", newWorld(T), s(60));
+    const online = runsOf(world).find((r) => r.service.id === own(world))!.end!;
+    world = change(world, online, own(world), "release");
+    world = { ...world, opened: true };
+    const now = online + 600_000;
+    expect(at(world, now)).toMatchObject({
+      step: 4,
+      target: { name: "hello" },
+    });
+    // A release by hand is not what this step is about, and without an app there is nothing to push to.
+    for (const { id, template } of world.services)
+      if (template === "own-app") world = change(world, now, id, "delete");
+    expect(at(world, now + 3_600_000)).toMatchObject({ step: 4 });
+    expect(at(world, now + 3_600_000).target).toBeUndefined();
   });
   it("starts again after a request that came to nothing", () => {
     let world = asked("storage-bucket", newWorld(T), s(10));
@@ -641,14 +1111,14 @@ describe("What the browser keeps", () => {
     expect(saved(items).services[0]).toEqual({ ...draft, id });
     expect(saved(items).clock.speed).toBe(60);
     (await load()).startOver();
-    expect(saved(items).services).toHaveLength(5);
+    expect(saved(items).services).toHaveLength(6);
   });
-  it.each(["{", "null", '{"version":2}', '{"version":1,"requests":[{}]}'])(
+  it.each(["{", "null", '{"version":1}', '{"version":2,"requests":[{}]}'])(
     "starts again when it finds something else: %s",
     async (value) => {
       const items = storage({ "idp.demo": value });
       (await load()).opened();
-      expect(saved(items).services).toHaveLength(5);
+      expect(saved(items).services).toHaveLength(6);
       expect(saved(items).opened).toBe(true);
     },
   );

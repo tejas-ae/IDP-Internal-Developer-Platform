@@ -62,6 +62,7 @@ import {
   APPLICATION,
   demoTemplates,
   isApplication,
+  isOwnApp,
   templateTitle,
   webService,
 } from "./templates";
@@ -88,13 +89,15 @@ import {
   useOperationEvidence,
   useServiceHistory,
 } from "./useOperationRecords";
+import { waitingPush } from "./demo/automatic";
 import { DemoBrowser } from "./demo/DemoBrowser";
 import { DemoGuide } from "./demo/DemoGuide";
 import { DemoStrip } from "./demo/DemoStrip";
-import { clockOf } from "./demo/format";
+import { clockOf, outcomeOf } from "./demo/format";
 import { LiveRun } from "./demo/LiveRun";
-import { NextAction, Ticker } from "./demo/Now";
+import { NextAction, PushNote, Ticker } from "./demo/Now";
 import { PlanDialog } from "./demo/PlanDialog";
+import { PushDialog } from "./demo/PushDialog";
 import {
   canStop,
   eventsAt,
@@ -111,6 +114,7 @@ import {
   useDemo,
 } from "./demo/store";
 import { isExample } from "./demo/world";
+import type { Broken } from "./demo/world";
 
 const repo = "https://github.com/tejas-ae/IDP-Internal-Developer-Platform";
 const leads: Record<string, string> = {
@@ -289,7 +293,8 @@ function WorkspaceApp({
   const [query, setQuery] = useState("");
   const [timelineFilter, setTimelineFilter] = useState("All events");
   const [requestFilter, setRequestFilter] = useState<RequestFilter>("all");
-  const [replay, setReplay] = useState(false);
+  /** The request that is seen again. The platform can begin another one in the meantime. */
+  const [replayed, setReplayed] = useState("");
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [modal, setModal] = useState<
@@ -300,6 +305,7 @@ function WorkspaceApp({
     | "search"
     | "plan"
     | "browser"
+    | "push"
     | null
   >(null);
   /** The earlier version that the open release dialog is about. Null for the newest one. */
@@ -349,7 +355,12 @@ function WorkspaceApp({
     demo ? played.runs.find((r) => r.request.id === o?.id) : undefined;
   const run = runOf(chosen);
   const playedService = played.world.services.find((s) => s.id === service?.id);
+  const waiting =
+    demo && playedService
+      ? waitingPush(played.world, played.runs, playedService.id)
+      : null;
   const log = run ? played.logOf(run) : [];
+  const replay = !!run && replayed === run.request.id;
   // A finished request of the demo can be seen again. The whole page then belongs to that moment.
   const moment = (replay && log[cursor]?.time) || played.now;
   const operation = run ? operationAt(run, moment) : chosen;
@@ -486,27 +497,25 @@ function WorkspaceApp({
   const ended = played.runs.filter(
     (r) =>
       demo &&
-      !isExample(r.request) &&
+      !isExample(played.world, r.request) &&
       ["done", "failed"].includes(stageAt(r, played.now).stage),
   );
   const endedBefore = useRef(ended.length);
   useEffect(() => {
-    const { request, service: one } =
-      ended.sort((a, b) => b.end! - a.end!)[0] ?? {};
-    if (ended.length > endedBefore.current && request && one)
-      setToast(
-        request.broken
-          ? `${one.name} was not released. The version from before keeps running.`
-          : request.kind === "delete"
-            ? `${one.name} is deleted. Nothing of it is left.`
-            : request.versionOf
-              ? `The earlier version of ${one.name} is online again.`
-              : request.kind === "release"
-                ? `The new version of ${one.name} is online.`
-                : `${one.name} is ready.`,
-      );
+    const [last] = ended.sort((a, b) => b.end! - a.end!);
+    if (ended.length > endedBefore.current) setToast(outcomeOf(last));
     endedBefore.current = ended.length;
   }, [ended.length]);
+  const seen = played.runs.filter(
+    ({ request }) =>
+      request.trigger === "push" && !isExample(played.world, request),
+  );
+  const seenBefore = useRef(seen.length);
+  useEffect(() => {
+    if (seen.length > seenBefore.current)
+      setToast(`The platform has seen the push to ${seen[0].service.name}.`);
+    seenBefore.current = seen.length;
+  }, [seen.length]);
   useEffect(() => {
     setSelectedOperation("");
   }, [selected, connected]);
@@ -700,7 +709,7 @@ function WorkspaceApp({
       location.pathname + location.search + "#service=" + s.id,
     );
     setNode(null);
-    setReplay(false);
+    setReplayed("");
     setPlaying(false);
   }
   function openForm() {
@@ -734,20 +743,10 @@ function WorkspaceApp({
   async function releaseEveryPush(s: Service, enabled: boolean) {
     setSwitching(true);
     try {
-      if (demo) {
-        simulation.everyPush(s.id, enabled);
-        setToast(
-          enabled
-            ? "Switched on. Nobody pushes in the demo, so nothing follows."
-            : "Pushes are not released by themselves any more.",
-        );
-        return;
-      }
-      const saved = await api.releaseEveryPush(
-        s.id,
-        enabled,
-        AbortSignal.timeout(15000),
-      );
+      if (demo) simulation.everyPush(s.id, enabled);
+      const saved = demo
+        ? enabled
+        : await api.releaseEveryPush(s.id, enabled, AbortSignal.timeout(15000));
       setServices((all) =>
         all.map((x) => (x.id === s.id ? { ...x, every_push: saved } : x)),
       );
@@ -817,12 +816,12 @@ function WorkspaceApp({
     setModal(null);
     setNode(null);
     setTab("Overview");
-    setReplay(false);
+    setReplayed("");
     setPlaying(false);
     setPage("Overview");
     window.scrollTo({ top: 0 });
   }
-  function submitInDemo(draft: RequestDraft, broken = false) {
+  function submitInDemo(draft: RequestDraft, broken?: Broken) {
     if (modal === "new") {
       if (services.some((s) => s.name === draft.name)) {
         setFormError(
@@ -835,20 +834,36 @@ function WorkspaceApp({
         "Request accepted. The platform looks for it every ten seconds.",
       );
     } else if (service) {
+      const may = modal === "release" ? mayRelease : mayDelete;
+      if (!may(service, currentOperation)) {
+        // The platform can begin by itself while somebody still reads the dialog.
+        setFormError(
+          `A push to ${service.name} is being released right now. Try again when it is finished.`,
+        );
+        return;
+      }
       if (modal === "release")
         simulation.release(
           service.id,
           earlier
             ? { versionOf: { id: earlier.id, generation: earlier.generation } }
-            : broken
-              ? { broken }
-              : {},
+            : { broken },
         );
       else if (currentOperation && isCancellable(currentOperation))
         simulation.cancel(currentOperation.id);
       else simulation.remove(service.id);
       follow(service.id);
     }
+  }
+  function pushInDemo(id: string, everyPush: boolean, broken?: Broken) {
+    if (everyPush) simulation.everyPush(id, true);
+    simulation.push(id, broken);
+    follow(id);
+    setToast(
+      everyPush
+        ? "Pushed. This is all that a developer has to do."
+        : "Pushed. It waits until you release it.",
+    );
   }
   async function submit(draft: RequestDraft) {
     const { name, team, template, settings } = draft;
@@ -1023,7 +1038,7 @@ function WorkspaceApp({
     simulation.startOver();
     setSelected("");
     setSelectedOperation("");
-    setReplay(false);
+    setReplayed("");
     setPlaying(false);
     setNode(null);
     setTab("Overview");
@@ -1256,6 +1271,11 @@ function WorkspaceApp({
               if (one) select(one);
               setModal("browser");
             }}
+            onPush={(id) => {
+              const { one } = latestOf(id);
+              if (one) select(one);
+              setModal("push");
+            }}
             onChange={(kind, id) => {
               const { one } = latestOf(id);
               if (one) openChange(kind, one);
@@ -1297,11 +1317,16 @@ function WorkspaceApp({
             }
             note={
               run && (
-                <Ticker
-                  run={run}
-                  played={played}
-                  shown={replay ? log[cursor] : undefined}
-                />
+                <>
+                  <Ticker
+                    run={run}
+                    played={played}
+                    shown={replay ? log[cursor] : undefined}
+                  />
+                  {waiting && !replay && !historical && (
+                    <PushNote run={run} played={played} waiting={waiting} />
+                  )}
+                </>
               )
             }
             action={
@@ -1311,8 +1336,11 @@ function WorkspaceApp({
                 <NextAction
                   run={run}
                   played={played}
+                  waiting={waiting}
                   onPlan={() => setModal("plan")}
                   onOpen={() => setModal("browser")}
+                  onPush={() => setModal("push")}
+                  onRelease={() => service && openChange("release", service)}
                 />
               )
             }
@@ -1336,7 +1364,7 @@ function WorkspaceApp({
                       title: clockOf(entry.time - run.request.accepted),
                     })),
                     onToggle: () => {
-                      setReplay(!replay);
+                      setReplayed(replay ? "" : run.request.id);
                       setPlaying(!replay);
                       setCursor(0);
                       setNode(null);
@@ -1611,6 +1639,11 @@ function WorkspaceApp({
                     openEvidence();
                   }}
                   onEveryPush={(enabled) => releaseEveryPush(service, enabled)}
+                  onPush={
+                    demo && isOwnApp(service.template) && service.health_check
+                      ? () => setModal("push")
+                      : undefined
+                  }
                   onRelease={() => openChange("release", service)}
                   onDelete={() => openChange("delete", service)}
                 />
@@ -1836,10 +1869,20 @@ function WorkspaceApp({
           onClose={() => setModal(null)}
         />
       )}
+      {modal === "push" && playedService && (
+        <PushDialog
+          service={playedService}
+          onClose={() => setModal(null)}
+          onPush={(everyPush, broken) =>
+            pushInDemo(playedService.id, everyPush, broken)
+          }
+        />
+      )}
       {modal === "release" && !pending && service && (
         <ReleaseDialog
           service={service}
           earlier={earlier}
+          pushed={waiting?.push.commit}
           demo={demo}
           busy={busy}
           error={formError}

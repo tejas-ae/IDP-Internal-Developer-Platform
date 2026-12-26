@@ -21,8 +21,10 @@ export function DemoBrowser({
   onClose: () => void;
 }) {
   const page = pageAt(played.runs, service, played.now);
-  const version = page?.version ?? 0;
-  const [answers, setAnswers] = useState<number[]>([]);
+  const version = page?.version;
+  const [answers, setAnswers] = useState<
+    { version?: string; tone: "odd" | "even" | "none" }[]
+  >([]);
   const [asked, setAsked] = useState(0);
   const [answered, setAnswered] = useState(0);
   const online = !!page;
@@ -32,7 +34,18 @@ export function DemoBrowser({
   useEffect(() => {
     setAsked((n) => n + 1);
     if (version) setAnswered((n) => n + 1);
-    setAnswers((all) => [...all, version].slice(-SHOWN));
+    // Another version gets the other color.
+    setAnswers((all) => {
+      const last = all.at(-1);
+      const tone = !version
+        ? "none"
+        : last?.version === version
+          ? last.tone
+          : last?.tone === "odd"
+            ? "even"
+            : "odd";
+      return [...all, { version, tone } as const].slice(-SHOWN);
+    });
     // The clock of the demo moves twice a second, and so does everybody who asks.
   }, [played.now]);
   return (
@@ -61,11 +74,8 @@ export function DemoBrowser({
       </div>
       <div className="answers">
         <span aria-hidden="true">
-          {answers.map((answer, i) => (
-            <i
-              key={asked - answers.length + i}
-              className={answer === 0 ? "none" : answer % 2 ? "odd" : "even"}
-            />
+          {answers.map(({ tone }, i) => (
+            <i key={asked - answers.length + i} className={tone} />
           ))}
         </span>
         <p>

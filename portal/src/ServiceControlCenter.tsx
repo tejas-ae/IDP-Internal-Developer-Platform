@@ -1,4 +1,9 @@
-import { ArrowUpRight, CircleArrowUp, Trash2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  CircleArrowUp,
+  GitCommitHorizontal,
+  Trash2,
+} from "lucide-react";
 import {
   dateLabel,
   duration,
@@ -38,6 +43,7 @@ export function ServiceControlCenter({
   onRequest,
   onEvidence,
   onEveryPush,
+  onPush,
   onRelease,
   onDelete,
 }: {
@@ -62,6 +68,8 @@ export function ServiceControlCenter({
   onRequest: () => void;
   onEvidence: () => void;
   onEveryPush: (enabled: boolean) => void;
+  /** Only in the demo. Everybody else pushes from their own editor. */
+  onPush?: () => void;
   onRelease: () => void;
   onDelete: () => void;
 }) {
@@ -312,6 +320,12 @@ export function ServiceControlCenter({
       )}
       {!isGone(current) && (
         <div className="actions">
+          {onPush && (
+            <button onClick={onPush}>
+              <GitCommitHorizontal size={17} />
+              Push a commit
+            </button>
+          )}
           {application && (
             <button
               onClick={onRelease}

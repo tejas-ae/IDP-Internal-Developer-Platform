@@ -14,7 +14,7 @@ Opening a link selects its explicit local/retained workspace. A link of the demo
 
 The service list and operation history remain bounded. A valid older operation outside the initially loaded history page may be unavailable after reopening; there is no arbitrary-ID fetch or automatic scan through every history page. Absence from that window does not prove that the record does not exist or that access was denied. **Open loaded workspace** exits an unresolved target. Ordinary sidebar navigation clears the incoming target; Copy view link creates an explicit shareable view. Back between explicit fragment links resolves those links again. The skip-to-content anchor preserves the active target.
 
-Legacy `#service=<uuid>` links remain service hints in the current workspace. At the root they open the portal, and those of the five examples open the demo. They do not encode retained-workspace selection, request, step or identity.
+Legacy `#service=<uuid>` links remain service hints in the current workspace. At the root they open the portal, and those of the examples open the demo. They do not encode retained-workspace selection, request, step or identity.
 
 ## Sign-in and scope changes
 

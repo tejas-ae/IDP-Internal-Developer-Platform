@@ -26,11 +26,18 @@ The visitor is the developer and the operator. A guide leads through the whole l
 2. **Watch it being built.** The log says what the real program says, and every part of the infrastructure appears when it is created.
 3. **Open it.** The page of the service is drawn by the demo. It is asked again and again, so a gap would be visible.
 4. **Release a new version.** The old one answers until the new one is ready. The new version can also be broken on purpose, and then the running one stays.
-5. **Delete it.** Everything goes in the [real order](SERVICE_REMOVAL.md#order), and a last search finds nothing.
+5. **Push a commit.** The example `guestbook` is an app that [follows its branch](OWN_APPS.md#release-every-push). Nobody asks for this release: the platform sees the commit within a minute, builds and tests it and puts it online. The visitor says how the new version ends. It works, it fails its test run, or it fails only in the cluster. Then the platform [takes it back](OWN_APPS.md#if-a-new-version-is-not-healthy) and says why.
+6. **Delete it.** Everything goes in the [real order](SERVICE_REMOVAL.md#order), and a last search finds nothing.
 
-More that is worth a try: approve or refuse the plan of a database or a bucket. [Go back to an earlier version](OWN_APPS.md#go-back-by-hand) from the history under **Requests**. Stop a deletion halfway, look at what is left, and let it continue. Request two web services at once and see the second one wait. Reload the page in the middle.
+More that is worth a try:
 
-Not in the demo yet: nobody pushes there, so the switch [Release every push](OWN_APPS.md#release-every-push) can be used, but nothing follows. A version that fails only in the cluster and is taken back by itself is not played either.
+- Push twice in a row, and see that only the newest commit is built.
+- Switch off **Release every push** under **Services**. The next commit then waits until somebody releases it.
+- [Go back to an earlier version](OWN_APPS.md#go-back-by-hand) from the history under **Requests**. The platform does not overrule this choice.
+- Approve or refuse the plan of a database or a bucket.
+- Stop a deletion halfway, look at what is left, and let it continue.
+- Request two web services at once and see the second one wait.
+- Reload the page in the middle.
 
 ## What is real and what is not
 
@@ -39,8 +46,8 @@ Not in the demo yet: nobody pushes there, so the switch [Release every push](OWN
 | **The order of the steps and their words** | Real. They are taken from the [program that carries out requests](../scripts/service_requests.py) |
 | **The seconds of the web services and the queue** | Real. They are those of [recorded runs on AWS](../evidence/aws-install/README.md), and [a test compares every one](../portal/src/demo/demo.test.ts) with its report |
 | **The seconds of a machine, a database and a bucket** | An estimate, since these kinds have not run on AWS yet. The page says so |
-| **The rules** | Real. One web service after the other, a deletion before a release, no change while a request is at work, a name stays reserved |
-| **Commits, checksums, addresses and names of resources** | Made up. Every address ends in `.example`, which belongs to nobody |
+| **The rules** | Real. One web service after the other, a deletion before a release, no change while a request is at work, a name stays reserved. The branch of an app is looked at once a minute, and each commit gets one try |
+| **Commits, checksums, addresses and names of resources** | Made up. A push never reaches GitHub, and every address ends in `.example`, which belongs to nobody |
 | **An app of your own** | It is not built or opened. The demo takes any public repository, while a real platform only takes [those of its owners](OWN_APPS.md#set-it-up-for-your-organization) |
 
 A web service takes about seven minutes, as on AWS. The switch at the top makes it 10 or 60 times as fast. It hurries only while there is something to wait for.
@@ -49,9 +56,11 @@ The demo lives in one browser tab. A reload or a look at the home page loses not
 
 ## How it works
 
-Only what somebody did is stored, with the moment on the clock of the demo: this request, this approval, this stop. Everything on the screen is worked out from that list and the current time: how far a request is, what the log says, what exists, who answers at an address. So nothing can get out of step, whatever the speed, and an old moment can be shown again. That is what **Watch replay** does.
+Only what somebody did is stored, with the moment on the clock of the demo: this request, this push, this approval, this stop. Everything on the screen is worked out from that list and the current time: how far a request is, what the log says, what exists, who answers at an address. So nothing can get out of step, whatever the speed, and an old moment can be shown again. That is what **Watch replay** does.
 
-[What each kind of request does](../portal/src/demo/script.ts) · [What is stored](../portal/src/demo/world.ts) · [What follows from it](../portal/src/demo/run.ts) · [Clock and storage](../portal/src/demo/store.ts)
+What the platform asks for by itself follows from the list as well. A push is released at the next look at its branch, and the way back begins in the moment in which the bad release is closed. A tab that was in the background for an hour finds the same as one that was watched. [A test](../portal/src/demo/demo.test.ts) lets visitors push, release, stop and switch in random order, and nothing that was shown before may change.
+
+[What each kind of request does](../portal/src/demo/script.ts) · [What is stored](../portal/src/demo/world.ts) · [What follows from it](../portal/src/demo/run.ts) · [What the platform asks for by itself](../portal/src/demo/automatic.ts) · [Clock and storage](../portal/src/demo/store.ts)
 
 ## Put the site online
 

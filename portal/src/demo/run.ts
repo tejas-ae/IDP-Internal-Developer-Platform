@@ -1,5 +1,6 @@
 import type { JourneyEvent, Operation, Service, Status } from "../domain";
 import { visibleSteps } from "../domain";
+import { ownApp } from "../facts";
 import type { OperationEvidence } from "../history";
 import { isApplication, isOwnApp } from "../templates";
 import {
@@ -12,7 +13,6 @@ import {
   phasesOf,
   PICKUP,
   revisionOf,
-  versionOf,
 } from "./script";
 import type { Part, Phase } from "./script";
 import type { DemoRequest, DemoService, World } from "./world";
@@ -30,8 +30,11 @@ export type Run = {
   total: number;
   /** Null as long as somebody has to do something before it can end. */
   end: number | null;
-  /** The name of the service that is worked on first. */
+  /** The name of the service that is at work when it could begin. */
   behind?: string;
+  /** When the platform's program takes it, and until when it has no time for anything else. Null for what waits for a person. */
+  taken: number | null;
+  left: number;
 };
 type Stops = NonNullable<DemoRequest["stops"]>;
 
@@ -74,6 +77,9 @@ function place(request: DemoRequest, service: DemoService, start: number) {
 
 /** A deletion makes room, so it goes before a release, and both go before something new. */
 const order = { delete: 0, release: 1, create: 2 };
+/** The way back is part of the release that failed, so nothing comes between the two. */
+const rank = ({ kind, trigger }: DemoRequest) =>
+  trigger === "return" ? -1 : order[kind];
 
 /**
  * All requests, each with its place in time.
@@ -84,17 +90,40 @@ const order = { delete: 0, release: 1, create: 2 };
 export function runsOf(world: World): Run[] {
   const services = new Map(world.services.map((s) => [s.id, s]));
   const runs: Run[] = [];
-  const add = (request: DemoRequest, start: number | null, behind?: string) => {
+  const add = (request: DemoRequest, start: number | null) => {
     const service = services.get(request.service)!;
     const placed =
       start === null
         ? { phases: [], total: 0, end: null }
         : place(request, service, start);
-    const run: Run = { request, service, start, behind, ...placed };
+    const run: Run = {
+      request,
+      service,
+      start,
+      taken: null,
+      left: 0,
+      ...placed,
+    };
     runs.push(run);
     return run;
   };
-  const ready = (request: DemoRequest) => request.accepted + PICKUP * 1000;
+  // What the platform asks for itself does not have to be found first.
+  const ready = (request: DemoRequest) =>
+    request.accepted + (request.trigger ? 0 : PICKUP * 1000);
+  // The newest commit of the branch is built, as good or bad as it is. An earlier version keeps its own.
+  const found = (request: DemoRequest, at: number): DemoRequest => {
+    const { service, kind, versionOf } = request;
+    if (versionOf) {
+      const first = runs.find((run) => run.request.id === versionOf.id)!;
+      return { ...request, commit: first.request.commit };
+    }
+    const newest =
+      kind === "release" &&
+      world.pushes.filter((p) => p.service === service && p.at < at).at(-1);
+    return newest
+      ? { ...request, commit: newest.commit, broken: newest.broken }
+      : request;
+  };
   let waiting: DemoRequest[] = [];
   for (const request of world.requests)
     if (request.cancelled !== undefined) add(request, null);
@@ -102,19 +131,22 @@ export function runsOf(world: World): Run[] {
       waiting.push(request);
     else add(request, ready(request));
   let free = -Infinity;
-  let busy = "";
   while (waiting.length) {
     const at = Math.max(free, Math.min(...waiting.map(ready)));
     const next = waiting
       .filter((request) => ready(request) <= at)
-      .sort(
-        (a, b) => order[a.kind] - order[b.kind] || a.accepted - b.accepted,
-      )[0];
+      .sort((a, b) => rank(a) - rank(b) || a.accepted - b.accepted)[0];
     waiting = waiting.filter((request) => request !== next);
-    const run = add(next, at, at > ready(next) ? busy : undefined);
+    // After a push it first looks whether a release can start.
+    const start = at + (next.trigger === "push" ? ownApp.looked * 1000 : 0);
+    const run = add(found(next, at), start);
     // A request that stops halfway waits for a person, and the others go on.
     free = Math.min(run.end ?? Infinity, next.stops?.[0]?.at ?? Infinity);
-    busy = run.service.name;
+    const wanted = ready(next);
+    const first = runs.find(
+      ({ taken, left }) => taken !== null && taken <= wanted && wanted < left,
+    );
+    Object.assign(run, { taken: at, left: free, behind: first?.service.name });
   }
   return runs;
 }
@@ -136,11 +168,16 @@ export function busyUntil(runs: Run[]) {
     }),
   );
 }
-/** What the clock of the demo says. It runs faster only while there is work to wait for. */
-export function readClock(world: World, runs: Run[], real: number) {
+/** What the clock of the demo says. It runs faster only while there is work to wait for, or a push to be seen. */
+export function readClock(
+  world: World,
+  runs: Run[],
+  real: number,
+  next = -Infinity,
+) {
   const { base, since, speed } = world.clock;
   const passed = Math.max(0, real - since);
-  const busy = busyUntil(runs);
+  const busy = Math.max(busyUntil(runs), next);
   if (speed === 1 || busy <= base) return base + passed;
   const fast = base + passed * speed;
   return fast <= busy ? fast : busy + passed - (busy - base) / speed;
@@ -239,9 +276,11 @@ export function operationAt(run: Run, at: number): Operation {
     workflow_run_id: null,
     requested_source_commit:
       !terraform && phase && request.kind !== "delete"
-        ? commitOf(service, versionOf(request))
+        ? commitOf(service, request)
         : null,
+    trigger: request.trigger ?? null,
     version_of: request.versionOf?.id ?? null,
+    went_back: over && request.broken === "late",
   };
 }
 
@@ -279,12 +318,14 @@ const named = (service: DemoService) => `${service.team}/${service.name}`;
 function lastWords(run: Run, seconds: number) {
   const { request, service } = run;
   const name = named(service);
+  if (request.broken === "late")
+    return `${name}: the new version is not healthy. Bringing back the last good one`;
   if (request.broken)
     return `${name} was not released. The version from before keeps running`;
   if (request.kind === "delete")
     return `${name}: deleted after ${seconds} seconds. Its history stays`;
   if (request.kind === "release")
-    return `${name}: version ${commitOf(service, versionOf(request)).slice(0, 12)} is online after ${seconds} seconds`;
+    return `${name}: version ${commitOf(service, request).slice(0, 12)} is online after ${seconds} seconds`;
   const [label, value] = outputsOf(service)[0] ?? [];
   return `${name}: finished after ${seconds} seconds. ${isApplication(service.template) ? value : `${label}: ${value}`}`;
 }
@@ -306,13 +347,32 @@ export function logAt(run: Run, at: number): Entry[] {
     release: request.versionOf ? "Way back" : "Release",
     delete: "Deletion",
   };
-  say(request.accepted, "API", `${asked[kind]} accepted`, 0, true);
+  const commit = commitOf(service, request).slice(0, 12);
+  const { trigger } = request;
   say(
     request.accepted,
     "API",
-    `Team ${service.team} may do this with ${service.name}`,
+    `${asked[kind]} accepted${trigger === "push" ? ", after a push" : trigger ? ", by itself" : ""}`,
     0,
+    true,
   );
+  if (trigger === "push") {
+    say(
+      request.accepted,
+      "Platform",
+      `${name}: commit ${commit} was pushed to ${service.settings.branch}`,
+      0,
+    );
+    say(request.accepted, "Platform", "Looking whether a release can start", 0);
+  } else
+    say(
+      request.accepted,
+      "API",
+      trigger
+        ? "Asked for in the moment in which the bad release was closed"
+        : `Team ${service.team} may do this with ${service.name}`,
+      0,
+    );
   if (cancelled !== undefined)
     say(cancelled, "You", "Cancelled before anything was created", 0, true);
   if (start === null) return log;
@@ -323,7 +383,6 @@ export function logAt(run: Run, at: number): Entry[] {
       `One request after the other. ${run.behind} is at work`,
       0,
     );
-  const commit = commitOf(service, versionOf(request)).slice(0, 12);
   const source = isOwnApp(service.template)
     ? `commit ${commit} of ${service.settings.repository}`
     : `commit ${commit}`;
@@ -412,9 +471,10 @@ export function partsAt(run: Run, at: number): (Part & { state: PartState })[] {
 }
 
 type Answer = {
+  /** The request that brought it online. */
   generation: number;
-  /** The version that answers. After going back, it is older than the request. */
-  version: number;
+  /** The version that answers. */
+  commit: string;
   since: number;
 };
 /** Who answers at the address of a service at one moment, and since when. */
@@ -426,22 +486,22 @@ export function answerAt(
   const changes = runs
     .filter((run) => run.service.id === service)
     .sort((a, b) => a.request.generation - b.request.generation)
-    .flatMap(({ request, phases }) =>
+    .flatMap(({ request, service: one, phases }) =>
       phases.flatMap(({ from, seconds, answers }) =>
         answers
           ? {
               at: after(from, answers[0] * seconds, request.stops),
               on: answers[1],
               generation: request.generation,
-              version: versionOf(request),
+              commit: commitOf(one, request),
             }
           : [],
       ),
     )
     .filter((change) => change.at <= at);
   return changes.reduce<Answer | null>(
-    (answer, { at: moment, on, generation, version }) =>
-      on ? { generation, version, since: answer?.since ?? moment } : null,
+    (answer, { at: moment, on, ...now }) =>
+      on ? { ...now, since: answer?.since ?? moment } : null,
     null,
   );
 }
@@ -494,7 +554,9 @@ export function serviceAt(
       typeof repository === "string" && typeof branch === "string"
         ? { repository, branch }
         : null,
-    every_push: isOwnApp(service.template) ? !!service.everyPush : null,
+    every_push: isOwnApp(service.template)
+      ? service.everyPush !== undefined
+      : null,
   };
 }
 
@@ -572,24 +634,34 @@ export function evidenceAt(run: Run, at: number): OperationEvidence {
       operation.finished_at,
     );
   const reason = {
-    failed: brokenReason(service),
+    failed: brokenReason(service, request.broken),
     cancelled: "Cancelled before anything was created.",
     refused: "The plan was refused in the demo.",
   }[stage as string];
   if (reason)
     add("reason", "Reason", reason, "catalog", 5, operation.finished_at);
+  // The way back names from the beginning why it is needed.
+  else if (request.trigger === "return")
+    add(
+      "reason",
+      "Reason",
+      brokenReason(service, "late"),
+      "catalog",
+      5,
+      operation.accepted_at,
+    );
   if (stage === "done" && request.kind !== "delete") {
     if (isApplication(service.template)) {
       add(
         "application_revision",
         "Recorded application revision",
-        revisionOf(service, request.generation),
+        revisionOf(service, request),
         "reference",
       );
       add(
         "image_digest",
         "Recorded image digest",
-        digestOf(service, versionOf(request)),
+        digestOf(service, request),
         "reference",
       );
     }
@@ -612,14 +684,14 @@ export function pageAt(runs: Run[], service: DemoService, at: number) {
   const answer = answerAt(runs, service.id, at);
   if (!answer) return null;
   return {
-    version: answer.version,
+    version: answer.commit.slice(0, 7),
     body: isOwnApp(service.template)
       ? null
       : JSON.stringify(
           {
             generation: answer.generation,
             service_id: service.id,
-            version: commitOf(service, answer.version),
+            version: answer.commit,
           },
           null,
           2,
