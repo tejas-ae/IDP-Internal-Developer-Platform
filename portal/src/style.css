@@ -2192,6 +2192,12 @@ kbd {
   .navigation.open {
     display: flex;
   }
+  /* The bar is a layer of its own, because it stands still between two pages. With its menu open, it comes
+     before everything else. */
+  .topbar:has(.navigation.open) {
+    position: relative;
+    z-index: 40;
+  }
   button.mobile-navigation-close {
     display: inline-flex;
     align-self: flex-end;

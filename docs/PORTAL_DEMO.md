@@ -3,8 +3,8 @@
 Somebody who hears about the platform should be able to try it before anything is installed. The demo is the portal itself, with a small platform behind it that exists only in the browser. It asks no server for anything and creates nothing on AWS.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="images/demo-light.jpg">
-  <img src="images/demo-dark.jpg" alt="The demo while a service is created: the log of the platform on the left, and next to it the parts of the infrastructure. Most of them exist, the load balancer is being created, and the public address is not there yet">
+  <source media="(prefers-color-scheme: dark)" srcset="images/demo-dark.jpg">
+  <img src="images/demo-light.jpg" alt="The demo while a service is created: the log of the platform on the left, and next to it the parts of the infrastructure. Most of them exist, the load balancer is being created, and the public address is not there yet">
 </picture>
 
 ## Four addresses
@@ -12,7 +12,7 @@ Somebody who hears about the platform should be able to try it before anything i
 | Address | What it is | Who it is for |
 | --- | --- | --- |
 | `/` | The home page. Both ways in are on its first screen and at the top | Everybody |
-| `/demo/` | The demo. A blue strip says so on every page | Everybody, without an account |
+| `/demo/` | The demo. A strip at the top says so on every page | Everybody, without an account |
 | `/login/` | The sign-in | Your team |
 | `/app/` | The portal with real services. Without a sign-in it shows the sign-in page instead | Your team |
 

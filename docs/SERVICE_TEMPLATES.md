@@ -6,7 +6,7 @@ A developer chooses what they need, answers a few questions and sends the reques
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="images/templates-light.jpg">
-  <img src="images/templates-dark.jpg" alt="The first step of a request in the portal: six kinds of services, each with a line drawing, one sentence and its cost">
+  <img src="images/templates-light.jpg" alt="The first step of a request in the portal: six kinds of services, each with a line drawing, one sentence and its cost">
 </picture>
 
 | Kind | What the developer chooses | What the owner gets | Cost |
