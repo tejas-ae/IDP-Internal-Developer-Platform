@@ -234,6 +234,16 @@ print(json.dumps({'revision':CATALOG_REVISION,'uid':os.getuid(),'manifest':json.
     print(json.dumps({"create_worker_checks": len(checks), "runner_selected": True, "success": True}))
 
 
+def new_folder(parent, name):
+    """A private folder that was not there before. Work that is repeated never mixes with older files."""
+    folder, number = parent / name, 1
+    while folder.exists():
+        number += 1
+        folder = parent / f"{name}-{number}"
+    folder.mkdir(mode=0o700)
+    return folder
+
+
 class Session(creation.CompletionSession):
     def __init__(self, settings, journal):
         super().__init__(settings, journal)
@@ -258,8 +268,7 @@ class Session(creation.CompletionSession):
             c.execute(
                 "SELECT catalog.select_application(%s,%s,%s::jsonb)", (self.op, uid, json.dumps(manifest))
             )
-        profiles = self.directory / "release-profiles"
-        profiles.mkdir(mode=0o700)
+        profiles = new_folder(self.directory, "release-profiles")
         writer, _ = observer_fixture.profile(profiles, "idp-app-" + self.journal["fixture"], 1)
         self.profile, _ = observer_fixture.profile(profiles, "idp-observe-" + self.journal["fixture"], 2)
         with ConnectionPool(self.settings.conninfo("app_publisher"), min_size=1, max_size=1) as pool:
@@ -275,6 +284,12 @@ class Session(creation.CompletionSession):
         self.save()
 
     def publish(self):
+        built = self.build()
+        snapshot = self.write_version()
+        return snapshot, built | {"git_commit": self.journal["git_candidate"]}
+
+    def build(self):
+        """Let GitHub build and publish the image, and accept it only with the matching proof."""
         source = self.journal["source_commit"]
         trust = json.loads((ROOT / "deploy/ci/trust.json").read_text())
         role = aws(
@@ -308,7 +323,18 @@ class Session(creation.CompletionSession):
             raise RuntimeError("actual_build_not_admitted")
         self.journal.update(image_digest=receipt["image_digest"], image_tag=receipt["image_tag"])
         self.save()
-        branch = self.journal["git_branch"]
+        return {
+            "run_id": publication["id"],
+            "url": publication["html_url"],
+            "archive": archive,
+            "build_proof": proof,
+            "source_commit": source,
+            "image_digest": receipt["image_digest"],
+        }
+
+    def write_version(self):
+        """Write the accepted image to Git. After an interruption, this first looks at what arrived there."""
+        source, branch = self.journal["source_commit"], self.journal["git_branch"]
         if self.journal["generation"] == 1:
             self.journal["git_creation_pending"] = True
             self.save()
@@ -336,15 +362,7 @@ class Session(creation.CompletionSession):
             raise RuntimeError("reconcile_original_git_publication")
         self.journal.update(git_candidate=published["candidate_commit"], git_writer_unresolved=False)
         self.save()
-        return snapshot, {
-            "run_id": publication["id"],
-            "url": publication["html_url"],
-            "archive": archive,
-            "build_proof": proof,
-            "source_commit": source,
-            "image_digest": receipt["image_digest"],
-            "git_commit": published["candidate_commit"],
-        }
+        return snapshot
 
     def route(self, snapshot):
         network = json.loads((ROUTING_DIRECTORY / "network.json").read_text())
@@ -450,8 +468,7 @@ class Session(creation.CompletionSession):
                     "SELECT catalog.select_endpoint_verification(%s,%s,'aws_http',%s)",
                     (self.op, write_id, routing.public_url(route["hostname"]) + "/health/ready"),
                 )
-        profiles = self.directory / ("endpoint-profiles-" + str(self.journal["generation"]))
-        profiles.mkdir(mode=0o700)
+        profiles = new_folder(self.directory, "endpoint-profiles-" + str(self.journal["generation"]))
         self.profile, expires = observer_fixture.profile(
             profiles, "idp-observe-" + self.journal["fixture"], 1
         )
@@ -482,9 +499,9 @@ class Session(creation.CompletionSession):
             raise RuntimeError("create_result_mismatch")
         return result, len(history.events)
 
-    def start_release_worker(self, queue, fault=False):
+    def start_release_worker(self, queue, fault=False, name=None):
         image = json.loads((PRIVATE / "release-worker-image.json").read_text())
-        name = "idp-release-" + ("fault-" if fault else "recovered-") + self.journal["fixture"]
+        name = name or "idp-release-" + ("fault-" if fault else "recovered-") + self.journal["fixture"]
         self.journal["completion_runtime"]["containers"].append(name)
         self.save()
         args = [

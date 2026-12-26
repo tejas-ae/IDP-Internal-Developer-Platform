@@ -41,7 +41,9 @@ def journal():
 @pytest.mark.parametrize(
     "change",
     [
-        {"generation": 3},
+        {"generation": 0},
+        {"generation": True},
+        {"generation": "3"},
         {"release_verified": False},
         {"create_verified": False},
         {"completed": True},
@@ -58,6 +60,7 @@ def test_retained_scope_refuses_changed_or_unreconciled_checkpoint(journal, chan
 
 def test_retained_scope_refuses_auxiliary_alias_and_accepts_original(journal):
     retained_scope(journal)
+    retained_scope(journal | {"generation": 12})
     with pytest.raises(Rejected, match="auxiliary"):
         retained_scope(journal | {"denied_service_id": journal["service_id"]})
 
@@ -372,6 +375,50 @@ def test_a_removal_that_already_runs_is_not_prepared_again(journal, rows):
     rows["operations"][-1]["state"] = "running"
     with pytest.raises(Rejected, match="intent_changed"):
         catalog_boundary(rows, journal, {"status": "verified"})
+
+
+def test_every_release_counts_and_a_closed_one_changes_nothing(journal, rows):
+    """Generation 3 failed before it changed anything, 4 runs now, and 5 failed again."""
+    result = {"status": "verified", "generation": 4}
+    for n, state in ((3, "failed"), (4, "succeeded"), (5, "failed")):
+        release = {"id": str(uuid4()), "service_id": journal["service_id"], "kind": "release"}
+        outcome = result if n == 4 else {"status": "unchanged"}
+        rows["operations"].append(release | {"generation": n, "state": state, "result": outcome})
+    rows["services"][0]["generation"] = 5
+    running = journal | {"operation_id": rows["operations"][3]["id"], "generation": 4}
+    retained_scope(running)
+    assert catalog_boundary(rows, running, result)["job_uid"] == "original"
+    asked(rows, running, 6)
+    assert catalog_boundary(rows, running, result)["job_uid"] == "original"
+    # The records have to describe the version that runs, and every request has to be finished.
+    with pytest.raises(Rejected, match="previous_result_changed"):
+        catalog_boundary(rows, running | {"operation_id": journal["operation_id"], "generation": 2}, result)
+    for change in ({"state": "running"}, {"state": "cancelled"}, {"kind": "delete"}, {"generation": 2}):
+        changed = deepcopy(rows)
+        changed["operations"][2] |= change
+        with pytest.raises(Rejected, match="operations_changed"):
+            catalog_boundary(changed, running, result)
+
+
+def test_the_images_of_a_closed_release_are_known_too(preparation, tmp_path):
+    journal = {"service_id": "ours", "directory": str(tmp_path), "runs": [7]}
+
+    def receipt(run, success=True, service="ours"):
+        value = {"service_id": service, "success": success, "image_digest": f"d{run}", "image_tag": f"t{run}"}
+        (tmp_path / f"{run}-receipt.json").write_text(json.dumps(value))
+
+    with pytest.raises(Rejected, match="receipt_missing"):
+        preparation.built_images(journal)
+    receipt(7)
+    # One release was closed after its build, another one because its build failed.
+    receipt(8)
+    receipt(9, success=False)
+    assert preparation.built_images(journal) == {"d7": ["t7"], "d8": ["t8"]}
+    with pytest.raises(Rejected, match="foreign_image_receipt"):
+        preparation.built_images(journal | {"runs": [7, 9]})
+    receipt(8, service="somebody else's")
+    with pytest.raises(Rejected, match="foreign_image_receipt"):
+        preparation.built_images(journal)
 
 
 @pytest.mark.parametrize("seconds", [-6, 121])

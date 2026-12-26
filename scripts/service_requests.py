@@ -1,9 +1,10 @@
-"""Create and delete what developers request in the portal.
+"""Create, release and delete what developers request in the portal.
 
-list             show what waits and what is in the way
-create SERVICE   carry out one request for a new service
-delete SERVICE   carry out one deletion, or continue it after an interruption
-watch            carry out both as they come in, one after the other
+list              show what waits and what is in the way
+create SERVICE    carry out one request for a new service
+release SERVICE   carry out one release, or continue it after an interruption
+delete SERVICE    carry out one deletion, or continue it after an interruption
+watch             carry out all of them as they come in, one after the other
 
 This runs on the operator's machine with the operator's AWS login. The portal and the API have neither.
 --budget is what all services together may cost a month. --kinds says what the watch creates on its own.
@@ -12,12 +13,14 @@ Nothing is deleted without a request for exactly that service.
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import subprocess
 import time
 import traceback
 from datetime import UTC, datetime
+from pathlib import Path
 
 import aws_delete_prepare as preparation
 import aws_release_check as release
@@ -26,22 +29,29 @@ import public_routing_fixture as routing
 import publisher_check as publisher
 import service_removal as removal
 from aws_delivery_fixture import wait_ready
+from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
+from temporalio.client import Client
 
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, write_private
 from platform_core.config import Settings
+from platform_core.endpoint_verification import EndpointCatalog, notify_completions
 from platform_core.local_environment import select_profile
 from platform_core.operator_process import launch_lock
 from platform_core.portal_requests import (
     address,
     begin,
     begin_deletion,
+    begin_release,
+    close_release,
     deletions,
     key,
     needs_a_look,
     on_aws,
+    releases,
     reserve,
 )
+from platform_core.runner_contract import Rejected
 from platform_core.template_delivery import apply, plan
 from platform_core.templates import APPLICATION, load_templates
 
@@ -54,6 +64,15 @@ BEFORE = {
     "rebuild_and_verify_current_create_worker": "The create worker image is older than this checkout. Build it again.",
     "current_release_worker_receipt_required": "The release worker image is older than this checkout. Build it again.",
     "refresh_trusted_runner_before_completion": "The runner image is older than this checkout. Build it again.",
+}
+
+
+# What the developer reads in the portal about a release that was closed. The details stay with the operator.
+CLOSED = "It stopped before the new version was written to Git."
+REASONS = {
+    "reconcile_original_hosted_publication": "The build on GitHub failed.",
+    "publication_artifact_missing_or_ambiguous": "The build on GitHub failed.",
+    "this_commit_is_not_the_newest_one": "Only the newest version of main can be built. The request named another one.",
 }
 
 
@@ -70,11 +89,45 @@ def say(text):
 
 
 class PortalSession(release.Session):
-    """The steps that created the first service, with a journal of its own for each further one."""
+    """The steps that created and released the first service, with a journal for each further one."""
 
-    def __init__(self, settings, journal):
+    def __init__(self, settings, journal, path=None):
         super().__init__(settings, journal)
-        self.path = self.directory / "journal.json"
+        self.path = path or self.directory / "journal.json"
+        self.releasing = None
+
+    def release_worker(self):
+        """One worker serves every release of this service. It runs only while there is something to do."""
+        image = json.loads((PRIVATE / "release-worker-image.json").read_text())["image_id"]
+        name = f"idp-release-{self.journal['fixture']}-{image.removeprefix('sha256:')[:8]}"
+        if removal.docker("start", name).returncode:
+            self.start_release_worker(self.journal["release_queue"], name=name)
+        self.releasing = name
+
+    def rest(self):
+        if self.releasing:
+            removal.docker("stop", "--time", "5", self.releasing)
+
+    async def finish_version(self):
+        """Tell the waiting workflow about the proof. What the catalog then records is the result."""
+        client = await self.client()
+        with ConnectionPool(self.settings.conninfo("endpoint_verifier"), min_size=1, max_size=1) as pool:
+            await notify_completions(EndpointCatalog(pool), client, self.settings.database, self.namespace)
+        for _ in range(160):
+            row = self.state()
+            if row["state"] == "succeeded":
+                return row["result"]
+            await asyncio.sleep(0.5)
+        raise RuntimeError("release_result_not_committed")
+
+    async def dismiss(self):
+        """Let the workflow of a closed release read that it is closed, so that it ends."""
+        row = self.state()
+        if row["workflow_run_id"]:
+            client = await self.client()
+            handle = client.get_workflow_handle(row["workflow_id"], run_id=row["workflow_run_id"])
+            await handle.signal("deployment_ready")
+            await asyncio.wait_for(handle.result(), timeout=30)
 
 
 def catalog():
@@ -296,15 +349,15 @@ def is_ours(request):
     return (FOLDER / service_id / "journal.json").exists() or is_first(service_id)
 
 
-def wake(service):
+def wake(journal):
     """The workflow server of a service stays off after a restart of Docker."""
-    runtime = service.journal["completion_runtime"]
+    runtime = journal["completion_runtime"]
     if removal.docker("start", runtime["containers"][0]).returncode:
         raise RuntimeError("the_workflow_server_of_this_service_is_missing")
 
     async def answers():
         try:
-            await service.temporal(runtime["namespace"])
+            await Client.connect("127.0.0.1:" + str(runtime["port"]), namespace=runtime["namespace"])
         except RuntimeError, OSError:
             return False
         return True
@@ -312,7 +365,126 @@ def wake(service):
     removal.wait_for(lambda: asyncio.run(answers()), "the_workflow_server_does_not_answer")
 
 
-def remove(request):
+def settle(service_id, settings):
+    """Let the journal of a service describe the version that the catalog has recorded last.
+
+    Called after every release, and before every change in case the program was stopped in between.
+    """
+    path = release.JOURNAL if is_first(service_id) else FOLDER / service_id / "journal.json"
+    journal = json.loads(path.read_text())
+    with psycopg.connect(settings.conninfo("owner"), row_factory=dict_row) as c:
+        running = c.execute(
+            "SELECT id::text,generation,result FROM catalog.operations WHERE service_id=%s "
+            "AND kind IN ('create','release') AND state='succeeded' ORDER BY generation DESC LIMIT 1",
+            (service_id,),
+        ).fetchone()
+    if running["id"] == journal["operation_id"]:
+        return journal
+    folder, file = Path(journal["directory"]), f"release-{running['generation']}-result.json"
+    work = json.loads((folder / f"release-{running['generation']}.json").read_text())
+    write_private(folder / file, running["result"])
+    runs = {"runs": journal["runs"] + work["runs"]}
+    journal |= work | runs | {"release_verified": True, "result_file": file}
+    write_private(path, journal)
+    return journal
+
+
+def release_session(request, settings):
+    """The work on a release has a journal of its own, and a later attempt continues with it."""
+    journal = settle(request["service_id"], settings)
+    path = Path(journal["directory"]) / f"release-{request['generation']}.json"
+    if path.exists():
+        return PortalSession(settings, json.loads(path.read_text()), path)
+    changes = {
+        "operation_id": request["operation_id"],
+        "generation": request["generation"],
+        "runs": [],
+        "release_verified": False,
+        "release_started_at": datetime.now(UTC).isoformat(),
+    }
+    session = PortalSession(settings, journal | changes, path)
+    session.save()
+    return session
+
+
+def new_version(session, request, source):
+    """Every step from the accepted release to its recorded result. The address stays the same."""
+    say("Checking that the service is still the one from the records")
+    wake(session.journal)
+    if session.ownership() != json.loads((session.directory / "create-ownership.json").read_text()):
+        raise RuntimeError("the_service_does_not_match_its_records")
+    chosen = session.query("SELECT catalog.activate_release(%s,%s) AS value", (session.op, source))["value"]
+    session.journal.update(source_commit=chosen["source_commit"], release_queue=chosen["task_queue"])
+    session.save()
+    session.release_worker()
+    if session.state()["state"] == "accepted":
+        asyncio.run(session.dispatch_release(chosen["task_queue"]))
+    if not request["written"]:
+        say("Building and publishing the image on GitHub")
+        session.build()
+    # From here on, a stop can only be continued. Every step looks first at what is already there.
+    say("Writing the new version to Git")
+    snapshot = session.write_version()
+    say("Replacing the running version with Argo CD")
+    session.observe(snapshot, json.loads((session.directory / "public-route.json").read_text()))
+    say("Checking the public address and recording the result")
+    session.endpoint_proof(True)
+    asyncio.run(session.finish_version())
+
+
+def release_service(request, settings):
+    """Bring the newest checked version online. If that fails early, the one from before just stays."""
+    if not is_ours(request):
+        raise Stopped(f"{request['name']} was not created by this installation, so nothing is released.")
+    fresh = request["execution_step"] == "accepted"
+    source = ready() if fresh else signed_in()
+    session = release_session(request, settings)
+    log = session.directory / f"release-{request['generation']}-failure.log"
+    started = time.monotonic()
+    try:
+        lock = launch_lock(session.directory)
+    except Rejected:
+        raise NotYet(f"Another program is working on {request['name']} right now.") from None
+    say(f"{name(request)}: releasing" + (f" commit {source[:12]}" if source else ", continuing"))
+    with lock, ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        begin_release(pool, session.op)
+        try:
+            if not fresh and not request["written"]:
+                raise RuntimeError("it_was_interrupted_before_anything_was_changed")
+            if source and request["source_commit"] not in (None, source):
+                raise RuntimeError("this_commit_is_not_the_newest_one")
+            new_version(session, request, source)
+        except BaseException as error:
+            write_private(log, traceback.format_exc())
+            what = str(error).replace("_", " ") or type(error).__name__
+            if session.state()["state"] == "succeeded":
+                # Only the last answer was late. The catalog has the result.
+                pass
+            elif close_release(pool, session.op, REASONS.get(str(error), CLOSED)):
+                with contextlib.suppress(Exception):
+                    asyncio.run(session.dismiss())
+                raise Stopped(
+                    f"{request['name']} was not released: {what}. The version from before keeps running, "
+                    f"and a new release can be requested. Read {log.relative_to(ROOT)}"
+                ) from error
+            else:
+                needs_a_look(pool, session.op)
+                raise Stopped(
+                    f"Releasing {request['name']} stopped: {what}. Its new version is already in Git. Read "
+                    f"{log.relative_to(ROOT)}. When the reason is gone, "
+                    f"service_requests.py release {request['name']} continues"
+                ) from error
+        finally:
+            session.rest()
+        settle(session.sid, settings)
+        result = session.state()["result"]
+    return (
+        f"{name(request)}: version {result['source_commit'][:12]} is online after "
+        f"{time.monotonic() - started:.0f} seconds. {address(result)}"
+    )
+
+
+def remove(request, settings):
     """The removal in its fixed order. Each part continues where an earlier run ended."""
     if request["template"] != APPLICATION:
         say("Writing the plan of the removal")
@@ -323,13 +495,14 @@ def remove(request):
     records = None if is_first(request["service_id"]) else request["service_id"]
     # Once started, a removal keeps its plan and the inventory that belongs to it.
     if not request["activated"]:
+        settle(request["service_id"], settings)
         say("Saving backups and checking that everything belongs to this service")
         if not preparation.prepare(service=records, fresh=True):
             raise RuntimeError("the_backup_before_the_removal_is_incomplete")
     service = removal.RetainedService(records)
     with launch_lock(service.folder):
         removal.operator(service.account)
-        wake(service)
+        wake(service.journal)
         checksum = removal.start(service, None)["plan_sha256"]
         removal.start(service, checksum)
         say("Blocking both writers and proving it. This is the longest step")
@@ -348,7 +521,7 @@ def delete(request, settings):
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
         begin_deletion(pool, request["operation_id"])
         try:
-            remove(request)
+            remove(request, settings)
         except BaseException as error:
             folder = PRIVATE / "service-removal" / request["service_id"]
             folder.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -366,10 +539,15 @@ def delete(request, settings):
 
 
 def look(settings):
-    """What waits with its monthly cost, what the existing services cost, and which ones are to be deleted."""
+    """What waits with its monthly cost, what the existing services cost, and which of them shall change.
+
+    A deletion makes room, so it comes before a release.
+    """
     templates = load_templates(ROOT)
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
-        requests, existing, leaving = reserve(pool), on_aws(pool), deletions(pool)
+        requests, existing = reserve(pool), on_aws(pool)
+        changes = [r | {"kind": "deletion"} for r in deletions(pool)]
+        changes += [r | {"kind": "release"} for r in releases(pool)]
 
     def dollars(row):
         template = templates.get(row["template"])
@@ -377,7 +555,7 @@ def look(settings):
             raise NotYet(f"This version has no template called {row['template']}, so its cost is unknown.")
         return template.price(row["inputs"])
 
-    return [r | {"dollars": dollars(r)} for r in requests], sum(map(dollars, existing)), leaving
+    return [r | {"dollars": dollars(r)} for r in requests], sum(map(dollars, existing)), changes
 
 
 def name(request):
@@ -385,18 +563,20 @@ def name(request):
 
 
 def next_step(budget, kinds, only=None):
-    """Carry out the oldest request that fits, or say why nothing happens. A deletion makes room, so it goes first."""
+    """Carry out the oldest request that fits, or say why nothing happens. Existing services go first."""
     settings, catalog_identity = catalog()
-    requests, spent, leaving = look(settings)
-    leaving = [
+    requests, spent, changes = look(settings)
+    changes = [
         r
-        for r in leaving
+        for r in changes
         if only is None and r["execution_step"] == "accepted" and r["template"] in kinds and is_ours(r)
     ]
-    if leaving:
+    if changes and changes[0]["kind"] == "release":
+        return release_service(changes[0], settings)
+    if changes:
         signed_in()
-        say(f"{name(leaving[0])}: deleting")
-        return delete(leaving[0], settings)
+        say(f"{name(changes[0])}: deleting")
+        return delete(changes[0], settings)
     if only is not None:
         chosen = [r for r in requests if only in (r["service_id"], r["name"])]
         if not chosen:
@@ -435,6 +615,16 @@ def next_step(budget, kinds, only=None):
     return f"{name(request)}: {carry_out(request, folder, source, settings, catalog_identity)}"
 
 
+def release_named(only):
+    """Carry out or continue the release of one service that a person names."""
+    settings, _ = catalog()
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        found = [r for r in releases(pool) if only in (r["service_id"], r["name"])]
+    if not found:
+        raise NotYet(f"Nobody asked for a release of {only}, or it is finished.")
+    return release_service(found[0], settings)
+
+
 def delete_named(only):
     """Carry out or continue the deletion of one service that a person names."""
     settings, _ = catalog()
@@ -448,10 +638,10 @@ def delete_named(only):
 
 def show(budget, kinds):
     settings, _ = catalog()
-    requests, spent, leaving = look(settings)
-    for request in leaving:
+    requests, spent, changes = look(settings)
+    for request in changes:
         say(
-            f"{name(request)}  {request['service_id']}  {request['template']}  deletion, "
+            f"{name(request)}  {request['service_id']}  {request['template']}  {request['kind']}, "
             + request["execution_step"].replace("_", " ")
             + ("" if is_ours(request) else ", not created here")
         )
@@ -486,7 +676,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("command", choices=["list", "create", "delete", "watch"])
+    parser.add_argument("command", choices=["list", "create", "release", "delete", "watch"])
     parser.add_argument("service", nargs="?", help="Name or ID of a waiting service")
     parser.add_argument(
         "--budget",
@@ -510,11 +700,8 @@ def main():
     else:
         if not args.service:
             parser.error("name the service")
-        say(
-            delete_named(args.service)
-            if args.command == "delete"
-            else next_step(args.budget, args.kinds, args.service)
-        )
+        named = {"release": release_named, "delete": delete_named}.get(args.command)
+        say(named(args.service) if named else next_step(args.budget, args.kinds, args.service))
 
 
 if __name__ == "__main__":

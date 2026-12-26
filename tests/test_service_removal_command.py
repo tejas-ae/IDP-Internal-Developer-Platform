@@ -223,7 +223,7 @@ def test_a_deletion_from_the_portal_runs_to_its_end(database, asked, service, mo
         (portal.removal, "RetainedService", lambda records: service),
         (portal.removal, "operator", lambda account: None),
         (portal.preparation, "prepare", lambda service: True),
-        (portal, "wake", lambda service: None),
+        (portal, "wake", lambda journal: None),
         (portal, "is_ours", lambda request: request["service_id"] == service.id),
         (portal, "is_first", lambda service_id: False),
     ]:
@@ -254,7 +254,7 @@ def test_a_killed_deletion_continues_from_the_portal(database, asked, service, m
         (portal.removal, "RetainedService", lambda records: service),
         (portal.removal, "operator", lambda account: None),
         (portal.preparation, "prepare", lambda service, fresh: prepared.append(service) or True),
-        (portal, "wake", lambda service: None),
+        (portal, "wake", lambda journal: None),
         (portal, "is_ours", lambda found: found["service_id"] == service.id),
         (portal, "is_first", lambda service_id: False),
         # A killed process has no time to tell the portal anything.

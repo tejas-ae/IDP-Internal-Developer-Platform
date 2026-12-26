@@ -6,6 +6,7 @@ of one service could therefore start the request of another one.
 
 import json
 
+from psycopg.errors import RaiseException
 from psycopg.rows import dict_row
 
 from platform_core.templates import APPLICATION
@@ -24,6 +25,18 @@ WAITING = """
             AND b.workflow_type IN ('ServiceRequestWorkflowV1', 'AwsServiceRequestWorkflowV1')
             AND (b.workflow_namespace IS NULL
                 OR b.workflow_namespace = 'complete-' || left(replace(s.id::text, '-', ''), 12))))
+    ORDER BY o.accepted_at, o.id
+"""
+RELEASES = """
+    SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
+           s.template, o.generation, o.state, o.execution_step, o.request->>'source_commit' AS source_commit,
+           EXISTS(SELECT 1 FROM catalog.git_publications g WHERE g.operation_id = o.id) AS written
+    FROM catalog.operations o
+    JOIN catalog.services s ON s.id = o.service_id AND s.generation = o.generation
+    JOIN catalog.teams t ON t.id = s.team_id
+    JOIN catalog.outbox b ON b.operation_id = o.id
+    WHERE o.kind = 'release' AND o.state IN ('accepted', 'running') AND s.desired_state = 'present'
+        AND b.workflow_type = 'AwsServiceReleaseWorkflowV1' AND b.quarantined_at IS NULL
     ORDER BY o.accepted_at, o.id
 """
 DELETIONS = """
@@ -76,6 +89,11 @@ def deletions(pool) -> list[dict]:
     return _rows(pool, DELETIONS)
 
 
+def releases(pool) -> list[dict]:
+    """Every release that is not finished. `written` says that its new version is already in Git."""
+    return _rows(pool, RELEASES)
+
+
 def reserve(pool) -> list[dict]:
     """Give every waiting web service its own workflow namespace. Doing it again changes nothing.
 
@@ -115,6 +133,24 @@ def begin_deletion(pool, operation_id: str) -> None:
     """The same for a deletion, also when it continues after an interruption."""
     _show(pool, operation_id, "preparing", ["accepted"])
     _show(pool, operation_id, "waiting_deletion", ["running"])
+
+
+def begin_release(pool, operation_id: str) -> None:
+    """The same for a release."""
+    _show(pool, operation_id, "preparing", ["accepted"])
+    _show(pool, operation_id, "waiting_deployment", ["running"])
+
+
+def close_release(pool, operation_id: str, reason: str) -> bool:
+    """End a release that has changed nothing yet, so the running version stays. False once it is in Git."""
+    try:
+        with pool.connection() as connection:
+            connection.execute("SELECT catalog.close_release(%s,%s)", (operation_id, reason))
+    except RaiseException as error:
+        if error.diag.message_primary != "RELEASE_ALREADY_WRITTEN":
+            raise
+        return False
+    return True
 
 
 def needs_a_look(pool, operation_id: str) -> None:

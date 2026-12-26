@@ -487,13 +487,13 @@ def leave(request, command, ask, owner, client, headers, monkeypatch):
         if records and not more:
             folder = command.folder / asked["service_id"]
             folder.mkdir(parents=True)
-            (folder / "journal.json").write_text(json.dumps({"service_id": asked["service_id"]}))
+            (folder / "journal.json").write_text(json.dumps(asked))
         answer = client.delete(
             f"/v1/services/{asked['service_id']}?expected_generation=1",
             headers=headers | {"Idempotency-Key": uuid4().hex},
         )
         assert answer.status_code == 202
-        return asked | {"operation_id": answer.json()["operation_id"]}
+        return asked | {"operation_id": answer.json()["operation_id"], "created": asked["operation_id"]}
 
     def part(name, answer=None):
         def run(*args, **kwargs):
@@ -504,7 +504,7 @@ def leave(request, command, ask, owner, client, headers, monkeypatch):
 
         return run
 
-    retained = SimpleNamespace(folder=command.folder.parent, account="111122223333")
+    retained = SimpleNamespace(folder=command.folder.parent, account="111122223333", journal={})
 
     def start(service, approved):
         if approved is None:
@@ -516,7 +516,7 @@ def leave(request, command, ask, owner, client, headers, monkeypatch):
     monkeypatch.setattr(module.removal, "RetainedService", lambda records: retained)
     monkeypatch.setattr(module.removal, "operator", lambda account: None)
     monkeypatch.setattr(module.removal, "start", start)
-    monkeypatch.setattr(module, "wake", lambda service: None)
+    monkeypatch.setattr(module, "wake", lambda journal: None)
     for name in ("block", "remove", "verify"):
         monkeypatch.setattr(module.removal, name, part(name))
     if "terraform" not in request.fixturenames:
@@ -557,13 +557,13 @@ def test_a_started_removal_keeps_its_plan_and_its_backup(command, leave, owner, 
     left = leave("old")
     found = requests.deletions(owner)[-1]
     assert found["operation_id"] == left["operation_id"] and found["activated"] is False
-    command.module.remove(found | {"activated": True})
+    command.module.remove(found | {"activated": True}, command.module.catalog()[0])
     assert command.steps == PARTS[1:]
 
 
 def test_the_first_service_gets_a_fresh_inventory_too(command, leave, monkeypatch):
     left, asked = leave("first", records=False), []
-    command.module.release.JOURNAL.write_text(json.dumps({"service_id": left["service_id"]}))
+    command.module.release.JOURNAL.write_text(json.dumps(left | {"operation_id": left["created"]}))
     monkeypatch.setattr(
         command.module.preparation,
         "prepare",
@@ -600,3 +600,312 @@ def test_another_kind_is_deleted_by_its_plan(terraform, leave, owner, operation)
     assert "deleted after" in terraform.module.next_step(LARGE, ["message-queue"])
     service = left["service_id"]
     assert terraform.steps == ["signed in", ("plan", service), ("apply", service, "e" * 64)]
+
+
+STEPS = ["owned", "worker", "dispatch", "build", "git", "deploy", "proof", "finish"]
+SECOND = "e" * 40
+
+
+@pytest.fixture
+def running(command, ask, owner, catalog_settings, monkeypatch):
+    """A finished service with its records, whose releases run through notes instead of AWS and GitHub."""
+    module, session = command.module, command.module.PortalSession
+    command.head, command.stopped, command.runs = SECOND, [], iter(range(100, 200))
+
+    def service(name="shop"):
+        asked = ask(name)
+        requests.reserve(owner)
+        folder = command.folder / asked["service_id"]
+        folder.mkdir(parents=True)
+        journal = {
+            "fixture": requests.key(asked["service_id"]),
+            "directory": str(folder),
+            "service_id": asked["service_id"],
+            "operation_id": asked["operation_id"],
+            "create_operation_id": asked["operation_id"],
+            "generation": 1,
+            "source_commit": SOURCE,
+            "git_branch": "delivery-check-" + requests.key(asked["service_id"]),
+            "runs": [1],
+            "image_digest": "first",
+            "completion_runtime": {"port": 1, "containers": ["temporal"], "namespace": "own"},
+            "create_verified": True,
+            "completed": False,
+        }
+        (folder / "journal.json").write_text(json.dumps(journal))
+        (folder / "create-ownership.json").write_text(json.dumps({"kept": True}))
+        (folder / "public-route.json").write_text(json.dumps({"hostname": "h"}))
+        result = {"status": "verified", "generation": 1, "endpoint": "http://h/health/ready"}
+        with owner.connection() as c:
+            # Synthetic result. No workflow or cloud resource is claimed.
+            c.execute(
+                "UPDATE catalog.operations SET state='running',workflow_run_id='run',"
+                "workflow_namespace='own' WHERE id=%s",
+                (asked["operation_id"],),
+            )
+            c.execute(
+                "UPDATE catalog.operations SET state='succeeded',execution_step='complete',"
+                "finished_at=clock_timestamp(),result=%s::jsonb WHERE id=%s",
+                (json.dumps(result), asked["operation_id"]),
+            )
+            c.execute(
+                "UPDATE catalog.outbox SET attempts=1,delivered_at=now() WHERE operation_id=%s",
+                (asked["operation_id"],),
+            )
+        return asked
+
+    def note(name, act=lambda session: None):
+        def run(self, *args):
+            command.steps.append(name)
+            if command.fail == name:
+                raise RuntimeError("simulated_" + name)
+            return act(self)
+
+        return run
+
+    def sql(statement, *values):
+        with owner.connection() as c:
+            return c.execute(statement, values).fetchone()
+
+    def later(name, act):
+        async def run(self, *args):
+            return note(name, act)(self)
+
+        return run
+
+    def dispatch(self):
+        sql(
+            "UPDATE catalog.operations SET state='running',execution_step='waiting_deployment',"
+            "workflow_run_id='second',workflow_namespace='own' WHERE id=%s RETURNING 1",
+            self.op,
+        )
+
+    def build(self):
+        run = next(command.runs)
+        self.journal["runs"].append(run)
+        self.journal["image_digest"] = f"image-{run}"
+        receipt = {"success": command.fail != "git", "image_digest": f"image-{run}"}
+        (self.directory / f"{run}-receipt.json").write_text(json.dumps(receipt))
+        self.save()
+
+    def write(self):
+        # Only the existence of this row matters here. What has to come before it has its own tests.
+        with psycopg.connect(catalog_settings.conninfo("admin")) as c:
+            c.execute("SET LOCAL session_replication_role=replica")
+            c.execute(
+                "INSERT INTO catalog.git_publications(operation_id,service_id,generation,branch,"
+                "expected_commit,candidate_commit,bundle_sha256,state,resolved_at) "
+                "VALUES(%s,%s,%s,'own',%s,%s,%s,'published',now()) ON CONFLICT DO NOTHING",
+                (self.op, self.sid, self.journal["generation"], "a" * 40, "b" * 40, "c" * 64),
+            )
+        self.journal["git_candidate"] = "b" * 40
+        self.save()
+        return {"generation": self.journal["generation"]}
+
+    def finish(self):
+        # The program can be stopped, or an answer can be late, after the catalog has the result.
+        generation = self.journal["generation"]
+        result = {
+            "status": "verified",
+            "generation": generation,
+            "deployment_observation_id": "seen",
+            "source_commit": self.journal["source_commit"],
+            "endpoint": "http://h/health/ready",
+        }
+        sql(
+            "UPDATE catalog.operations SET state='succeeded',execution_step='complete',"
+            "finished_at=clock_timestamp(),result=%s::jsonb WHERE id=%s RETURNING 1",
+            json.dumps(result),
+            self.op,
+        )
+        if command.fail == "late":
+            raise RuntimeError("simulated_late")
+
+    def query(self, statement, args=()):
+        if "activate_release" in statement:
+            command.chosen = args[1] or command.chosen
+            return {"value": {"source_commit": command.chosen, "task_queue": "release-queue"}}
+        with owner.connection() as c, c.cursor(row_factory=dict_row) as rows:
+            return rows.execute(statement, args).fetchone()
+
+    async def dismiss(self):
+        command.steps.append("dismiss")
+
+    for name, value in {
+        "query": query,
+        "ownership": note("owned", lambda self: {"kept": command.fail != "foreign"}),
+        "release_worker": note("worker"),
+        "dispatch_release": later("dispatch", dispatch),
+        "build": note("build", build),
+        "write_version": note("git", write),
+        "observe": note("deploy"),
+        "endpoint_proof": note("proof", lambda self: "seen"),
+        "finish_version": later("finish", finish),
+        "dismiss": dismiss,
+        "rest": lambda self: command.stopped.append(self.op),
+    }.items():
+        monkeypatch.setattr(session, name, value)
+    monkeypatch.setattr(module, "wake", lambda journal: None)
+    monkeypatch.setattr(module, "ready", lambda: command.head)
+    monkeypatch.setattr(module, "signed_in", lambda: None)
+    monkeypatch.setattr(module.release, "JOURNAL", command.folder.parent / "first-service.json")
+    return service
+
+
+@pytest.fixture
+def release(client, headers):
+    def ask_for(service, generation, **more):
+        answer = client.post(
+            f"/v1/services/{service['service_id']}/releases",
+            json={"expected_generation": generation} | more,
+            headers=headers | {"Idempotency-Key": uuid4().hex},
+        )
+        assert answer.status_code == 202, answer.text
+        return service | {"operation_id": answer.json()["operation_id"]}
+
+    return ask_for
+
+
+def kept(command, service):
+    return json.loads((command.folder / service["service_id"] / "journal.json").read_text())
+
+
+def test_a_release_runs_through_every_step_and_the_records_follow(command, running, release, operation):
+    service = running()
+    asked = release(service, 1)
+    before = kept(command, service)
+    news = command.module.next_step(LARGE, WEB)
+    assert command.steps == STEPS and f"version {SECOND[:12]} is online" in news and "http://h" in news
+    assert operation(asked)["state"] == "succeeded" and command.stopped == [asked["operation_id"]]
+    after = kept(command, service)
+    assert after["generation"] == 2 and after["operation_id"] == asked["operation_id"]
+    assert after["create_operation_id"] == before["operation_id"] and after["release_verified"] is True
+    assert after["runs"] == [1, 100] and after["image_digest"] == "image-100"
+    assert after["source_commit"] == SECOND and after["result_file"] == "release-2-result.json"
+    saved = json.loads((command.folder / service["service_id"] / after["result_file"]).read_text())
+    assert saved == operation(asked)["result"]
+    # The next one starts from there.
+    command.steps.clear()
+    again = release(service, 2)
+    assert "is online" in command.module.next_step(LARGE, WEB) and command.steps == STEPS
+    after = kept(command, service)
+    assert (after["generation"], after["operation_id"]) == (3, again["operation_id"])
+    assert after["runs"] == [1, 100, 101]
+    assert command.module.next_step(LARGE, WEB) == "Nothing is waiting."
+
+
+@pytest.mark.parametrize("step", ["foreign", *STEPS[: STEPS.index("deploy")]])
+def test_a_release_that_fails_early_is_closed_and_changes_nothing(
+    command, running, release, operation, client, headers, step
+):
+    service = running()
+    asked, command.fail = release(service, 1), step
+    before = kept(command, service)
+    with pytest.raises(command.module.Stopped, match="was not released.*keeps running.*can be requested"):
+        command.module.next_step(LARGE, WEB)
+    seen = operation(asked)
+    assert seen["state"] == "failed" and "dismiss" in command.steps
+    assert seen["result"]["status"] == "unchanged" and "simulated" not in json.dumps(seen["result"])
+    assert kept(command, service) == before
+    evidence = client.get(f"/v1/operations/{asked['operation_id']}/evidence", headers=headers).json()
+    [reason] = [r for r in evidence["records"] if r["id"].endswith(":reason")]
+    assert reason["value"] == command.module.CLOSED
+    # The developer can ask again, and the watch takes it.
+    command.fail = None
+    release(service, 2)
+    assert "is online" in command.module.next_step(LARGE, WEB)
+    assert kept(command, service)["generation"] == 3
+
+
+@pytest.mark.parametrize("step", ["deploy", "proof", "finish"])
+def test_a_release_that_is_in_git_is_continued_and_never_built_again(
+    command, running, release, operation, step
+):
+    service = running()
+    before = kept(command, service)
+    asked, command.fail = release(service, 1), step
+    with pytest.raises(command.module.Stopped, match=f"already in Git.*release {service['name']} continues"):
+        command.module.next_step(LARGE, WEB)
+    assert operation(asked)["execution_step"] == "reconciliation_required"
+    assert kept(command, service) == before
+    command.fail, command.steps[:] = None, []
+    # The watch leaves it to a person.
+    assert command.module.next_step(LARGE, WEB) == "Nothing is waiting." and command.steps == []
+    assert "is online" in command.module.release_named(service["name"])
+    assert command.steps == [s for s in STEPS if s not in {"dispatch", "build"}]
+    assert operation(asked)["state"] == "succeeded" and kept(command, service)["runs"] == [1, 100]
+
+
+def test_the_records_catch_up_when_the_program_stopped_after_the_result(command, running, release):
+    service = running()
+    folder = command.folder / service["service_id"]
+    first = (folder / "journal.json").read_text()
+    release(service, 1)
+    command.fail = "late"
+    assert "is online" in command.module.next_step(LARGE, WEB)
+    assert kept(command, service)["generation"] == 2
+    # Killed right before the records were written. The next change writes them first.
+    (folder / "journal.json").write_text(first)
+    release(service, 2)
+    command.fail = None
+    command.module.next_step(LARGE, WEB)
+    assert (kept(command, service)["generation"], kept(command, service)["runs"]) == (3, [1, 100, 101])
+
+
+def test_an_interrupted_release_that_changed_nothing_is_closed(command, running, release, owner, operation):
+    service = running()
+    asked = release(service, 1)
+    # The program was killed, so nobody could say anything about it.
+    requests.begin_release(owner, asked["operation_id"])
+    assert command.module.next_step(LARGE, WEB) == "Nothing is waiting."
+    with pytest.raises(command.module.Stopped, match="interrupted before anything was changed"):
+        command.module.release_named(service["name"])
+    assert operation(asked)["state"] == "failed" and "build" not in command.steps
+
+
+def test_only_the_newest_version_can_be_built(command, running, release, operation):
+    service = running()
+    asked = release(service, 1, source_commit="f" * 40)
+    with pytest.raises(command.module.Stopped, match="this commit is not the newest one"):
+        command.module.next_step(LARGE, WEB)
+    assert operation(asked)["result"]["reason"].startswith("Only the newest version of main")
+    assert command.steps == ["dismiss"]
+    named = release(service, 2, source_commit=SECOND)
+    assert "is online" in command.module.next_step(LARGE, WEB)
+    assert operation(named)["requested_source_commit"] == SECOND
+
+
+def test_a_release_waits_until_everything_is_ready(command, running, release, operation, monkeypatch):
+    asked = release(running(), 1)
+
+    def behind():
+        raise command.module.NotYet("This checkout is not at the head of main. Pull main first.")
+
+    monkeypatch.setattr(command.module, "ready", behind)
+    with pytest.raises(command.module.NotYet, match="Pull main first"):
+        command.module.next_step(LARGE, WEB)
+    assert operation(asked)["execution_step"] == "accepted" and command.steps == []
+
+
+def test_two_programs_never_work_on_the_same_release(command, running, release):
+    service = running()
+    release(service, 1)
+    with (
+        command.module.launch_lock(command.folder / service["service_id"]),
+        pytest.raises(command.module.NotYet, match="Another program is working"),
+    ):
+        command.module.next_step(LARGE, WEB)
+    assert "is online" in command.module.next_step(LARGE, WEB)
+
+
+def test_a_service_from_elsewhere_is_not_released(command, running, release, capsys):
+    service = running()
+    release(service, 1)
+    (command.folder / service["service_id"] / "journal.json").unlink()
+    assert command.module.next_step(LARGE, WEB) == "Nothing is waiting."
+    with pytest.raises(command.module.Stopped, match="not created by this installation"):
+        command.module.release_named(service["name"])
+    command.module.show(LARGE, WEB)
+    assert "release, accepted, not created here" in capsys.readouterr().out
+    with pytest.raises(command.module.NotYet, match="Nobody asked for a release"):
+        command.module.release_named("unknown")

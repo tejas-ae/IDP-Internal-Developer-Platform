@@ -345,6 +345,23 @@ def role_inventory(profile, state, directory):
     return {"role_id": role["RoleId"], "boundary_id": policy["PolicyId"]}
 
 
+def built_images(journal):
+    """Every image that our own builds left in the registry, also one of a release that was closed later."""
+    expected, folder = {}, Path(journal["directory"])
+    receipts = {p.name.removesuffix("-receipt.json"): p for p in folder.glob("*-receipt.json")}
+    for run, path in sorted(receipts.items()):
+        receipt = json.loads(path.read_text())
+        require(
+            receipt["service_id"] == journal["service_id"]
+            and (receipt["success"] is True or int(run) not in journal["runs"]),
+            "delete_preparation_foreign_image_receipt",
+        )
+        if receipt["success"] is True:
+            expected.setdefault(receipt["image_digest"], []).append(receipt["image_tag"])
+    require({str(run) for run in journal["runs"]} <= receipts.keys(), "delete_preparation_receipt_missing")
+    return expected
+
+
 def numbered(folder, name):
     return folder / f"{name}-{len(list(folder.glob(name + '-*'))) + 1}"
 
@@ -370,8 +387,10 @@ def prepare(recovery=False, service=None, fresh=False):
         retained_scope(journal)
         report_path, journal_path = None, folder / "removal-preparation.json"
         directory = numbered(folder, "removal-preparation")
-    released = journal["generation"] == 2
-    result_file = Path(journal["directory"]) / ("release-result.json" if released else "create-result.json")
+    released = journal["generation"] > 1
+    result_file = Path(journal["directory"]) / journal.get(
+        "result_file", "release-result.json" if released else "create-result.json"
+    )
     checksums = inputs(recovery)
     source = committed(checksums)
     # Identity, current address and cluster checks precede backup/runtime work.
@@ -388,7 +407,7 @@ def prepare(recovery=False, service=None, fresh=False):
     )
     report = {
         "classification": "Fresh read-only inventory of the retained AWS "
-        + ("generation-two service" if released else "service after its creation")
+        + (f"service at generation {journal['generation']}" if released else "service after its creation")
         + " with private catalog/state/Git backups; no deletion or writer fence",
         "source_commit": source,
         "input_checksums": checksums,
@@ -453,9 +472,10 @@ def prepare(recovery=False, service=None, fresh=False):
         previous = json.loads(result_file.read_text())
         runner = catalog_boundary(rows, journal, previous)
         check(
-            "retained_generation_two_previous_result_and_original_runner"
-            if released
-            else "verified_creation_and_original_runner",
+            {
+                1: "verified_creation_and_original_runner",
+                2: "retained_generation_two_previous_result_and_original_runner",
+            }.get(journal["generation"], "newest_verified_version_and_original_runner"),
             True,
         )
         check("consistent_catalog_backup_and_listing", backup["archive_listing_verified"])
@@ -563,15 +583,7 @@ def prepare(recovery=False, service=None, fresh=False):
             repo_pins[label] = repository_pin(repo, tags, sid, state["arn"], repo["createdAt"])
             expected = {}
             if label == "service":
-                for run_id in journal["runs"]:
-                    receipt = json.loads(
-                        (Path(journal["directory"]) / (str(run_id) + "-receipt.json")).read_text()
-                    )
-                    require(
-                        receipt["service_id"] == sid and receipt["success"] is True,
-                        "delete_preparation_foreign_image_receipt",
-                    )
-                    expected.setdefault(receipt["image_digest"], []).append(receipt["image_tag"])
+                expected = built_images(journal)
                 require(previous["image_digest"] in expected, "delete_preparation_release_image_missing")
             images = aws(
                 ["ecr", "describe-images", "--repository-name", state["name"]],
