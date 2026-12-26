@@ -47,6 +47,8 @@ SOURCES = (
     "scripts/template_service.py",
 )
 RECOVERY = ROOT.parent / ".private-recovery"
+# AWS keeps a list of everything that carries a tag. It is slow to forget these.
+SLOW = (":instance/", ":volume/", ":security-group-rule/")
 REQUEST = """
     SELECT o.id::text AS operation_id, o.service_id::text, o.kind, o.state, o.generation, o.accepted_at,
            t.slug AS team, s.name, s.template,
@@ -366,19 +368,24 @@ def still_listed(service_id):
         name="template-leftovers",
     )["ResourceTagMappingList"]
     arns = {row["ResourceARN"] for row in found}
-    compute = {arn for arn in arns if ":instance/" in arn or ":volume/" in arn}
-    if compute:
-        # That list is slow to forget machines and disks. EC2 itself knows which of them still exist.
+    slow = {arn for arn in arns if any(kind in arn for kind in SLOW)}
+    if slow:
+        # EC2 itself knows which of them still exist.
         mine = ["--filters", f"Name=tag:ServiceId,Values={service_id}"]
         machines = aws(["ec2", "describe-instances", *mine], name="template-machines")["Reservations"]
         disks = aws(["ec2", "describe-volumes", *mine], name="template-disks")["Volumes"]
-        existing = {disk["VolumeId"] for disk in disks} | {
-            machine["InstanceId"]
-            for reservation in machines
-            for machine in reservation["Instances"]
-            if machine["State"]["Name"] != "terminated"
+        rules = aws(["ec2", "describe-security-group-rules", *mine], name="template-rules")
+        existing = {
+            *(disk["VolumeId"] for disk in disks),
+            *(rule["SecurityGroupRuleId"] for rule in rules["SecurityGroupRules"]),
+            *(
+                machine["InstanceId"]
+                for reservation in machines
+                for machine in reservation["Instances"]
+                if machine["State"]["Name"] != "terminated"
+            ),
         }
-        arns -= {arn for arn in compute if arn.rsplit("/", 1)[1] not in existing}
+        arns -= {arn for arn in slow if arn.rsplit("/", 1)[1] not in existing}
     # The last database snapshot stays on purpose.
     return {arn.split(":")[2] for arn in arns if ":snapshot:" not in arn}
 

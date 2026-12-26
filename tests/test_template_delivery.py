@@ -36,7 +36,7 @@ class Cloud:
         self.children = []
         self.listed = []
         self.machine_state = "terminated"
-        self.disks = []
+        self.disks, self.rules = [], []
         self.service = None
         self.disk = 20
         self.template = "virtual-machine"
@@ -104,6 +104,8 @@ class Cloud:
             assert arguments[-1] == f"Name=tag:ServiceId,Values={self.service}"
             if arguments[1] == "describe-volumes":
                 return {"Volumes": [{"VolumeId": disk} for disk in self.disks]}
+            if arguments[1] == "describe-security-group-rules":
+                return {"SecurityGroupRules": [{"SecurityGroupRuleId": rule} for rule in self.rules]}
             machine = {"InstanceId": "i-0123456789abcdef0", "State": {"Name": self.machine_state}}
             return {"Reservations": [{"Instances": [machine]}]}
         assert arguments[-1] == f"Key=ServiceId,Values={self.service}"
@@ -377,6 +379,11 @@ def test_only_what_still_exists_is_a_leftover(cloud):
     assert delivery.still_listed("s") == {"ec2"}
     cloud.disks, cloud.machine_state = [], "shutting-down"
     assert delivery.still_listed("s") == {"ec2"}
+    # A database adds a rule to the firewall of the cluster. The rule has to be gone too.
+    cloud.listed, cloud.rules = [f"arn:aws:ec2:us-east-1:{ACCOUNT}:security-group-rule/sgr-1"], ["sgr-1"]
+    assert delivery.still_listed("s") == {"ec2"}
+    cloud.rules = []
+    assert delivery.still_listed("s") == set()
     cloud.listed = [f"arn:aws:sqs:us-east-1:{ACCOUNT}:idp-queue"]
     assert delivery.still_listed("s") == {"sqs"}
 

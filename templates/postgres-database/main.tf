@@ -70,12 +70,19 @@ data "aws_subnets" "private" {
   tags = { "kubernetes.io/role/internal-elb" = "1" }
 }
 
+# The firewall of the cluster's machines. The database adds one rule to it and never changes the others.
+data "aws_security_group" "machines" {
+  name   = "idp-development-node"
+  vpc_id = data.aws_vpc.platform.id
+}
+
 resource "aws_db_subnet_group" "database" {
   name       = local.name
   subnet_ids = data.aws_subnets.private.ids
 }
 
-# Only the platform's own network gets in. Whoever connects also needs a way out, as the virtual machine has.
+# Only the platform's own network gets in. Whoever connects also needs a way out. A virtual machine has its
+# own, and the apps in the cluster get theirs below.
 resource "aws_security_group" "database" {
   name        = local.name
   description = "PostgreSQL from inside the platform"
@@ -87,6 +94,16 @@ resource "aws_security_group" "database" {
     protocol    = "tcp"
     cidr_blocks = [data.aws_vpc.platform.cidr_block]
   }
+}
+
+# From the cluster to this one database. Which app may use it is decided in the cluster.
+resource "aws_vpc_security_group_egress_rule" "cluster" {
+  security_group_id            = data.aws_security_group.machines.id
+  referenced_security_group_id = aws_security_group.database.id
+  ip_protocol                  = "tcp"
+  from_port                    = 5432
+  to_port                      = 5432
+  description                  = "PostgreSQL for the apps that use this database"
 }
 
 resource "aws_db_instance" "database" {
