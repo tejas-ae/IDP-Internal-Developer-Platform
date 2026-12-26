@@ -35,6 +35,8 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from temporalio.client import Client
 
+from platform_core import database_access
+from platform_core.app_database import secret_name
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, write_private
 from platform_core.config import Settings
 from platform_core.endpoint_verification import EndpointCatalog, notify_completions
@@ -50,6 +52,7 @@ from platform_core.portal_requests import (
     begin_release,
     close_release,
     deletions,
+    forget_database,
     key,
     needs_a_look,
     on_aws,
@@ -58,6 +61,7 @@ from platform_core.portal_requests import (
     reserve,
     return_release,
     stopped_creations,
+    unused_databases,
     wait_again,
 )
 from platform_core.rollout import NotHealthy, why
@@ -87,6 +91,7 @@ REASONS = {
 
 
 FILES = "{}: its bucket still holds files. It is deleted when it is empty."
+NO_DATABASE = "The database could not be reached, so nothing was changed. Try again in a few minutes."
 
 
 class NotYet(RuntimeError):
@@ -135,6 +140,14 @@ class PortalSession(release.Session):
         if own := self.journal.get("app"):
             self.journal.update(app=own | {"commit": first["app"]["commit"]}, app_run=first["app"]["run_id"])
         self.save()
+
+    def write_version(self):
+        """Whatever the new version finds in its environment has to be there before it starts."""
+        wanted = self.query("SELECT catalog.open_app_database(%s) AS value", (self.op,))["value"]
+        if wanted:
+            say("Giving the app a user and a database of its own")
+            database_access.connect(wanted["service_id"], self.op, wanted["database_id"])
+        return super().write_version()
 
     def unhealthy(self, code):
         """Why the new version does not work, for its developer. Not knowing it does not stop the way back."""
@@ -616,6 +629,63 @@ def bring_back(request, reason, settings):
     return release_service(back, settings)
 
 
+# When something that was left in a database could not be taken away. It is tried again after a while.
+LEFT = {}
+
+
+def tidy(settings, service_id=None):
+    """Lock the users that no version of an app needs any more, and remove their Secrets and rules.
+
+    The data stays in the database. Each part is on record until it is done, so nothing is forgotten.
+    """
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        for row in unused_databases(pool, service_id):
+            if row["lock_user"]:
+                say("Locking a user in a database that its app does not use any more")
+                database_access.lock(row["service_id"], row["database_id"])
+            database_access.remove("secret", secret_name(row["operation_id"]))
+            if row["close_way"]:
+                database_access.remove("networkpolicy", database_access.rule_name(row["service_id"]))
+            forget_database(pool, row["operation_id"])
+
+
+def take_away_what_is_left(settings):
+    """Nobody waits for this, so a problem here stops nothing else."""
+    if time.monotonic() - LEFT.get("tried", -300) < 300:
+        return
+    try:
+        with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+            if not unused_databases(pool):
+                return
+        LEFT["tried"] = time.monotonic()
+        signed_in()
+        tidy(settings)
+        del LEFT["tried"]
+    except (RuntimeError, OSError, subprocess.SubprocessError, psycopg.Error) as error:
+        why_not = str(error).replace("_", " ") or type(error).__name__
+        say(f"A user in a database could not be locked yet: {why_not}. It is tried again in five minutes")
+
+
+def told(error):
+    """What the developer reads about a release that ended before it changed anything."""
+    if isinstance(error, own_app.NotAccepted):
+        return str(error)
+    if isinstance(error, database_access.NoAnswer):
+        return NO_DATABASE
+    return REASONS.get(str(error), CLOSED)
+
+
+def about(request, own, source):
+    """What this release does, in words for the log."""
+    if request["changes_database"]:
+        return "the running version, " + (
+            "with a database" if request["database"] else "without its database"
+        )
+    if request["version_of"]:
+        return "an earlier version"
+    return f"the newest commit of {own['repository']}" if own else f"commit {(source or '')[:12]}"
+
+
 def release_service(request, settings):
     """Bring the newest checked version online, or an earlier one that was asked for.
 
@@ -637,8 +707,7 @@ def release_service(request, settings):
     except Rejected:
         raise NotYet(f"Another program is working on {request['name']} right now.") from None
     own = session.journal.get("app")
-    what = f"the newest commit of {own['repository']}" if own else f"commit {(source or '')[:12]}"
-    what = "an earlier version" if earlier else what
+    what = about(request, own, source)
     say(f"{name(request)}: releasing {what}" if fresh else f"{name(request)}: releasing, continuing")
     unhealthy = None
     with lock, ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
@@ -666,11 +735,7 @@ def release_service(request, settings):
             ):
                 # Both requests are on record now. The second one follows below.
                 pass
-            elif close_release(
-                pool,
-                session.op,
-                str(error) if isinstance(error, own_app.NotAccepted) else REASONS.get(str(error), CLOSED),
-            ):
+            elif close_release(pool, session.op, told(error)):
                 with contextlib.suppress(Exception):
                     asyncio.run(session.dismiss())
                 raise Stopped(
@@ -694,9 +759,14 @@ def release_service(request, settings):
             result = session.state()["result"]
     if unhealthy:
         return bring_back(request, unhealthy, settings)
+    if own:
+        take_away_what_is_left(settings)
+    now = "back online" if earlier else "online"
+    if request["changes_database"]:
+        now = "online with its database" if request["database"] else "online without a database"
     return (
-        f"{name(request)}: version {result.get('app_commit', result['source_commit'])[:12]} is "
-        f"{'back ' if earlier else ''}online after {time.monotonic() - started:.0f} seconds. {address(result)}"
+        f"{name(request)}: version {result.get('app_commit', result['source_commit'])[:12]} is {now} "
+        f"after {time.monotonic() - started:.0f} seconds. {address(result)}"
     )
 
 
@@ -760,6 +830,8 @@ def remove(request, settings):
         removal.block(service, checksum)
         say("Deleting its resources in order")
         removal.remove(service, checksum)
+        # The app is gone, so nobody misses its user. Its data stays with the database.
+        tidy(settings, request["service_id"])
         say("Looking for anything that is left")
         removal.verify(service, checksum)
         stop_helpers(service)
@@ -829,6 +901,8 @@ def name(request):
 def next_step(budget, kinds, only=None):
     """Carry out the oldest request that fits, or say why nothing happens. Existing services go first."""
     settings, catalog_identity = catalog()
+    if only is None:
+        take_away_what_is_left(settings)
     requests, spent, changes = look(settings)
     changes = [
         r

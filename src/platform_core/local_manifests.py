@@ -3,6 +3,7 @@
 import re
 from uuid import UUID
 
+from platform_core.app_database import attach
 from platform_core.own_app import MOVE_SECONDS, PORT, READY_SECONDS, STEADY_SECONDS
 
 NAMESPACE = "idp-apps"
@@ -123,6 +124,8 @@ def own_app(deployment, app):
     container["lifecycle"] = {"preStop": {"sleep": {"seconds": MOVE_SECONDS}}}
     # An app that answers once and then falls over never replaces the version that works.
     deployment["spec"]["minReadySeconds"] = STEADY_SECONDS
+    if database := app.get("database"):
+        attach(pod, container, database["secret"])
     return deployment
 
 
