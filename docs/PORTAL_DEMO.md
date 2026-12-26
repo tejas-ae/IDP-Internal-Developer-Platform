@@ -66,7 +66,7 @@ What the platform asks for by itself follows from the list as well. A push is re
 ```sh
 cd portal
 npm ci --ignore-scripts --no-audit --no-fund
-npm run build
+npm run build:public
 ```
 
 The folder `portal/dist` is the whole site. Any web host that serves files at the root of a domain will do, without rules for redirects, because every address has a file of its own. The home page and the demo work right away.
@@ -85,6 +85,6 @@ They were checked with a local server that sends exactly these lines, by playing
 
 **Never open the development server to the internet**, for example through a tunnel. `npm run dev` is made for your own machine. Before version 8.3.7, its tool let strangers who could reach it [run programs there](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
 
-Until an identity server is connected, the sign-in page says that nobody can sign in yet. To change that, set the three public `VITE_OIDC_*` values before the build, and let the host pass `/api` on to the platform API. The address of the site has to be registered [with the identity server](PORTAL_CONNECTION.md), and both have to use HTTPS. **Read [what is missing for production](../portal/README.md#connect-a-live-catalog) first.** The portal can create and delete real resources.
+`build:public` leaves out the sign-in settings in your own `.env.local`. They lead to your machine, and a visitor would be sent to theirs. So the sign-in page says that nobody can sign in yet. To connect a real identity server, set the three public `VITE_OIDC_*` values and use `npm run build`, and let the host pass `/api` on to the platform API. The address of the site has to be registered [with the identity server](PORTAL_CONNECTION.md), and both have to use HTTPS. **Read [what is missing for production](../portal/README.md#connect-a-live-catalog) first.** The portal can create and delete real resources.
 
 As long as this repository is private, a visitor would only find "404" here. So the home page, the sign-in page and the demo do not link to it, and the demo has no page with the guides. On the day it becomes public, set `isPublic` in [repository.ts](../portal/src/repository.ts) to `true`, and all of it is back. The portal behind the sign-in always has the links.

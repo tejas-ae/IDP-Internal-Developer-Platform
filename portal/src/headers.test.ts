@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import settings from "../.env.example?raw";
 import page from "../index.html?raw";
+import { scripts } from "../package.json";
 import { headersFor, hostFiles } from "./headers";
 
 const policy = async (html: string, identityServer?: string) =>
@@ -26,6 +28,12 @@ describe("What a web host says with every page", () => {
     expect(await policy("", "https://id.example.com/auth/")).toContain(
       "connect-src 'self' https://id.example.com;",
     );
+  });
+  it("does not lead visitors to the sign-in of the machine that built the site", () => {
+    const names = settings.match(/^VITE_\w+/gm)!;
+    expect(names).toHaveLength(3);
+    for (const name of names)
+      expect(scripts["build:public"]).toContain(`${name}= `);
   });
   it("is the same for every host", async () => {
     const headers = await headersFor(page);
