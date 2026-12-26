@@ -221,7 +221,12 @@ describe("Nobody can mix up the demo and the portal", () => {
     ]) {
       const html = page(hash, false);
       expect(html.replace(/<\/?em>/g, "")).toContain("Open your platform.");
-      expect(html).toContain("Nobody can sign in here yet.");
+      // Without a platform behind it, the account of the demo is filled in. Nobody types a password here.
+      expect(html).toContain("This is the demo account.");
+      expect(html).not.toContain('type="password"');
+      const fields = html.match(/<input[^>]*>/g)!;
+      expect(fields).toHaveLength(2);
+      for (const field of fields) expect(field).toContain("readOnly");
       expect(html).toContain('href="/demo/"');
       for (const portal of ["New service", "journey", "inventory-api"])
         expect(html).not.toContain(portal);
@@ -239,7 +244,7 @@ describe("Nobody can mix up the demo and the portal", () => {
     expect(html).toContain("Continue to sign-in");
     expect(html).toMatch(/role="alert">It has ended\.</);
     expect(html).not.toContain("<input");
-    expect(html).not.toContain("Nobody can sign in");
+    expect(html).not.toContain("demo account");
     const arriving = renderToStaticMarkup(<Login arriving />);
     expect(arriving).toMatch(/disabled="">Signing you in…/);
   });

@@ -51,7 +51,9 @@ import type { RequestDraft } from "./RequestDialog";
 import { ServiceGrid } from "./ServiceGrid";
 import { StepDetails } from "./StepDetails";
 import { TopBar } from "./TopBar";
-import { demoPath, entrance } from "./entry";
+import * as demoAccount from "./demo/account";
+import { visit } from "./doors";
+import { demoPath, entrance, loginPath } from "./entry";
 import Login from "./login/Login";
 import { smoothly } from "./motion";
 import { useTheme } from "./theme";
@@ -269,6 +271,8 @@ function WorkspaceApp({
   const [theme, toggleTheme] = useTheme();
   const [mobile, setMobile] = useState(false);
   const played = useDemo(demo);
+  const signedIn = demoAccount.useSignedIn();
+  const guest = demo && signedIn ? demoAccount.guest.name : null;
   const [loadedServices, setServices] = useState<Service[]>([]);
   const [loadedOperations, setOperations] = useState<Operation[]>([]);
   const [loadedTeams, setTeams] = useState<{ slug: string; role: string }[]>(
@@ -1243,14 +1247,18 @@ function WorkspaceApp({
         Skip to content
       </a>
       {demo && (
-        <DemoStrip speed={played.world.clock.speed} onStartOver={startOver} />
+        <DemoStrip
+          speed={played.world.clock.speed}
+          signedIn={!!guest}
+          onStartOver={startOver}
+        />
       )}
       <TopBar
         page={page}
         open={mobile}
         demo={demo}
         account={
-          demo ? null : recorded ? "Retained AWS, read only" : accountLabel()
+          demo ? guest : recorded ? "Retained AWS, read only" : accountLabel()
         }
         theme={theme}
         mayCreate={mayCreate}
@@ -1800,7 +1808,7 @@ function WorkspaceApp({
           </Modal>
         )}
         {modal === "account" && (
-          <Modal title={accountLabel()} onClose={() => setModal(null)}>
+          <Modal title={guest ?? accountLabel()} onClose={() => setModal(null)}>
             <div className="account">
               {teams.length ? (
                 <dl className="facts">
@@ -1852,14 +1860,23 @@ function WorkspaceApp({
                 </div>
               )}
               <p className="small muted">
-                Your session stays in the memory of this page. After a reload
-                you sign in again.
+                {demo
+                  ? "This is the demo account. Everybody has the same one, and what you do with it stays in your browser."
+                  : "Your session stays in the memory of this page. After a reload you sign in again."}
               </p>
               <div className="modal-actions">
-                <a className="link" href={demoPath}>
-                  Open the demo
-                </a>
-                <button onClick={() => void signOut()}>
+                {!demo && (
+                  <a className="link" href={demoPath}>
+                    Open the demo
+                  </a>
+                )}
+                <button
+                  onClick={() => {
+                    if (!demo) return void signOut();
+                    demoAccount.signOut();
+                    visit(loginPath);
+                  }}
+                >
                   <LogOut size={16} />
                   Sign out
                 </button>

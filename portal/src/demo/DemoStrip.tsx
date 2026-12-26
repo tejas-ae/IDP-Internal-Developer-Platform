@@ -27,9 +27,11 @@ export function Speeds({ speed }: { speed: Speed }) {
 /** Always in sight, so nobody takes the demo for the real thing or the other way round. */
 export function DemoStrip({
   speed,
+  signedIn,
   onStartOver,
 }: {
   speed: Speed;
+  signedIn: boolean;
   onStartOver: () => void;
 }) {
   return (
@@ -50,7 +52,7 @@ export function DemoStrip({
           <RotateCcw size={15} />
           <span>Start over</span>
         </button>
-        <a href={loginPath}>Sign in</a>
+        {!signedIn && <a href={loginPath}>Sign in</a>}
       </div>
     </aside>
   );

@@ -1,11 +1,60 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authenticate, configured } from "../auth";
+import { guest, signIn } from "../demo/account";
+import { visit } from "../doors";
+import { demoPath } from "../entry";
 import { DemoDoor, SiteFooter, SiteHeader } from "../home/Site";
-import { guide, isPublic } from "../repository";
 import { StepMark } from "../StepMark";
 import { useTheme } from "../theme";
 import "./login.css";
+
+/**
+ * The way in where no platform is connected, for example on the public site: the account of the demo. Its two
+ * fields are filled in and cannot be changed, so nobody types a real password here.
+ */
+function DemoSignIn() {
+  const [checking, setChecking] = useState(false);
+  useEffect(() => {
+    if (!checking) return;
+    // As long as a sign-in usually takes. There is nothing to wait for.
+    const id = setTimeout(() => {
+      signIn();
+      visit(demoPath);
+    }, 900);
+    return () => clearTimeout(id);
+  }, [checking]);
+  return (
+    <form
+      className="sign-in"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setChecking(true);
+      }}
+    >
+      <label>
+        Email
+        <input value={guest.mail} readOnly />
+      </label>
+      <label>
+        Password
+        <input
+          value="••••••••••••"
+          aria-label="Password, already filled in"
+          readOnly
+        />
+      </label>
+      <button className="action" disabled={checking}>
+        {checking ? "Signing you in…" : "Sign in"}
+        {!checking && <ArrowRight size={17} />}
+      </button>
+      <p className="small-print">
+        This is the demo account. It is filled in for you, nothing is sent, and
+        nothing you do there is created on AWS.
+      </p>
+    </form>
+  );
+}
 
 /**
  * The way in for people with an account. It has its own address, and it stands in front of the portal as long as
@@ -86,37 +135,28 @@ export default function Login({
               </>
             ) : (
               <>
-                <p className="login-note" role="status">
-                  <strong>Nobody can sign in here yet.</strong> This site is not
-                  connected to a running platform.
-                </p>
                 <p>
-                  Whoever runs it connects the portal to an identity server and
-                  to the API, with three public settings.
+                  Your services, your requests and what runs in your account.
                 </p>
-                {isPublic && (
-                  <a
-                    className="action quiet"
-                    href={guide("portal/README.md#connect-a-live-catalog")}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    How to connect it <ArrowUpRight size={17} />
-                  </a>
-                )}
+                <DemoSignIn />
               </>
             )}
           </div>
         </section>
-        <aside aria-label="Without an account">
+        <aside
+          aria-label={configured() ? "Without an account" : undefined}
+          aria-hidden={!configured()}
+        >
           <div className="pattern" aria-hidden="true">
             {[0, 1, 2, 3, 4, 5].map((step) => (
               <StepMark key={step} step={step} state="complete" />
             ))}
           </div>
-          <ul className="doors">
-            <DemoDoor />
-          </ul>
+          {configured() && (
+            <ul className="doors">
+              <DemoDoor />
+            </ul>
+          )}
         </aside>
       </main>
       <SiteFooter />

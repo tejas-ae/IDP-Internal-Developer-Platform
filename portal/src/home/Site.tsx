@@ -1,5 +1,6 @@
 import { ArrowRight, Moon, Sun } from "lucide-react";
 import type { ReactNode } from "react";
+import { configured } from "../auth";
 import { demoPath, loginPath } from "../entry";
 import { guide, isPublic, repository } from "../repository";
 import { maker } from "../titles";
@@ -161,9 +162,13 @@ export function LoginDoor() {
   return (
     <Door
       kind="Team"
-      needs="With your account"
+      needs={configured() ? "With your account" : "With the demo account"}
       title="Open your platform"
-      text="For the team that works with it. Requests are real, and they create resources on AWS."
+      text={
+        configured()
+          ? "For the team that works with it. Requests are real, and they create resources on AWS."
+          : "Sign in the way a team does and see what it works with every day. The account is filled in for you."
+      }
       mark={lock}
       to={loginPath}
     >

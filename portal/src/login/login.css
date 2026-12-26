@@ -53,6 +53,36 @@
   font-size: 0.875rem;
 }
 
+.login .sign-in {
+  display: grid;
+  gap: 18px;
+  max-width: 420px;
+  margin-top: 28px;
+  padding: 26px 28px 24px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--sheet);
+}
+.login .sign-in label {
+  display: grid;
+  gap: 7px;
+  font-size: 0.9375rem;
+  font-weight: 540;
+}
+/* Filled in and fixed. It looks like what it is: something to read, not something to write. */
+.login .sign-in input {
+  background: transparent;
+  color: var(--ink-2);
+  cursor: default;
+}
+.login section .sign-in .action {
+  width: 100%;
+  margin-top: 4px;
+}
+.login section .sign-in .small-print {
+  margin-top: 0;
+}
+
 /* The six steps of the platform, large and quiet, behind the other way in. */
 .login aside {
   position: relative;
@@ -91,6 +121,10 @@
 @media (max-width: 900px) {
   .home.login main {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Without a door in it, there is only decoration, and that needs a large screen. */
+  .login aside:not(:has(.doors)) {
+    display: none;
   }
   .login main > section,
   .login aside {
