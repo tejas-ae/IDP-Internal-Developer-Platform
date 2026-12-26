@@ -205,6 +205,7 @@ def create(
     team: str = typer.Option(...),
     template: str = typer.Option(None, help="One of the names that idp templates shows"),
     settings: list[str] = typer.Option([], "--set", help="A setting of the template, such as disk_gb=50"),
+    database: UUID = typer.Option(None, help="ID of a database of your team, for your own app"),
     request_key: str = typer.Option(None),
 ):
     """Ask for a service. Without a template it is a Python web service. An operator carries it out."""
@@ -213,6 +214,8 @@ def create(
         body["template"] = template
     if settings:
         body["inputs"] = dict(setting(text) for text in settings)
+    if database:
+        body["database"] = str(database)
     key = request_key or str(uuid4())
     # Preserve the retry identity even when the response is lost.
     typer.echo(f"Request key: {key}", err=True)
@@ -244,6 +247,28 @@ def release(
         json={"expected_generation": expected_generation}
         | ({"source_commit": source_commit} if source_commit else {})
         | ({"version_of": str(version_of)} if version_of else {}),
+        headers={"Idempotency-Key": key},
+    )
+    typer.echo(json.dumps({**result, "request_key": key}, indent=2))
+
+
+@app.command()
+def use_database(
+    service_id: UUID,
+    database: UUID = typer.Option(None, help="ID of a database of your team"),
+    none: bool = typer.Option(False, "--none", help="Use no database any more. Its data stays there"),
+    expected_generation: int = typer.Option(..., min=1, max=9223372036854775806),
+    request_key: str = typer.Option(None),
+):
+    """Connect your own app to a database, or end that. The running version is started once more."""
+    if none == bool(database):
+        raise typer.BadParameter("Name a database, or use --none")
+    key = request_key or str(uuid4())
+    typer.echo(f"Request key: {key}", err=True)
+    result = request(
+        "PUT",
+        f"/v1/services/{service_id}/database",
+        json={"expected_generation": expected_generation, "database": str(database) if database else None},
         headers={"Idempotency-Key": key},
     )
     typer.echo(json.dumps({**result, "request_key": key}, indent=2))

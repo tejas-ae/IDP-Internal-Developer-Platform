@@ -22,6 +22,18 @@ LAST_BUILD = """LEFT JOIN LATERAL (SELECT a.app_commit, a.reason, a.reason IS NU
 # What started a release: a push, or the platform itself, because the version after this one was not healthy.
 STARTED_BY = """o.request->>'trigger' AS trigger, o.request->>'version_of' AS version_of,
     o.request->>'because' AS because"""
+# The database that an app uses, and the apps that use a database. NULL for every other kind of service.
+DATABASE = """CASE WHEN s.template = 'own-app' THEN (SELECT jsonb_build_object('id', d.id, 'name', d.name)
+        FROM catalog.services d WHERE d.id::text = (SELECT c.request->>'database' FROM catalog.operations c
+            WHERE c.service_id = s.id AND c.request ? 'database' AND c.state = 'succeeded'
+            ORDER BY c.generation DESC LIMIT 1)) END AS database,
+    CASE WHEN s.template = 'postgres-database' THEN (SELECT coalesce(jsonb_agg(
+        jsonb_build_object('id', a.service_id, 'name', a.name) ORDER BY a.name), '[]'::jsonb)
+        FROM catalog.apps_using(s.id) a) END AS used_by"""
+# What a request does with the database of its app: connect it to this one, or end its use (then the name is
+# missing). A request that says nothing about it keeps what was there.
+CHOICE = """o.request ? 'database' AS changes_database,
+    (SELECT d.name FROM catalog.services d WHERE d.id::text = o.request->>'database') AS chosen_database"""
 # Whether every push of an own app is released. NULL for every other kind of service.
 EVERY_PUSH = """CASE WHEN s.template = 'own-app' THEN coalesce((SELECT a.enabled FROM catalog.automatic_releases a
     WHERE a.service_id = s.id), false) END AS every_push"""
@@ -49,6 +61,8 @@ CONFLICTS = {
     "SERVICE_ALREADY_ABSENT": "Service removal was already requested",
     "SERVICE_CHANGE_NOT_READY": "The current service operation must succeed before another change",
     "SERVICE_CHANGE_PROFILE_UNSUPPORTED": "This kind of service does not support that change",
+    "DATABASE_NOT_AVAILABLE": "Choose a PostgreSQL database of the same team that is ready",
+    "DATABASE_UNCHANGED": "This is what the app uses already",
     "VERSION_NOT_AVAILABLE": "Only a version that was online before and is not online now can come back",
     "GIT_WRITER_UNRESOLVED": "Reconcile the pending Git write before changing the service",
     "APPLICATION_WRITER_UNRESOLVED": "Reconcile the pending Application write before changing the service",
@@ -66,6 +80,10 @@ def explained():
             raise NotFound() from error
         if code == "TEAM_WRITE_REQUIRED":
             raise Forbidden() from error
+        if code == "DATABASE_IN_USE":
+            apps = error.diag.message_detail.split(", ")
+            use = "uses" if len(apps) == 1 else "use"
+            raise Conflict(f"{' and '.join(apps)} {use} this database. Disconnect it there first") from error
         if code in CONFLICTS:
             raise Conflict(CONFLICTS[code]) from error
         raise
@@ -101,7 +119,7 @@ class Catalog:
     def create(self, issuer: str, subject: str, key: str, request: dict) -> dict:
         canonical = json.dumps(request, sort_keys=True, separators=(",", ":"))
         fingerprint = sha256(canonical.encode()).hexdigest()
-        with self.pool.connection() as connection, connection.transaction():
+        with explained(), self.pool.connection() as connection, connection.transaction():
             membership = connection.execute(
                 """SELECT t.id, m.role FROM catalog.teams t
                    JOIN catalog.memberships m ON m.team_id = t.id
@@ -193,6 +211,22 @@ class Catalog:
                 (issuer, subject, service_id, key, expected_generation, version),
             ).fetchone()["accepted"]
 
+    def use_database(
+        self,
+        issuer: str,
+        subject: str,
+        service_id: UUID,
+        key: str,
+        expected_generation: int,
+        database: UUID | None,
+    ) -> dict:
+        """Release the running version once more, connected to this database or to none."""
+        with explained(), self.pool.connection() as connection:
+            return connection.execute(
+                "SELECT catalog.accept_database_change(%s,%s,%s,%s,%s,%s) AS accepted",
+                (issuer, subject, service_id, key, expected_generation, database),
+            ).fetchone()["accepted"]
+
     def release_every_push(self, issuer: str, subject: str, service_id: UUID, enabled: bool) -> dict:
         with explained(), self.pool.connection() as connection:
             return connection.execute(
@@ -205,7 +239,7 @@ class Catalog:
             rows = connection.execute(
                 f"""SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
-                          {SOURCE}, {EVERY_PUSH}, build.reason AS operation_build_error,
+                          {SOURCE}, {EVERY_PUSH}, {DATABASE}, build.reason AS operation_build_error,
                           build.passed AS operation_tested, o.id AS operation_id, o.kind AS operation_kind,
                           o.request->>'trigger' AS operation_trigger,
                           o.request->>'version_of' AS operation_version_of,
@@ -242,7 +276,7 @@ class Catalog:
             row = connection.execute(
                 f"""SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
-                          {SOURCE}, {EVERY_PUSH}, build.reason AS operation_build_error,
+                          {SOURCE}, {EVERY_PUSH}, {DATABASE}, build.reason AS operation_build_error,
                           build.passed AS operation_tested, o.id AS operation_id, o.kind AS operation_kind,
                           o.request->>'trigger' AS operation_trigger,
                           o.request->>'version_of' AS operation_version_of,
@@ -265,7 +299,7 @@ class Catalog:
                 f"""SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                           o.finished_at, o.result, o.workflow_id, o.workflow_run_id,
                           o.execution_step, b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                          b.dispatch_state, {VERSION}, {SOURCE}, {STARTED_BY}, build.reason AS build_error,
+                          b.dispatch_state, {VERSION}, {SOURCE}, {STARTED_BY}, {CHOICE}, build.reason AS build_error,
                           build.passed AS tested,
                           CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                WHEN b.dispatch_state = 'held' THEN 'held'
@@ -296,7 +330,7 @@ class Catalog:
                      SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                             o.finished_at, o.workflow_id, o.workflow_run_id, o.execution_step,
                             b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                            b.dispatch_state, o.result, {VERSION}, {STARTED_BY}, build.reason AS build_error,
+                            b.dispatch_state, o.result, {VERSION}, {STARTED_BY}, {CHOICE}, build.reason AS build_error,
                             build.passed AS tested,
                             CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                  WHEN b.dispatch_state = 'held' THEN 'held'

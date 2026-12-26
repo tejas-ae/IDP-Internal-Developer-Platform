@@ -81,6 +81,7 @@ Inspection on October 16 confirms these routes in `src/platform_api/app.py` and 
 | `GET /v1/templates` | The kinds of services that can be requested. The portal builds its form from this list. An older API without it still offers the web service. |
 | `POST /v1/services` | One of those templates with checked settings, the `dev` environment, real team/name validation and `Idempotency-Key`. No unsupported template options. |
 | `POST /v1/services/{id}/releases` | Exact expected generation and `Idempotency-Key`. A full lowercase 40-character source commit is optional, without it the newest checked version is taken. Acceptance is distinct from activation/execution. |
+| `PUT /v1/services/{id}/database` | Exact expected generation, `Idempotency-Key` and the ID of a ready database of the same team, or `null` to end its use. The running version is released once more with it. |
 | `DELETE /v1/services/{id}?expected_generation=` | Exact current generation and `Idempotency-Key`; never label accepted intent as confirmed removal. |
 
 Persist one request identity through transport retries and reconnects; do not mint another key after a lost response. A definite 409 requires inspecting current state before deciding on a new request. Distinguish 401, 403/404, 409, 422 and temporary 503 responses. Preserve prior verified facts while clearly marking disconnected/stale data.

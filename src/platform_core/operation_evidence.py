@@ -77,6 +77,9 @@ def operation_evidence(operation: dict) -> dict:
         repository = {"executor_source": SOURCE_REPOSITORY, "app_source": own}.get(key)
         href = f"{repository}/commit/{value}" if repository else None
         record(key, label, value, "source" if href else "reference", href=href)
+    # What a request changes about the database of its app. Every other request keeps what was there.
+    if operation.get("changes_database"):
+        record("database", "Database", operation.get("chosen_database") or "None any more", "catalog", 0)
     # A request that an operator refused, a release that was closed before it changed anything, or one whose
     # version was not healthy. The release that brought the version from before back names the same reason.
     if (operation["state"], result.get("status")) in {
