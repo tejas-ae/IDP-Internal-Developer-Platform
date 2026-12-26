@@ -245,7 +245,10 @@ export function ServiceControlCenter({
                           target="_blank"
                           rel="noreferrer"
                         >
-                          Inspect executor source <ArrowUpRight size={12} />
+                          {r.id.endsWith(":app_source")
+                            ? "Open this commit"
+                            : "Inspect executor source"}{" "}
+                          <ArrowUpRight size={12} />
                         </a>
                       )}
                     </dd>
@@ -297,9 +300,9 @@ export function ServiceControlCenter({
           <span>
             <strong>Release every push</strong>
             <small>
-              New commits on {service.source.branch} go online by themselves,
-              after the same test run. If one does not become healthy, the last
-              good version comes back.
+              New commits on the branch <b>{service.source.branch}</b> go online
+              by themselves, after the same test run. If one does not become
+              healthy, the last good version comes back.
             </small>
           </span>
         </label>

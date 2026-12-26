@@ -263,7 +263,7 @@ describe("Releasing every push", () => {
     const html = center({});
     expect(control(html)).toContain("checked");
     expect(control(center({ every_push: false }))).not.toContain("checked");
-    expect(html).toContain("New commits on main go online by themselves");
+    expect(html).toMatch(/New commits on the branch <b>main<\/b> go\s+online/);
     expect(html).toContain("the last good version comes back");
     // Nobody can use it without write access, or while an answer is missing.
     for (const state of [{ canChange: false }, { switching: true }])

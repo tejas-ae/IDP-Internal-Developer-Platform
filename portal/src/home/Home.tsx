@@ -195,7 +195,8 @@ export default function Home() {
               <p>
                 Name a GitHub repository with a Dockerfile. The app is built and
                 tried out where it cannot reach AWS. Nothing is created before
-                it has answered.
+                it has answered. If you like, every push goes online by itself,
+                and a version that does not work is taken back.
               </p>
             </div>
             <div>
