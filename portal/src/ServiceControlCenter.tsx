@@ -101,204 +101,75 @@ export function ServiceControlCenter({
           ))}
         </select>
       </div>
-      <p className="muted small">
-        {demo ? "Made up by the demo." : "Current service catalog snapshot."}{" "}
-        Inspecting an older request does not replace these current service
-        facts.
-      </p>
       <div className="control-grid">
-        <div>
-          <h3>Intent and ownership</h3>
-          <dl className="control-facts">
-            <dt>Owner team</dt>
-            <dd>{service.team}</dd>
-            <dt>Environment</dt>
-            <dd>{service.environment}</dd>
-            <dt>Template</dt>
-            <dd>{kind}</dd>
-            {service.source && (
-              <>
-                <dt>Your code</dt>
-                <dd>
-                  <a
-                    className="link"
-                    href={`https://github.com/${service.source.repository}/tree/${service.source.branch}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {service.source.repository}, {service.source.branch}
-                  </a>
-                </dd>
-              </>
-            )}
-            <dt>Desired presence</dt>
-            <dd>{service.desired_state}</dd>
-            <dt>Desired generation</dt>
-            <dd>g{service.generation}</dd>
-            <dt>Catalog created</dt>
-            <dd>{dateLabel(service.created_at)}</dd>
-          </dl>
-        </div>
-        <div>
-          <h3>Health</h3>
-          <dl className="control-facts">
-            <dt>Asked automatically</dt>
-            <dd>
-              {health
-                ? `${health.label}, ${health.detail}`
-                : service.health_check
-                  ? "No current answer"
-                  : "Not possible for this service yet"}
-            </dd>
-            {service.health_check && (
-              <>
-                <dt>Unchanged since</dt>
-                <dd>{dateLabel(service.health_check.since)}</dd>
-                <dt>Answers as</dt>
-                <dd>
-                  {service.health_check.generation === null
-                    ? "Nobody"
-                    : `generation ${service.health_check.generation}`}
-                </dd>
-              </>
-            )}
-            <dt>Recorded health</dt>
-            <dd>{service.observed_health ?? "Unknown"}</dd>
-            <dt>Recorded at</dt>
-            <dd>{dateLabel(service.observed_at)}</dd>
-            <dt>Observation age</dt>
-            <dd>{observationAge(service.observed_at, now)}</dd>
-            <dt>Resource presence</dt>
-            <dd>Not supplied by this API</dd>
-            <dt>Resource inventory</dt>
-            <dd>Not supplied by this API</dd>
-          </dl>
-        </div>
-      </div>
-      <p className="control-boundary">
-        The automatic check asks the service itself. It says that the service
-        answers, not that everything it does is right. A recorded healthy value
-        is older, dated evidence.
-      </p>
-      <div className="control-grid">
-        <div>
-          <h3>Latest request · current generation</h3>
-          {current ? (
+        <dl className="control-facts">
+          <dt>Team</dt>
+          <dd>
+            {service.team}, {service.environment}
+          </dd>
+          <dt>Kind</dt>
+          <dd>{kind}</dd>
+          {service.source && (
             <>
-              <dl className="control-facts">
-                <dt>Request</dt>
-                <dd>
-                  {current.kind} · g{current.generation}
-                </dd>
-                <dt>Recorded status</dt>
-                <dd>{operationStatus(current).label}</dd>
-                <dt>Accepted</dt>
-                <dd>{dateLabel(current.accepted_at)}</dd>
-                <dt>Finished</dt>
-                <dd>
-                  {current.finished_at
-                    ? dateLabel(current.finished_at)
-                    : "Not recorded"}
-                </dd>
-                <dt>Recorded interval</dt>
-                <dd>{duration(current)}</dd>
-              </dl>
-              <div className="actions">
-                <button onClick={onRequest}>
-                  Inspect latest request <ArrowUpRight size={14} />
+              <dt>Your code</dt>
+              <dd>
+                <a
+                  className="link"
+                  href={`https://github.com/${service.source.repository}/tree/${service.source.branch}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {service.source.repository}, {service.source.branch}
+                </a>
+              </dd>
+            </>
+          )}
+          <dt>Created</dt>
+          <dd>{dateLabel(service.created_at)}</dd>
+        </dl>
+        <dl className="control-facts">
+          <dt>Health</dt>
+          <dd>
+            {health
+              ? `${health.label}, ${health.detail}`
+              : (service.observed_health ?? "Not known yet")}
+          </dd>
+          {current && (
+            <>
+              <dt>Latest request</dt>
+              <dd>
+                <button className="link" onClick={onRequest}>
+                  {current.kind}, generation {current.generation}
                 </button>
-                <button onClick={onEvidence}>Inspect proof</button>
-              </div>
+              </dd>
+              <dt>Its status</dt>
+              <dd>
+                {operationStatus(current).label}
+                {current.finished_at && ` after ${duration(current)}`}
+              </dd>
+            </>
+          )}
+        </dl>
+      </div>
+      {!application && (
+        <div className="control-usable">
+          <h3>What you can use</h3>
+          {outputs.length ? (
+            <>
+              <p className="muted small">
+                Recorded when the current request was finished.
+              </p>
+              <Outputs items={outputs} onOpen={onOpen} />
             </>
           ) : (
             <p className="muted small">
-              Current request details have not been loaded. Older generations
-              are not substituted.
+              {loading
+                ? "Loading the recorded results…"
+                : "Names and addresses appear here when a request is finished."}
             </p>
           )}
         </div>
-        {!application ? (
-          <div>
-            <h3>What you can use</h3>
-            {outputs.length ? (
-              <>
-                <p className="muted small">
-                  Recorded when the current request was finished.
-                </p>
-                <Outputs items={outputs} onOpen={onOpen} />
-              </>
-            ) : (
-              <p className="muted small">
-                {loading
-                  ? "Loading the recorded results…"
-                  : "Names and addresses appear here when a request is finished."}
-              </p>
-            )}
-          </div>
-        ) : (
-          <div>
-            <h3>Recorded source and image</h3>
-            <p className="muted small">
-              References belong to the current request result. They are not a
-              fresh workload readback.
-            </p>
-            {references.length ? (
-              <dl className="control-references">
-                {references.map((r) => (
-                  <div key={r.id}>
-                    <dt>{r.label}</dt>
-                    <dd>
-                      <code>{r.value}</code>
-                      {r.href && (
-                        <a
-                          className="link"
-                          href={r.href}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {r.id.endsWith(":app_source")
-                            ? "Open this commit"
-                            : "Inspect executor source"}{" "}
-                          <ArrowUpRight size={12} />
-                        </a>
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="muted small">
-                {loading
-                  ? "Loading recorded references…"
-                  : error
-                    ? "Recorded references unavailable."
-                    : "No recorded source or image references for this request."}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-      <details className="control-identities">
-        <summary>Catalog and workflow identities</summary>
-        <dl className="control-facts">
-          <dt>Service</dt>
-          <dd>
-            <code>{service.id}</code>
-          </dd>
-          <dt>Current operation</dt>
-          <dd>
-            <code>{current?.id ?? "Not loaded"}</code>
-          </dd>
-          <dt>Workflow</dt>
-          <dd>
-            <code>{current?.workflow_id ?? "Not recorded"}</code>
-          </dd>
-          <dt>Original run</dt>
-          <dd>
-            <code>{current?.workflow_run_id ?? "Not recorded"}</code>
-          </dd>
-        </dl>
-      </details>
+      )}
       {!isGone(current) && service.every_push != null && service.source && (
         <label className="switch every-push">
           <input
@@ -359,6 +230,165 @@ export function ServiceControlCenter({
                   ? "Nobody works on this request yet, so you can still cancel it."
                   : "The next change is possible when the latest request is finished.")}
       </p>
+      <details className="fold">
+        <summary>Everything that is recorded</summary>
+        <p className="muted small">
+          {demo ? "Made up by the demo." : "Current service catalog snapshot."}{" "}
+          Inspecting an older request does not replace these current service
+          facts.
+        </p>
+        <div className="control-grid">
+          <div>
+            <h3>What was asked for</h3>
+            <dl className="control-facts">
+              <dt>Desired presence</dt>
+              <dd>{service.desired_state}</dd>
+              <dt>Desired generation</dt>
+              <dd>g{service.generation}</dd>
+            </dl>
+          </div>
+          <div>
+            <h3>Health</h3>
+            <dl className="control-facts">
+              <dt>Asked automatically</dt>
+              <dd>
+                {health
+                  ? `${health.label}, ${health.detail}`
+                  : service.health_check
+                    ? "No current answer"
+                    : "Not possible for this service yet"}
+              </dd>
+              {service.health_check && (
+                <>
+                  <dt>Unchanged since</dt>
+                  <dd>{dateLabel(service.health_check.since)}</dd>
+                  <dt>Answers as</dt>
+                  <dd>
+                    {service.health_check.generation === null
+                      ? "Nobody"
+                      : `generation ${service.health_check.generation}`}
+                  </dd>
+                </>
+              )}
+              <dt>Recorded health</dt>
+              <dd>{service.observed_health ?? "Unknown"}</dd>
+              <dt>Recorded at</dt>
+              <dd>{dateLabel(service.observed_at)}</dd>
+              <dt>Observation age</dt>
+              <dd>{observationAge(service.observed_at, now)}</dd>
+              <dt>Resource presence</dt>
+              <dd>Not supplied by this API</dd>
+              <dt>Resource inventory</dt>
+              <dd>Not supplied by this API</dd>
+            </dl>
+          </div>
+        </div>
+        <p className="control-boundary">
+          The automatic check asks the service itself. It says that the service
+          answers, not that everything it does is right. A recorded healthy
+          value is older, dated evidence.
+        </p>
+        <div className="control-grid">
+          <div>
+            <h3>Latest request · current generation</h3>
+            {current ? (
+              <>
+                <dl className="control-facts">
+                  <dt>Request</dt>
+                  <dd>
+                    {current.kind} · g{current.generation}
+                  </dd>
+                  <dt>Recorded status</dt>
+                  <dd>{operationStatus(current).label}</dd>
+                  <dt>Accepted</dt>
+                  <dd>{dateLabel(current.accepted_at)}</dd>
+                  <dt>Finished</dt>
+                  <dd>
+                    {current.finished_at
+                      ? dateLabel(current.finished_at)
+                      : "Not recorded"}
+                  </dd>
+                  <dt>Recorded interval</dt>
+                  <dd>{duration(current)}</dd>
+                </dl>
+              </>
+            ) : (
+              <p className="muted small">
+                Current request details have not been loaded. Older generations
+                are not substituted.
+              </p>
+            )}
+          </div>
+          {application && (
+            <div>
+              <h3>Recorded source and image</h3>
+              <p className="muted small">
+                References belong to the current request result. They are not a
+                fresh workload readback.
+              </p>
+              {references.length ? (
+                <dl className="control-references">
+                  {references.map((r) => (
+                    <div key={r.id}>
+                      <dt>{r.label}</dt>
+                      <dd>
+                        <code>{r.value}</code>
+                        {r.href && (
+                          <a
+                            className="link"
+                            href={r.href}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {r.id.endsWith(":app_source")
+                              ? "Open this commit"
+                              : "Inspect executor source"}{" "}
+                            <ArrowUpRight size={12} />
+                          </a>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="muted small">
+                  {loading
+                    ? "Loading recorded references…"
+                    : error
+                      ? "Recorded references unavailable."
+                      : "No recorded source or image references for this request."}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+        {current && (
+          <div className="actions">
+            <button onClick={onEvidence}>Inspect proof</button>
+          </div>
+        )}
+        <details className="control-identities">
+          <summary>Catalog and workflow identities</summary>
+          <dl className="control-facts">
+            <dt>Service</dt>
+            <dd>
+              <code>{service.id}</code>
+            </dd>
+            <dt>Current operation</dt>
+            <dd>
+              <code>{current?.id ?? "Not loaded"}</code>
+            </dd>
+            <dt>Workflow</dt>
+            <dd>
+              <code>{current?.workflow_id ?? "Not recorded"}</code>
+            </dd>
+            <dt>Original run</dt>
+            <dd>
+              <code>{current?.workflow_run_id ?? "Not recorded"}</code>
+            </dd>
+          </dl>
+        </details>
+      </details>
     </section>
   );
 }

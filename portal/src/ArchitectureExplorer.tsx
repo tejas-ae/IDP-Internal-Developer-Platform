@@ -78,6 +78,12 @@ export function ArchitectureExplorer({
       : mode === "trust"
         ? "Designed authority boundaries"
         : "System responsibilities";
+  const limits =
+    mode === "resources"
+      ? "Expected scope only. Native identifiers, incarnations, ownership bindings and presence are not supplied by this API. No resource names are synthesized."
+      : service && !isApplication(service.template)
+        ? "This kind of service needs no build, no Git publication and no cluster. Trust relations describe the design; their present effectiveness is not established here."
+        : "Roles may appear outside the selected operation's path. Release does not introduce a provisioning edge. Trust relations describe the design; their present effectiveness is not established here.";
   return (
     <section
       className="architecture-explorer"
@@ -85,16 +91,26 @@ export function ArchitectureExplorer({
     >
       <div className="panel architecture-context">
         <div className="panel-head">
-          <div>
-            <h2>Roles, boundaries and evidence</h2>
+          <div
+            className="architecture-perspectives"
+            role="group"
+            aria-label="Architecture perspective"
+          >
+            {perspectives.map(([key, title]) => (
+              <button
+                key={key}
+                aria-pressed={mode === key}
+                onClick={() => {
+                  setMode(key);
+                  setSelected(key === "resources" ? "service" : "api");
+                  setRelation(null);
+                }}
+              >
+                {title}
+              </button>
+            ))}
           </div>
-          <span className="badge unknown">
-            {demo ? "Illustrative context" : "Design + recorded facts"}
-          </span>
-        </div>
-        <div className="architecture-toolbar">
-          <label>
-            Service{" "}
+          <div className="architecture-toolbar">
             <select
               aria-label="Architecture service"
               value={service?.id ?? ""}
@@ -110,48 +126,15 @@ export function ArchitectureExplorer({
                 </option>
               ))}
             </select>
-          </label>
-          <button onClick={onHistory}>
-            Choose request <ArrowUpRight size={13} />
-          </button>
+            <button onClick={onHistory}>Choose request</button>
+          </div>
         </div>
-        <p>
-          {request
-            ? `Selected ${request.kind} · g${request.generation} · ${operationStatus(request).label}.`
-            : "No matching operation loaded; only design roles are shown."}{" "}
-          {service &&
-            `Current catalog intent: g${service.generation}, ${service.desired_state}.`}
-        </p>
         {request?.kind === "delete" && (
           <p className="architecture-warning">
             Removal remains a separately gated path. These design relations
             establish no removal, resource absence or completed teardown.
           </p>
         )}
-        <div
-          className="architecture-perspectives"
-          role="group"
-          aria-label="Architecture perspective"
-        >
-          {perspectives.map(([key, title]) => (
-            <button
-              key={key}
-              aria-pressed={mode === key}
-              onClick={() => {
-                setMode(key);
-                setSelected(key === "resources" ? "service" : "api");
-                setRelation(null);
-              }}
-            >
-              {title}
-            </button>
-          ))}
-        </div>
-        <p className="muted small">
-          Select a component to inspect its responsibility and available
-          records. Lines describe designed relationships; they are not live
-          connections, execution order or permission checks.
-        </p>
       </div>
       <div className="architecture-layout">
         <section
@@ -159,9 +142,6 @@ export function ArchitectureExplorer({
           data-mode={mode}
           aria-label={label}
         >
-          <div className="panel-head">
-            <h2>{label}</h2>
-          </div>
           <div className="architecture-map-viewport">
             <div className="architecture-canvas">
               <svg
@@ -211,7 +191,10 @@ export function ArchitectureExplorer({
                       "architecture-node " +
                       (n.id === node.id ? "selected" : "")
                     }
-                    style={{ left: `${position.x / 9}%`, top: position.y }}
+                    style={{
+                      left: `${position.x / 9}%`,
+                      top: `${position.y / 5.4}%`,
+                    }}
                     aria-pressed={n.id === node.id}
                     onClick={() => choose(n.id)}
                   >
@@ -244,8 +227,21 @@ export function ArchitectureExplorer({
               </button>
             ))}
           </div>
-          <details className="architecture-relations">
-            <summary>Designed relationships ({edges.length})</summary>
+          <details className="fold architecture-relations">
+            <summary>How to read this drawing</summary>
+            <p>
+              Select a part to see what it does. The lines show how the parts
+              are designed to work together. They are not live connections and
+              not an order of steps.
+            </p>
+            <p>
+              {request
+                ? `Selected ${request.kind} · g${request.generation} · ${operationStatus(request).label}.`
+                : "No matching operation loaded; only design roles are shown."}{" "}
+              {service &&
+                `Current catalog intent: g${service.generation}, ${service.desired_state}.`}
+            </p>
+            <p>{limits}</p>
             <ul>
               {edges.map((e, i) => (
                 <li key={e.from + e.to}>
@@ -263,13 +259,6 @@ export function ArchitectureExplorer({
               ))}
             </ul>
           </details>
-          <p className="panel-foot">
-            {mode === "resources"
-              ? "Expected scope only. Native identifiers, incarnations, ownership bindings and presence are not supplied by this API. No resource names are synthesized."
-              : service && !isApplication(service.template)
-                ? "This kind of service needs no build, no Git publication and no cluster. Trust relations describe the design; their present effectiveness is not established here."
-                : "Roles may appear outside the selected operation's path. Release does not introduce a provisioning edge. Trust relations describe the design; their present effectiveness is not established here."}
-          </p>
         </section>
         <aside
           className="panel architecture-inspector"
@@ -306,25 +295,6 @@ export function ArchitectureExplorer({
               <dd>Not supplied by this API</dd>
             </dl>
           ) : null}
-          {service && (
-            <>
-              <h3>
-                {demo ? "Illustrative catalog context" : "Catalog context"}
-              </h3>
-              <dl className="control-facts">
-                <dt>Owner team</dt>
-                <dd>{service.team}</dd>
-                <dt>Desired generation</dt>
-                <dd>g{service.generation}</dd>
-                <dt>Selected request</dt>
-                <dd>
-                  {request
-                    ? `${request.kind} · g${request.generation}`
-                    : "Not loaded"}
-                </dd>
-              </dl>
-            </>
-          )}
           <a
             className="link"
             href={architectureGuide(node)}
@@ -333,71 +303,91 @@ export function ArchitectureExplorer({
           >
             Read component guide <ArrowUpRight size={13} />
           </a>
-          {mode !== "resources" && (
-            <>
-              <h3>Related saved workflow records</h3>
+          <details className="fold">
+            <summary>What is recorded about it</summary>
+            {service && (
+              <>
+                <h3>
+                  {demo ? "Illustrative catalog context" : "Catalog context"}
+                </h3>
+                <dl className="control-facts">
+                  <dt>Owner team</dt>
+                  <dd>{service.team}</dd>
+                  <dt>Desired generation</dt>
+                  <dd>g{service.generation}</dd>
+                  <dt>Selected request</dt>
+                  <dd>
+                    {request
+                      ? `${request.kind} · g${request.generation}`
+                      : "Not loaded"}
+                  </dd>
+                </dl>
+              </>
+            )}
+            {mode !== "resources" && (
+              <>
+                <h3>Related saved workflow records</h3>
+                <p className="muted small">
+                  These are dated records mapped to this conceptual step. They
+                  do not prove that every named system ran or that its
+                  permissions are effective.
+                </p>
+                {related.slice(0, 4).map((event) => (
+                  <div className="architecture-record" key={event.id}>
+                    <strong>{event.title}</strong>
+                    <time dateTime={event.time}>{event.time}</time>
+                    <p>{event.detail}</p>
+                  </div>
+                ))}
+                {!related.length && (
+                  <p className="muted small">
+                    No related records in the supplied projection. This does not
+                    establish that no activity occurred.
+                  </p>
+                )}
+                {related.length > 4 && (
+                  <p className="muted small">
+                    {related.length - 4} more related records remain in the full
+                    request timeline.
+                  </p>
+                )}
+              </>
+            )}
+            <div className="architecture-references">
+              <h3>References of the whole request</h3>
               <p className="muted small">
-                These are dated records mapped to this conceptual step. They do
-                not prove that every named system ran or that its permissions
-                are effective.
+                These belong to the selected operation as a whole. They do not
+                establish this component's current state.
               </p>
-              {related.slice(0, 4).map((event) => (
-                <div className="architecture-record" key={event.id}>
-                  <strong>{event.title}</strong>
-                  <time dateTime={event.time}>{event.time}</time>
-                  <p>{event.detail}</p>
+              {references.map((r) => (
+                <div key={r.id}>
+                  <small>{r.label}</small>
+                  <code>{r.value}</code>
                 </div>
               ))}
-              {!related.length && (
+              {!references.length && (
                 <p className="muted small">
-                  No related records in the supplied projection. This does not
-                  establish that no activity occurred.
+                  No matching recorded references available.
                 </p>
               )}
-              {related.length > 4 && (
-                <p className="muted small">
-                  {related.length - 4} more related records remain in the full
-                  request timeline.
-                </p>
-              )}
-            </>
-          )}
-          <details className="architecture-references">
-            <summary>
-              Operation-wide source/image references ({references.length})
-            </summary>
-            <p className="muted small">
-              These belong to the selected operation as a whole. They do not
-              establish this component's current state.
-            </p>
-            {references.map((r) => (
-              <div key={r.id}>
-                <small>{r.label}</small>
-                <code>{r.value}</code>
-              </div>
-            ))}
-            {!references.length && (
+            </div>
+            <div className="actions">
+              <button onClick={onEvidence} disabled={!request}>
+                Open operation evidence
+              </button>
+              <button onClick={onTimeline} disabled={!request}>
+                Open full timeline
+              </button>
+            </div>
+            {!demo && (
               <p className="muted small">
-                No matching recorded references available.
+                {history?.operation_id === request?.id &&
+                history?.coverage === "saved_workflow_history"
+                  ? `${history.events.length} of ${history.raw_event_count} saved events included; ${history.omitted_event_count} omitted. Read ${dateLabel(history.observed_at)}.`
+                  : "No reviewed saved history for this selection."}
               </p>
             )}
           </details>
-          <div className="actions">
-            <button onClick={onEvidence} disabled={!request}>
-              Open operation evidence
-            </button>
-            <button onClick={onTimeline} disabled={!request}>
-              Open full timeline
-            </button>
-          </div>
-          {!demo && (
-            <p className="muted small">
-              {history?.operation_id === request?.id &&
-              history?.coverage === "saved_workflow_history"
-                ? `${history.events.length} of ${history.raw_event_count} saved events included; ${history.omitted_event_count} omitted. Read ${dateLabel(history.observed_at)}.`
-                : "No reviewed saved history for this selection."}
-            </p>
-          )}
         </aside>
       </div>
     </section>
