@@ -1,0 +1,94 @@
+name: Build a developer's app
+run-name: app-build-${{ inputs.operation_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      service_id:
+        description: Catalog service UUID
+        required: true
+        type: string
+      operation_id:
+        description: Catalog operation UUID
+        required: true
+        type: string
+      generation:
+        description: Selected service generation
+        required: true
+        type: string
+      repository:
+        description: Public repository with the app, as owner/name
+        required: true
+        type: string
+      branch:
+        description: Branch that the commit was taken from
+        required: true
+        type: string
+      commit:
+        description: Full commit to build
+        required: true
+        type: string
+      health_path:
+        description: Path that answers 200 when the app is ready
+        required: true
+        type: string
+      memory:
+        description: Memory of the app in MB
+        required: true
+        type: string
+      internet:
+        description: The app may call other addresses
+        required: true
+        type: boolean
+# The code that is built here is foreign. It gets no secret, and this job can never sign in to AWS.
+permissions:
+  contents: read
+concurrency:
+  group: app-build-${{ inputs.service_id }}
+  cancel-in-progress: false
+jobs:
+  build:
+    name: Build and start without cloud access
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: '0.12.19'
+          python-version: '3.14.6'
+          enable-cache: false
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Build the app and start it once
+        env:
+          IDP_SERVICE_ID: ${{ inputs.service_id }}
+          IDP_OPERATION_ID: ${{ inputs.operation_id }}
+          IDP_GENERATION: ${{ inputs.generation }}
+          APP_REPOSITORY: ${{ inputs.repository }}
+          APP_BRANCH: ${{ inputs.branch }}
+          APP_COMMIT: ${{ inputs.commit }}
+          APP_HEALTH_PATH: ${{ inputs.health_path }}
+          APP_MEMORY: ${{ inputs.memory }}
+          APP_INTERNET: ${{ inputs.internet }}
+        run: uv run --locked python scripts/build_own_app.py
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local/ci/own-app/app-build.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      # The publishing job reads this file. It never starts what is inside.
+      - name: Hand over the tested image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local/ci/own-app/app-image.tar.gz
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
