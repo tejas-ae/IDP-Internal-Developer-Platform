@@ -175,9 +175,11 @@ export function describeSteps(kind?: string, template = APPLICATION) {
   }
   return steps;
 }
-/** The catalog accepts a deletion only after the latest request of the service has succeeded. */
-export const isDeletable = (o: Operation | null) =>
-  o?.state === "succeeded" && o.kind !== "delete";
+/** A new release or a deletion needs a finished request. A failed release changed nothing, so it counts. */
+export const isChangeable = (o: Operation | null) =>
+  o?.state === "succeeded"
+    ? o.kind !== "delete"
+    : o?.state === "failed" && o.kind === "release";
 export const isDeleted = (o: Operation | null) =>
   o?.state === "succeeded" && o.kind === "delete";
 export function operationStatus(o: Operation): { label: string; tone: Status } {
@@ -288,9 +290,6 @@ export function snapshotEvents(o: Operation): JourneyEvent[] {
 }
 export function validName(name: string) {
   return /^[a-z][a-z0-9-]{1,39}$/.test(name);
-}
-export function validCommit(value: string) {
-  return /^[a-f0-9]{40}$/.test(value);
 }
 export function dateLabel(value: string | null) {
   return value && !Number.isNaN(Date.parse(value))

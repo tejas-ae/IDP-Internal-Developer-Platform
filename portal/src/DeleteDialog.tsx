@@ -15,7 +15,7 @@ const stays = [
   "Other services and the shared platform",
 ];
 
-function Lines({
+export function Lines({
   title,
   items,
   kept = false,
@@ -67,7 +67,7 @@ export function DeleteDialog({
   return (
     <Modal title={`Delete ${service.name}?`} onClose={() => !busy && onClose()}>
       <form
-        className="delete-form"
+        className="confirm-form"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready) onDelete();
@@ -82,9 +82,9 @@ export function DeleteDialog({
             : "This deletes the service on AWS. It starts by itself and cannot be undone."}
         </p>
         {terraform ? (
-          <p className="delete-note">{template.removal}</p>
+          <p className="confirm-note">{template.removal}</p>
         ) : (
-          <div className="delete-lists">
+          <div className="confirm-lists">
             <Lines title="Goes" items={goes} />
             <Lines title="Stays" items={stays} kept />
           </div>

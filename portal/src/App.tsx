@@ -29,7 +29,7 @@ import {
 import {
   dateLabel,
   describeSteps,
-  isDeletable,
+  isChangeable,
   nodeFor,
   operationStatus,
   project,
@@ -45,6 +45,7 @@ import { ArchitectureExplorer } from "./ArchitectureExplorer";
 import { OperationComparison } from "./OperationComparison";
 import { CommandPalette } from "./CommandPalette";
 import { DeleteDialog } from "./DeleteDialog";
+import { ReleaseDialog } from "./ReleaseDialog";
 import { Journey } from "./Journey";
 import { RequestDialog } from "./RequestDialog";
 import type { RequestDraft } from "./RequestDialog";
@@ -353,7 +354,7 @@ function WorkspaceApp({
   const outputs = demo
     ? demoOutputs(operation, service?.template)
     : (evidence.value?.records.filter((r) => r.kind === "output") ?? []);
-  const refusal = evidence.value?.records.find((r) =>
+  const reason = evidence.value?.records.find((r) =>
     r.id.endsWith(":reason"),
   )?.value;
   const activeEvents: JourneyEvent[] = isDemoJourney
@@ -718,25 +719,27 @@ function WorkspaceApp({
     setQuery("");
     setPending(null);
   }
-  function openForm(kind: "new" | "release" | "delete") {
-    if (!demo && !(kind === "new" ? mayCreate : mayChange)) {
+  function openForm() {
+    if (!demo && !mayCreate) {
       setToast("Team write permission is required for this action.");
       return;
     }
-    setModal(kind);
+    setModal("new");
     setFormError("");
     const owner = identity();
     setPending(!demo && owner ? pendingFor(owner) : null);
   }
   const mayDelete = (s: Service, latest: Operation | null) =>
-    isDeletable(latest) &&
+    isChangeable(latest) &&
     (demo || (!recorded && connected && mayWrite(s.team, teams)));
-  function openDelete(s: Service) {
+  const mayRelease = (s: Service, latest: Operation | null) =>
+    isApplication(s.template) && mayDelete(s, latest);
+  function openChange(kind: "release" | "delete", s: Service) {
     select(s);
     setFormError("");
     const owner = identity();
     setPending(!demo && owner ? pendingFor(owner) : null);
-    setModal("delete");
+    setModal(kind);
   }
   function copy(value: string) {
     navigator.clipboard
@@ -775,13 +778,7 @@ function WorkspaceApp({
       /* Sign-in still works if the browser cannot retain a navigation preference. */
     }
   }
-  async function submit({
-    name,
-    team,
-    template,
-    settings,
-    commit,
-  }: RequestDraft) {
+  async function submit({ name, team, template, settings }: RequestDraft) {
     if (!maySubmit(team)) return;
     const application = isApplication(template);
     setBusy(true);
@@ -827,7 +824,7 @@ function WorkspaceApp({
           kind: modal === "delete" ? "delete" : "release",
           generation: service.generation + 1,
           accepted_at: new Date().toISOString(),
-          requested_source_commit: modal === "release" ? commit : null,
+          requested_source_commit: null,
         };
         setOperations((xs) => [
           ...xs.filter((x) => x.service_id !== service.id),
@@ -873,7 +870,7 @@ function WorkspaceApp({
             ...(application ? {} : { inputs: settings }),
           }
         : modal === "release"
-          ? { expected_generation: service?.generation, source_commit: commit }
+          ? { expected_generation: service?.generation }
           : undefined;
     const p = pending ?? {
       owner,
@@ -917,7 +914,9 @@ function WorkspaceApp({
     setToast(
       modal === "delete"
         ? "Deletion saved. The status here shows when it starts and ends."
-        : "Request accepted. Deployment is not yet confirmed.",
+        : modal === "release"
+          ? "Release saved. The status here shows when it starts and ends."
+          : "Request accepted. Deployment is not yet confirmed.",
     );
     try {
       if (typeof accepted.service_id === "string") {
@@ -1173,7 +1172,7 @@ function WorkspaceApp({
         onSearch={() => setModal("search")}
         onTheme={() => setTheme((x) => (x === "dark" ? "light" : "dark"))}
         onWorkspace={() => setModal("connect")}
-        onNew={() => openForm("new")}
+        onNew={openForm}
       />
       <main id="main" key={contentPage ?? "linked"}>
         {contentPage === "Overview" ? (
@@ -1186,7 +1185,7 @@ function WorkspaceApp({
               isDemoJourney && replay
                 ? demoEvents[cursor].detail
                 : service
-                  ? requestSentence(operation, states, titles, refusal)
+                  ? requestSentence(operation, states, titles, reason)
                   : leads.Overview
             }
             titles={titles}
@@ -1227,9 +1226,14 @@ function WorkspaceApp({
             onService={select}
             onStep={(i) => openStep(i, tab)}
             onCopy={copyView}
+            onRelease={
+              service && !historical && mayRelease(service, currentOperation)
+                ? () => openChange("release", service)
+                : null
+            }
             onDelete={
               service && !historical && mayDelete(service, currentOperation)
-                ? () => openDelete(service)
+                ? () => openChange("delete", service)
                 : null
             }
             onReturn={() => {
@@ -1397,10 +1401,12 @@ function WorkspaceApp({
                     (step) => all[step],
                   );
                 }}
+                mayRelease={mayRelease}
                 mayDelete={mayDelete}
                 onOpen={openJourney}
-                onNew={() => openForm("new")}
-                onDelete={openDelete}
+                onNew={openForm}
+                onRelease={(s) => openChange("release", s)}
+                onDelete={(s) => openChange("delete", s)}
                 onConnect={() => setModal("connect")}
                 paging={
                   demo
@@ -1457,8 +1463,8 @@ function WorkspaceApp({
                     setSelectedOperation("");
                     openEvidence();
                   }}
-                  onRelease={() => openForm("release")}
-                  onDelete={() => openDelete(service)}
+                  onRelease={() => openChange("release", service)}
+                  onDelete={() => openChange("delete", service)}
                 />
               )}
             </>
@@ -1687,6 +1693,24 @@ function WorkspaceApp({
           )}
         </Modal>
       )}
+      {modal === "release" && !pending && service && (
+        <ReleaseDialog
+          service={service}
+          demo={demo}
+          busy={busy}
+          error={formError}
+          allowed={maySubmit(service.team)}
+          onClose={() => setModal(null)}
+          onRelease={() =>
+            submit({
+              name: service.name,
+              team: service.team,
+              template: service.template,
+              settings: {},
+            })
+          }
+        />
+      )}
       {modal === "delete" && !pending && service && (
         <DeleteDialog
           service={service}
@@ -1702,18 +1726,15 @@ function WorkspaceApp({
               team: service.team,
               template: service.template,
               settings: {},
-              commit: "",
             })
           }
         />
       )}
       {(modal === "new" ||
-        modal === "release" ||
-        (modal === "delete" && pending)) && (
+        ((modal === "release" || modal === "delete") && pending)) && (
         <RequestDialog
           kind={modal}
           demo={demo}
-          service={service}
           templates={templates}
           teams={teams.filter((t) => t.role === "writer").map((t) => t.slug)}
           pending={pending}

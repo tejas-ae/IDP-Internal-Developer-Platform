@@ -8,7 +8,7 @@ import {
 import {
   describeSteps,
   duration,
-  isDeletable,
+  isChangeable,
   isDeleted,
   nodeFor,
   normalizeOperation,
@@ -16,7 +16,6 @@ import {
   operationStatus,
   project,
   snapshotEvents,
-  validCommit,
   shownSteps,
   validName,
   visibleSteps,
@@ -135,22 +134,25 @@ describe("Catalog facts and journey projection", () => {
     );
     expect(label({ state: "failed" })).toBe("Failed");
   });
-  it("offers a deletion only after the latest request has succeeded", () => {
+  it("offers a change only when the latest request is finished", () => {
     const at = (kind: string, state: string) => ({
       ...demoOperations[0],
       kind,
       state,
     });
-    expect(isDeletable(at("create", "succeeded"))).toBe(true);
-    expect(isDeletable(at("release", "succeeded"))).toBe(true);
+    expect(isChangeable(at("create", "succeeded"))).toBe(true);
+    expect(isChangeable(at("release", "succeeded"))).toBe(true);
+    // It changed nothing, so the version from before can be released again or deleted.
+    expect(isChangeable(at("release", "failed"))).toBe(true);
     for (const other of [
       at("create", "running"),
-      at("release", "failed"),
+      at("create", "failed"),
+      at("release", "running"),
       at("delete", "accepted"),
       at("delete", "succeeded"),
       null,
     ])
-      expect(isDeletable(other)).toBe(false);
+      expect(isChangeable(other)).toBe(false);
     expect(isDeleted(at("delete", "succeeded"))).toBe(true);
     expect(isDeleted(at("delete", "running"))).toBe(false);
   });
@@ -295,9 +297,4 @@ describe("Catalog facts and journey projection", () => {
     "refuses unsupported service name %s",
     (value) => expect(validName(value)).toBe(false),
   );
-  it("requires a full lowercase source revision", () => {
-    expect(validCommit("a".repeat(40))).toBe(true);
-    expect(validCommit("A".repeat(40))).toBe(false);
-    expect(validCommit("a".repeat(7))).toBe(false);
-  });
 });

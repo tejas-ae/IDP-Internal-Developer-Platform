@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Plus, Rocket, Trash2 } from "lucide-react";
 import { isDeleted, operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
 import { currentHealth, healthLine } from "./health";
@@ -18,9 +18,11 @@ export function ServiceGrid({
   error,
   templates,
   statesFor,
+  mayRelease,
   mayDelete,
   onOpen,
   onNew,
+  onRelease,
   onDelete,
   onConnect,
   paging,
@@ -36,9 +38,11 @@ export function ServiceGrid({
   templates: Template[];
   /** One entry for each step that the current request has. */
   statesFor: (service: Service, operation: Operation | null) => Status[];
+  mayRelease: (service: Service, operation: Operation | null) => boolean;
   mayDelete: (service: Service, operation: Operation | null) => boolean;
   onOpen: (service: Service) => void;
   onNew: () => void;
+  onRelease: (service: Service) => void;
   onDelete: (service: Service) => void;
   onConnect: () => void;
   paging: { page: number; onPrevious?: () => void; onNext?: () => void } | null;
@@ -90,16 +94,28 @@ export function ServiceGrid({
                     {healthLine(s, recorded)}
                   </span>
                 </button>
-                {mayDelete(s, current) && (
-                  <button
-                    className="icon-btn delete"
-                    aria-label={`Delete ${s.name}`}
-                    title={`Delete ${s.name}`}
-                    onClick={() => onDelete(s)}
-                  >
-                    <Trash2 size={18} strokeWidth={1.7} />
-                  </button>
-                )}
+                <div className="card-actions">
+                  {mayRelease(s, current) && (
+                    <button
+                      className="icon-btn release"
+                      aria-label={`Release ${s.name}`}
+                      title={`Release ${s.name}`}
+                      onClick={() => onRelease(s)}
+                    >
+                      <Rocket size={18} strokeWidth={1.7} />
+                    </button>
+                  )}
+                  {mayDelete(s, current) && (
+                    <button
+                      className="icon-btn delete"
+                      aria-label={`Delete ${s.name}`}
+                      title={`Delete ${s.name}`}
+                      onClick={() => onDelete(s)}
+                    >
+                      <Trash2 size={18} strokeWidth={1.7} />
+                    </button>
+                  )}
+                </div>
               </li>
             );
           })}

@@ -8,7 +8,6 @@ import type { Operation } from "./domain";
 import {
   normalizeOperation,
   normalizeService,
-  validCommit,
   validName,
 } from "./domain";
 export class ApiError extends Error {
@@ -211,9 +210,7 @@ export function validMutation(x: {
     new RegExp("^" + servicePath + "/releases$").test(x.path)
   )
     return (
-      exact(["source_commit", "expected_generation"]) &&
-      typeof b!.source_commit === "string" &&
-      validCommit(b!.source_commit) &&
+      exact(["expected_generation"]) &&
       Number.isSafeInteger(b!.expected_generation) &&
       Number(b!.expected_generation) > 0
     );

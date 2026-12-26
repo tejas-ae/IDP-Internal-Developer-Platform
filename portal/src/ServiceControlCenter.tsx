@@ -1,8 +1,8 @@
-import { ArrowUpRight, GitBranch, Trash2 } from "lucide-react";
+import { ArrowUpRight, Rocket, Trash2 } from "lucide-react";
 import {
   dateLabel,
   duration,
-  isDeletable,
+  isChangeable,
   isDeleted,
   operationStatus,
 } from "./domain";
@@ -268,16 +268,16 @@ export function ServiceControlCenter({
           {application && (
             <button
               onClick={onRelease}
-              disabled={!canChange || !isDeletable(current)}
+              disabled={!canChange || !isChangeable(current)}
             >
-              <GitBranch size={15} />
-              Request release
+              <Rocket size={15} />
+              Release newest version
             </button>
           )}
           <button
             className="danger"
             onClick={onDelete}
-            disabled={!canChange || !isDeletable(current)}
+            disabled={!canChange || !isChangeable(current)}
           >
             <Trash2 size={15} />
             Delete service
@@ -288,9 +288,9 @@ export function ServiceControlCenter({
         {restriction ||
           (isDeleted(current)
             ? "This service is deleted. Its name stays reserved."
-            : isDeletable(current)
-              ? "A deletion starts by itself. A release waits for an operator."
-              : "The next change is possible when the latest request has succeeded.")}
+            : isChangeable(current)
+              ? "What you request here starts by itself."
+              : "The next change is possible when the latest request is finished.")}
       </p>
     </section>
   );

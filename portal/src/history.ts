@@ -95,7 +95,7 @@ const labels: Record<string, string> = {
   executor_source: "Recorded executor source",
   application_revision: "Recorded application revision",
   image_digest: "Recorded image digest",
-  reason: "Why it was refused",
+  reason: "Reason",
 };
 /** What a developer needs to use a finished service. Its words come from the template. */
 const output = /^output_[a-z][a-z0-9_]{0,30}$/;

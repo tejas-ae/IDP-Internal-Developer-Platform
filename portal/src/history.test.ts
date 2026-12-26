@@ -133,7 +133,7 @@ describe("Operation evidence boundary", () => {
     };
     expect(
       normalizeEvidence(withRecords(reason), operation).records[0],
-    ).toMatchObject({ label: "Why it was refused", kind: "catalog", node: 5 });
+    ).toMatchObject({ label: "Reason", kind: "catalog", node: 5 });
     expect(() =>
       normalizeEvidence(
         withRecords({ ...reason, recorded_at: null }),

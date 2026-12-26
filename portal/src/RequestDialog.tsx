@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Info } from "lucide-react";
 import type { PendingRequest } from "./api";
-import { validCommit, validName } from "./domain";
-import type { Service } from "./domain";
+import { validName } from "./domain";
 import { TemplateMark } from "./TemplateMark";
 import {
   costText,
@@ -22,11 +21,10 @@ export type RequestDraft = {
   team: string;
   template: string;
   settings: Settings;
-  commit: string;
 };
 const titles: Record<RequestKind, string> = {
   new: "Create a service",
-  release: "Request a release",
+  release: "Repeat the saved request",
   delete: "Repeat the saved request",
 };
 
@@ -84,7 +82,6 @@ function SettingField({
 export function RequestDialog({
   kind,
   demo,
-  service,
   templates,
   teams,
   pending,
@@ -96,7 +93,6 @@ export function RequestDialog({
 }: {
   kind: RequestKind;
   demo: boolean;
-  service?: Service;
   templates: Template[];
   /** The teams for which this person may ask. */
   teams: string[];
@@ -112,7 +108,6 @@ export function RequestDialog({
   const [draft, setDraft] = useState<Draft>({});
   const [name, setName] = useState("");
   const [chosenTeam, setTeam] = useState("");
-  const [commit, setCommit] = useState("");
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Each step replaces the last one, so the keyboard continues at its beginning.
@@ -123,9 +118,7 @@ export function RequestDialog({
   const settings = template && readSettings(template, draft);
   const creating = kind === "new" && !pending;
   const configured = !!settings && validName(name) && !!team;
-  const ready =
-    !!pending ||
-    (kind === "new" ? configured : kind === "release" && validCommit(commit));
+  const ready = !!pending || (kind === "new" && configured);
   function choose(next: Template) {
     if (next.name !== template?.name) setDraft(startingDraft(next));
     setTemplate(next);
@@ -153,7 +146,7 @@ export function RequestDialog({
               <code>{pending.key}</code>
             </div>
           </div>
-        ) : kind === "new" ? (
+        ) : (
           <>
             <ol className="wizard-steps" aria-label="Progress">
               {["Template", "Configure", "Review"].map((label, i) => (
@@ -267,24 +260,6 @@ export function RequestDialog({
               </div>
             )}
           </>
-        ) : (
-          <div className="form-fields">
-            <p>
-              Release <strong>{service?.name}</strong> from generation{" "}
-              {service?.generation}. The executor may remain held after
-              acceptance.
-            </p>
-            <label>
-              Source commit
-              <input
-                data-first=""
-                value={commit}
-                onChange={(e) => setCommit(e.target.value.trim())}
-                placeholder="Full 40-character lowercase commit"
-                maxLength={40}
-              />
-            </label>
-          </div>
         )}
       </div>
       {error && (
@@ -331,7 +306,6 @@ export function RequestDialog({
                 team,
                 template: template?.name ?? "",
                 settings: settings ?? {},
-                commit,
               })
             }
           >

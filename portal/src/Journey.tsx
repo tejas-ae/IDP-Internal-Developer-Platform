@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { Pause, Play, Trash2, X } from "lucide-react";
+import { Pause, Play, Rocket, Trash2, X } from "lucide-react";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import { currentHealth } from "./health";
 import { StepMark } from "./StepMark";
@@ -39,6 +39,7 @@ export function Journey({
   onService,
   onStep,
   onCopy,
+  onRelease,
   onDelete,
   onReturn,
   children,
@@ -60,6 +61,7 @@ export function Journey({
   onStep: (step: number) => void;
   onCopy: () => void;
   /** Null when this service cannot be deleted right now. */
+  onRelease: (() => void) | null;
   onDelete: (() => void) | null;
   onReturn: () => void;
   /** The details of the selected step. */
@@ -128,6 +130,16 @@ export function Journey({
           <button className="copy-link" disabled={!copyable} onClick={onCopy}>
             Copy view link
           </button>
+          {onRelease && service && (
+            <button
+              className="icon-btn release"
+              aria-label={`Release ${service.name}`}
+              title={`Release ${service.name}`}
+              onClick={onRelease}
+            >
+              <Rocket size={18} strokeWidth={1.7} />
+            </button>
+          )}
           {onDelete && service && (
             <button
               className="icon-btn delete"

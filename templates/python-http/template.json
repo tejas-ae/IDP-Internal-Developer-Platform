@@ -1,7 +1,7 @@
 {
   "name": "python-http",
   "title": "Python web service",
-  "summary": "Your code in a container, with its own address",
+  "summary": "A small ready-made web service in a container, with its own address",
   "cost": "About $24 a month for its public load balancer",
   "monthly": 24,
   "delivery": "application",

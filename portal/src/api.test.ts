@@ -132,9 +132,16 @@ describe("Request boundary", () => {
       validMutation({
         method: "POST",
         path: `/v1/services/${id}/releases`,
-        body: { expected_generation: 2, source_commit: "a".repeat(40) },
+        body: { expected_generation: 2 },
       }),
     ).toBe(true);
+    expect(
+      validMutation({
+        method: "POST",
+        path: `/v1/services/${id}/releases`,
+        body: {},
+      }),
+    ).toBe(false);
     expect(
       validMutation({
         method: "DELETE",

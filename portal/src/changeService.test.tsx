@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DeleteDialog } from "./DeleteDialog";
 import { demoOperations, demoServices } from "./demo";
 import type { Operation } from "./domain";
-import { isDeletable } from "./domain";
+import { isChangeable } from "./domain";
+import { ReleaseDialog } from "./ReleaseDialog";
+import { requestSentence } from "./summary";
 import { ServiceGrid } from "./ServiceGrid";
 import { bundledTemplates } from "./templates";
 
@@ -24,9 +26,13 @@ function grid(operations: Operation[], mayDelete = true) {
       error=""
       templates={bundledTemplates}
       statesFor={() => []}
-      mayDelete={(_, o) => mayDelete && isDeletable(o)}
+      mayRelease={(s, o) =>
+        mayDelete && s.template === "python-http" && isChangeable(o)
+      }
+      mayDelete={(_, o) => mayDelete && isChangeable(o)}
       onOpen={() => {}}
       onNew={() => {}}
+      onRelease={() => {}}
       onDelete={() => {}}
       onConnect={() => {}}
       paging={null}
@@ -91,5 +97,68 @@ describe("Deleting a service", () => {
     expect(html).not.toContain("load balancer");
     expect(html).toContain("until an operator starts it");
     expect(html).not.toContain("by itself");
+  });
+});
+
+describe("Releasing a service", () => {
+  it("is offered next to the deletion, and only for a web service", () => {
+    const done = demoServices.map((s, i) => ({
+      ...demoOperations[0],
+      id: `done-${i}`,
+      service_id: s.id,
+      generation: s.generation,
+      kind: "create",
+      state: "succeeded",
+    }));
+    const html = renderToStaticMarkup(
+      <ServiceGrid
+        services={demoServices}
+        operations={done}
+        recorded={false}
+        demo={false}
+        connected
+        mayCreate
+        error=""
+        templates={bundledTemplates}
+        statesFor={() => []}
+        mayRelease={(s, o) => s.template === "python-http" && isChangeable(o)}
+        mayDelete={(_, o) => isChangeable(o)}
+        onOpen={() => {}}
+        onNew={() => {}}
+        onRelease={() => {}}
+        onDelete={() => {}}
+        onConnect={() => {}}
+        paging={null}
+      />,
+    );
+    const machine = demoServices.find((s) => s.template === "virtual-machine")!;
+    expect(html).toContain(`aria-label="Release ${inventory.name}"`);
+    expect(html).toContain(`aria-label="Delete ${machine.name}"`);
+    expect(html).not.toContain(`aria-label="Release ${machine.name}"`);
+  });
+  it("asks for no commit and says what changes and what stays", () => {
+    const html = renderToStaticMarkup(
+      <ReleaseDialog
+        service={inventory}
+        demo={false}
+        busy={false}
+        error=""
+        allowed
+        onClose={() => {}}
+        onRelease={() => {}}
+      />,
+    );
+    expect(html).toContain(`Release ${inventory.name}?`);
+    expect(html).toMatch(/Changes.*container.*Stays.*address/s);
+    expect(html).toContain(
+      "The old version answers until the new one is ready.",
+    );
+    expect(html).not.toContain("<input");
+  });
+  it("says after a failed release that nothing changed", () => {
+    const failed = operation(1, { kind: "release", state: "failed" });
+    expect(requestSentence(failed, [], [], "The build on GitHub failed.")).toBe(
+      "This release failed. The build on GitHub failed. The version from before keeps running, and you can release again.",
+    );
   });
 });

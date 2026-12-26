@@ -8,7 +8,7 @@ export function requestSentence(
   operation: Operation | null,
   states: Status[],
   titles: string[],
-  refusal?: string,
+  reason?: string,
 ) {
   if (!operation) return "No request is loaded for this service.";
   const label = operationStatus(operation).label;
@@ -24,12 +24,14 @@ export function requestSentence(
     case "Waiting to be deleted":
       return `The deletion is saved. Nobody has started it yet. ${waiting(operation)}`;
     case "Failed":
+      if (reason && operation.kind === "release")
+        return `This release failed. ${reason} The version from before keeps running, and you can release again.`;
       return failed >= 0
         ? `This request stopped. “${titles[failed]}” needs attention.`
         : "This request stopped and needs attention.";
     case "Cancelled":
-      return refusal
-        ? `An operator did not approve this request: “${refusal}”`
+      return reason
+        ? `An operator did not approve this request: “${reason}”`
         : "This request was cancelled.";
     case "Awaiting operator":
       return `The request is saved. An operator has to start the work. ${waiting(operation)}`;
@@ -40,7 +42,9 @@ export function requestSentence(
         ? `“${titles[active]}” is in progress.`
         : "The workflow is running. This view does not know the exact step.";
     case "Starting":
-      return "The platform has taken this request and prepares its infrastructure. The rest follows by itself.";
+      return operation.kind === "release"
+        ? "The platform has taken this release and prepares it. The rest follows by itself."
+        : "The platform has taken this request and prepares its infrastructure. The rest follows by itself.";
     case "Accepted":
       return `The request is saved. Nobody has started the work yet. ${waiting(operation)}`;
     default:

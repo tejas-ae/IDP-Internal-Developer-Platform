@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { demoServices } from "./demo";
 import { RequestDialog } from "./RequestDialog";
 import type { RequestKind } from "./RequestDialog";
 import { bundledTemplates, webService } from "./templates";
@@ -14,7 +13,6 @@ function render(
     <RequestDialog
       kind={kind}
       demo={false}
-      service={demoServices[4]}
       templates={bundledTemplates}
       teams={["platform"]}
       pending={null}
