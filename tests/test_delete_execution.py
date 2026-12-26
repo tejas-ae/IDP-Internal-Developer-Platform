@@ -66,14 +66,13 @@ def requested(database, created):
     return request_change(database, created["service"], kind="delete")
 
 
-@pytest.fixture
-def plan(database, created, requested):
+def ownership(database, created):
     with psycopg.connect(database.conninfo("owner")) as c:
         uid = c.execute(
             "SELECT anchor_uid FROM catalog.application_selections WHERE operation_id=%s",
             (created["operation"],),
         ).fetchone()[0]
-    ownership = {
+    values = {
         k: "synthetic-" + k
         for k in [
             "application_uid",
@@ -87,10 +86,14 @@ def plan(database, created, requested):
             "target_group_arn",
         ]
     }
-    ownership.update(application_uid=uid, endpoint=created["original"]["result"]["endpoint"], branch=BRANCH)
-    return deletion_plan(
-        created["service"], 2, created["operation"], created["operation"], ownership, "synthetic"
-    )
+    endpoint = created["original"]["result"]["endpoint"]
+    return values | {"application_uid": uid, "endpoint": endpoint, "branch": BRANCH}
+
+
+@pytest.fixture
+def plan(database, created, requested):
+    first = created["operation"]
+    return deletion_plan(created["service"], 2, first, first, ownership(database, created), "synthetic")
 
 
 @pytest.fixture
@@ -1307,3 +1310,17 @@ def test_simultaneous_operator_and_reservation_admit_only_one(database, shared_r
         futures = [threads.submit(launch), threads.submit(reserve_native)]
         result = [f.result(timeout=10) for f in futures]
     assert sum(r is not None for r in result) == 1 and case["api"].puts == []
+
+
+def test_a_deletion_after_a_closed_release_starts_from_the_version_that_runs(database, created):
+    release = request_change(database, created["service"])["operation_id"]
+    with psycopg.connect(database.conninfo("owner")) as c:
+        c.execute("SELECT catalog.close_release(%s,'The build on GitHub failed.')", (release,))
+    op = request_change(database, created["service"], kind="delete", generation=2)["operation_id"]
+    first, owned = created["operation"], ownership(database, created)
+    # The closed release never put anything online, so it cannot be the version that is removed.
+    with pytest.raises(RaiseException):
+        activate(database, op, deletion_plan(created["service"], 3, release, first, owned, "synthetic"))
+    record = activate(database, op, deletion_plan(created["service"], 3, first, first, owned, "synthetic"))
+    assert (record["generation"], record["previous_operation_id"]) == (3, first)
+    assert record["provisioning_operation_id"] == first

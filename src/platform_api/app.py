@@ -45,7 +45,8 @@ class CreateService(BaseModel):
 class ReleaseService(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_generation: int = Field(ge=1, le=9223372036854775806, strict=True)
-    source_commit: str = Field(pattern=r"^[a-f0-9]{40}$")
+    # Without a commit, the newest version that passed its checks is released.
+    source_commit: str | None = Field(default=None, pattern=r"^[a-f0-9]{40}$")
 
 
 def create_app(

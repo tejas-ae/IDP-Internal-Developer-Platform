@@ -2,11 +2,15 @@
 
 from platform_core.catalog_snapshot import CatalogChanged
 
-# catalog_service_templates accepts more than one template. Only the definitions of these two objects
-# change, and the number says where that is. Their owner and permissions stay, like everything else.
+# catalog_service_templates accepts more than one template, and catalog_portal_releases accepts a release
+# without a commit and skips a closed one. Only the definitions of these objects change, and the number
+# says where that is. Their owner and permissions stay, like everything else.
 REVIEWED_CHANGES = {
     ("constraints", "services/services_template_check"): 0,
     ("functions", "catalog.accept_service_change(text,text,uuid,text,text,bigint,text)"): 2,
+    ("functions", "catalog.activate_release(uuid)"): 2,
+    ("functions", "catalog.lock_current_release(uuid)"): 2,
+    ("functions", "catalog.activate_deletion(uuid,jsonb)"): 2,
 }
 
 

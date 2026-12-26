@@ -179,7 +179,7 @@ def test_write_scope_is_required_for_both_commands(lifecycle_client, service, to
         ("source_commit", "main"),
         ("source_commit", "A" * 40),
         ("source_commit", "a" * 39),
-        ("source_commit", None),
+        ("source_commit", ""),
         ("terraform", "arbitrary"),
     ],
 )
@@ -192,6 +192,17 @@ def test_release_inputs_cannot_choose_an_arbitrary_execution(
         json={"expected_generation": 1, "source_commit": SOURCE, field: value},
     )
     assert response.status_code == 422
+
+
+def test_a_release_may_leave_the_commit_to_the_operator(lifecycle_client, service, headers):
+    accepted = lifecycle_client.post(
+        f"/v1/services/{service['service_id']}/releases",
+        headers=new_key(headers),
+        json={"expected_generation": 1},
+    )
+    assert accepted.status_code == 202 and accepted.json()["dispatch_state"] == "held"
+    seen = lifecycle_client.get(f"/v1/operations/{accepted.json()['operation_id']}", headers=headers).json()
+    assert seen["requested_source_commit"] is None and seen["state"] == "accepted"
 
 
 def test_active_or_local_service_is_not_eligible(database, lifecycle_client, service, headers):

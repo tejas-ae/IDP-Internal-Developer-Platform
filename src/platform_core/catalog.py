@@ -192,7 +192,11 @@ class Catalog:
                 """SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                           o.finished_at, o.result, o.workflow_id, o.workflow_run_id,
                           o.execution_step, b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                          b.dispatch_state, o.request->>'source_commit' AS requested_source_commit,
+                          b.dispatch_state,
+                          -- A release of the newest version learns its commit when the work starts.
+                          coalesce(o.request->>'source_commit', (SELECT e.source_commit
+                              FROM catalog.release_executions e WHERE e.operation_id = o.id))
+                              AS requested_source_commit,
                           CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                WHEN b.dispatch_state = 'held' THEN 'held'
                                WHEN b.delivered_at IS NOT NULL THEN 'delivered' ELSE 'pending' END AS delivery_status
@@ -218,8 +222,10 @@ class Catalog:
                      SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                             o.finished_at, o.workflow_id, o.workflow_run_id, o.execution_step,
                             b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                            b.dispatch_state, o.request->>'source_commit' AS requested_source_commit,
-                            o.result,
+                            b.dispatch_state, o.result,
+                            coalesce(o.request->>'source_commit', (SELECT e.source_commit
+                                FROM catalog.release_executions e WHERE e.operation_id = o.id))
+                                AS requested_source_commit,
                             CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                  WHEN b.dispatch_state = 'held' THEN 'held'
                                  WHEN b.delivered_at IS NOT NULL THEN 'delivered'

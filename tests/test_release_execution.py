@@ -18,7 +18,7 @@ from test_endpoint_catalog import complete, proof, target, verifier, worker  # n
 from test_git_delivery import BRANCH, delivery, store  # noqa: F401
 
 from platform_core.application_delivery import publish_application, select_manifest
-from platform_core.catalog import Catalog
+from platform_core.catalog import Catalog, Conflict
 from platform_core.git_delivery import publish_desired
 from platform_core.publication import build_request
 from platform_core.release_execution import ReleaseCatalog
@@ -69,6 +69,15 @@ def request_change(database, service, kind="release", generation=1, source=SOURC
             generation,
             source if kind == "release" else None,
         )
+
+
+def owner(database, statement, *values):
+    with psycopg.connect(database.conninfo("owner"), row_factory=dict_row) as c:
+        return c.execute(statement, values).fetchone()
+
+
+def close(database, operation, reason="The build on GitHub failed."):
+    return owner(database, "SELECT catalog.close_release(%s,%s) AS answer", operation, reason)["answer"]
 
 
 @pytest.fixture
@@ -393,3 +402,102 @@ def test_activation_history_is_immutable(database, activated):
         pytest.raises(RaiseException, match="IMMUTABLE_RELEASE_EXECUTION"),
     ):
         c.execute("UPDATE catalog.release_executions SET source_commit=%s", ("c" * 40,))
+
+
+@pytest.fixture
+def newest(database, created):
+    """A release that names no commit: the newest checked version at the moment it starts."""
+    return request_change(database, created["service"], source=None)
+
+
+def test_a_release_without_a_commit_takes_the_one_that_the_operator_names(database, newest):
+    operation = newest["operation_id"]
+    for wrong in (None, "main", "B" * 40):
+        with pytest.raises(RaiseException, match="RELEASE_NOT_ACTIVATABLE"):
+            owner(database, "SELECT catalog.activate_release(%s,%s)", operation, wrong)
+    chosen = owner(database, "SELECT catalog.activate_release(%s,%s) AS r", operation, SOURCE)["r"]
+    assert chosen["source_commit"] == SOURCE and chosen["generation"] == 2
+    # Asking again, even for another commit, gives the record that already exists.
+    again = owner(database, "SELECT catalog.activate_release(%s,%s) AS r", operation, "c" * 40)["r"]
+    assert again == chosen
+    with pytest.raises(RaiseException, match="RELEASE_BUILD_SELECTION_MISMATCH"):
+        owner(
+            database,
+            "SELECT catalog.select_build_request(%s,%s,'1417915690',%s,clock_timestamp()+interval '20 minutes')",
+            operation,
+            "c" * 40,
+            "d" * 64,
+        )
+
+
+def test_a_commit_that_the_developer_named_is_never_replaced(database, requested):
+    with pytest.raises(RaiseException, match="RELEASE_NOT_ACTIVATABLE"):
+        owner(database, "SELECT catalog.activate_release(%s,%s)", requested["operation_id"], "c" * 40)
+    record = owner(
+        database, "SELECT catalog.activate_release(%s,%s) AS r", requested["operation_id"], SOURCE
+    )["r"]
+    assert record["source_commit"] == SOURCE
+
+
+def test_a_closed_release_leaves_the_running_version_as_it_was(database, created, activated, release_worker):
+    release_worker.action(activated["ref"], "begin")
+    answer = close(database, activated["operation"])
+    assert answer == {
+        "status": "unchanged",
+        "reason": "The build on GitHub failed.",
+        "running_operation_id": created["operation"],
+    }
+    # The waiting workflow hears about it and can end.
+    assert release_worker.action(activated["ref"], "target") == {"state": "failed", "result": answer}
+    service = owner(database, "SELECT * FROM catalog.services WHERE id=%s", created["service"])
+    assert service["observed_health"] == "healthy" and service["generation"] == 2
+    assert service["observed_at"] == datetime.fromisoformat(created["original"]["finished_at"])
+    with pytest.raises(RaiseException, match="NOT_AN_OPEN_RELEASE"):
+        close(database, activated["operation"])
+
+
+def test_after_a_closed_release_the_service_can_be_released_again(database, created, requested):
+    close(database, requested["operation_id"])
+    # It was never sent to a workflow, and no dispatcher may do that later.
+    held = "SELECT dispatch_state FROM catalog.outbox WHERE operation_id=%s"
+    assert owner(database, held, requested["operation_id"])["dispatch_state"] == "held"
+    second = request_change(database, created["service"], generation=2, source=None)
+    record = owner(database, "SELECT catalog.activate_release(%s,%s) AS r", second["operation_id"], "c" * 40)[
+        "r"
+    ]
+    assert (record["generation"], record["previous_operation_id"]) == (3, created["operation"])
+    assert record["provisioning_operation_id"] == created["operation"]
+    # The open release is in the way again.
+    with pytest.raises(Conflict):
+        request_change(database, created["service"], kind="delete", generation=3)
+
+
+def test_after_a_closed_release_the_service_can_be_deleted(database, created, activated):
+    close(database, activated["operation"])
+    deletion = request_change(database, created["service"], kind="delete", generation=2)
+    assert deletion["generation"] == 3 and deletion["dispatch_state"] == "held"
+    before = "SELECT id::text FROM catalog.version_before(%s,3)"
+    assert owner(database, before, created["service"])["id"] == created["operation"]
+
+
+def test_a_release_that_was_written_to_git_can_only_be_finished(database, created, release_published):
+    with pytest.raises(RaiseException, match="RELEASE_ALREADY_WRITTEN"):
+        close(database, release_published["operation"])
+    before = "SELECT id::text FROM catalog.version_before(%s,3)"
+    assert owner(database, before, created["service"])["id"] == release_published["operation"]
+
+
+@pytest.mark.parametrize("reason", [None, "", "  a ", "x" * 301])
+def test_closing_a_release_needs_a_reason(database, activated, reason):
+    with pytest.raises(RaiseException, match="REASON_REQUIRED"):
+        close(database, activated["operation"], reason)
+
+
+@pytest.mark.parametrize("role", ["api", "worker", "release_worker", "dispatcher", "git_publisher"])
+def test_only_the_operator_closes_a_release_or_chooses_its_commit(database, newest, role):
+    for statement in (
+        "SELECT catalog.close_release(%s,'because')",
+        "SELECT catalog.activate_release(%s,'" + SOURCE + "')",
+    ):
+        with psycopg.connect(database.conninfo(role)) as c, pytest.raises(InsufficientPrivilege):
+            c.execute(statement, (newest["operation_id"],))
