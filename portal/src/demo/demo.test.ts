@@ -301,6 +301,28 @@ describe("The visitor as the operator", () => {
       at("Plan approved") + 1,
     );
   });
+  it("hears that a bucket is empty before anything of it is removed", () => {
+    const { world, end } = finished("storage-bucket");
+    const removal = approve(change(world, end, own(world), "delete"), 1000);
+    const one = run(removal);
+    const words = logAt(one, one.end!).map((entry) => entry.text);
+    const at = (text: string) => words.findIndex((w) => w.includes(text));
+    const order = [
+      "Plan: 0 to add",
+      "The bucket is empty",
+      "Plan approved",
+      "Asked once more",
+      " deleted",
+    ].map(at);
+    expect(order).not.toContain(-1);
+    expect(order).toEqual(ascending(order));
+    // Nothing is at work on it before the second answer.
+    const asked = logAt(one, one.end!)[at("Asked once more")].time;
+    expect(partsAt(one, asked).every((p) => p.state === "there")).toBe(true);
+    const queue = finished("message-queue");
+    const other = change(queue.world, queue.end, own(queue.world), "delete");
+    expect(JSON.stringify(run(other).phases)).not.toContain("bucket");
+  });
   it("can refuse it, and then nothing was created", () => {
     const world = asked("storage-bucket");
     const refused = decide(world, s(90), run(world).request.id, "refused");

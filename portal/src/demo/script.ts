@@ -542,9 +542,13 @@ function terraform(service: DemoService, removal: boolean): Phase[] {
   };
   const count = `${listed.length} ${listed.length === 1 ? "resource" : "resources"}`;
   // What everything else belongs to comes last and takes the longest.
-  const from = (i: number) => (i / listed.length) * 0.5;
-  const to = (i: number) =>
-    i === listed.length - 1 ? 0.96 : ((i + 1) / listed.length) * 0.5;
+  const from = (i: number) => 0.03 + (i / listed.length) * 0.5;
+  const to = (i: number) => (i === listed.length - 1 ? 0.96 : from(i + 1));
+  // A bucket that still holds files is not removed. AWS is asked for them before anything of it goes.
+  const ask = (at: number, answer: string): Line[] =>
+    removal && service.template === "storage-bucket"
+      ? [[at, "AWS", answer]]
+      : [];
   return [
     {
       say: removal ? "Writing the plan of the removal" : "Writing the plan",
@@ -565,6 +569,7 @@ function terraform(service: DemoService, removal: boolean): Phase[] {
             ? `Plan: 0 to add, 0 to change, ${listed.length} to destroy`
             : `Plan: ${listed.length} to add, 0 to change, 0 to destroy`,
         ],
+        ...ask(0.98, "The bucket is empty. With files in it, this would wait"),
       ],
     },
     {
@@ -573,11 +578,14 @@ function terraform(service: DemoService, removal: boolean): Phase[] {
       node: 2,
       step: "provisioning",
       gate: true,
-      lines: listed.map((address, i): Line => [
-        to(i),
-        "AWS",
-        `${address} ${removal ? "deleted" : "created"}`,
-      ]),
+      lines: [
+        ...ask(0.02, "Asked once more: the bucket is still empty"),
+        ...listed.map((address, i): Line => [
+          to(i),
+          "AWS",
+          `${address} ${removal ? "deleted" : "created"}`,
+        ]),
+      ],
       parts: listed.map((address, i) => [address, from(i), to(i)]),
     },
     {
