@@ -225,28 +225,34 @@ def newest_source(session, wait=time.sleep):
     raise RuntimeError("the_new_head_of_main_did_not_pass_its_checks_in_time")
 
 
-# When the branch of an app that needs a correction was last looked at. Once a minute is enough.
-LOOKED = {}
+# What was known about the branch of an own app, and when. Once a minute is often enough to ask GitHub.
+SEEN = {}
 
 
-def needs_a_correction(request, settings):
-    """Whether the last build of this app failed, and its branch still shows the same commit."""
+def held_up(request, settings):
+    """Why the watch leaves an own app alone for now, or None. The requests behind it do not wait for it."""
     if request["template"] != OWN_APP:
-        return False
+        return None
+    operation, inputs = request["operation_id"], request["inputs"]
+    asked, reason = SEEN.get(operation, (-60, None))
+    if time.monotonic() - asked < 60:
+        return reason
+    commit = newest_commit(inputs["repository"], inputs["branch"])
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
-        last = own_app.last_build(pool, request["operation_id"])
-    if last is None or last["reason"] is None:
-        return False
-    if time.monotonic() - LOOKED.get(request["operation_id"], -60) < 60:
-        return True
-    LOOKED[request["operation_id"]] = time.monotonic()
-    return newest_commit(request["inputs"]["repository"], request["inputs"]["branch"]) in {
-        None,
-        last["commit"],
-    }
+        last = own_app.last_build(pool, operation)
+    if commit is None:
+        reason = f"nobody can read branch {inputs['branch']} of {inputs['repository']} without signing in"
+    elif last and last["reason"] and last["commit"] == commit:
+        reason = "the build failed. The next commit is tried"
+    elif own_app.paused(operation, commit):
+        reason = "its last build gave no result. It is tried again within an hour"
+    else:
+        reason = None
+    SEEN[operation] = (time.monotonic(), reason)
+    return reason
 
 
-def tested(request, inputs, settings, again=False):
+def tested(request, inputs, settings):
     """The newest commit of an app, built on GitHub and seen to answer. Nothing exists in the cloud before that."""
     try:
         inputs = check_inputs(load_templates(ROOT)[OWN_APP], inputs)
@@ -262,8 +268,6 @@ def tested(request, inputs, settings, again=False):
         last = own_app.last_build(pool, request["operation_id"])
         if own_app.still_there(last, commit):
             run = last["run_id"]
-        elif not again and own_app.paused(request["operation_id"], commit):
-            raise NotYet(f"{name(request)}: its last build gave no result. It is tried again within an hour.")
         else:
             say(f"{name(request)}: building commit {commit[:12]} of {inputs['repository']} on GitHub")
             if not begin_build(pool, request["operation_id"]):
@@ -671,11 +675,11 @@ def next_step(budget, kinds, only=None):
                 f"{', '.join(map(name, requests))}: waiting for a person. "
                 f"On its own the watch creates only {', '.join(kinds)}."
             )
-        # A person who names a request wants another try. The watch waits for the next commit.
-        faulty = [r for r in chosen if needs_a_correction(r, settings)]
-        chosen = [r for r in chosen if r not in faulty]
-        if faulty and not chosen:
-            raise NotYet(f"{', '.join(map(name, faulty))}: the build failed. The next commit is tried.")
+        # A person who names a request wants another try. The watch waits until there is something new.
+        held = [(r, reason) for r in chosen if (reason := held_up(r, settings))]
+        chosen = [r for r in chosen if r not in [r for r, _ in held]]
+        if held and not chosen:
+            raise NotYet(" ".join(f"{name(r)}: {reason}." for r, reason in held))
     if not chosen:
         return "Nothing is waiting."
     # Something small may pass a request that is too large for the rest of the budget.
@@ -696,13 +700,14 @@ def next_step(budget, kinds, only=None):
         signed_in()
     if request["template"] == OWN_APP:
         try:
-            app = tested(request | {"generation": 1}, request["inputs"], settings, again=only is not None)
+            SEEN.pop(request["operation_id"], None)
+            app = tested(request | {"generation": 1}, request["inputs"], settings)
         except own_app.NotAccepted as error:
             raise NotYet(f"{name(request)} was not built: {error} The next commit is tried.") from None
-    say(
-        f"{name(request)}: starting, {request['template']}"
-        + (f" from commit {source[:12]}" if source else "")
-    )
+    version = f" from commit {source[:12]}" if source else ""
+    if app:
+        version = f", commit {app['app']['commit'][:12]} of {app['app']['repository']}"
+    say(f"{name(request)}: starting, {request['template']}{version}")
     return f"{name(request)}: {carry_out(request, folder, source, settings, catalog_identity, app)}"
 
 

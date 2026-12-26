@@ -59,7 +59,10 @@ def dispatch(request, inputs, commit):
         "commit": commit,
     }
     said = publisher.gh(["workflow", "run", "build-app.yml", "--ref", "main", "--json"], values)
-    return int(re.search(r"/actions/runs/([0-9]+)", said)[1])
+    found = re.search(r"/actions/runs/([0-9]+)", said)
+    if not found:
+        raise RuntimeError("github_did_not_say_which_run_it_started")
+    return int(found[1])
 
 
 def finished(run_id, wait=time.sleep):
@@ -117,10 +120,11 @@ def build(pool, request, inputs, commit):
                 None if report["passed"] else report["reason"],
             ),
         )
+    del STARTED[(request["operation_id"], commit)]
     if not report["passed"]:
         raise NotAccepted(report["reason"])
     return str(run["id"])
 
 
 # What GitHub or this machine can get wrong while a build is started or watched.
-PROBLEMS = (RuntimeError, subprocess.SubprocessError, OSError, TypeError)
+PROBLEMS = (RuntimeError, subprocess.SubprocessError, OSError)

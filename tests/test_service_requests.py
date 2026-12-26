@@ -993,7 +993,7 @@ def github(command, monkeypatch):
     monkeypatch.setattr(module, "report_of", report_of)
     monkeypatch.setattr(module, "PRIVATE", command.folder.parent)
     monkeypatch.setattr(module, "STARTED", {})
-    monkeypatch.setattr(command.module, "LOOKED", {})
+    monkeypatch.setattr(command.module, "SEEN", {})
     (command.folder.parent / "app-builds").mkdir()
     return world
 
@@ -1027,7 +1027,7 @@ def test_a_broken_app_creates_nothing_and_waits_for_the_next_commit(command, git
     other = ask("shop")
     assert other["name"] in command.module.next_step(LARGE, KINDS)
     github.commit, github.reason = "2" * 40, None
-    command.module.LOOKED.clear()
+    command.module.SEEN.clear()
     assert "finished" in command.module.next_step(LARGE, KINDS)
     assert github.builds == ["1" * 40, "2" * 40] and operation(asked)["build_error"] is None
 
@@ -1039,7 +1039,8 @@ def test_the_branch_of_a_broken_app_is_not_asked_all_the_time(command, github, a
     for _ in range(5):
         with pytest.raises(command.module.NotYet):
             command.module.next_step(LARGE, KINDS)
-    assert len(github.builds) == 1 and len(looks) == 2
+    # Before the build, for the build, and once in the minute after it.
+    assert len(github.builds) == 1 and len(looks) == 3
 
 
 def test_a_person_can_try_the_same_commit_again(command, github, ask):
@@ -1068,6 +1069,7 @@ def test_a_build_without_a_result_is_not_started_again_and_again(
     with pytest.raises(command.module.NotYet, match="tried again within an hour"):
         command.module.next_step(LARGE, KINDS)
     assert len(github.builds) == 1
+    assert ask("shop")["name"] in command.module.next_step(LARGE, KINDS)
     assert "finished" in command.module.next_step(LARGE, KINDS, asked["name"])
 
 
@@ -1096,7 +1098,9 @@ def test_a_repository_that_nobody_can_read_leaves_the_request_waiting(command, g
         command.module.NotYet, match="nobody can read branch main of tejas-ae/idp-example-app"
     ):
         command.module.next_step(LARGE, KINDS)
-    assert github.builds == []
+    # Whoever asked later does not wait for it.
+    later = ask("shop")
+    assert later["name"] in command.module.next_step(LARGE, KINDS) and github.builds == []
 
 
 @pytest.fixture
