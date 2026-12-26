@@ -1,4 +1,4 @@
-import { dateLabel, operationStatus } from "./domain";
+import { dateLabel, operationStatus, versionName } from "./domain";
 import type { Operation, Status } from "./domain";
 
 const waiting = (operation: Operation) =>
@@ -16,13 +16,22 @@ export function requestSentence(
     failed = states.indexOf("failed");
   switch (label) {
     case "Completed":
+      if (operation.version_of)
+        return `Version ${versionName(operation)} is online again since ${dateLabel(operation.finished_at)}.${operation.trigger === "return" && reason ? ` The one after it was started and was not healthy. ${reason}` : ""}`;
       return `This ${operation.kind} request finished on ${dateLabel(operation.finished_at)}.`;
     case "Deleted":
       return `This service was deleted on ${dateLabel(operation.finished_at)}. Its history stays here.`;
     case "Deleting":
       return "This service is being deleted. Its writers are blocked first, then everything goes in a fixed order. This can take a quarter of an hour.";
     case "Releasing":
-      return "The newest version is being built and put online. The version from before answers until it is ready.";
+      return `${operation.trigger === "push" ? "A push started this release. " : ""}The newest version is being built and put online. The version from before answers until it is ready.`;
+    case "Going back":
+      return operation.trigger === "return"
+        ? `The new version was started and is not healthy.${reason ? ` ${reason}` : ""} The last good one is coming back.`
+        : `Version ${versionName(operation)} is coming back. Nothing is built for it, so this takes about a minute.`;
+    case "Taken back":
+      return `This version was started and was not healthy.${reason ? ` ${reason}` : ""} The version from before came back.`;
+    case "Waiting to go back":
     case "Waiting to be released":
       return `The release is saved and starts by itself. ${waiting(operation)}`;
     case "Waiting to be deleted":

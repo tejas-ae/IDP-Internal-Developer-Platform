@@ -72,7 +72,7 @@ export function advanceDemo(
       ? ["accepted", "provisioning", "complete"]
       : [
           "accepted",
-          ...(isOwnApp(template) ? ["building"] : []),
+          ...(isOwnApp(template) && !operation.version_of ? ["building"] : []),
           "preparing",
           ...(operation.kind === "create" ? ["provisioning"] : []),
           "waiting_deployment",

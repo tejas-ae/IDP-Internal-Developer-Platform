@@ -28,6 +28,7 @@ import {
   signOut,
 } from "./auth";
 import {
+  canComeBack,
   dateLabel,
   describeSteps,
   isCancellable,
@@ -36,6 +37,7 @@ import {
   nodeFor,
   operationStatus,
   project,
+  runningVersion,
   shownSteps,
   snapshotEvents,
 } from "./domain";
@@ -261,8 +263,11 @@ function WorkspaceApp({
   const [modal, setModal] = useState<
     "new" | "release" | "delete" | "connect" | "search" | null
   >(null);
+  /** The earlier version that the open release dialog is about. Null for the newest one. */
+  const [earlier, setEarlier] = useState<Operation | null>(null);
   const [liveTemplates, setLiveTemplates] = useState(webService);
   const [busy, setBusy] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [pending, setPending] = useState<PendingRequest | null>(null);
   const [formError, setFormError] = useState("");
   const [toast, setToast] = useState("");
@@ -341,7 +346,11 @@ function WorkspaceApp({
   const status = operation
     ? operationStatus(operation)
     : { label: "No operation selected", tone: "unknown" as Status };
-  const steps = describeSteps(operation?.kind, service?.template);
+  const steps = describeSteps(
+    operation?.kind,
+    service?.template,
+    !!operation?.version_of,
+  );
   const titles = steps.map((x) => x.title);
   const visibleNodes = shownSteps(operation?.kind, service?.template);
   const wantedNode = selectedNode ?? (operation && nodeFor(operation)) ?? 0;
@@ -734,12 +743,37 @@ function WorkspaceApp({
     (isChangeable(latest) || (!demo && isCancellable(latest))) && mayAsk(s);
   const mayRelease = (s: Service, latest: Operation | null) =>
     isApplication(s.template) && isChangeable(latest) && mayAsk(s);
-  function openChange(kind: "release" | "delete", s: Service) {
+  function openChange(
+    kind: "release" | "delete",
+    s: Service,
+    version: Operation | null = null,
+  ) {
     select(s);
+    setEarlier(version);
     setFormError("");
     const owner = identity();
     setPending(!demo && owner ? pendingFor(owner) : null);
     setModal(kind);
+  }
+  async function releaseEveryPush(s: Service, enabled: boolean) {
+    setSwitching(true);
+    try {
+      const saved = demo
+        ? enabled
+        : await api.releaseEveryPush(s.id, enabled, AbortSignal.timeout(15000));
+      setServices((all) =>
+        all.map((x) => (x.id === s.id ? { ...x, every_push: saved } : x)),
+      );
+      setToast(
+        saved
+          ? "Every push is released from now on. The branch is looked at once a minute."
+          : "Pushes are not released by themselves any more.",
+      );
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "The switch was not saved.");
+    } finally {
+      setSwitching(false);
+    }
   }
   function copy(value: string) {
     navigator.clipboard
@@ -806,6 +840,7 @@ function WorkspaceApp({
                 branch: `${settings.branch}`,
               }
             : null,
+          every_push: isOwnApp(template) ? false : null,
         };
         setServices((xs) => [...xs, s]);
         setOperations((xs) => [
@@ -830,7 +865,8 @@ function WorkspaceApp({
           kind: modal === "delete" ? "delete" : "release",
           generation: service.generation + 1,
           accepted_at: new Date().toISOString(),
-          requested_source_commit: null,
+          requested_source_commit: earlier?.requested_source_commit ?? null,
+          version_of: earlier?.id ?? null,
         };
         setOperations((xs) => [
           ...xs.filter((x) => x.service_id !== service.id),
@@ -876,7 +912,10 @@ function WorkspaceApp({
             ...(template === APPLICATION ? {} : { inputs: settings }),
           }
         : modal === "release"
-          ? { expected_generation: service?.generation }
+          ? {
+              expected_generation: service?.generation,
+              ...(earlier ? { version_of: earlier.id } : {}),
+            }
           : undefined;
     const p = pending ?? {
       owner,
@@ -1285,6 +1324,20 @@ function WorkspaceApp({
                 ? () => openChange("delete", service)
                 : null
             }
+            onGoBack={
+              service &&
+              operation &&
+              historical &&
+              canComeBack(operation) &&
+              operation.id !==
+                runningVersion([
+                  ...(history.page?.items ?? []),
+                  ...(currentOperation ? [currentOperation] : []),
+                ]) &&
+              mayRelease(service, currentOperation)
+                ? () => openChange("release", service, operation)
+                : null
+            }
             onReturn={() => {
               setTarget({ kind: "none" });
               setSelectedOperation("");
@@ -1483,6 +1536,7 @@ function WorkspaceApp({
                   loading={currentEvidence.loading}
                   error={currentEvidence.error}
                   canChange={mayChange}
+                  switching={switching}
                   demo={demo}
                   restriction={
                     recorded
@@ -1503,6 +1557,7 @@ function WorkspaceApp({
                     setSelectedOperation("");
                     openEvidence();
                   }}
+                  onEveryPush={(enabled) => releaseEveryPush(service, enabled)}
                   onRelease={() => openChange("release", service)}
                   onDelete={() => openChange("delete", service)}
                 />
@@ -1736,6 +1791,7 @@ function WorkspaceApp({
       {modal === "release" && !pending && service && (
         <ReleaseDialog
           service={service}
+          earlier={earlier}
           demo={demo}
           busy={busy}
           error={formError}

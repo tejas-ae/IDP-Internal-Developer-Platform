@@ -1,6 +1,7 @@
-import { CircleArrowUp } from "lucide-react";
+import { CircleArrowUp, Undo2 } from "lucide-react";
 import { Lines } from "./DeleteDialog";
-import type { Service } from "./domain";
+import { versionName } from "./domain";
+import type { Operation, Service } from "./domain";
 import { Badge, Modal } from "./ui";
 
 const changes = ["The running container", "The version it answers with"];
@@ -11,9 +12,11 @@ const stays = [
   "The history of its requests",
 ];
 
-/** Nobody has to know a commit. The program that builds takes the newest one that passed its checks. */
+/** Nobody has to know a commit. The program that builds takes the newest one that passed its checks, or the
+ * image of an earlier version that somebody wants back. */
 export function ReleaseDialog({
   service,
+  earlier = null,
   demo,
   busy,
   error,
@@ -22,6 +25,8 @@ export function ReleaseDialog({
   onRelease,
 }: {
   service: Service;
+  /** The request that brought the version online that should come back. */
+  earlier?: Operation | null;
   demo: boolean;
   busy: boolean;
   error: string;
@@ -31,7 +36,11 @@ export function ReleaseDialog({
 }) {
   return (
     <Modal
-      title={`Release ${service.name}?`}
+      title={
+        earlier
+          ? `Go back to version ${versionName(earlier)}?`
+          : `Release ${service.name}?`
+      }
       onClose={() => !busy && onClose()}
     >
       <form
@@ -44,19 +53,29 @@ export function ReleaseDialog({
         {demo && (
           <Badge tone="waiting">Demo, nothing leaves this browser</Badge>
         )}
-        <p>
-          {service.source ? (
-            <>
-              The newest commit of <strong>{service.source.branch}</strong> in{" "}
-              {service.source.repository} is built and tested first. Only if it
-              answers, it replaces the running version.{" "}
-            </>
-          ) : (
-            "The newest version that passed all checks replaces the running one. "
-          )}
-          It starts by itself and takes a few minutes. The old version answers
-          until the new one is ready.
-        </p>
+        {earlier ? (
+          <p>
+            <strong>{service.name}</strong> was online with this version before.
+            Its image is still there, so nothing is built. It starts next to the
+            running version and takes over when it is healthy, after about a
+            minute.
+            {service.every_push && " The next push is released again."}
+          </p>
+        ) : (
+          <p>
+            {service.source ? (
+              <>
+                The newest commit of <strong>{service.source.branch}</strong> in{" "}
+                {service.source.repository} is built and tested first. Only if
+                it answers, it replaces the running version.{" "}
+              </>
+            ) : (
+              "The newest version that passed all checks replaces the running one. "
+            )}
+            It starts by itself and takes a few minutes. The old version answers
+            until the new one is ready.
+          </p>
+        )}
         <div className="confirm-lists">
           <Lines
             title="Changes"
@@ -74,8 +93,12 @@ export function ReleaseDialog({
             Cancel
           </button>
           <button className="primary" autoFocus disabled={busy || !allowed}>
-            <CircleArrowUp size={17} />
-            {busy ? "Sending…" : "Release newest version"}
+            {earlier ? <Undo2 size={17} /> : <CircleArrowUp size={17} />}
+            {busy
+              ? "Sending…"
+              : earlier
+                ? "Go back to this version"
+                : "Release newest version"}
           </button>
         </div>
       </form>

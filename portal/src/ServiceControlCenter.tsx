@@ -29,11 +29,13 @@ export function ServiceControlCenter({
   loading,
   error,
   canChange,
+  switching,
   restriction,
   demo,
   onService,
   onRequest,
   onEvidence,
+  onEveryPush,
   onRelease,
   onDelete,
 }: {
@@ -47,11 +49,14 @@ export function ServiceControlCenter({
   loading: boolean;
   error: string;
   canChange: boolean;
+  /** The switch below was used, and the answer is not there yet. */
+  switching: boolean;
   restriction: string;
   demo: boolean;
   onService: (service: Service) => void;
   onRequest: () => void;
   onEvidence: () => void;
+  onEveryPush: (enabled: boolean) => void;
   onRelease: () => void;
   onDelete: () => void;
 }) {
@@ -280,6 +285,25 @@ export function ServiceControlCenter({
           </dd>
         </dl>
       </details>
+      {!isGone(current) && service.every_push != null && service.source && (
+        <label className="switch every-push">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={service.every_push}
+            disabled={!canChange || switching}
+            onChange={(e) => onEveryPush(e.target.checked)}
+          />
+          <span>
+            <strong>Release every push</strong>
+            <small>
+              New commits on {service.source.branch} go online by themselves,
+              after the same test run. If one does not become healthy, the last
+              good version comes back.
+            </small>
+          </span>
+        </label>
+      )}
       {!isGone(current) && (
         <div className="actions">
           {application && (

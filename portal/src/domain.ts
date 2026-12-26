@@ -32,7 +32,11 @@ export type Service = {
   operation_recorded_steps?: number[];
   /** Why the last build of an own app was not accepted. */
   operation_build_error?: string;
+  operation_trigger?: string;
+  operation_version_of?: string;
   source?: Source | null;
+  /** Whether every push is released by itself. Null for a kind of service without a branch of its own. */
+  every_push?: boolean | null;
 };
 export type Operation = {
   id: string;
@@ -51,6 +55,12 @@ export type Operation = {
   workflow_run_id: string | null;
   requested_source_commit: string | null;
   build_error?: string | null;
+  /** What asked for a release: a push, or the platform, because the version after this one was not healthy. */
+  trigger?: string | null;
+  /** The request that brought this earlier version online the first time. */
+  version_of?: string | null;
+  /** This version was started and was not healthy, so the one from before came back. */
+  went_back?: boolean;
   /** The steps for which the catalog keeps a fact of its own. An older API does not say. */
   recorded_steps?: number[];
 };
@@ -134,7 +144,12 @@ export function shownSteps(kind = "create", template?: string) {
   return steps.length ? steps : [0, 5];
 }
 /** What the steps mean for this request. A removal is not a provisioning run in reverse. */
-export function describeSteps(kind?: string, template = APPLICATION) {
+export function describeSteps(
+  kind?: string,
+  template = APPLICATION,
+  /** An earlier version comes back, so there is nothing to build. */
+  earlier = false,
+) {
   const steps = stages.map((stage) => ({ ...stage }));
   if (!isApplication(template)) {
     const removal = kind === "delete";
@@ -206,6 +221,14 @@ export function describeSteps(kind?: string, template = APPLICATION) {
       condition: "It found nothing, and all backups are still there.",
     });
   }
+  if (earlier)
+    Object.assign(steps[3], {
+      title: "Take the earlier image",
+      system: "Registry · Git",
+      description:
+        "This version was built and tested when it went online the first time. Its image is still there, so nothing is built again.",
+      condition: "The desired version in Git names exactly this image.",
+    });
   return steps;
 }
 /** A new release or a deletion needs a finished request. A failed release changed nothing, so it counts. */
@@ -224,10 +247,26 @@ export const isDeleted = (o: Operation | null) =>
 /** Nothing of it exists: it was deleted, or its creation was cancelled or refused before anything was made. */
 export const isGone = (o: Operation | null) =>
   isDeleted(o) || (o?.state === "cancelled" && o.kind === "create");
+/** Whether this release came with an earlier version that can be put online again. */
+export const canComeBack = (o: Operation) =>
+  o.state === "succeeded" &&
+  (o.kind === "create" || o.kind === "release") &&
+  !o.version_of;
+/** The request whose version runs now. A failed release changed nothing, or was taken back. */
+export function runningVersion(operations: Operation[]) {
+  const running = [...operations]
+    .sort((a, b) => b.generation - a.generation)
+    .find((o) => o.state === "succeeded" && o.kind !== "delete");
+  return running?.version_of ?? running?.id;
+}
+/** How people recognize a version: by its commit, or by its number if it has none. */
+export const versionName = (o: Operation) =>
+  o.requested_source_commit?.slice(0, 7) ?? `generation ${o.generation}`;
 /** What the platform's program takes by itself, while it waits and while it is at work. */
 const changes: Record<string, [string, string]> = {
   delete: ["Waiting to be deleted", "Deleting"],
   release: ["Waiting to be released", "Releasing"],
+  earlier: ["Waiting to go back", "Going back"],
 };
 export function operationStatus(o: Operation): { label: string; tone: Status } {
   if (["succeeded", "failed", "cancelled"].includes(o.state))
@@ -237,7 +276,7 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
           tone: "complete",
         }
       : o.state === "failed"
-        ? { label: "Failed", tone: "failed" }
+        ? { label: o.went_back ? "Taken back" : "Failed", tone: "failed" }
         : { label: "Cancelled", tone: "unknown" };
   if (o.kind === "create" && o.state === "accepted") {
     if (o.execution_step === "building")
@@ -250,7 +289,7 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
     o.execution_step !== "reconciliation_required" &&
     o.delivery_status !== "quarantined"
   ) {
-    const [waits, works] = changes[o.kind];
+    const [waits, works] = changes[o.version_of ? "earlier" : o.kind];
     if (
       o.state === "running" ||
       ["building", "preparing"].includes(o.execution_step)
@@ -279,11 +318,13 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
     )[o.state] ?? { label: "Unknown", tone: "unknown" }
   );
 }
-/** The catalog closes a release only as long as nothing was written to Git, so it never got past step 3. */
-const closedRelease = (o: Operation) =>
-  o.kind === "release" && o.state === "failed";
+/** Where a release ended that did not stay. One that was closed never got past step 3, as nothing was
+ * written to Git. One that was taken back ran in the cluster, and its checks failed there. */
+const failedAt = (o: Operation) =>
+  o.kind === "release" && o.state === "failed" ? (o.went_back ? 4 : 3) : null;
 export function nodeFor(o: Operation): number | null {
-  if (closedRelease(o)) return 3;
+  const failed = failedAt(o);
+  if (failed) return failed;
   if (o.kind === "delete")
     return (
       (
@@ -327,7 +368,7 @@ export function project(o: Operation | null, template = APPLICATION): Status[] {
     result[2] = "complete";
   // A record fills its own step. What is known about the current step stays.
   for (const step of o.recorded_steps ?? [])
-    if (result[step] === "unknown" && !(closedRelease(o) && step > 3))
+    if (result[step] === "unknown" && step <= (failedAt(o) ?? step))
       result[step] = "complete";
   return result;
 }
@@ -438,6 +479,7 @@ export function normalizeService(v: unknown): Service {
     created_at: x.created_at as string,
     health_check: normalizeHealthCheck(x.health_check),
     source: normalizeSource(x.source),
+    every_push: typeof x.every_push === "boolean" ? x.every_push : null,
     operation_recorded_steps: steps(x.operation_recorded_steps),
     ...Object.fromEntries(
       [
@@ -449,6 +491,8 @@ export function normalizeService(v: unknown): Service {
         "operation_finished_at",
         "operation_delivery",
         "operation_build_error",
+        "operation_trigger",
+        "operation_version_of",
       ]
         .filter((k) => typeof x[k] === "string")
         .map((k) => [k, x[k]]),
@@ -480,6 +524,7 @@ export function normalizeOperation(v: unknown): Operation {
     execution_step: x.execution_step as string,
     generation: x.generation as number,
     recorded_steps: steps(x.recorded_steps),
+    went_back: x.went_back === true,
     dispatch_state:
       typeof x.dispatch_state === "string" ? x.dispatch_state : "unknown",
     delivery_status:
@@ -494,6 +539,8 @@ export function normalizeOperation(v: unknown): Operation {
         "workflow_run_id",
         "requested_source_commit",
         "build_error",
+        "trigger",
+        "version_of",
       ].map((k) => [k, typeof x[k] === "string" ? x[k] : null]),
     ),
   } as Operation;

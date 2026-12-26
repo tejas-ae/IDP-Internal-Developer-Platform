@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { CircleArrowUp, Pause, Play, Trash2, X } from "lucide-react";
+import { CircleArrowUp, Pause, Play, Trash2, Undo2, X } from "lucide-react";
 import { isCancellable } from "./domain";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import { currentHealth } from "./health";
@@ -43,6 +43,7 @@ export function Journey({
   onRelease,
   onDelete,
   onReturn,
+  onGoBack = null,
   children,
 }: {
   service?: Service;
@@ -65,6 +66,8 @@ export function Journey({
   onRelease: (() => void) | null;
   onDelete: (() => void) | null;
   onReturn: () => void;
+  /** Null when the earlier version on this page cannot be put online again. */
+  onGoBack?: (() => void) | null;
   /** The details of the selected step. */
   children: ReactNode;
 }) {
@@ -115,6 +118,7 @@ export function Journey({
                   {commit ? commit.slice(0, 7) : source.branch}
                 </a>
               )}
+              {service?.every_push && <span>Every push is released</span>}
               {health && (
                 <span className="health-now">
                   <Badge tone={health.tone}>{health.label}</Badge>{" "}
@@ -172,12 +176,20 @@ export function Journey({
         </div>
       </header>
       {historical && (
-        <p className="history-context" role="status">
-          {historical}{" "}
-          <button className="link" onClick={onReturn}>
-            Return to current operation
-          </button>
-        </p>
+        <div className="history-context">
+          <p role="status">
+            {historical}{" "}
+            <button className="link" onClick={onReturn}>
+              Return to current operation
+            </button>
+          </p>
+          {onGoBack && (
+            <button onClick={onGoBack}>
+              <Undo2 size={16} />
+              Go back to this version
+            </button>
+          )}
+        </div>
       )}
       <div className="sheet" style={{ "--from": last.from } as CSSProperties}>
         <p className="lead">{sentence}</p>

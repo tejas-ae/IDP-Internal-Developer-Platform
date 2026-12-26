@@ -1,7 +1,17 @@
 import { ArrowDown, RefreshCw } from "lucide-react";
-import { dateLabel, duration, operationStatus } from "./domain";
+import { dateLabel, duration, operationStatus, versionName } from "./domain";
 import type { Operation, Service } from "./domain";
 import type { OperationPage } from "./history";
+
+/** Which version a request was about, and who asked for it. */
+function origin(o: Operation) {
+  if (o.version_of)
+    return ` · Back to ${versionName(o)}${o.trigger === "return" ? ", by itself" : ""}`;
+  const commit = o.requested_source_commit
+    ? ` · Version ${versionName(o)}`
+    : "";
+  return commit + (o.trigger === "push" ? ", after a push" : "");
+}
 
 export function OperationHistory({
   services,
@@ -98,6 +108,7 @@ export function OperationHistory({
               </strong>
               <span>
                 {dateLabel(o.accepted_at)} · Recorded interval: {duration(o)}
+                {origin(o)}
               </span>
             </span>
             <span className={"badge " + operationStatus(o).tone}>

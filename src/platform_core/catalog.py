@@ -208,6 +208,7 @@ class Catalog:
                           {SOURCE}, {EVERY_PUSH}, build.reason AS operation_build_error,
                           build.passed AS operation_tested, o.id AS operation_id, o.kind AS operation_kind,
                           o.request->>'trigger' AS operation_trigger,
+                          o.request->>'version_of' AS operation_version_of,
                           o.state AS operation_state, o.execution_step AS operation_step,
                           o.accepted_at AS operation_accepted_at, o.finished_at AS operation_finished_at,
                           o.workflow_run_id AS operation_run, o.result AS operation_result,
@@ -244,6 +245,7 @@ class Catalog:
                           {SOURCE}, {EVERY_PUSH}, build.reason AS operation_build_error,
                           build.passed AS operation_tested, o.id AS operation_id, o.kind AS operation_kind,
                           o.request->>'trigger' AS operation_trigger,
+                          o.request->>'version_of' AS operation_version_of,
                           o.state AS operation_state, o.execution_step AS operation_step
                    FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id
                    JOIN catalog.memberships m ON m.team_id = s.team_id

@@ -37,6 +37,8 @@ export function listedRequest(service: Service): Operation | null {
         workflow_run_id: null,
         requested_source_commit: null,
         build_error: service.operation_build_error ?? null,
+        trigger: service.operation_trigger ?? null,
+        version_of: service.operation_version_of ?? null,
         recorded_steps: service.operation_recorded_steps,
       }
     : null;
@@ -73,6 +75,7 @@ export function matchesRequest(operation: Operation, filter: RequestFilter) {
         "Awaiting operator",
         "Accepted",
         "Waiting to be released",
+        "Waiting to go back",
         "Waiting to be deleted",
       ].includes(label)) ||
     (filter === "attention" &&

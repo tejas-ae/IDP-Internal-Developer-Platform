@@ -460,9 +460,18 @@ button.mobile-menu {
   transform: rotate(45deg);
 }
 .history-context {
-  max-width: 80ch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: center;
+  justify-content: space-between;
   margin: -10px 0 24px;
   color: var(--ink-2);
+}
+.history-context p {
+  flex: 1 1 40ch;
+  max-width: 80ch;
+  margin: 0;
 }
 
 /* The journey: one line through six flat shapes */
@@ -1594,6 +1603,24 @@ th small {
 .form-cost {
   padding-top: 16px;
   border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.every-push {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 30px;
+  padding: 20px 0 4px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.every-push:has(:disabled) {
+  cursor: default;
+}
+.every-push small {
+  display: block;
+  max-width: 68ch;
+  margin-top: 4px;
   color: var(--ink-2);
 }
 .switch input {

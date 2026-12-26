@@ -140,6 +140,18 @@ export function apiFor(workspace: Workspace) {
         before,
       );
     },
+    /** Sending it again changes nothing, so there is no request to remember. */
+    releaseEveryPush: async (
+      id: string,
+      enabled: boolean,
+      signal: AbortSignal,
+    ) => {
+      const path = `/v1/services/${encodeURIComponent(id)}/every-push`;
+      const saved = await request(path, signal, "PUT", { enabled });
+      if (typeof saved?.enabled !== "boolean")
+        throw Error("Unsupported answer to the switch");
+      return saved.enabled as boolean;
+    },
     evidence: async (operation: Operation, signal: AbortSignal) =>
       normalizeEvidence(
         await request(
@@ -160,8 +172,8 @@ export type PendingRequest = {
   label: string;
 };
 const pendingKey = "idp.portal.pending-request";
-const servicePath =
-  "/v1/services/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
+const uuid = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
+const servicePath = "/v1/services/" + uuid;
 function validSettings(value: unknown) {
   const entries =
     value && typeof value === "object" && !Array.isArray(value)
@@ -209,10 +221,17 @@ export function validMutation(x: {
     new RegExp("^" + servicePath + "/releases$").test(x.path)
   )
     return (
-      exact(["expected_generation"]) &&
+      (exact(["expected_generation"]) ||
+        (exact(["expected_generation", "version_of"]) &&
+          new RegExp("^" + uuid + "$").test(`${b!.version_of}`))) &&
       Number.isSafeInteger(b!.expected_generation) &&
       Number(b!.expected_generation) > 0
     );
+  if (
+    x.method === "PUT" &&
+    new RegExp("^" + servicePath + "/every-push$").test(x.path)
+  )
+    return exact(["enabled"]) && typeof b!.enabled === "boolean";
   return (
     x.method === "DELETE" &&
     new RegExp("^" + servicePath + "\\?expected_generation=[1-9][0-9]*$").test(
