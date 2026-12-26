@@ -176,6 +176,22 @@ Source `fcf386c`, service `release-check`, December 26, 2026. One actual release
 
 A probe asked the public address twice a second during the whole time. It got 193 answers to 193 requests, the slowest one after 137 milliseconds. This says that nothing was refused in one release of a small service with little traffic. It is no promise for a large one. The [releases before](#second-release-in-the-third-account) were started by an operator and measured from another point, so the times are not compared. Active human time was not measured. [Report](../evidence/aws-install/portal-release-check.json)
 
+## First app of a developer
+
+Sources `9e35333` and `98252dc`, service `own-check`, December 26, 2026. One creation, three releases and one refused release of the [example app](https://github.com/tejas-ae/idp-example-app), all requested in the portal.
+
+| Interval | Seconds | Boundary |
+| --- | ---: | --- |
+| Creation until the address answers | 431 | The program starts the build through the first answer of the public address. The request had waited 84 seconds behind another one |
+| Last check, after a correction | 23 | The creation is continued through the recorded result. Hours passed in between |
+| First release | 147 | Catalog acceptance through the recorded result |
+| Second release | 141 | The same |
+| Third release | 157 | The same. The version before it now answers for 15 seconds longer |
+| Refused release | 155 | Catalog acceptance through the recorded reason. The test run waits 90 seconds for an answer |
+| Deletion | 495 | Catalog acceptance through the recorded result |
+
+A probe asked the public address twice a second. Not answered were 1 of 261 requests during the first release, 1 of 269 during the second, none of 310 during the third and none of 307 during the refused one. A release of an own app takes longer than one of the [web service that comes with the platform](#first-release-from-the-portal), because its code is tried out first. These are single runs of a small app that nobody else used. Active human time was not measured. [Report](../evidence/aws-install/own-app-check.json)
+
 ## First live removal
 
 Source `dcecd2d`, service `test-service`, December 25, 2026. One actual deletion after a confirmation in the portal, with the program killed once on purpose.

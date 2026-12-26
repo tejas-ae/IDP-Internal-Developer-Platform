@@ -61,6 +61,32 @@ If the request itself was wrong, cancel it with the button next to its name. Tha
 
 **Release** takes the newest commit of the branch and tests it in the same way. If it does not answer, the release is closed and the running version stays. If it does, the new version starts next to the old one. When it is ready, the old one keeps answering for 15 seconds, until the load balancer has moved on, and only then is asked to end. The address stays the same.
 
+## The first app on AWS
+
+On December 26, 2026 the [example app](https://github.com/tejas-ae/idp-example-app) went the whole way through the portal, with a real browser: created, released, once refused, deleted.
+
+| Step | Creation, seconds | Last release, seconds |
+| --- | ---: | ---: |
+| Build the image and try it out on GitHub | 45 | 45 |
+| Create repository, roles and workflow. A release compares them with the records | 73 | 4 |
+| Connect the publisher | 27 | |
+| Compare the image and publish it | 93 | 66 |
+| New version in Git, Argo CD starts it | 19 | 13 |
+| Load balancer, until the address answers | 174 | |
+| Compare what runs, record the result | 5 | 20 |
+
+Two things went wrong and are corrected:
+
+- **The last check refused an app that was online.** It asked Argo CD which image runs. Argo CD leaves that out here, because it may not read Pods in the whole cluster. The check now reads the Pods themselves. After this correction the creation was continued, and it was finished 23 seconds later.
+- **A release lost one request.** A probe asked the address twice a second, and 1 of 261 requests got no answer. The old version had ended before the load balancer moved on. An old version now answers for 15 seconds longer. The first release with this change still replaced a version with the old rule, and lost 1 of 269 requests at the same point. In the release after that, all 310 requests were answered.
+
+Two things were broken on purpose, both by an app that listens on `127.0.0.1`:
+
+- **A new request.** The portal said why after 149 seconds. Nothing had been created, and the request was cancelled.
+- **A release.** It was refused after its test run. The running version answered all 307 requests meanwhile.
+
+From inside the app, nothing answered: not the metadata of the machine, not the login of the cluster, not the Kubernetes API and not the internet. [Report with 12 checks](../evidence/aws-install/own-app-check.json)
+
 ## What keeps this safe
 
 | Risk | What prevents it |

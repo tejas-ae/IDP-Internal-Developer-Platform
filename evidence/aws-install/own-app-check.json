@@ -1,0 +1,255 @@
+{
+  "classification": "An app from a public repository, put online, released three times and deleted through the portal on AWS. One more release and one other request were refused, because their code did not answer in the test run",
+  "collected": "Read from the catalog, the log of the program and a probe that asked the public address twice a second",
+  "repository": "tejas-ae/idp-example-app",
+  "service_id": "e8e03f1d-d4c1-4106-841b-6567ca7ac348",
+  "create": {
+    "operation_id": "8124a385-ad1c-4d1a-b485-6aad234a5f0a",
+    "requested_at": "2026-12-26T07:21:36+00:00",
+    "finished_at": "2026-12-26T11:36:59+00:00",
+    "app_commit": "766065e7365ea1aeaf2b32dca456e4b029258ee1",
+    "platform_commit": "9e35333226c094252312424e37ef5fcd771ca0b1",
+    "test_run_id": "51915018015",
+    "publication_run_id": "51915275241",
+    "seconds_until_the_address_answered": 515,
+    "waited_behind_another_request": 84,
+    "steps": [
+      {
+        "step": "Building the commit and trying it out on GitHub",
+        "seconds": 45
+      },
+      {
+        "step": "Preparing the infrastructure and starting its workflow",
+        "seconds": 73
+      },
+      {
+        "step": "Connecting the publisher",
+        "seconds": 27
+      },
+      {
+        "step": "Building and publishing the image on GitHub",
+        "seconds": 93
+      },
+      {
+        "step": "Deploying it with Argo CD",
+        "seconds": 19
+      },
+      {
+        "step": "Creating the load balancer",
+        "seconds": 174
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 62
+      }
+    ],
+    "stopped_once": {
+      "where": "At the last check, with the app already online",
+      "why": "The check read the running image from a field that Argo CD leaves empty in this cluster",
+      "corrected_in": [
+        "d1ff011",
+        "a795d67"
+      ],
+      "steps_after_continuing": [
+        {
+          "step": "Creating the load balancer",
+          "seconds": 17
+        },
+        {
+          "step": "Checking the public address and recording the result",
+          "seconds": 5
+        }
+      ],
+      "seconds_after_continuing": 23
+    }
+  },
+  "releases": [
+    {
+      "operation_id": "a1a813c1-9178-42bf-b545-b9ff32851791",
+      "generation": 2,
+      "requested_at": "2026-12-26T11:37:52+00:00",
+      "app_commit": "828e6e20fd64f70c3f396136bb401078125ee7d8",
+      "platform_commit": "31ecfd0e84c21a119668482cff1a0eec3463077c",
+      "test_run_id": "51942254495",
+      "publication_run_id": "51942331901",
+      "seconds": 147,
+      "steps": [
+        {
+          "step": "Building the commit and trying it out on GitHub",
+          "seconds": 40
+        },
+        {
+          "step": "Checking that the service is still the one from the records",
+          "seconds": 5
+        },
+        {
+          "step": "Publishing the tested image on GitHub",
+          "seconds": 66
+        },
+        {
+          "step": "Writing the new version to Git",
+          "seconds": 3
+        },
+        {
+          "step": "Replacing the running version with Argo CD",
+          "seconds": 12
+        },
+        {
+          "step": "Checking the public address and recording the result",
+          "seconds": 7
+        }
+      ],
+      "the_version_before_waited_15_seconds": false,
+      "asked": {
+        "requests": 261,
+        "not_answered": 1,
+        "slowest_answer_ms": 1035,
+        "with_the_seconds_before_and_after": 313
+      }
+    },
+    {
+      "operation_id": "3bdee91c-38c5-4f5e-9899-88b73f4bb811",
+      "generation": 4,
+      "requested_at": "2026-12-26T11:56:33+00:00",
+      "app_commit": "da875163b98bcff4c536551df45c55844da681e0",
+      "platform_commit": "98252dcf695a5fc37f82b91d236403d3da32783c",
+      "test_run_id": "51944240672",
+      "publication_run_id": "51944334351",
+      "seconds": 141,
+      "steps": [
+        {
+          "step": "Building the commit and trying it out on GitHub",
+          "seconds": 51
+        },
+        {
+          "step": "Checking that the service is still the one from the records",
+          "seconds": 4
+        },
+        {
+          "step": "Publishing the tested image on GitHub",
+          "seconds": 51
+        },
+        {
+          "step": "Writing the new version to Git",
+          "seconds": 3
+        },
+        {
+          "step": "Replacing the running version with Argo CD",
+          "seconds": 11
+        },
+        {
+          "step": "Checking the public address and recording the result",
+          "seconds": 7
+        }
+      ],
+      "the_version_before_waited_15_seconds": false,
+      "asked": {
+        "requests": 269,
+        "not_answered": 1,
+        "slowest_answer_ms": 1045,
+        "with_the_seconds_before_and_after": 325
+      }
+    },
+    {
+      "operation_id": "dacadd57-7d50-4c3c-ad33-5024b183d255",
+      "generation": 5,
+      "requested_at": "2026-12-26T11:59:26+00:00",
+      "app_commit": "d4cf9ffed148dd67b3cb968f9a2ac7d558e8168e",
+      "platform_commit": "98252dcf695a5fc37f82b91d236403d3da32783c",
+      "test_run_id": "51944521901",
+      "publication_run_id": "51944622305",
+      "seconds": 157,
+      "steps": [
+        {
+          "step": "Building the commit and trying it out on GitHub",
+          "seconds": 45
+        },
+        {
+          "step": "Checking that the service is still the one from the records",
+          "seconds": 4
+        },
+        {
+          "step": "Publishing the tested image on GitHub",
+          "seconds": 66
+        },
+        {
+          "step": "Writing the new version to Git",
+          "seconds": 3
+        },
+        {
+          "step": "Replacing the running version with Argo CD",
+          "seconds": 10
+        },
+        {
+          "step": "Checking the public address and recording the result",
+          "seconds": 20
+        }
+      ],
+      "the_version_before_waited_15_seconds": true,
+      "asked": {
+        "requests": 310,
+        "not_answered": 0,
+        "slowest_answer_ms": 83,
+        "with_the_seconds_before_and_after": 376
+      }
+    }
+  ],
+  "refused_release": {
+    "operation_id": "ffbe4268-020b-4cac-9fb6-39110438e495",
+    "generation": 3,
+    "app_commit": "2200f689f6d45bfd61913c4f8a550b4364993274",
+    "test_run_id": "51942786228",
+    "reason": "Nothing answered on port 8080 within 90 seconds. The app has to listen on 0.0.0.0 and on the port that the variable PORT names.",
+    "seconds": 155,
+    "asked": {
+      "requests": 307,
+      "not_answered": 0,
+      "slowest_answer_ms": 118,
+      "with_the_seconds_before_and_after": 362
+    }
+  },
+  "refused_request": {
+    "operation_id": "6f38c8cf-5442-4a10-ab7a-2b3d75854ad0",
+    "test_run_id": "51914740624",
+    "reason": "Nothing answered on port 8080 within 90 seconds. The app has to listen on 0.0.0.0 and on the port that the variable PORT names.",
+    "then": "Cancelled before anything was created.",
+    "seconds_until_the_reason": 149
+  },
+  "delete": {
+    "operation_id": "e2d9a93e-6489-49b2-89a2-91cca275e968",
+    "requested_at": "2026-12-26T12:02:31+00:00",
+    "finished_at": "2026-12-26T12:10:46+00:00",
+    "seconds": 495
+  },
+  "tried_from_inside_the_app": {
+    "metadata_of_the_machine": "no answer",
+    "login_of_the_cluster": "no answer",
+    "kubernetes_api": "no answer",
+    "internet": "no answer",
+    "its_own_port": "reached",
+    "user": 10001,
+    "write_next_to_the_program": "refused, read-only",
+    "write_to_tmp": "possible",
+    "cluster_token_present": false
+  },
+  "checks": {
+    "nothing_was_created_before_the_app_answered": true,
+    "the_published_image_is_the_tested_one": true,
+    "only_this_image_ran": true,
+    "four_versions_and_four_images": true,
+    "the_page_showed_each_new_commit": true,
+    "the_app_reaches_nothing_outside": true,
+    "the_address_stayed": true,
+    "every_request_was_answered_once_the_old_version_waits": true,
+    "the_refused_release_changed_nothing": true,
+    "the_refused_request_created_nothing": true,
+    "deleted_through_the_portal": true,
+    "account_and_cluster_as_before": true
+  },
+  "limits": [
+    "One run. The times are no promise",
+    "The app is small and starts in two seconds, and nobody else used it",
+    "The creation was stopped by an error in its last check and was continued by hand after the correction, so it did not run without help"
+  ],
+  "success": true
+}

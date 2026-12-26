@@ -4,7 +4,7 @@
 
 Updated December 26, 2026.
 
-**The complete lifecycle of a service has now run on AWS: create, release, recover, delete.** One service is running in the new account, in its second release. Everything that was requested in the portal was also [deleted from the portal](SERVICE_REMOVAL.md#the-first-live-removal), with both writers refused by AWS first. Everything was built on December 25, 2026 with the [install guide](AWS_INSTALL.md). [Reports and times](../evidence/aws-install/README.md). Next are the final pictures, the recording and the other kinds of services. The earlier demonstration environment was torn down on November 29.
+**The complete lifecycle of a service has run on AWS: create, release, recover, delete. It now also works for [a developer's own code](OWN_APPS.md#the-first-app-on-aws) from a GitHub repository.** The platform was built in the new account on December 25, 2026 with the [install guide](AWS_INSTALL.md) and is still there. All eight services that were created in it have been [deleted from the portal](SERVICE_REMOVAL.md#the-first-live-removal), so none runs at the moment. [Reports and times](../evidence/aws-install/README.md). Next are the final pictures, the recording and the other kinds of services. The earlier demonstration environment was torn down on November 29.
 
 | Area | State | Evidence |
 | --- | --- | --- |
@@ -12,13 +12,14 @@ Updated December 26, 2026.
 | AWS foundations | Running in the new account since December 25 | [Rebuild](../evidence/aws-install/README.md) |
 | Service create and second release | Verified in the new account, as in the two before it | [Create](../evidence/aws-install/aws-create-check.json) · [Release](../evidence/aws-install/aws-release-check.json) |
 | Web service from a request in the portal | Created, released and deleted automatically on AWS | [Create](../evidence/aws-install/portal-request-check.json) · [Release](../evidence/aws-install/portal-release-check.json) · [Delete](../evidence/aws-install/portal-deletion-check.json) |
+| A developer's own app | Built from a public repository without access to the cloud, then created, released and deleted on AWS. The creation needed one correction | [Guide](OWN_APPS.md) · [Report](../evidence/aws-install/own-app-check.json) |
 | Developer portal | Implemented, with an [automatic health check](HEALTH_CHECK.md) | [Portal checks](../evidence/developer-portal/README.md) |
 | Writer denial | Verified live. AWS refused both writers, in running and in new sessions | [Writer check](WRITER_CHECK.md#the-first-live-check) |
 | Terraform state-lock handoff | Used live once, also across a killed program | [Lock handoff](STATE_LOCK_HANDOFF.md) |
 | Ordered service removal | Verified live with one service, one deliberate kill and a separate search for leftovers | [Service removal](SERVICE_REMOVAL.md#the-first-live-removal) |
 | Other kinds of services | Four reviewed Terraform templates behind one form. The queue has run on AWS, the other three only against a simulated account | [Service templates](SERVICE_TEMPLATES.md) · [Queue](../evidence/aws-install/queue-check.json) |
 
-The complete hosted checks pass for the source that deleted the service, `main` at `dcecd2d`, in run [51838958439](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51838958439). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
+The complete hosted checks pass for the version that released and deleted this app, `main` at `98252dc`, in run [51942794474](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/51942794474). [Every change had its own run](BUILD_LOG.md#check-every-change-on-github-and-rehearse-the-local-setup). The last run on `main` before them, [46185660973](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/actions/runs/46185660973) at `7a764a4`, had stopped on one timing-sensitive test, which is corrected.
 
 ## Checkpoints before the teardown
 

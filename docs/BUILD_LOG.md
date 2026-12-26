@@ -2346,3 +2346,17 @@ Creating and deleting worked from the portal, releasing did not. The form wanted
 **On AWS** a test service went the whole way: created, released in 97 seconds, one more release closed after its build was cancelled on purpose, deleted. A probe asked the address twice a second during the release and was always answered. [Report](../evidence/aws-install/portal-release-check.json)
 
 The same evening the owner deleted `test-new` in the portal. Everything was gone when the last search stopped, because AWS answered one of ten simultaneous questions with "too many requests". Such a question is now repeated after a pause. A change is still sent only once.
+
+## Run a developer's own app
+
+Date: December 26, 2026, America/New_York.
+
+Until now a web service was always the example that comes with the platform. Now a developer names a repository with a Dockerfile, and [their code goes online](OWN_APPS.md).
+
+**Where is foreign code built?** A Dockerfile can run anything, so the job that builds it has no secret and may not ask for an identity. A second job publishes the image and never starts it. The catalog accepts only the image that answered in the first job.
+
+**When is it built?** Before anything exists on AWS. A broken Dockerfile is the most common mistake, and a half created service the most expensive one, so the first must not lead to the second.
+
+**How is it proven to be online?** The example answers with its own version. A foreign app cannot do that. So the images of its Pods are compared, and its address has to answer.
+
+**On AWS** the last check then refused an app that was online, because it asked Argo CD for something that Argo CD does not know in this cluster. In the tests the field had been filled by hand. The check now reads the Pods, and a creation that stopped after the deployment can be continued. The first release lost one request, because a good app ends at once when it is asked to, and the load balancer needs five seconds longer. It is now asked 15 seconds later. [What happened, step by step](OWN_APPS.md#the-first-app-on-aws) · [Report](../evidence/aws-install/own-app-check.json)

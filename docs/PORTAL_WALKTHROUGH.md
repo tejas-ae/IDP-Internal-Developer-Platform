@@ -23,8 +23,8 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 | 5 | Wait about eight minutes | Overview, **Completed**, first step chosen | Every step has its own record |
 | 6 | Step **Build and test**, tab **Evidence** | The commit of the app and the image | Where the statement comes from |
 | 7 | **Services** | The card with **Healthy now** | The API asks the app itself and says when it did |
-| 8 | Change one word in the example, push it, press **Release** | The dialog | What changes and what stays |
-| 9 | Wait two minutes | Overview, generation 2, **Completed** | A new version at the same address |
+| 8 | On GitHub, open [server.mjs](https://github.com/tejas-ae/idp-example-app/blob/main/server.mjs) of the example, press the pencil, change the words **It runs.** and commit. Then press **Release** in the portal | The dialog | What changes and what stays |
+| 9 | Confirm and wait three minutes | Overview, generation 2, **Completed** | A new version at the same address |
 | 10 | **Requests**, then **Compare requests** | Both requests with their commits and images | What is different, without calling it better |
 | 11 | **Architecture**, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
 | 12 | Overview once in the light theme, and once in a narrow window | Both | The other theme and the phone layout |
