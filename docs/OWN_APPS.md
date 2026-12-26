@@ -26,7 +26,7 @@ flowchart LR
 | It fits into the memory that was chosen: 256 MB, 512 MB or 1 GB | It gets this memory for sure, and never more |
 | It answers within 90 seconds after its start | Then the start counts as failed |
 
-`APP_COMMIT` holds the commit that was built, `SERVICE_ID` and `SERVICE_GENERATION` the identity in the catalog. An app that ends on `SIGTERM` is replaced faster.
+`APP_COMMIT` holds the commit that was built, `SERVICE_ID` and `SERVICE_GENERATION` the identity in the catalog. When the platform wants an app to end, it sends `SIGTERM` and waits 15 seconds. An app that finishes its open requests in that time loses none of them.
 
 [idp-example-app](https://github.com/tejas-ae/idp-example-app) does all of this in 60 lines and explains how to try an app with the same limits on your own machine.
 
@@ -59,7 +59,7 @@ If the request itself was wrong, cancel it with the button next to its name. Tha
 
 ## Release
 
-**Release** takes the newest commit of the branch and tests it in the same way. If it does not answer, the release is closed and the running version stays. If it does, the new version starts next to the old one, and the old one ends when the new one is ready. The address stays the same.
+**Release** takes the newest commit of the branch and tests it in the same way. If it does not answer, the release is closed and the running version stays. If it does, the new version starts next to the old one. When it is ready, the old one keeps answering for 15 seconds, until the load balancer has moved on, and only then is asked to end. The address stays the same.
 
 ## What keeps this safe
 

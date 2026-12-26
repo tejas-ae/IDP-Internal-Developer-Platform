@@ -361,6 +361,10 @@ def test_an_app_gets_its_path_and_memory_and_keeps_every_restriction():
     assert new["resources"]["requests"]["memory"] == new["resources"]["limits"]["memory"] == "512Mi"
     assert {"name": "PORT", "value": "8080"} in new["env"]
     assert [m["mountPath"] for m in new["volumeMounts"]] == ["/tmp"]
+    # An app that ends at once when it is asked to still answers until the load balancer has moved on,
+    # and then has as much time again to finish what it is doing.
+    assert new["lifecycle"] == {"preStop": {"sleep": {"seconds": 15}}} and "lifecycle" not in old
+    assert "terminationGracePeriodSeconds" not in after
 
 
 @pytest.fixture

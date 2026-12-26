@@ -3,7 +3,7 @@
 import re
 from uuid import UUID
 
-from platform_core.own_app import PORT, READY_SECONDS
+from platform_core.own_app import MOVE_SECONDS, PORT, READY_SECONDS
 
 NAMESPACE = "idp-apps"
 REPOSITORY = "git://git-source.argocd.svc.cluster.local:9418/platform.git"
@@ -118,6 +118,9 @@ def own_app(deployment, app):
     container["startupProbe"] = answer | {"periodSeconds": 2, "failureThreshold": READY_SECONDS // 2}
     container["readinessProbe"] = answer | {"periodSeconds": 5}
     container["livenessProbe"] = answer | {"periodSeconds": 10, "failureThreshold": 3}
+    # The load balancer needs about five seconds to move to the new version. An app that ends as soon as
+    # it is asked to would leave requests without an answer in that time, so it is asked later.
+    container["lifecycle"] = {"preStop": {"sleep": {"seconds": MOVE_SECONDS}}}
     return deployment
 
 

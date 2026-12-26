@@ -25,6 +25,8 @@ PORT = 8080
 USER = "10001:10001"
 # How long an app may take until it answers. The cluster waits as long as the test run on GitHub.
 READY_SECONDS = 90
+# How long an old version still answers after the new one is ready. Half of the time Kubernetes gives a Pod to end.
+MOVE_SECONDS = 15
 ARCHIVE_BYTES = 1_000_000_000
 SHA256 = r"sha256:[a-f0-9]{64}"
 COMMIT = r"[a-f0-9]{40}"
