@@ -2,15 +2,32 @@
 
 from platform_core.catalog_snapshot import CatalogChanged
 
-# catalog_service_templates accepts more than one template, and catalog_portal_releases accepts a release
-# without a commit and skips a closed one. Only the definitions of these objects change, and the number
-# says where that is. Their owner and permissions stay, like everything else.
+# Three later revisions replace the definitions of these objects: catalog_service_templates accepts more than
+# one template, catalog_portal_releases accepts a release without a commit and skips a closed one, and
+# catalog_own_apps accepts the image and the proof of an app that a developer brought along. The number says
+# where the definition is. The owner and the permissions stay, like everything else.
 REVIEWED_CHANGES = {
     ("constraints", "services/services_template_check"): 0,
-    ("functions", "catalog.accept_service_change(text,text,uuid,text,text,bigint,text)"): 2,
-    ("functions", "catalog.activate_release(uuid)"): 2,
-    ("functions", "catalog.lock_current_release(uuid)"): 2,
-    ("functions", "catalog.activate_deletion(uuid,jsonb)"): 2,
+    ("constraints", "operations/operations_execution_step_check"): 0,
+    ("constraints", "endpoint_selections/endpoint_selections_profile_check"): 0,
+} | {
+    ("functions", "catalog." + signature): 2
+    for signature in (
+        "accept_service_change(text,text,uuid,text,text,bigint,text)",
+        "activate_deletion(uuid,jsonb)",
+        "activate_release(uuid)",
+        "admit_build_result(uuid,jsonb)",
+        "admit_endpoint_observation(uuid,jsonb,timestamp with time zone)",
+        "build_snapshot(uuid)",
+        "endpoint_snapshot(uuid)",
+        "git_snapshot(uuid)",
+        "lock_current_release(uuid)",
+        "release_worker_action(uuid,bigint,text,text,text,text,jsonb)",
+        "select_build_request(uuid,text,text,text,timestamp with time zone)",
+        "select_endpoint_verification(uuid,uuid,text,text)",
+        "select_release_endpoint(uuid,uuid)",
+        "worker_action(uuid,bigint,text,text,text,text,jsonb)",
+    )
 }
 
 

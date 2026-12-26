@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from dotenv import dotenv_values
 from psycopg.conninfo import make_conninfo
 
-CATALOG_REVISION = "catalog_portal_releases"
+CATALOG_REVISION = "catalog_own_apps"
 
 
 def secure_url(value: str) -> str:

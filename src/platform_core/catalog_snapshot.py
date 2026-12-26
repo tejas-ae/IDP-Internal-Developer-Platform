@@ -7,7 +7,9 @@ from psycopg import sql
 from psycopg.pq import TransactionStatus
 
 # Tables that reviewed migrations add to the retained revisions. Any other new table is refused.
-NEW_TABLES = frozenset({"state_reservation_journals", "operator_launch_journals", "terraform_executions"})
+NEW_TABLES = frozenset(
+    {"state_reservation_journals", "operator_launch_journals", "terraform_executions", "app_builds"}
+)
 
 
 class CatalogChanged(RuntimeError):
