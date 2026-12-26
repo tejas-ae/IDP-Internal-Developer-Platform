@@ -2,6 +2,8 @@
 
 Creation now has a recorded real AWS result. Later release and deletion begin with a separate request boundary: authenticate the caller, compare the service generation, record the new intent and preserve the earlier result. Acceptance is initially held. Release now has owner activation and a verified actual AWS result; deletion completion has a dedicated proof protocol while its actual AWS removal adapter remains pending. A 202 response does not mean an image was deployed or a resource was removed.
 
+Since December 26, 2026 the [program that watches the portal](SERVICE_REQUESTS.md#release-a-new-version) carries out both. A release may leave out the commit, which means the newest checked version. One that failed before it changed anything is closed, and the next change starts from the version that runs.
+
 ## Request a change
 
 Inspect the service first with `idp inspect SERVICE_UUID`. Use its exact current generation. These commands require a current team writer membership and write scope:

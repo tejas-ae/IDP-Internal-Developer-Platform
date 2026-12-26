@@ -1,4 +1,4 @@
-# From the portal to AWS: create and delete a service
+# From the portal to AWS: create, release and delete a service
 
 A developer requests a service in the portal. A small program on the operator's machine picks the request up and carries it out. The portal shows every step, and at the end what the developer can use: the address of a web service, or the names of a machine, a database, a bucket or a queue.
 
@@ -27,9 +27,9 @@ In the [checkout of the installation](AWS_INSTALL.md), signed in with `aws login
 caffeinate -is .venv/bin/python scripts/service_requests.py watch
 ```
 
-`caffeinate` keeps a Mac awake. As long as this program runs, requests are carried out one after the other without anybody typing a command. `list` shows what waits, what it would cost and what is in the way. `create NAME` and `delete NAME` carry out a single one.
+`caffeinate` keeps a Mac awake. As long as this program runs, requests are carried out one after the other without anybody typing a command. `list` shows what waits, what it would cost and what is in the way. `create NAME`, `release NAME` and `delete NAME` carry out a single one. A deletion goes first because it makes room, then a release, then a new service.
 
-On its own the watch creates and deletes only web services. Allow another kind after you have watched its first run:
+On its own the watch works only on web services. Allow another kind after you have watched its first run:
 
 ```sh
 caffeinate -is .venv/bin/python scripts/service_requests.py watch --budget 100 \
@@ -66,7 +66,41 @@ The request stops, and the watch goes on with the others. It removes nothing and
 
 A Terraform kind can continue from there: read the log, then use [`plan` and `apply`](SERVICE_TEMPLATES.md#carry-it-out) of the template command. The new plan contains only what is missing.
 
-**Do not merge into `main` while a web service is created.** GitHub builds from the head of `main`. The program looks at it again right before the build and takes a newer head once it is checked. After that moment the commit is fixed, and a merge within the next seconds stops the request. `list` shows what is at work.
+**Do not merge into `main` while a web service is created or released.** GitHub builds from the head of `main`. The program looks at it again right before the build and takes a newer head once it is checked. After that moment the commit is fixed, and a merge within the next seconds stops the request. `list` shows what is at work.
+
+## Release a new version
+
+The rocket is on every card of a web service and next to its name. Nobody has to know a commit. The dialog says what changes and what stays, and then the program starts by itself:
+
+1. It checks that the service is still the one from its records, and fixes the commit: the head of `main`, once that passed all checks.
+2. GitHub builds the image. The program accepts it only with the matching proof.
+3. The new version is written to the Git branch of this service. Argo CD starts it next to the old one, and the old one answers until the new one is ready.
+4. The public address has to answer with the new version and the running image has to be the one that was built. Only then is the release recorded.
+
+The address, the load balancer, the repository and the roles stay. A service can be released as often as needed.
+
+```mermaid
+flowchart LR
+    Ask["Release"] --> Build["GitHub builds<br/>the newest version"]
+    Build -->|failed| Closed["Release closed.<br/>The old version keeps running"]
+    Build -->|proof accepted| Git["New version<br/>in Git"]
+    Git --> Swap["Argo CD replaces<br/>the old version"]
+    Swap --> Done["Public address checked,<br/>result recorded"]
+    Swap -->|stopped| Person["A person continues<br/>the same release"]
+    Person --> Swap
+    Closed --> Ask
+```
+
+**What happens if it fails** depends on one moment, the write to Git.
+
+| When it stops | What the program does | What the developer can do |
+| --- | --- | --- |
+| Before the write, for example because the build failed | It closes the release as **Failed** and says why. The running version was never touched | Release again, or delete the service |
+| After the write | It stops at **Needs reconciliation**. `service_requests.py release NAME` continues: every step looks first at what is already there, and nothing is built twice | Wait |
+
+A request without a commit cannot go stale. If `main` moves while it waits, the newer version is released. The API still accepts a full commit, but GitHub builds only from the head of `main`. A release that names another commit is closed, with that reason.
+
+The database keeps this order, not only the program. A release can be closed only as long as nothing was written, and the next release or deletion starts from the version that really runs.
 
 ## Delete a service
 
@@ -83,7 +117,7 @@ The portal shows **Waiting to be deleted**, **Deleting** and **Deleted**. After 
 
 | Condition | If it is not true |
 | --- | --- |
-| The latest request of the service has succeeded | There is no delete button. A service that is still created, or stopped halfway, cannot be deleted yet |
+| The latest request of the service has succeeded, or it was a release that failed and changed nothing | There is no delete button. A service that is still created or released, or stopped halfway, cannot be deleted yet |
 | Somebody with write access to the team asked for it | The API refuses |
 | This installation created the service | The program leaves it alone |
 | There is a valid AWS login | The deletion waits |
@@ -113,7 +147,8 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 
 ## Limits
 
-- It creates and deletes. A release that is requested in the portal still needs the operator's own commands.
+- A release takes the newest version of `main`. Going back to an older one is not possible yet, and a new version that never becomes healthy needs a person.
+- Every web service runs the [ready-made example](../templates/python-http/app.py). It does not run your own code yet.
 - The name of a deleted service stays reserved.
 - Of the other kinds, only the queue has been created on AWS so far, with the [operator's commands](SERVICE_TEMPLATES.md#carry-it-out).
 - One request at a time, between 6 and 7 minutes for a new web service and 8 to 10 for its deletion. These are a few runs and no promise.

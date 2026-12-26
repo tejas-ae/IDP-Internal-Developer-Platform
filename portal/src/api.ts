@@ -5,11 +5,7 @@ import { normalizeArtifacts } from "./reportArtifacts";
 import { isApplication, normalizeTemplates } from "./templates";
 import type { Template } from "./templates";
 import type { Operation } from "./domain";
-import {
-  normalizeOperation,
-  normalizeService,
-  validName,
-} from "./domain";
+import { normalizeOperation, normalizeService, validName } from "./domain";
 export class ApiError extends Error {
   constructor(
     public status: number,

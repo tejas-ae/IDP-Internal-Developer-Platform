@@ -182,6 +182,11 @@ export const isChangeable = (o: Operation | null) =>
     : o?.state === "failed" && o.kind === "release";
 export const isDeleted = (o: Operation | null) =>
   o?.state === "succeeded" && o.kind === "delete";
+/** What the platform's program takes by itself, while it waits and while it is at work. */
+const changes: Record<string, [string, string]> = {
+  delete: ["Waiting to be deleted", "Deleting"],
+  release: ["Waiting to be released", "Releasing"],
+};
 export function operationStatus(o: Operation): { label: string; tone: Status } {
   if (["succeeded", "failed", "cancelled"].includes(o.state))
     return o.state === "succeeded"
@@ -192,11 +197,15 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
       : o.state === "failed"
         ? { label: "Failed", tone: "failed" }
         : { label: "Cancelled", tone: "unknown" };
-  if (o.kind === "delete" && o.execution_step !== "reconciliation_required") {
+  if (
+    changes[o.kind] &&
+    o.execution_step !== "reconciliation_required" &&
+    o.delivery_status !== "quarantined"
+  ) {
+    const [waits, works] = changes[o.kind];
     if (o.state === "running" || o.execution_step === "preparing")
-      return { label: "Deleting", tone: "active" };
-    if (o.state === "accepted" && o.delivery_status !== "quarantined")
-      return { label: "Waiting to be deleted", tone: "waiting" };
+      return { label: works, tone: "active" };
+    if (o.state === "accepted") return { label: waits, tone: "waiting" };
   }
   if (o.state === "accepted" && o.execution_step === "preparing")
     return { label: "Starting", tone: "active" };

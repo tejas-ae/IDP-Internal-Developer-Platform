@@ -21,6 +21,10 @@ export function requestSentence(
       return `This service was deleted on ${dateLabel(operation.finished_at)}. Its history stays here.`;
     case "Deleting":
       return "This service is being deleted. Its writers are blocked first, then everything goes in a fixed order. This can take a quarter of an hour.";
+    case "Releasing":
+      return "The newest version is being built and put online. The version from before answers until it is ready.";
+    case "Waiting to be released":
+      return `The release is saved and starts by itself. ${waiting(operation)}`;
     case "Waiting to be deleted":
       return `The deletion is saved. Nobody has started it yet. ${waiting(operation)}`;
     case "Failed":
@@ -42,9 +46,7 @@ export function requestSentence(
         ? `“${titles[active]}” is in progress.`
         : "The workflow is running. This view does not know the exact step.";
     case "Starting":
-      return operation.kind === "release"
-        ? "The platform has taken this release and prepares it. The rest follows by itself."
-        : "The platform has taken this request and prepares its infrastructure. The rest follows by itself.";
+      return "The platform has taken this request and prepares its infrastructure. The rest follows by itself.";
     case "Accepted":
       return `The request is saved. Nobody has started the work yet. ${waiting(operation)}`;
     default:
