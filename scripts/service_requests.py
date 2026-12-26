@@ -112,6 +112,13 @@ class PortalSession(release.Session):
         if self.releasing:
             removal.docker("stop", "-t", "5", self.releasing)
 
+    def publishing(self):
+        """The image of an own app exists already. The other job on GitHub has built and tested it."""
+        done = (
+            "Publishing the tested image" if self.journal.get("app") else "Building and publishing the image"
+        )
+        return done + " on GitHub"
+
     async def finish_version(self):
         """Tell the waiting workflow about the proof. What the catalog then records is the result."""
         client = await self.client()
@@ -291,7 +298,7 @@ def deliver(session):
     say("Connecting the publisher")
     connect_publisher(session)
     newest_source(session)
-    say("Building and publishing the image on GitHub")
+    say(session.publishing())
     snapshot, publication = session.publish()
     account = json.loads((PRIVATE / "context.json").read_text())["account_id"]
     say("Deploying it with Argo CD")
@@ -485,7 +492,7 @@ def new_version(session, request, source):
     if session.state()["state"] == "accepted":
         asyncio.run(session.dispatch_release(chosen["task_queue"]))
     if not request["written"]:
-        say("Building and publishing the image on GitHub")
+        say(session.publishing())
         session.build()
     # From here on, a stop can only be continued. Every step looks first at what is already there.
     say("Writing the new version to Git")
