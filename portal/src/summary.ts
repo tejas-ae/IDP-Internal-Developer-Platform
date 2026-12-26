@@ -33,7 +33,13 @@ export function requestSentence(
       return failed >= 0
         ? `This request stopped. “${titles[failed]}” needs attention.`
         : "This request stopped and needs attention.";
+    case "Building":
+      return "Your newest commit is being built and started once as a test. Nothing is created before it answers.";
+    case "Build failed":
+      return `${operation.requested_source_commit ? `Commit ${operation.requested_source_commit.slice(0, 7)}` : "The last commit"} was not accepted. ${operation.build_error} Push a correction, and it is built by itself.`;
     case "Cancelled":
+      if (reason?.startsWith("Cancelled "))
+        return "This request was cancelled before anything was created.";
       return reason
         ? `An operator did not approve this request: “${reason}”`
         : "This request was cancelled.";

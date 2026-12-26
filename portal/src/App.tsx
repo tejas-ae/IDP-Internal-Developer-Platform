@@ -29,6 +29,7 @@ import {
 import {
   dateLabel,
   describeSteps,
+  isCancellable,
   isChangeable,
   isDeleted,
   nodeFor,
@@ -60,6 +61,7 @@ import {
   APPLICATION,
   bundledTemplates,
   isApplication,
+  isOwnApp,
   templateTitle,
   webService,
 } from "./templates";
@@ -725,11 +727,12 @@ function WorkspaceApp({
     const owner = identity();
     setPending(!demo && owner ? pendingFor(owner) : null);
   }
+  const mayAsk = (s: Service) =>
+    demo || (!recorded && connected && mayWrite(s.team, teams));
   const mayDelete = (s: Service, latest: Operation | null) =>
-    isChangeable(latest) &&
-    (demo || (!recorded && connected && mayWrite(s.team, teams)));
+    (isChangeable(latest) || (!demo && isCancellable(latest))) && mayAsk(s);
   const mayRelease = (s: Service, latest: Operation | null) =>
-    isApplication(s.template) && mayDelete(s, latest);
+    isApplication(s.template) && isChangeable(latest) && mayAsk(s);
   function openChange(kind: "release" | "delete", s: Service) {
     select(s);
     setFormError("");
@@ -796,6 +799,12 @@ function WorkspaceApp({
           observed_at: null,
           created_at: time,
           operation_id: opId,
+          source: isOwnApp(template)
+            ? {
+                repository: `${settings.repository}`,
+                branch: `${settings.branch}`,
+              }
+            : null,
         };
         setServices((xs) => [...xs, s]);
         setOperations((xs) => [
@@ -862,8 +871,8 @@ function WorkspaceApp({
             name,
             template,
             environment: "dev",
-            // Every version of the API takes a web service in this form.
-            ...(application ? {} : { inputs: settings }),
+            // Every version of the API takes the platform's own web service in this form.
+            ...(template === APPLICATION ? {} : { inputs: settings }),
           }
         : modal === "release"
           ? { expected_generation: service?.generation }
@@ -1739,6 +1748,7 @@ function WorkspaceApp({
       {modal === "delete" && !pending && service && (
         <DeleteDialog
           service={service}
+          unstarted={!demo && isCancellable(currentOperation)}
           template={templates.find((t) => t.name === service.template)}
           demo={demo}
           busy={busy}

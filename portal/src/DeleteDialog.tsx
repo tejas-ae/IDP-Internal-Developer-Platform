@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Minus, Trash2 } from "lucide-react";
+import { Check, Minus, Trash2, X } from "lucide-react";
 import type { Service } from "./domain";
 import type { Template } from "./templates";
 import { Badge, Modal } from "./ui";
@@ -42,6 +42,7 @@ export function Lines({
 /** The last stop before something is gone. The name has to be typed, so nobody deletes by a slip. */
 export function DeleteDialog({
   service,
+  unstarted = false,
   template,
   demo,
   busy,
@@ -51,6 +52,8 @@ export function DeleteDialog({
   onDelete,
 }: {
   service: Service;
+  /** Nobody works on the request yet, so there is nothing to delete. */
+  unstarted?: boolean;
   /** A kind that only needs Terraform says itself what happens to its data. */
   template?: Template;
   demo: boolean;
@@ -61,9 +64,43 @@ export function DeleteDialog({
   onDelete: () => void;
 }) {
   const [typed, setTyped] = useState("");
-  const ready = allowed && !busy && typed === service.name;
+  const ready = allowed && !busy && (unstarted || typed === service.name);
   // The watching program starts these only when it was allowed to.
   const terraform = template?.delivery === "terraform";
+  if (unstarted)
+    return (
+      <Modal
+        title={`Cancel ${service.name}?`}
+        onClose={() => !busy && onClose()}
+      >
+        <form
+          className="confirm-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ready) onDelete();
+          }}
+        >
+          <p>
+            Nothing has been created for this request yet. It ends now, and its
+            name stays reserved.
+          </p>
+          {error && (
+            <div className="form-error" role="alert">
+              {error}
+            </div>
+          )}
+          <div className="modal-actions">
+            <button type="button" onClick={onClose} disabled={busy}>
+              Keep it
+            </button>
+            <button className="danger solid" autoFocus disabled={!ready}>
+              <X size={16} />
+              {busy ? "Sending…" : "Cancel request"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    );
   return (
     <Modal title={`Delete ${service.name}?`} onClose={() => !busy && onClose()}>
       <form

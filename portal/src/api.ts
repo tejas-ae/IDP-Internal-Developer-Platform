@@ -2,7 +2,7 @@ import { accessToken, expireSession } from "./auth";
 import { normalizeEvidence, normalizeHistory } from "./history";
 import { normalizeWorkflowEvents } from "./workflowEvents";
 import { normalizeArtifacts } from "./reportArtifacts";
-import { isApplication, normalizeTemplates } from "./templates";
+import { APPLICATION, normalizeTemplates } from "./templates";
 import type { Template } from "./templates";
 import type { Operation } from "./domain";
 import { normalizeOperation, normalizeService, validName } from "./domain";
@@ -172,7 +172,7 @@ function validSettings(value: unknown) {
         /^[a-z][a-z0-9_]{0,30}$/.test(name) &&
         (typeof v === "boolean" ||
           Number.isSafeInteger(v) ||
-          (typeof v === "string" && v.length > 0 && v.length <= 60)),
+          (typeof v === "string" && v.length > 0 && v.length <= 150)),
     )
   );
 }
@@ -191,7 +191,7 @@ export function validMutation(x: {
     return (
       typeof b?.template === "string" &&
       validName(b.template) &&
-      (isApplication(b.template)
+      (b.template === APPLICATION
         ? exact(fields)
         : exact([...fields, "inputs"]) && validSettings(b.inputs)) &&
       typeof b.name === "string" &&

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { CircleArrowUp, Pause, Play, Trash2, X } from "lucide-react";
+import { isCancellable } from "./domain";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import { currentHealth } from "./health";
 import { StepMark } from "./StepMark";
@@ -68,6 +69,9 @@ export function Journey({
   children: ReactNode;
 }) {
   const health = service && currentHealth(service);
+  const source = service?.source;
+  const commit = source && operation?.requested_source_commit;
+  const remove = isCancellable(operation) ? "Cancel" : "Delete";
   const list = useRef<HTMLOListElement>(null);
   // The details come from the side where the new step is.
   const [last, setLast] = useState({ step: selected, from: "0" });
@@ -99,6 +103,17 @@ export function Journey({
                 <span>
                   {service.team} / {service.environment}
                 </span>
+              )}
+              {source && (
+                <a
+                  className="link"
+                  href={`https://github.com/${source.repository}/${commit ? "commit" : "tree"}/${commit || source.branch}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {source.repository} at{" "}
+                  {commit ? commit.slice(0, 7) : source.branch}
+                </a>
               )}
               {health && (
                 <span className="health-now">
@@ -147,8 +162,8 @@ export function Journey({
           {onDelete && service && (
             <button
               className="icon-btn delete"
-              aria-label={`Delete ${service.name}`}
-              title={`Delete ${service.name}`}
+              aria-label={`${remove} ${service.name}`}
+              title={`${remove} ${service.name}`}
               onClick={onDelete}
             >
               <Trash2 size={18} strokeWidth={1.7} />

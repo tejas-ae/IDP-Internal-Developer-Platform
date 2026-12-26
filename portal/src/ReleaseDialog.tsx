@@ -4,6 +4,7 @@ import type { Service } from "./domain";
 import { Badge, Modal } from "./ui";
 
 const changes = ["The running container", "The version it answers with"];
+const ownChanges = ["The running container", "The commit it was built from"];
 const stays = [
   "Its address and its load balancer",
   "Its repository and its access roles",
@@ -44,12 +45,23 @@ export function ReleaseDialog({
           <Badge tone="waiting">Demo, nothing leaves this browser</Badge>
         )}
         <p>
-          The newest version that passed all checks replaces the running one. It
-          starts by itself and takes a few minutes. The old version answers
+          {service.source ? (
+            <>
+              The newest commit of <strong>{service.source.branch}</strong> in{" "}
+              {service.source.repository} is built and tested first. Only if it
+              answers, it replaces the running version.{" "}
+            </>
+          ) : (
+            "The newest version that passed all checks replaces the running one. "
+          )}
+          It starts by itself and takes a few minutes. The old version answers
           until the new one is ready.
         </p>
         <div className="confirm-lists">
-          <Lines title="Changes" items={changes} />
+          <Lines
+            title="Changes"
+            items={service.source ? ownChanges : changes}
+          />
           <Lines title="Stays" items={stays} kept />
         </div>
         {error && (

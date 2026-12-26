@@ -1,6 +1,6 @@
-import { nodeFor, project } from "./domain";
+import { nodeFor, project, visibleSteps } from "./domain";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
-import { isApplication } from "./templates";
+import { isApplication, isOwnApp } from "./templates";
 
 /** The examples began ten minutes ago, so their dates never look forgotten. */
 const start = Date.now() - 600_000;
@@ -72,6 +72,7 @@ export function advanceDemo(
       ? ["accepted", "provisioning", "complete"]
       : [
           "accepted",
+          ...(isOwnApp(template) ? ["building"] : []),
           "preparing",
           ...(operation.kind === "create" ? ["provisioning"] : []),
           "waiting_deployment",
@@ -84,7 +85,11 @@ export function advanceDemo(
   return {
     ...operation,
     execution_step: next,
-    state: finished ? "succeeded" : "running",
+    state: finished
+      ? "succeeded"
+      : next === "building"
+        ? "accepted"
+        : "running",
     delivery_status: "delivered",
     dispatch_state: "ready",
     finished_at: finished ? time : null,
@@ -99,11 +104,13 @@ export function demoStates(
   if (operation?.id === demoOperations[0].id) return demoProjection(cursor);
   const states = project(operation, template);
   if (!operation || !sentInDemo(operation)) return states;
+  // An own app is built first, so the order of the steps is not the order of their numbers.
+  const order = visibleSteps(operation.kind, template);
   const current = nodeFor(operation) ?? 0;
   return states.map((state, step) =>
     step === current
       ? state
-      : step < current || operation.finished_at
+      : order.indexOf(step) < order.indexOf(current) || operation.finished_at
         ? "complete"
         : "waiting",
   );

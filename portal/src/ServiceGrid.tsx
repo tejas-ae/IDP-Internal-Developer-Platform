@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, CircleArrowUp, Plus, Trash2 } from "lucide-react";
-import { isDeleted, operationStatus } from "./domain";
+import { isCancellable, isDeleted, operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
 import { currentHealth, healthLine } from "./health";
 import { templateTitle } from "./templates";
@@ -108,8 +108,8 @@ export function ServiceGrid({
                   {mayDelete(s, current) && (
                     <button
                       className="icon-btn delete"
-                      aria-label={`Delete ${s.name}`}
-                      title={`Delete ${s.name}`}
+                      aria-label={`${isCancellable(current) ? "Cancel" : "Delete"} ${s.name}`}
+                      title={`${isCancellable(current) ? "Cancel" : "Delete"} ${s.name}`}
                       onClick={() => onDelete(s)}
                     >
                       <Trash2 size={18} strokeWidth={1.7} />

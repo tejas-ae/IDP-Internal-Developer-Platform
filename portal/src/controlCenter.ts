@@ -36,6 +36,7 @@ export function listedRequest(service: Service): Operation | null {
         workflow_id: null,
         workflow_run_id: null,
         requested_source_commit: null,
+        build_error: service.operation_build_error ?? null,
         recorded_steps: service.operation_recorded_steps,
       }
     : null;
@@ -75,7 +76,7 @@ export function matchesRequest(operation: Operation, filter: RequestFilter) {
         "Waiting to be deleted",
       ].includes(label)) ||
     (filter === "attention" &&
-      ["Failed", "Needs reconciliation"].includes(label))
+      ["Failed", "Build failed", "Needs reconciliation"].includes(label))
   );
 }
 export function currentReferences(
@@ -90,6 +91,7 @@ export function currentReferences(
     evidence.generation === service.generation
     ? evidence.records.filter((r) =>
         [
+          "app_source",
           "requested_source",
           "executor_source",
           "application_revision",

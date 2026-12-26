@@ -5,12 +5,13 @@ import { validName } from "./domain";
 import { TemplateMark } from "./TemplateMark";
 import {
   costText,
-  isApplication,
+  isOwnApp,
   readSetting,
   readSettings,
   settingText,
   startingDraft,
   templateTitle,
+  textHint,
 } from "./templates";
 import type { Draft, Settings, Template, TemplateInput } from "./templates";
 import { Badge, Modal } from "./ui";
@@ -50,6 +51,24 @@ function SettingField({
         {field.label}
       </label>
     );
+  const wrong = readSetting(field, draft) === null;
+  if (field.type === "text")
+    return (
+      <label>
+        {field.label}
+        <input
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={200}
+          value={`${value}`}
+          placeholder={field.example && `e.g. ${field.example}`}
+          aria-invalid={wrong && value !== ""}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <small>{textHint(field)}</small>
+      </label>
+    );
   return (
     <label>
       {field.label}
@@ -67,7 +86,7 @@ function SettingField({
             inputMode="numeric"
             maxLength={7}
             value={`${value}`}
-            aria-invalid={readSetting(field, draft) === null}
+            aria-invalid={wrong}
             onChange={(e) => onChange(e.target.value)}
           />
           <small>
@@ -254,8 +273,9 @@ export function RequestDialog({
                   <dd>{template.removal}</dd>
                 </dl>
                 <p>
-                  This saves your request. Nothing is created before its exact
-                  plan has been checked.
+                  {isOwnApp(template.name)
+                    ? "This saves your request. Your app is built and tested first. Nothing is created before it answered."
+                    : "This saves your request. Nothing is created before its exact plan has been checked."}
                 </p>
               </div>
             )}

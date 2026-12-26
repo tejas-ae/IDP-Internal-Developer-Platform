@@ -10,6 +10,14 @@ const marks: Record<string, ReactNode> = {
       <path className="part" d="M23 26h.1M34 26h.1" />
     </>
   ),
+  // A piece of code in a frame.
+  "own-app": (
+    <>
+      <rect x="11" y="16" width="74" height="64" rx="8" />
+      <path d="M37 36L25 48l12 12M59 36l12 12l-12 12" />
+      <path className="part" d="M52 33l-8 30" />
+    </>
+  ),
   // A bucket, open at the top.
   "storage-bucket": (
     <>

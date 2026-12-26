@@ -1,4 +1,4 @@
-import { APPLICATION, isApplication } from "./templates";
+import { APPLICATION, isApplication, isOwnApp } from "./templates";
 
 /** The last answer of the service itself. The API asks for it, the catalog does not store it. */
 export type HealthCheck = {
@@ -7,6 +7,8 @@ export type HealthCheck = {
   since: string;
   generation: number | null;
 };
+/** Where the code of an own app comes from. */
+export type Source = { repository: string; branch: string };
 export type Service = {
   id: string;
   name: string;
@@ -28,6 +30,9 @@ export type Service = {
   operation_finished_at?: string;
   operation_delivery?: string;
   operation_recorded_steps?: number[];
+  /** Why the last build of an own app was not accepted. */
+  operation_build_error?: string;
+  source?: Source | null;
 };
 export type Operation = {
   id: string;
@@ -45,6 +50,7 @@ export type Operation = {
   workflow_id: string | null;
   workflow_run_id: string | null;
   requested_source_commit: string | null;
+  build_error?: string | null;
   /** The steps for which the catalog keeps a fact of its own. An older API does not say. */
   recorded_steps?: number[];
 };
@@ -110,10 +116,16 @@ export const stages = [
 export function visibleSteps(kind: string, template = APPLICATION): number[] {
   if (kind === "delete") return [0, 2, 5];
   if (!isApplication(template)) return kind === "create" ? [0, 2, 5] : [];
+  // Nothing is created for an own app before its code was built and answered.
+  const own = isOwnApp(template);
   return kind === "release"
-    ? [0, 1, 3, 4, 5]
+    ? own
+      ? [0, 3, 1, 4, 5]
+      : [0, 1, 3, 4, 5]
     : kind === "create"
-      ? [0, 1, 2, 3, 4, 5]
+      ? own
+        ? [0, 3, 1, 2, 4, 5]
+        : [0, 1, 2, 3, 4, 5]
       : [];
 }
 /** A kind of request that this portal does not know still has a beginning and an end. */
@@ -149,6 +161,27 @@ export function describeSteps(kind?: string, template = APPLICATION) {
               "Nothing is missing or different. Only then is the request finished.",
           },
     );
+  } else if (isOwnApp(template) && kind !== "delete") {
+    Object.assign(steps[3], {
+      title: "Build and test",
+      system: "GitHub Actions",
+      description:
+        "GitHub builds your Dockerfile and starts the app once, without any access to the cloud. It gets the same limits as later in the cluster.",
+      condition: "The app answered 200 at the path that you named.",
+    });
+    Object.assign(steps[4], {
+      title: "Start your app",
+      description:
+        "The image that was tested is published and started. The old version answers until the new one is ready.",
+      condition: "Exactly this image runs, and nothing else.",
+    });
+    if (kind === "release")
+      Object.assign(steps[1], {
+        title: "Check existing ownership",
+        system: "Release workflow",
+        description: "The release belongs to the service that is running.",
+        condition: "The release workflow is bound to the original service.",
+      });
   } else if (kind === "release")
     Object.assign(steps[1], {
       title: "Check existing ownership",
@@ -180,6 +213,12 @@ export const isChangeable = (o: Operation | null) =>
   o?.state === "succeeded"
     ? o.kind !== "delete"
     : o?.state === "failed" && o.kind === "release";
+/** A request that nobody works on yet can be taken back. Nothing exists for it. */
+export const isCancellable = (o: Operation | null) =>
+  o?.kind === "create" &&
+  o.state === "accepted" &&
+  o.execution_step === "accepted" &&
+  ["pending", "held"].includes(o.delivery_status);
 export const isDeleted = (o: Operation | null) =>
   o?.state === "succeeded" && o.kind === "delete";
 /** What the platform's program takes by itself, while it waits and while it is at work. */
@@ -197,13 +236,22 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
       : o.state === "failed"
         ? { label: "Failed", tone: "failed" }
         : { label: "Cancelled", tone: "unknown" };
+  if (o.kind === "create" && o.state === "accepted") {
+    if (o.execution_step === "building")
+      return { label: "Building", tone: "active" };
+    if (o.execution_step === "accepted" && o.build_error)
+      return { label: "Build failed", tone: "failed" };
+  }
   if (
     changes[o.kind] &&
     o.execution_step !== "reconciliation_required" &&
     o.delivery_status !== "quarantined"
   ) {
     const [waits, works] = changes[o.kind];
-    if (o.state === "running" || o.execution_step === "preparing")
+    if (
+      o.state === "running" ||
+      ["building", "preparing"].includes(o.execution_step)
+    )
       return { label: works, tone: "active" };
     if (o.state === "accepted") return { label: waits, tone: "waiting" };
   }
@@ -250,6 +298,7 @@ export function nodeFor(o: Operation): number | null {
     (
       {
         accepted: 0,
+        building: 3,
         preparing: 1,
         waiting_runner_approval: 2,
         provisioning: 2,
@@ -267,7 +316,9 @@ export function project(o: Operation | null, template = APPLICATION): Status[] {
   const index = nodeFor(o);
   if (index !== null && index !== 0) result[index] = operationStatus(o).tone;
   if (index === 0 && o.state === "accepted")
-    result[visibleSteps(o.kind, template)[1] ?? 1] = "waiting";
+    result[visibleSteps(o.kind, template)[1] ?? 1] = o.build_error
+      ? "failed"
+      : "waiting";
   // The catalog takes a result only for a plan that was approved and applied.
   if (!isApplication(template) && o.state === "succeeded")
     result[2] = "complete";
@@ -344,6 +395,15 @@ const steps = (v: unknown): number[] =>
   Array.isArray(v)
     ? v.filter((x) => Number.isInteger(x) && x >= 0 && x < stages.length)
     : [];
+function normalizeSource(v: unknown): Source | null {
+  const x = v as Source | null | undefined;
+  return x &&
+    typeof x.repository === "string" &&
+    /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(x.repository) &&
+    typeof x.branch === "string"
+    ? { repository: x.repository, branch: x.branch }
+    : null;
+}
 export function normalizeService(v: unknown): Service {
   if (!v || typeof v !== "object") throw Error("Invalid service response");
   const x = v as Record<string, unknown>;
@@ -374,6 +434,7 @@ export function normalizeService(v: unknown): Service {
     observed_at: typeof x.observed_at === "string" ? x.observed_at : null,
     created_at: x.created_at as string,
     health_check: normalizeHealthCheck(x.health_check),
+    source: normalizeSource(x.source),
     operation_recorded_steps: steps(x.operation_recorded_steps),
     ...Object.fromEntries(
       [
@@ -384,6 +445,7 @@ export function normalizeService(v: unknown): Service {
         "operation_accepted_at",
         "operation_finished_at",
         "operation_delivery",
+        "operation_build_error",
       ]
         .filter((k) => typeof x[k] === "string")
         .map((k) => [k, x[k]]),
@@ -428,6 +490,7 @@ export function normalizeOperation(v: unknown): Operation {
         "workflow_id",
         "workflow_run_id",
         "requested_source_commit",
+        "build_error",
       ].map((k) => [k, typeof x[k] === "string" ? x[k] : null]),
     ),
   } as Operation;

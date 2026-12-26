@@ -168,7 +168,7 @@ describe("Request boundary", () => {
       { size: { nested: true } },
       { "disk-gb": 20 },
       { disk_gb: 20.5 },
-      { size: "x".repeat(61) },
+      { size: "x".repeat(151) },
     ])
       expect(send({ ...machine, inputs })).toBe(false);
     expect(send({ ...machine, template: "../admin", inputs: {} })).toBe(false);

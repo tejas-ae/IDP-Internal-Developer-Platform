@@ -2,6 +2,7 @@ import { ArrowUpRight, CircleArrowUp, Trash2 } from "lucide-react";
 import {
   dateLabel,
   duration,
+  isCancellable,
   isChangeable,
   isDeleted,
   operationStatus,
@@ -98,6 +99,21 @@ export function ServiceControlCenter({
             <dd>{service.environment}</dd>
             <dt>Template</dt>
             <dd>{kind}</dd>
+            {service.source && (
+              <>
+                <dt>Your code</dt>
+                <dd>
+                  <a
+                    className="link"
+                    href={`https://github.com/${service.source.repository}/tree/${service.source.branch}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {service.source.repository}, {service.source.branch}
+                  </a>
+                </dd>
+              </>
+            )}
             <dt>Desired presence</dt>
             <dd>{service.desired_state}</dd>
             <dt>Desired generation</dt>
@@ -277,10 +293,12 @@ export function ServiceControlCenter({
           <button
             className="danger"
             onClick={onDelete}
-            disabled={!canChange || !isChangeable(current)}
+            disabled={
+              !canChange || !(isChangeable(current) || isCancellable(current))
+            }
           >
             <Trash2 size={15} />
-            Delete service
+            {isCancellable(current) ? "Cancel request" : "Delete service"}
           </button>
         </div>
       )}
@@ -290,7 +308,9 @@ export function ServiceControlCenter({
             ? "This service is deleted. Its name stays reserved."
             : isChangeable(current)
               ? "What you request here starts by itself."
-              : "The next change is possible when the latest request is finished.")}
+              : isCancellable(current)
+                ? "Nobody works on this request yet, so you can still cancel it."
+                : "The next change is possible when the latest request is finished.")}
       </p>
     </section>
   );

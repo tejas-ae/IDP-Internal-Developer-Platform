@@ -92,6 +92,7 @@ const labels: Record<string, string> = {
   acceptance: "Request acceptance",
   outcome: "Recorded outcome",
   requested_source: "Requested application revision",
+  app_source: "Commit of your app",
   executor_source: "Recorded executor source",
   application_revision: "Recorded application revision",
   image_digest: "Recorded image digest",
@@ -101,6 +102,9 @@ const labels: Record<string, string> = {
 const output = /^output_[a-z][a-z0-9_]{0,30}$/;
 const plain = (value: unknown, limit: number): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= limit;
+/** The repository of an own app is public. The link has to end at exactly the recorded commit. */
+const appCommit =
+  /^https:\/\/github\.com\/[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}\/commit\/([a-f0-9]{40})$/;
 const sourceRepo =
   "https://github.com/tejas-ae/IDP-Internal-Developer-Platform";
 export function normalizeEvidence(
@@ -165,8 +169,13 @@ export function normalizeEvidence(
       throw Error("Unsupported evidence reference");
     seen.add(key);
     const href =
-      key === "executor_source" ? `${sourceRepo}/commit/${r.value}` : null;
-    if (r.href !== href) throw Error("Unsupported evidence destination");
+      key === "executor_source"
+        ? `${sourceRepo}/commit/${r.value}`
+        : key === "app_source" && appCommit.exec(r.href ?? "")?.[1] === r.value
+          ? r.href
+          : null;
+    if (r.href !== href || (key === "app_source" && !href))
+      throw Error("Unsupported evidence destination");
     return {
       id: r.id,
       label: labels[key],
