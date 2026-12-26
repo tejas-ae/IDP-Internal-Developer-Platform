@@ -6,7 +6,7 @@ This page says when, where and how the owner takes the final pictures. They foll
 
 - The [watching program](SERVICE_REQUESTS.md#start-it), the portal API and the portal are running, and the AWS login is fresh.
 - Open `http://127.0.0.1:5173/login/` and sign in as `developer`. Pictures of the demo prove nothing about AWS, so take none of them for this story.
-- Use a browser window of about 1440 by 900 points and the dark theme, unless the list says otherwise.
+- Use a browser window of about 1440 by 900 points and the theme that the portal opens with, unless the list says otherwise.
 
 On a Mac press **Shift-Command-4**, then the **space bar**, and click the browser window. Move the pointer out of the way first.
 

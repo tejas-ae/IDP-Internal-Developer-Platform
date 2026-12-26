@@ -2,7 +2,7 @@
 
 An interactive portal for the platform API, with a home page in front of it and a [demo](../docs/PORTAL_DEMO.md) that needs neither an account nor a server. It has a request journey, step inspector, timeline, service catalog and request controls. What the demo shows is made up in the browser and proves no deployment.
 
-The first screen shows the journey of one request as a line through six flat shapes. A filled shape is recorded, a blue one is in progress and a dotted one is not established. Each shape is a button, and the details of the selected step are below it, with arrow-key tabs. [How it looks, and why](../docs/PORTAL_DESIGN.md)
+The first screen shows the journey of one request as a line through six flat shapes. A filled shape is recorded, an orange one is in progress and a dotted one is not established. Each shape is a button, and the details of the selected step are below it, with arrow-key tabs. [How it looks, and why](../docs/PORTAL_DESIGN.md)
 
 ## Run it
 
@@ -81,7 +81,7 @@ Capture timing: portal screenshots are deferred until the final walkthrough. The
 
 Use your own original screenshots; keep filename, case and bytes. Destination: **`evidence/developer-portal/screenshots/`** in the main repository. Do not include identity tokens, credentials, private catalog rows or unrelated windows.
 
-1. Open the demo in a wide browser and keep the blue strip visible. On **Overview**, select **inventory-api** and the **Provision infrastructure** node, with the inspector's **Overview** tab open. Capture the journey.
+1. Open the demo in a wide browser and keep the strip at the top visible. On **Overview**, select **inventory-api** and the **Provision infrastructure** node, with the inspector's **Overview** tab open. Capture the journey.
 2. Click **New service**, choose a kind of service, configure a demo name, continue to **Review**, and capture the review with **Demo, nothing leaves this browser** visible.
 3. Optional responsive proof: use a narrow browser, open **Architecture**, choose a step and capture its visible inspector below the map. Optional replay proof: open a finished service, choose **Watch replay**, scrub to an early line and capture its position.
 

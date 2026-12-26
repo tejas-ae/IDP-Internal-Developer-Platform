@@ -9,8 +9,8 @@ Give developers one place to request, release, and inspect a service. Give platf
 [Why this exists](#why-this-exists) · [Try the demo](#try-the-demo) · [Explore the architecture](#architecture) · [Review the evidence](#what-we-verified) · [Evaluate for your organization](#adoption-guide)
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/images/portal-light.jpg">
-  <img src="docs/images/portal-dark.jpg" alt="The demo of the developer portal: a blue strip with the speed, four numbers about all services, and one line through six icons for the six steps of a request, with the current step in blue and its details below">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/portal-dark.jpg">
+  <img src="docs/images/portal-light.jpg" alt="The demo of the developer portal on warm paper: a strip with the speed, four numbers about all services, and one line through six icons for the six steps of a request, with the current step in orange and its details below">
 </picture>
 
 *A service on its way through the demo, rendered from this source. It needs no account and creates nothing on AWS. [What the demo can do](docs/PORTAL_DEMO.md) · [How the portal looks, and why](docs/PORTAL_DESIGN.md)*
@@ -48,8 +48,8 @@ npm run dev
 Open **http://127.0.0.1:5173/** and choose **Start the demo**. You are the developer and the operator of a small platform. Request a service, watch its infrastructure appear part by part, open it and release a new version. Push a commit and let the platform do the rest, also when the new version is broken. Then delete it all again. Everything takes as long as it did in the [recorded runs on AWS](evidence/aws-install/README.md), about seven minutes for a new web service, or 60 times less if you are in a hurry. [What is real in the demo, and how to put the site online](docs/PORTAL_DEMO.md)
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/images/demo-light.jpg">
-  <img src="docs/images/demo-dark.jpg" alt="Behind the scenes of the demo: the log of the platform on the left, and next to it the parts of the infrastructure in GitHub, AWS and the cluster as they are created">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.jpg">
+  <img src="docs/images/demo-light.jpg" alt="Behind the scenes of the demo: the log of the platform on the left, and next to it the parts of the infrastructure in GitHub, AWS and the cluster as they are created">
 </picture>
 
 The other way in, **Sign in**, leads your team to its own services once a catalog is connected.
