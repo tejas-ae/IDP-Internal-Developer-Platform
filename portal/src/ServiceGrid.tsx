@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Plus, Rocket, Trash2 } from "lucide-react";
+import { ArrowRight, CircleArrowUp, Plus, Trash2 } from "lucide-react";
 import { isDeleted, operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
 import { currentHealth, healthLine } from "./health";
@@ -102,7 +102,7 @@ export function ServiceGrid({
                       title={`Release ${s.name}`}
                       onClick={() => onRelease(s)}
                     >
-                      <Rocket size={18} strokeWidth={1.7} />
+                      <CircleArrowUp size={19} strokeWidth={1.7} />
                     </button>
                   )}
                   {mayDelete(s, current) && (

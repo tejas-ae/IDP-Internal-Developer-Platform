@@ -77,6 +77,9 @@ export function TopBar({
         >
           <X size={22} strokeWidth={1.6} />
         </button>
+        <a className="navigation-item" href="/">
+          Home page
+        </a>
         {pages.map((label) => (
           <button
             key={label}

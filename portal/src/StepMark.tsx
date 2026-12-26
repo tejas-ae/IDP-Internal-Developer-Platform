@@ -1,56 +1,76 @@
 import type { ReactNode } from "react";
 import type { Status } from "./domain";
+import "./marks.css";
 
-const dots = Array.from({ length: 7 }, (_, i) => {
-  const angle = (i / 7) * Math.PI * 2 - Math.PI / 2;
-  return [48 + Math.cos(angle) * 32, 48 + Math.sin(angle) * 32] as const;
-});
-
-/** One flat shape per step, in the order of the journey. All of them fit the same 96 by 96 square. */
+/**
+ * What each step does, in the order of the journey, drawn with one line in the same square.
+ *
+ * The solid part stands for the record. The classes say which part moves while the step is at work.
+ */
 const marks: ReactNode[] = [
-  // Request accepted: a seal.
-  <circle cx="48" cy="48" r="40" />,
-  // Coordinate work: two parties that share one middle.
-  <path
-    fillRule="evenodd"
-    d="M34 21a27 27 0 1 0 0 54a27 27 0 1 0 0-54ZM62 21a27 27 0 1 0 0 54a27 27 0 1 0 0-54Z"
-  />,
-  // Provision infrastructure: foundations.
+  // Request accepted: a written request gets its seal.
   <>
-    <rect x="30" y="12" width="36" height="20" rx="4" />
-    <rect x="19" y="38" width="58" height="20" rx="4" />
-    <rect x="8" y="64" width="80" height="20" rx="4" />
+    <path d="M46 84H19a7 7 0 0 1-7-7V19a7 7 0 0 1 7-7h28l19 19v20" />
+    <path d="M47 12v19h19" />
+    <path className="write" pathLength="1" d="M25 45h26" />
+    <path className="write next" pathLength="1" d="M25 59h14" />
+    <circle className="solid stamp" cx="62" cy="71" r="13" />
   </>,
-  // Publish and promote: a package made of its layers.
+  // Coordinate work: one hands over, and nobody is asked twice.
   <>
-    <rect x="10" y="10" width="35" height="35" rx="5" />
-    <rect x="51" y="10" width="35" height="35" rx="5" />
-    <rect x="10" y="51" width="35" height="35" rx="5" />
-    <rect x="51" y="51" width="35" height="35" rx="5" />
-  </>,
-  // Reconcile workload: every part around its hub.
-  <>
-    <circle cx="48" cy="48" r="13" />
-    {dots.map(([x, y]) => (
-      <circle key={x} cx={x} cy={y} r="8.5" />
-    ))}
-  </>,
-  // Verify outcome: a lens.
-  <>
+    <path d="M32 48h6c17 0 11-25 28-25M38 48c17 0 11 25 28 25" />
     <path
-      fillRule="evenodd"
-      d="M48 8a40 40 0 1 0 0 80a40 40 0 1 0 0-80ZM48 23a25 25 0 1 1 0 50a25 25 0 1 1 0-50Z"
+      className="run"
+      pathLength="1"
+      d="M32 48h6c17 0 11-25 28-25"
+      stroke="none"
     />
-    <circle cx="48" cy="48" r="11" />
+    <path
+      className="run next"
+      pathLength="1"
+      d="M32 48h6c17 0 11 25 28 25"
+      stroke="none"
+    />
+    <circle className="solid" cx="20" cy="48" r="11" />
+    <circle className="solid" cx="77" cy="23" r="10" />
+    <circle className="solid" cx="77" cy="73" r="10" />
   </>,
+  // Provision infrastructure: one layer carries the next.
+  <>
+    <path className="layer" d="M12 65l36 19l36-19" />
+    <path className="layer next" d="M12 49l36 19l36-19" />
+    <path className="solid layer last" d="M48 12l36 19l-36 19l-36-19Z" />
+  </>,
+  // Publish and promote: the image leaves for the registry.
+  <>
+    <path d="M14 57v18a8 8 0 0 0 8 8h52a8 8 0 0 0 8-8V57" />
+    <g className="lift">
+      <path d="M48 66V38" />
+      <path className="solid" d="M48 13l20 24H28Z" />
+    </g>
+  </>,
+  // Reconcile workload: what runs is turned until it fits what Git says.
+  <>
+    <g className="turn">
+      <path d="M15 42a34 34 0 0 1 61-14M77 11v18H59" />
+      <path d="M81 54a34 34 0 0 1-61 14M19 85V67h18" />
+    </g>
+    <rect className="solid" x="37" y="37" width="22" height="22" rx="4" />
+  </>,
+  // Verify outcome: somebody looks before it counts.
+  <g className="look">
+    <circle cx="42" cy="42" r="29" />
+    <path d="M63.5 63.5L84 84" />
+    <circle className="solid" cx="42" cy="42" r="11" />
+  </g>,
 ];
 
-/** Filled is recorded, colored is in progress, dotted is not established. The words are next to it. */
+/** Solid is recorded, colored is in progress, dotted is not established. The words are next to it. */
 export function StepMark({ step, state }: { step: number; state: Status }) {
   return (
     <svg
       className={"mark " + state}
-      viewBox="0 0 96 96"
+      viewBox="9 8 80 80"
       aria-hidden="true"
       focusable="false"
     >

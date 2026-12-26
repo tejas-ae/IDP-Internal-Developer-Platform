@@ -1,4 +1,4 @@
-import { ArrowUpRight, Rocket, Trash2 } from "lucide-react";
+import { ArrowUpRight, CircleArrowUp, Trash2 } from "lucide-react";
 import {
   dateLabel,
   duration,
@@ -270,7 +270,7 @@ export function ServiceControlCenter({
               onClick={onRelease}
               disabled={!canChange || !isChangeable(current)}
             >
-              <Rocket size={15} />
+              <CircleArrowUp size={16} />
               Release newest version
             </button>
           )}

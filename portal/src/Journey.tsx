@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { Pause, Play, Rocket, Trash2, X } from "lucide-react";
+import { CircleArrowUp, Pause, Play, Trash2, X } from "lucide-react";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
 import { currentHealth } from "./health";
 import { StepMark } from "./StepMark";
@@ -69,6 +69,10 @@ export function Journey({
 }) {
   const health = service && currentHealth(service);
   const list = useRef<HTMLOListElement>(null);
+  // The details come from the side where the new step is.
+  const [last, setLast] = useState({ step: selected, from: "0" });
+  if (last.step !== selected)
+    setLast({ step: selected, from: selected > last.step ? "22px" : "-22px" });
   useEffect(() => {
     // On a narrow screen the steps scroll sideways. Keep the selected one in view without moving the page.
     const row = list.current;
@@ -137,7 +141,7 @@ export function Journey({
               title={`Release ${service.name}`}
               onClick={onRelease}
             >
-              <Rocket size={18} strokeWidth={1.7} />
+              <CircleArrowUp size={19} strokeWidth={1.7} />
             </button>
           )}
           {onDelete && service && (
@@ -160,7 +164,7 @@ export function Journey({
           </button>
         </p>
       )}
-      <div className="sheet">
+      <div className="sheet" style={{ "--from": last.from } as CSSProperties}>
         <p className="lead">{sentence}</p>
         {replay?.open && (
           <div className="replay">
@@ -189,9 +193,21 @@ export function Journey({
           </div>
         )}
         <ol
+          // Another request draws its own line.
+          key={operation?.id ?? "none"}
           className="steps"
           ref={list}
           aria-label="Interactive request journey"
+          onKeyDown={(event) => {
+            const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+            const next = visible[visible.indexOf(selected) + (by ?? 0)];
+            if (!by || next === undefined) return;
+            event.preventDefault();
+            onStep(next);
+            event.currentTarget
+              .querySelectorAll("button")
+              [visible.indexOf(next)]?.focus();
+          }}
           style={
             {
               "--count": visible.length,
@@ -205,12 +221,14 @@ export function Journey({
               className={
                 order < visible.length - 1
                   ? "line-" +
-                    lineBetween(states[step], states[visible[order + 1]])
+                    lineBetween(states[step], states[visible[order + 1]]) +
+                    (states[visible[order + 1]] === "active" ? " flow" : "")
                   : undefined
               }
+              style={{ "--order": order } as CSSProperties}
             >
               <button
-                className="step"
+                className="step tap"
                 aria-pressed={selected === step}
                 onClick={() => onStep(step)}
               >

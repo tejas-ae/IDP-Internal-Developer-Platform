@@ -1,50 +1,49 @@
 import type { ReactNode } from "react";
 
-/** One flat shape for each kind of service, in the same 96 by 96 square as the steps. */
+/** One line drawing for each kind of service, in the same 96 by 96 square as the steps. */
 const marks: Record<string, ReactNode> = {
   // A browser window.
   "python-http": (
-    <path
-      fillRule="evenodd"
-      d="M20 12h56a11 11 0 0 1 11 11v50a11 11 0 0 1-11 11H20A11 11 0 0 1 9 73V23a11 11 0 0 1 11-11ZM9 34v6h78v-6ZM22 19a4 4 0 1 0 0 8a4 4 0 1 0 0-8ZM36 19a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z"
-    />
+    <>
+      <rect x="11" y="16" width="74" height="64" rx="8" />
+      <path d="M11 36h74" />
+      <path className="part" d="M23 26h.1M34 26h.1" />
+    </>
   ),
-  // A bucket and its lid.
+  // A bucket, open at the top.
   "storage-bucket": (
     <>
-      <ellipse cx="48" cy="19" rx="39" ry="11" />
-      <path d="M9 32c10 11 68 11 78 0l-8 46c-1 6-15 10-31 10s-30-4-31-10Z" />
+      <path d="M13 26l8 51c1 6 13 9 27 9s26-3 27-9l8-51" />
+      <ellipse className="part" cx="48" cy="24" rx="35" ry="11" />
     </>
   ),
   // Two messages wait, the next one leaves.
   "message-queue": (
     <>
-      <rect x="6" y="31" width="22" height="34" rx="6" />
-      <rect x="35" y="31" width="22" height="34" rx="6" />
-      <path d="M64 35a4 4 0 0 1 6-3l20 13a4 4 0 0 1 0 6L70 64a4 4 0 0 1-6-3Z" />
+      <rect x="9" y="31" width="17" height="34" rx="4" />
+      <rect x="36" y="31" width="17" height="34" rx="4" />
+      <path className="part" d="M63 48h24M77 37l11 11l-11 11" />
     </>
   ),
   // A screen with a prompt.
   "virtual-machine": (
     <>
-      <path
-        fillRule="evenodd"
-        d="M19 11h58a11 11 0 0 1 11 11v38a11 11 0 0 1-11 11H19A11 11 0 0 1 8 60V22a11 11 0 0 1 11-11ZM27 28l-5 5l8 8l-8 8l5 5l13-13ZM46 49v6h24v-6Z"
-      />
-      <rect x="28" y="79" width="40" height="8" rx="4" />
+      <rect x="10" y="13" width="76" height="54" rx="8" />
+      <path d="M33 84h30M48 67v17" />
+      <path className="part" d="M26 30l11 10l-11 10M46 51h15" />
     </>
   ),
   // The usual sign for a database.
   "postgres-database": (
     <>
-      <ellipse cx="48" cy="18" rx="37" ry="11" />
-      <path d="M11 29c8 12 66 12 74 0v18c-8 12-66 12-74 0Z" />
-      <path d="M11 57c8 12 66 12 74 0v18c0 7-17 12-37 12S11 82 11 75Z" />
+      <ellipse className="part" cx="48" cy="22" rx="35" ry="11" />
+      <path d="M13 22v52c0 7 15 12 35 12s35-5 35-12V22" />
+      <path d="M13 48c0 7 15 12 35 12s35-5 35-12" />
     </>
   ),
 };
 // A new kind works without a drawing.
-const other = <path d="M48 7l36 20.500v41L48 89L12 68.500v-41Z" />;
+const other = <path d="M48 11l33 19v37L48 86L15 67V30Z" />;
 
 export function TemplateMark({ name }: { name: string }) {
   return (

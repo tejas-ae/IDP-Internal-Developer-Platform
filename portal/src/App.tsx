@@ -30,6 +30,7 @@ import {
   dateLabel,
   describeSteps,
   isChangeable,
+  isDeleted,
   nodeFor,
   operationStatus,
   project,
@@ -1107,28 +1108,38 @@ function WorkspaceApp({
   );
   const count = (filter: RequestFilter) =>
     observedRequests.filter((o) => matchesRequest(o, filter)).length;
+  const existing = services.filter(
+    (s) => !isDeleted(requests.find((o) => o.service_id === s.id) ?? null),
+  );
+  const gone = services.length - existing.length;
   const numbers: {
     value: number;
     label: string;
     note: string;
+    /** Something that somebody should look at. */
+    alarm?: boolean;
     onOpen: () => void;
   }[] = [
     {
-      value: services.length,
-      label: services.length === 1 ? "Service" : "Services",
-      note: demo ? "Examples in this demo" : "On this catalog page",
+      value: existing.length,
+      label: existing.length === 1 ? "Service" : "Services",
+      note: gone
+        ? `${gone} deleted, still in the history`
+        : demo
+          ? "Examples in this demo"
+          : "None deleted so far",
       onOpen: () => go("Services"),
     },
     {
-      value: services.filter(seemsHealthy).length,
+      value: existing.filter(seemsHealthy).length,
       label: "Healthy",
-      note: "Asked just now where possible, recorded otherwise",
+      note: "Asked just now where possible",
       onOpen: () => go("Services"),
     },
     {
       value: count("operator"),
       label: "Waiting to start",
-      note: "Saved, but nobody has started the work",
+      note: "Saved, and not started yet",
       onOpen: () => {
         setRequestFilter("operator");
         go("Requests");
@@ -1138,6 +1149,7 @@ function WorkspaceApp({
       value: count("attention"),
       label: count("attention") === 1 ? "Needs attention" : "Need attention",
       note: "Failed or unclear results",
+      alarm: true,
       onOpen: () => {
         setRequestFilter("attention");
         go("Requests");
@@ -1182,6 +1194,21 @@ function WorkspaceApp({
         onNew={openForm}
       />
       <main id="main" key={contentPage ?? "linked"}>
+        {contentPage === "Overview" && services.length > 0 && (
+          <div className="numbers" role="group" aria-label="All services">
+            {numbers.map((n) => (
+              <button
+                key={n.label}
+                className={n.alarm && n.value ? "calls" : undefined}
+                onClick={n.onOpen}
+              >
+                <strong key={n.value}>{n.value}</strong>
+                <span>{n.label}</span>
+                <small>{n.note}</small>
+              </button>
+            ))}
+          </div>
+        )}
         {contentPage === "Overview" ? (
           <Journey
             service={service}
@@ -1329,15 +1356,6 @@ function WorkspaceApp({
           )}
           {contentPage === "Overview" && (
             <>
-              <div className="numbers">
-                {numbers.map((n) => (
-                  <button key={n.label} onClick={n.onOpen}>
-                    <strong>{n.value}</strong>
-                    <span>{n.label}</span>
-                    <small>{n.note}</small>
-                  </button>
-                ))}
-              </div>
               <div className="split">
                 {renderTimeline(false)}
                 <section className="panel requests-panel">

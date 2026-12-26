@@ -1,0 +1,189 @@
+/* The marks of the steps. Both the portal and the home page use them. */
+.mark {
+  display: block;
+  width: var(--mark);
+  height: var(--mark);
+  overflow: visible;
+  color: var(--ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: color 0.35s ease;
+}
+.mark :is(path, circle, rect, g) {
+  transform-box: view-box;
+  transform-origin: 48px 48px;
+}
+.mark .solid {
+  fill: currentColor;
+  transition: fill 0.35s ease;
+}
+.mark .run {
+  opacity: 0;
+  stroke: currentColor;
+  stroke-width: 7.5;
+}
+.mark.active {
+  color: var(--active);
+  filter: drop-shadow(
+    0 0 var(--glow-wide) color-mix(in srgb, var(--active) 70%, transparent)
+  );
+}
+.mark.failed {
+  color: var(--crit);
+}
+.mark:is(.waiting, .unknown) {
+  color: var(--ink-3);
+}
+.mark:is(.waiting, .unknown) .solid {
+  fill: transparent;
+}
+.mark.unknown {
+  stroke-width: 3.6;
+  stroke-dasharray: 0.1 7.6;
+}
+/* These two lines are measured in parts of their own length. */
+.mark.unknown .write {
+  stroke-dasharray: 0.004 0.32;
+}
+.mark.unknown .write.next {
+  stroke-dasharray: 0.004 0.62;
+}
+
+/* A mark moves while its step is at work, or while somebody points at it. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .write {
+    stroke-dasharray: 1;
+    animation: write 2.4s ease-in-out infinite;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .write.next {
+    animation-name: write-next;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .stamp {
+    transform-origin: 62px 71px;
+    animation: stamp 2.4s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .run {
+    stroke-dasharray: 0.001 2;
+    animation: run 1.5s ease-in-out infinite;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .run.next {
+    animation-delay: 0.75s;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .layer {
+    animation: layer 2.4s ease-in-out infinite;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .layer.next {
+    animation-delay: 0.16s;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .layer.last {
+    animation-delay: 0.32s;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .lift {
+    animation: lift 1.7s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .turn {
+    animation: turn 2.6s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  }
+  :is(.mark.active, .tap:is(:hover, :focus-visible) .mark) .look {
+    animation: look 3s ease-in-out infinite;
+  }
+}
+@keyframes write {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  22%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes write-next {
+  0%,
+  22% {
+    stroke-dashoffset: 1;
+  }
+  36%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes stamp {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  54%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes run {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+  20%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes layer {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-7px);
+  }
+  60% {
+    transform: translateY(0);
+  }
+}
+@keyframes lift {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  30%,
+  62% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-15px);
+  }
+}
+@keyframes turn {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes look {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translate(6px, -4px);
+  }
+  50% {
+    transform: translate(3px, 6px);
+  }
+  75% {
+    transform: translate(-6px, 1px);
+  }
+}

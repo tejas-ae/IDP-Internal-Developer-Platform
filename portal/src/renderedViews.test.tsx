@@ -110,6 +110,19 @@ describe("Rendered view boundaries and document identity", () => {
       expect(html).toContain(`<h2>${title}</h2>`);
     },
   );
+  it("starts with the numbers of all services and has a way back to the home page", () => {
+    const html = render({
+      workspace: "local",
+      mode: "demo",
+      page: "Overview",
+      service: demoServices[0].id,
+    });
+    expect(html.indexOf('class="numbers"')).toBeLessThan(html.indexOf("<h1"));
+    expect(html).toMatch(/<strong>5<\/strong><span>Services<\/span>/);
+    // Something that needs a person stands out. A zero does not.
+    expect(html).toMatch(/class="calls"><strong>1<\/strong><span>Needs/);
+    expect(html).toContain('<a class="navigation-item" href="/">Home page</a>');
+  });
   it("shows a finished machine with three steps and what its owner can use", () => {
     const html = render({
       workspace: "local",
@@ -117,7 +130,7 @@ describe("Rendered view boundaries and document identity", () => {
       page: "Overview",
       service: demoServices[4].id,
     });
-    expect(html.split('class="step"').length - 1).toBe(3);
+    expect(html.split('class="step tap"').length - 1).toBe(3);
     expect(html).toContain('<span class="step-number">Step 3</span>');
     expect(html).toContain("What you can use");
     expect(html).toContain("Private address");

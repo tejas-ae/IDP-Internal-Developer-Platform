@@ -1,4 +1,4 @@
-import { Rocket } from "lucide-react";
+import { CircleArrowUp } from "lucide-react";
 import { Lines } from "./DeleteDialog";
 import type { Service } from "./domain";
 import { Badge, Modal } from "./ui";
@@ -62,7 +62,7 @@ export function ReleaseDialog({
             Cancel
           </button>
           <button className="primary" autoFocus disabled={busy || !allowed}>
-            <Rocket size={16} />
+            <CircleArrowUp size={17} />
             {busy ? "Sending…" : "Release newest version"}
           </button>
         </div>
