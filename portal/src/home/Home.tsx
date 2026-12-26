@@ -134,8 +134,9 @@ export default function Home() {
               <br />A running service out.
             </h1>
             <p>
-              A free developer platform for your own AWS account. It builds each
-              service, checks the result and keeps a record of every step.
+              A free developer platform for your own AWS account. It builds your
+              app from GitHub, checks the result and keeps a record of every
+              step.
             </p>
             <div className="actions">
               <a className="action" href={portalPath}>
@@ -189,6 +190,14 @@ export default function Home() {
             </div>
           </div>
           <div className="pair">
+            <div>
+              <h3>It runs your own code</h3>
+              <p>
+                Name a GitHub repository with a Dockerfile. The app is built and
+                tried out where it cannot reach AWS. Nothing is created before
+                it has answered.
+              </p>
+            </div>
             <div>
               <h3>Nobody types a command</h3>
               <p>
