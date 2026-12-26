@@ -136,6 +136,22 @@ Two things were broken on purpose, both by an app that listens on `127.0.0.1`:
 
 From inside the app, nothing answered: not the metadata of the machine, not the login of the cluster, not the Kubernetes API and not the internet. [Report with 12 checks](../evidence/aws-install/own-app-check.json)
 
+## The first pushes on AWS
+
+On December 26, 2026 a second test service followed a branch of the [example app](https://github.com/tejas-ae/idp-example-app). Its creation was the first one of an own app that ran from the request to the result without any help, in 7 minutes and 49 seconds. Then the switch was used, and nobody pressed **Release** any more.
+
+| What was pushed | What happened | Time from the push |
+| --- | --- | ---: |
+| A new headline | Online by itself | 3 min 31 s |
+| A version that answers 500, but only inside a cluster | It passed its test run, was started, and was taken back. The good version was recorded as online again | 5 min 23 s |
+| The correction | Online by itself | 3 min 31 s |
+
+Up to a minute of that is the time until the program looks at the branch again. The broken version had two minutes to become healthy. After that, the way back took 34 seconds.
+
+Then a person chose the first version in the history. It was back after 47 seconds, without a build. The newest push was not released again.
+
+A probe asked the address twice a second the whole time. **All 1,309 requests during these five changes were answered, and none of them by the broken version.** For six to eight seconds of a change, the old and the new version answered in turn. [Report with 15 checks](../evidence/aws-install/push-check.json)
+
 ## What keeps this safe
 
 | Risk | What prevents it |
@@ -161,6 +177,7 @@ An app does not tell which version it is, so the platform does not ask. The [web
 - One container, one port, HTTP. No database comes with it, but the [database template](SERVICE_TEMPLATES.md) can create one next to it.
 - Secrets cannot be passed to the app yet.
 - A build costs two to four minutes of the GitHub Actions quota, also for each push that is released by itself.
+- For a few seconds of every change, both versions answer. A new one has to get along with the one before it.
 - Going back changes the code, not the data. An older version has to understand what a newer one has stored.
 
 [Rules](../src/platform_core/own_app.py) · [Build job](../scripts/build_own_app.py) · [Catalog](../migrations/versions/catalog_own_apps.py) · [Pushes and the way back](../migrations/versions/catalog_automatic_releases.py) · [Tests of the job](../tests/test_own_app_build.py) · [Tests of the catalog](../tests/test_own_app_catalog.py) · [Tests of the way back](../tests/test_automatic_releases.py)

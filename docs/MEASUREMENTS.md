@@ -192,6 +192,22 @@ Sources `9e35333` and `98252dc`, service `own-check`, December 26, 2026. One cre
 
 A probe asked the public address twice a second. Not answered were 1 of 261 requests during the first release, 1 of 269 during the second, none of 310 during the third and none of 307 during the refused one. A release of an own app takes longer than one of the [web service that comes with the platform](#first-release-from-the-portal), because its code is tried out first. These are single runs of a small app that nobody else used. Active human time was not measured. [Report](../evidence/aws-install/own-app-check.json)
 
+## First pushes that were released by themselves
+
+Source `7b0d6e5`, service `push-check`, December 26, 2026. The [example app](https://github.com/tejas-ae/idp-example-app) followed a branch of its repository. Three pushes, one way back by itself and one by hand.
+
+| Interval | Seconds | Boundary |
+| --- | ---: | --- |
+| Creation, without any help | 469 | Catalog acceptance through the recorded result |
+| Good push | 211 | `git push` through the recorded result. The program looks at the branch once a minute |
+| Broken push until it is taken back | 289 | `git push` through the closed release. Kubernetes waits two minutes for a healthy version |
+| Way back, by itself | 34 | Catalog acceptance through the recorded result |
+| Correction | 211 | `git push` through the recorded result |
+| Way back, by hand | 47 | Catalog acceptance through the recorded result |
+| Deletion | 505 | Catalog acceptance through the recorded result |
+
+A probe asked the public address twice a second. All 1,309 requests between the acceptance and the result of these five changes were answered, the slowest after 1,046 milliseconds. These are single runs of a small app that starts in two seconds and that nobody else used. Active human time was not measured. [Report](../evidence/aws-install/push-check.json)
+
 ## First live removal
 
 Source `dcecd2d`, service `test-service`, December 25, 2026. One actual deletion after a confirmation in the portal, with the program killed once on purpose.

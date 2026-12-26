@@ -1,0 +1,304 @@
+{
+  "classification": "An own app on AWS whose pushes were released by themselves. One version was broken inside the cluster only and was taken back by the platform, and one earlier version came back by hand",
+  "collected": "Read from the catalog, the log of the program and a probe that asked the public address twice a second",
+  "repository": "tejas-ae/idp-example-app",
+  "service_id": "352fe124-fe9f-427f-ae9f-228cb5e1ad70",
+  "create": {
+    "operation_id": "dd492a0b-871f-45c3-9ce1-236fc2eb3d69",
+    "requested_at": "2026-12-26T14:48:39+00:00",
+    "finished_at": "2026-12-26T14:56:28+00:00",
+    "app_commit": "d4cf9ffed148dd67b3cb968f9a2ac7d558e8168e",
+    "seconds": 469,
+    "steps": [
+      {
+        "step": "Build the commit and try it out on GitHub",
+        "seconds": 46
+      },
+      {
+        "step": "Preparing the infrastructure and starting its workflow",
+        "seconds": 80
+      },
+      {
+        "step": "Connecting the publisher",
+        "seconds": 29
+      },
+      {
+        "step": "Publishing the tested image on GitHub",
+        "seconds": 82
+      },
+      {
+        "step": "Deploying it with Argo CD",
+        "seconds": 26
+      },
+      {
+        "step": "Creating the load balancer",
+        "seconds": 180
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 5
+      }
+    ]
+  },
+  "good_push": {
+    "operation_id": "9d93acd6-4420-4fc0-8c33-13cb58f24e17",
+    "generation": 2,
+    "asked_for_by": "a push",
+    "requested_at": "2026-12-26T14:57:52+00:00",
+    "app_commit": "7ab3024cb83f3a39d73bbb27bf0e76b346d8b076",
+    "seconds": 161,
+    "steps": [
+      {
+        "step": "See that a release can start",
+        "seconds": 14
+      },
+      {
+        "step": "Build the commit and try it out on GitHub",
+        "seconds": 40
+      },
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Publishing the tested image on GitHub",
+        "seconds": 66
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 3
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 19
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 20
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 320,
+      "not_answered": 0,
+      "slowest_answer_ms": 134,
+      "versions_seen": [
+        "7ab3024",
+        "d4cf9ff"
+      ]
+    },
+    "seconds_from_the_push_to_the_request": 50,
+    "test_run_id": "51964623865",
+    "publication_run_id": "51964705878"
+  },
+  "broken_push": {
+    "operation_id": "498e3d04-4cbc-4c14-9938-54f342ccc5e3",
+    "generation": 3,
+    "asked_for_by": "a push",
+    "requested_at": "2026-12-26T15:01:50+00:00",
+    "app_commit": "9c4c22ef662273b3bcf5c47d8a4515a05c19a3ff",
+    "seconds": 254,
+    "steps": [
+      {
+        "step": "See that a release can start",
+        "seconds": 13
+      },
+      {
+        "step": "Build the commit and try it out on GitHub",
+        "seconds": 40
+      },
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 4
+      },
+      {
+        "step": "Publishing the tested image on GitHub",
+        "seconds": 66
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 4
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 132
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 503,
+      "not_answered": 0,
+      "slowest_answer_ms": 1046,
+      "versions_seen": [
+        "7ab3024"
+      ]
+    },
+    "seconds_from_the_push_to_the_request": 34,
+    "test_run_id": "51965099835",
+    "publication_run_id": "51965186768",
+    "passed_its_test_run": true,
+    "reason": "GET /healthz answered 500 in the cluster. It has to answer 200."
+  },
+  "way_back": {
+    "operation_id": "07e3748d-2675-4681-b3c3-9b1d4c53078b",
+    "generation": 4,
+    "asked_for_by": "the platform",
+    "requested_at": "2026-12-26T15:06:04+00:00",
+    "app_commit": "7ab3024cb83f3a39d73bbb27bf0e76b346d8b076",
+    "seconds": 34,
+    "steps": [
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 4
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 18
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 7
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 66,
+      "not_answered": 0,
+      "slowest_answer_ms": 1041,
+      "versions_seen": [
+        "7ab3024"
+      ]
+    },
+    "brought_back": "7ab3024cb83f3a39d73bbb27bf0e76b346d8b076"
+  },
+  "seconds_from_the_broken_push_until_the_good_version_was_recorded_again": 323,
+  "corrected_push": {
+    "operation_id": "fe3ce944-d829-46e4-888e-a4aab62b4c18",
+    "generation": 5,
+    "asked_for_by": "a push",
+    "requested_at": "2026-12-26T15:09:56+00:00",
+    "app_commit": "514cb78656c3daea7d3a8a4877fc4e1e17ec4764",
+    "seconds": 165,
+    "steps": [
+      {
+        "step": "See that a release can start",
+        "seconds": 12
+      },
+      {
+        "step": "Build the commit and try it out on GitHub",
+        "seconds": 46
+      },
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Publishing the tested image on GitHub",
+        "seconds": 66
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 3
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 19
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 20
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 327,
+      "not_answered": 0,
+      "slowest_answer_ms": 1046,
+      "versions_seen": [
+        "514cb78",
+        "7ab3024"
+      ]
+    },
+    "seconds_from_the_push_to_the_request": 46,
+    "test_run_id": "51966062359",
+    "publication_run_id": "51966170298"
+  },
+  "earlier_version_by_hand": {
+    "operation_id": "1660b8c5-7c89-4abf-a715-d8ed1a56d62b",
+    "generation": 6,
+    "asked_for_by": "a person in the portal",
+    "requested_at": "2026-12-26T15:13:34+00:00",
+    "app_commit": "d4cf9ffed148dd67b3cb968f9a2ac7d558e8168e",
+    "seconds": 47,
+    "steps": [
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 3
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 20
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 20
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 93,
+      "not_answered": 0,
+      "slowest_answer_ms": 83,
+      "versions_seen": [
+        "514cb78",
+        "d4cf9ff"
+      ]
+    }
+  },
+  "minutes_without_another_try": {
+    "after_the_way_back": 2.5,
+    "after_going_back_by_hand": 2.3
+  },
+  "delete": {
+    "operation_id": "ba5820d3-6fb0-46a9-a0cf-b83b3a047e32",
+    "requested_at": "2026-12-26T15:16:37+00:00",
+    "finished_at": "2026-12-26T15:25:02+00:00",
+    "seconds": 505
+  },
+  "asked_during_the_five_changes": {
+    "requests": 1309,
+    "not_answered": 0,
+    "slowest_answer_ms": 1046
+  },
+  "seconds_from_the_push_to_the_recorded_result": {
+    "good_push": 211,
+    "broken_push_until_taken_back": 289,
+    "corrected_push": 211
+  },
+  "checks": {
+    "created_from_start_to_end_without_help": true,
+    "every_push_became_exactly_one_release": true,
+    "the_broken_version_had_passed_its_test_run": true,
+    "it_was_taken_back_with_its_reason": true,
+    "nobody_was_sent_to_the_broken_version": true,
+    "the_way_back_built_nothing": true,
+    "exactly_the_image_from_before_came_back": true,
+    "each_way_has_its_own_commit_in_git": true,
+    "only_this_image_ran": true,
+    "every_request_was_answered": true,
+    "a_push_that_was_taken_back_is_not_tried_again": true,
+    "the_choice_of_a_person_stays": true,
+    "the_address_stayed": true,
+    "deleted_through_the_portal": true,
+    "account_and_cluster_as_before": true
+  },
+  "limits": [
+    "One run. The times are no promise",
+    "The app is small and starts in two seconds, and nobody else used it",
+    "The broken version answered 500 at its health path on purpose, and only inside a cluster. Other ways to fail were tried with stand-ins only"
+  ],
+  "success": true
+}

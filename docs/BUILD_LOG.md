@@ -2360,3 +2360,21 @@ Until now a web service was always the example that comes with the platform. Now
 **How is it proven to be online?** The example answers with its own version. A foreign app cannot do that. So the images of its Pods are compared, and its address has to answer.
 
 **On AWS** the last check then refused an app that was online, because it asked Argo CD for something that Argo CD does not know in this cluster. In the tests the field had been filled by hand. The check now reads the Pods, and a creation that stopped after the deployment can be continued. The first release lost one request, because a good app ends at once when it is asked to, and the load balancer needs five seconds longer. It is now asked 15 seconds later. [What happened, step by step](OWN_APPS.md#the-first-app-on-aws) · [Report](../evidence/aws-install/own-app-check.json)
+
+## Release every push, and go back when a version is not healthy
+
+Date: December 26, 2026, America/New_York.
+
+Every new version still needed a click, and one that passed its test run but failed in the cluster waited for a person. Now [a push is enough](OWN_APPS.md#release-every-push), and a bad version is taken back.
+
+**How is a push noticed?** The program does not wait for a message from GitHub. It compares the branch with the last commit that it built, once a minute. It has no public address, and a message that comes while the laptop sleeps would be lost. Two facts that are compared cannot be lost.
+
+**What is a new push?** Not a difference between the branch and the running version. After going back they differ for good, and the bad commit would be released again and again. Each commit gets one try.
+
+**How does it go back?** With a release of its own, not with an undo. The image is the one from before, and the commit in Git and the proof are new. So the history has no hole, and the next release or a deletion needs no special case. The failed release is closed in the transaction that asks for the way back.
+
+**When does it go back?** Only if the cluster started the version and it did not become healthy. A cluster that does not answer says nothing about the version, and then a person decides, as before.
+
+**A mistake that a test found.** Two services of one team can follow the same branch. The key of the second request was the same as the first one, so it was never released, without any error. The service is part of the key now.
+
+**On AWS** an app was created without help, two pushes went online by themselves, and a version that answers 500 only inside a cluster was taken back. Its reason stood in the portal, and nobody was ever sent to it. [What happened, with the times](OWN_APPS.md#the-first-pushes-on-aws) · [Report](../evidence/aws-install/push-check.json)
