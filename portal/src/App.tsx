@@ -51,9 +51,7 @@ import type { RequestDraft } from "./RequestDialog";
 import { ServiceGrid } from "./ServiceGrid";
 import { StepDetails } from "./StepDetails";
 import { TopBar } from "./TopBar";
-import * as demoAccount from "./demo/account";
-import { visit } from "./doors";
-import { demoPath, entrance, loginPath } from "./entry";
+import { demoPath, entrance } from "./entry";
 import Login from "./login/Login";
 import { smoothly } from "./motion";
 import { useTheme } from "./theme";
@@ -271,8 +269,6 @@ function WorkspaceApp({
   const [theme, toggleTheme] = useTheme();
   const [mobile, setMobile] = useState(false);
   const played = useDemo(demo);
-  const signedIn = demoAccount.useSignedIn();
-  const guest = demo && signedIn ? demoAccount.guest.name : null;
   const [loadedServices, setServices] = useState<Service[]>([]);
   const [loadedOperations, setOperations] = useState<Operation[]>([]);
   const [loadedTeams, setTeams] = useState<{ slug: string; role: string }[]>(
@@ -472,8 +468,8 @@ function WorkspaceApp({
   useEffect(() => {
     // A phone paints the edge of its screen like the top of the page.
     const [light, dark] = demo
-      ? ["#f6e6d2", "#20150a"]
-      : ["#f2efe8", "#000000"];
+      ? ["#00335c", "#20150a"]
+      : ["#004474", "#000000"];
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", theme === "light" ? light : dark);
@@ -1247,18 +1243,14 @@ function WorkspaceApp({
         Skip to content
       </a>
       {demo && (
-        <DemoStrip
-          speed={played.world.clock.speed}
-          signedIn={!!guest}
-          onStartOver={startOver}
-        />
+        <DemoStrip speed={played.world.clock.speed} onStartOver={startOver} />
       )}
       <TopBar
         page={page}
         open={mobile}
         demo={demo}
         account={
-          demo ? guest : recorded ? "Retained AWS, read only" : accountLabel()
+          demo ? null : recorded ? "Retained AWS, read only" : accountLabel()
         }
         theme={theme}
         mayCreate={mayCreate}
@@ -1808,7 +1800,7 @@ function WorkspaceApp({
           </Modal>
         )}
         {modal === "account" && (
-          <Modal title={guest ?? accountLabel()} onClose={() => setModal(null)}>
+          <Modal title={accountLabel()} onClose={() => setModal(null)}>
             <div className="account">
               {teams.length ? (
                 <dl className="facts">
@@ -1860,23 +1852,14 @@ function WorkspaceApp({
                 </div>
               )}
               <p className="small muted">
-                {demo
-                  ? "This is the demo account. Everybody has the same one, and what you do with it stays in your browser."
-                  : "Your session stays in the memory of this page. After a reload you sign in again."}
+                Your session stays in the memory of this page. After a reload
+                you sign in again.
               </p>
               <div className="modal-actions">
-                {!demo && (
-                  <a className="link" href={demoPath}>
-                    Open the demo
-                  </a>
-                )}
-                <button
-                  onClick={() => {
-                    if (!demo) return void signOut();
-                    demoAccount.signOut();
-                    visit(loginPath);
-                  }}
-                >
+                <a className="link" href={demoPath}>
+                  Open the demo
+                </a>
+                <button onClick={() => void signOut()}>
                   <LogOut size={16} />
                   Sign out
                 </button>

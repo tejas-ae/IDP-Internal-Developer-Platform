@@ -1,57 +1,77 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authenticate, configured } from "../auth";
-import { guest, signIn } from "../demo/account";
-import { visit } from "../doors";
 import { demoPath } from "../entry";
 import { DemoDoor, SiteFooter, SiteHeader } from "../home/Site";
 import { StepMark } from "../StepMark";
+import { isPublic } from "../repository";
 import { useTheme } from "../theme";
+import { Glide } from "../ui";
 import "./login.css";
 
+/** What somebody learns who knocks at a closed door. */
+export function Closed() {
+  return (
+    <div className="closed" role="alert">
+      <strong>Sign-in is switched off at the moment.</strong>
+      <p>
+        This platform is not open to the public
+        {!isPublic && ", and its repository is currently private"}. Nothing you
+        typed was sent or saved.
+      </p>
+      <p>
+        <a href={demoPath}>The demo</a> shows all of it without an account.
+      </p>
+    </div>
+  );
+}
 /**
- * The way in where no platform is connected, for example on the public site: the account of the demo. Its two
- * fields are filled in and cannot be changed, so nobody types a real password here.
+ * The way in where no platform is connected, for example on the public site. It never looks at what somebody
+ * types. Both fields are empty again before the answer comes.
  */
-function DemoSignIn() {
-  const [checking, setChecking] = useState(false);
+function ClosedSignIn() {
+  const [state, setState] = useState<"open" | "checking" | "closed">("open");
   useEffect(() => {
-    if (!checking) return;
-    // As long as a sign-in usually takes. There is nothing to wait for.
-    const id = setTimeout(() => {
-      signIn();
-      visit(demoPath);
-    }, 900);
+    if (state !== "checking") return;
+    // About as long as a sign-in takes. There is nothing to wait for.
+    const id = setTimeout(() => setState("closed"), 700);
     return () => clearTimeout(id);
-  }, [checking]);
+  }, [state]);
   return (
     <form
       className="sign-in"
       onSubmit={(event) => {
         event.preventDefault();
-        setChecking(true);
+        event.currentTarget.reset();
+        setState("checking");
       }}
     >
-      <label>
-        Email
-        <input value={guest.mail} readOnly />
-      </label>
-      <label>
-        Password
-        <input
-          value="••••••••••••"
-          aria-label="Password, already filled in"
-          readOnly
-        />
-      </label>
-      <button className="action" disabled={checking}>
-        {checking ? "Signing you in…" : "Sign in"}
-        {!checking && <ArrowRight size={17} />}
-      </button>
-      <p className="small-print">
-        This is the demo account. It is filled in for you, nothing is sent, and
-        nothing you do there is created on AWS.
-      </p>
+      <Glide>
+        <label>
+          Email
+          <input
+            type="email"
+            required
+            autoComplete="off"
+            placeholder="you@company.com"
+          />
+        </label>
+        <label>
+          Password
+          <input type="password" required autoComplete="off" />
+        </label>
+        <button className="action" disabled={state === "checking"}>
+          {state === "checking" ? "Signing you in…" : "Sign in"}
+          {state !== "checking" && <ArrowRight size={17} />}
+        </button>
+        {state === "closed" ? (
+          <Closed />
+        ) : (
+          <p className="small-print">
+            For the team that works with this platform.
+          </p>
+        )}
+      </Glide>
     </form>
   );
 }
@@ -138,25 +158,20 @@ export default function Login({
                 <p>
                   Your services, your requests and what runs in your account.
                 </p>
-                <DemoSignIn />
+                <ClosedSignIn />
               </>
             )}
           </div>
         </section>
-        <aside
-          aria-label={configured() ? "Without an account" : undefined}
-          aria-hidden={!configured()}
-        >
+        <aside aria-label="Without an account">
           <div className="pattern" aria-hidden="true">
             {[0, 1, 2, 3, 4, 5].map((step) => (
               <StepMark key={step} step={step} state="complete" />
             ))}
           </div>
-          {configured() && (
-            <ul className="doors">
-              <DemoDoor />
-            </ul>
-          )}
+          <ul className="doors">
+            <DemoDoor />
+          </ul>
         </aside>
       </main>
       <SiteFooter />

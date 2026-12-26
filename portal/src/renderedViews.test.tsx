@@ -7,9 +7,10 @@ import { runsOf } from "./demo/run";
 import { demoServices, demoOperations } from "./fixtures";
 import { create, newWorld } from "./demo/world";
 import type { World } from "./demo/world";
-import Login from "./login/Login";
+import Login, { Closed } from "./login/Login";
 import { OperationHistory } from "./OperationHistory";
 import { viewLinkHash } from "./navigationModel";
+import { isPublic } from "./repository";
 import type { ViewLink } from "./navigationModel";
 import {
   demoTemplates,
@@ -221,16 +222,22 @@ describe("Nobody can mix up the demo and the portal", () => {
     ]) {
       const html = page(hash, false);
       expect(html.replace(/<\/?em>/g, "")).toContain("Open your platform.");
-      // Without a platform behind it, the account of the demo is filled in. Nobody types a password here.
-      expect(html).toContain("This is the demo account.");
-      expect(html).not.toContain('type="password"');
+      // Without a platform behind it, the form looks at nothing. No field has a name or a value.
       const fields = html.match(/<input[^>]*>/g)!;
       expect(fields).toHaveLength(2);
-      for (const field of fields) expect(field).toContain("readOnly");
+      for (const field of fields) expect(field).not.toMatch(/ (name|value)=/);
+      expect(html).not.toContain("switched off");
       expect(html).toContain('href="/demo/"');
       for (const portal of ["New service", "journey", "inventory-api"])
         expect(html).not.toContain(portal);
     }
+  });
+  it("says that the sign-in is closed, why, and where to go instead", () => {
+    const html = renderToStaticMarkup(<Closed />);
+    expect(html).toMatch(/role="alert".*Sign-in is switched off/s);
+    expect(html.includes("repository is currently private")).toBe(!isPublic);
+    expect(html).toContain("Nothing you typed was sent or saved.");
+    expect(html).toContain('href="/demo/"');
   });
   it("has one button for the sign-in once it is connected, and says why somebody is back", () => {
     vi.stubGlobal("localStorage", { getItem: () => null });
@@ -244,7 +251,7 @@ describe("Nobody can mix up the demo and the portal", () => {
     expect(html).toContain("Continue to sign-in");
     expect(html).toMatch(/role="alert">It has ended\.</);
     expect(html).not.toContain("<input");
-    expect(html).not.toContain("demo account");
+    expect(html).not.toContain("switched off");
     const arriving = renderToStaticMarkup(<Login arriving />);
     expect(arriving).toMatch(/disabled="">Signing you in…/);
   });

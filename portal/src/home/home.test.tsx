@@ -81,18 +81,10 @@ describe("the page", () => {
     expect(doors.split('class="door').length - 1).toBe(3);
     expect(doors).toMatch(/Demo<.*No account needed.*nothing real is created/s);
     expect(doors).toMatch(/href="\/demo\/">Start the demo/);
-    expect(doors).toMatch(/Team<.*With the demo account.*filled in for you/s);
+    expect(doors).toMatch(/Team<.*With your account.*Requests are real/s);
     expect(doors).toMatch(/href="\/login\/">Sign in/);
     // One word for one thing: nobody has to know what a dashboard would be.
     expect(html).not.toMatch(/dashboard/i);
-  });
-  it("says that everything is real behind the door of a connected platform", () => {
-    for (const name of ["URL", "REALM", "CLIENT_ID"])
-      vi.stubEnv("VITE_OIDC_" + name, "http://127.0.0.1:58080");
-    const connected = renderToStaticMarkup(<Home />);
-    vi.unstubAllEnvs();
-    expect(connected).toMatch(/Team<.*With your account.*Requests are real/s);
-    expect(connected).not.toContain("demo account");
   });
   it("names who made it and a way to reach them, without a private address", () => {
     expect(html).toMatch(/built by<\/dt><dd>Tejas Attarde/i);

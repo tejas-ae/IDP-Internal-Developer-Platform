@@ -39,7 +39,6 @@
   padding: 13px 18px;
   border: 1px solid var(--hair);
   border-left: 3px solid var(--warn);
-  border-radius: 8px;
   background: var(--sheet);
   color: var(--ink);
   font-size: 0.9375rem;
@@ -54,14 +53,15 @@
 }
 
 .login .sign-in {
-  display: grid;
-  gap: 18px;
   max-width: 420px;
   margin-top: 28px;
   padding: 26px 28px 24px;
   border: 1px solid var(--hair);
-  border-radius: 14px;
   background: var(--sheet);
+}
+.login .sign-in .glide > div {
+  display: grid;
+  gap: 18px;
 }
 .login .sign-in label {
   display: grid;
@@ -69,11 +69,24 @@
   font-size: 0.9375rem;
   font-weight: 540;
 }
-/* Filled in and fixed. It looks like what it is: something to read, not something to write. */
-.login .sign-in input {
-  background: transparent;
+/* The answer at a closed door. It is no mistake of the visitor, so it is not red. */
+.login .closed {
+  display: grid;
+  gap: 8px;
+  padding: 15px 18px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--flat);
+  color: var(--ink);
+}
+.login section .closed p {
   color: var(--ink-2);
-  cursor: default;
+  font-size: 0.9375rem;
+}
+.login .closed a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .login section .sign-in .action {
   width: 100%;
@@ -96,7 +109,7 @@
 }
 .login .pattern {
   --mark: 100%;
-  --ink: var(--flat-line);
+  --stroke: var(--flat-line);
   position: absolute;
   inset: 0;
   display: grid;
@@ -121,10 +134,6 @@
 @media (max-width: 900px) {
   .home.login main {
     grid-template-columns: minmax(0, 1fr);
-  }
-  /* Without a door in it, there is only decoration, and that needs a large screen. */
-  .login aside:not(:has(.doors)) {
-    display: none;
   }
   .login main > section,
   .login aside {
