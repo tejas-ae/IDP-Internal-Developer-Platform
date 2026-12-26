@@ -121,6 +121,49 @@ def test_nothing_outside_the_form_gets_through(values):
         check_inputs(TEMPLATES["virtual-machine"], values)
 
 
+OWN = {"repository": "tejas-ae/idp-example-app"}
+
+
+def test_an_own_app_only_has_to_name_its_repository():
+    own = TEMPLATES["own-app"]
+    filled = {"branch": "main", "health_path": "/", "memory": "256", "internet": False}
+    assert check_inputs(own, OWN) == OWN | filled and own.price(OWN) == 24
+    # People copy the address from their browser.
+    for copied in (
+        "https://github.com/tejas-ae/idp-example-app/",
+        " github.com/tejas-ae/idp-example-app.git ",
+    ):
+        assert check_inputs(own, {"repository": copied})["repository"] == OWN["repository"]
+    assert check_inputs(own, OWN | {"branch": "feature/new-page", "health_path": "/healthz"})
+    assert [f["name"] for f in own.public()["inputs"]][0] == "repository"
+
+
+@pytest.mark.parametrize(
+    "values,reason",
+    [
+        ({}, "please fill this in"),
+        ({"repository": ""}, "use owner/name"),
+        ({"repository": "somebody/app"}, "only repositories of tejas-ae"),
+        ({"repository": "tejas-ae"}, "use owner/name"),
+        ({"repository": "tejas-ae/../admin"}, "use owner/name"),
+        ({"repository": "tejas-ae/app --help"}, "use owner/name"),
+        ({"repository": ["tejas-ae/app"]}, "use owner/name"),
+        (OWN | {"branch": "-x"}, "use letters"),
+        (OWN | {"branch": "a..b"}, "use letters"),
+        (OWN | {"branch": "main.lock"}, "use letters"),
+        (OWN | {"branch": "$(id)"}, "use letters"),
+        (OWN | {"health_path": "healthz"}, "with / in front"),
+        (OWN | {"health_path": "/ready?x=1"}, "with / in front"),
+        (OWN | {"health_path": "//evil.example"}, "with / in front"),
+        (OWN | {"memory": "4096"}, "not offered"),
+        (OWN | {"port": 9000}, "no setting called port"),
+    ],
+)
+def test_text_is_taken_only_in_its_format(values, reason):
+    with pytest.raises(Rejected, match=reason):
+        check_inputs(TEMPLATES["own-app"], values)
+
+
 def test_the_price_follows_the_settings():
     machine, database = TEMPLATES["virtual-machine"], TEMPLATES["postgres-database"]
     assert machine.price({"size": "t4g.small", "disk_gb": 20}) == 13.86
@@ -303,4 +346,36 @@ def test_a_careless_description_is_not_loaded(tmp_path, spoil):
     spoil(data)
     (folder / "template.json").write_text(json.dumps(data))
     with pytest.raises(Rejected):
+        load_template(folder)
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda f: f.pop("owners"),
+        lambda f: f.update(owners=[]) or f.update(example="nobody/x"),
+        lambda f: f.update(owners="tejas-ae"),
+        lambda f: f.update(format="anything"),
+        lambda f: f.update(example="not a repository"),
+        lambda f: f.update(default="not a repository"),
+        lambda f: f.update(pattern=".*"),
+    ],
+)
+def test_a_text_field_needs_a_known_format_and_known_owners(tmp_path, spoil):
+    folder = tmp_path / "own-app"
+    shutil.copytree(ROOT / "templates/own-app", folder)
+    data = json.loads((folder / "template.json").read_text())
+    spoil(data["inputs"][0])
+    (folder / "template.json").write_text(json.dumps(data))
+    with pytest.raises(Rejected):
+        load_template(folder)
+
+
+def test_text_never_reaches_terraform(tmp_path):
+    folder = tmp_path / "storage-bucket"
+    shutil.copytree(ROOT / "templates/storage-bucket", folder)
+    data = json.loads((folder / "template.json").read_text())
+    data["inputs"].append({"name": "note", "label": "Note", "type": "text", "format": "path", "default": "/"})
+    (folder / "template.json").write_text(json.dumps(data))
+    with pytest.raises(Rejected, match="template_input_text"):
         load_template(folder)

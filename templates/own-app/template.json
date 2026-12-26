@@ -1,0 +1,53 @@
+{
+  "name": "own-app",
+  "title": "Your own app",
+  "summary": "Any web app with a Dockerfile, built from a public GitHub repository",
+  "cost": "About $24 a month for its public load balancer",
+  "monthly": 24,
+  "delivery": "application",
+  "inputs": [
+    {
+      "name": "repository",
+      "label": "GitHub repository",
+      "type": "text",
+      "format": "repository",
+      "owners": ["tejas-ae"],
+      "example": "tejas-ae/idp-example-app"
+    },
+    {
+      "name": "branch",
+      "label": "Branch",
+      "type": "text",
+      "format": "branch",
+      "default": "main"
+    },
+    {
+      "name": "health_path",
+      "label": "Path that answers when the app is ready",
+      "type": "text",
+      "format": "path",
+      "default": "/"
+    },
+    {
+      "name": "memory",
+      "label": "Memory",
+      "type": "choice",
+      "default": "256",
+      "options": [
+        { "value": "256", "label": "256 MB" },
+        { "value": "512", "label": "512 MB" },
+        { "value": "1024", "label": "1 GB" }
+      ]
+    },
+    {
+      "name": "internet",
+      "label": "The app may call other services over HTTPS",
+      "type": "switch",
+      "default": false
+    }
+  ],
+  "creates": [],
+  "reads": [],
+  "outputs": [],
+  "removal": "The app, its images and its roles are removed in a fixed order. Your repository stays."
+}
