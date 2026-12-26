@@ -69,6 +69,7 @@ describe("Deleting a service", () => {
     );
     expect(html).toContain(`Delete ${inventory.name}?`);
     expect(html).toContain("cannot be undone");
+    expect(html).toContain("starts by itself");
     expect(html).toMatch(/Goes.*load balancer.*Stays.*history/s);
     expect(html).toMatch(/class="danger solid" disabled=""/);
   });
@@ -88,5 +89,7 @@ describe("Deleting a service", () => {
     );
     expect(html).toContain("The disk is removed with the machine.");
     expect(html).not.toContain("load balancer");
+    expect(html).toContain("until an operator starts it");
+    expect(html).not.toContain("by itself");
   });
 });

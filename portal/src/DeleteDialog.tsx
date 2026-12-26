@@ -62,6 +62,8 @@ export function DeleteDialog({
 }) {
   const [typed, setTyped] = useState("");
   const ready = allowed && !busy && typed === service.name;
+  // The watching program starts these only when it was allowed to.
+  const terraform = template?.delivery === "terraform";
   return (
     <Modal title={`Delete ${service.name}?`} onClose={() => !busy && onClose()}>
       <form
@@ -75,10 +77,11 @@ export function DeleteDialog({
           <Badge tone="waiting">Demo, nothing leaves this browser</Badge>
         )}
         <p>
-          This deletes the service on AWS. It starts by itself and cannot be
-          undone.
+          {terraform
+            ? "This deletes the service on AWS and cannot be undone. It may have to wait until an operator starts it."
+            : "This deletes the service on AWS. It starts by itself and cannot be undone."}
         </p>
-        {template?.delivery === "terraform" ? (
+        {terraform ? (
           <p className="delete-note">{template.removal}</p>
         ) : (
           <div className="delete-lists">
