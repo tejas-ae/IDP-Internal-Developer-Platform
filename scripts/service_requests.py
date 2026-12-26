@@ -4,7 +4,8 @@ list              show what waits and what is in the way
 create SERVICE    carry out one request for a new service, or continue it once its app is deployed
 release SERVICE   carry out one release, or continue it after an interruption
 delete SERVICE    carry out one deletion, or continue it after an interruption
-watch             carry out all of them as they come in, one after the other
+watch             carry out all of them as they come in, one after the other, and release every push where
+                  a team has switched that on
 
 This runs on the operator's machine with the operator's AWS login. The portal and the API have neither.
 --budget is what all services together may cost a month. --kinds says what the watch creates on its own.
@@ -29,7 +30,7 @@ import psycopg
 import public_routing_fixture as routing
 import publisher_check as publisher
 import service_removal as removal
-from aws_delivery_fixture import wait_ready
+from aws_delivery_fixture import pods_of, told_about, wait_ready
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from temporalio.client import Client
@@ -42,6 +43,7 @@ from platform_core.operator_process import launch_lock
 from platform_core.own_app import newest_commit
 from platform_core.portal_requests import (
     address,
+    automatic,
     begin,
     begin_build,
     begin_deletion,
@@ -51,11 +53,14 @@ from platform_core.portal_requests import (
     key,
     needs_a_look,
     on_aws,
+    release_push,
     releases,
     reserve,
+    return_release,
     stopped_creations,
     wait_again,
 )
+from platform_core.rollout import NotHealthy, why
 from platform_core.runner_contract import Rejected
 from platform_core.template_delivery import apply, plan
 from platform_core.templates import OWN_APP, WEB, check_inputs, load_templates
@@ -119,6 +124,26 @@ class PortalSession(release.Session):
             "Publishing the tested image" if self.journal.get("app") else "Building and publishing the image"
         )
         return done + " on GitHub"
+
+    def reuse(self):
+        """Take the image of an earlier version. It was built and tested then, and it is still in the registry."""
+        first = self.query("SELECT catalog.reuse_build(%s) AS value", (self.op,))["value"]
+        self.journal.update(image_digest=first["image_digest"], image_tag=first["image_tag"])
+        if own := self.journal.get("app"):
+            self.journal.update(app=own | {"commit": first["app"]["commit"]}, app_run=first["app"]["run_id"])
+        self.save()
+
+    def unhealthy(self):
+        """Why the new version does not work, for its developer. Not knowing it does not stop the way back."""
+        pods, told, mine = [], [], str(self.journal["generation"])
+        with contextlib.suppress(RuntimeError, ValueError, subprocess.SubprocessError):
+            pods = [
+                pod
+                for pod in pods_of(self.sid)
+                if pod["metadata"].get("annotations", {}).get("idp.local/generation") == mine
+            ]
+            told = told_about(pods)
+        return why(pods, told, self.ready_path(), self.journal.get("app", {}).get("memory", "96"))
 
     async def finish_version(self):
         """Tell the waiting workflow about the proof. What the catalog then records is the result."""
@@ -538,7 +563,10 @@ def release_session(request, settings):
 
 
 def new_version(session, request, source):
-    """Every step from the accepted release to its recorded result. The address stays the same."""
+    """Every step from the accepted release to its recorded result. The address stays the same.
+
+    An earlier version takes the same way. Only its image exists already.
+    """
     say("Checking that the service is still the one from the records")
     wake(session.journal)
     if session.ownership() != json.loads((session.directory / "create-ownership.json").read_text()):
@@ -549,7 +577,11 @@ def new_version(session, request, source):
     session.release_worker()
     if session.state()["state"] == "accepted":
         asyncio.run(session.dispatch_release(chosen["task_queue"]))
-    if not request["written"]:
+    if request["written"]:
+        pass
+    elif request["version_of"]:
+        session.reuse()
+    else:
         say(session.publishing())
         session.build()
     # From here on, a stop can only be continued. Every step looks first at what is already there.
@@ -562,12 +594,37 @@ def new_version(session, request, source):
     asyncio.run(session.finish_version())
 
 
+def give_up(pool, session):
+    """The new version runs and is not healthy: close its release, and ask for the last good one."""
+    reason = session.unhealthy()
+    if not return_release(pool, session.op, reason):
+        return None
+    with contextlib.suppress(Exception):
+        asyncio.run(session.dismiss())
+    return reason
+
+
+def bring_back(request, reason, settings):
+    """Both requests are on record: the one that failed, and the one for the way back. Carry out the second."""
+    say(f"{name(request)}: the new version is not healthy. {reason} Bringing back the last good one")
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        [back] = [r for r in releases(pool) if r["service_id"] == request["service_id"]]
+    return release_service(back, settings)
+
+
 def release_service(request, settings):
-    """Bring the newest checked version online. If that fails early, the one from before just stays."""
+    """Bring the newest checked version online, or an earlier one that was asked for.
+
+    If that fails early, the version from before just stays. If the new version is started and is not
+    healthy, the last good one comes back.
+    """
     if not is_ours(request):
         raise Stopped(f"{request['name']} was not created by this installation, so nothing is released.")
-    fresh = request["execution_step"] == "accepted"
-    source = ready() if fresh else signed_in()
+    fresh, earlier = request["execution_step"] == "accepted", request["version_of"]
+    # The program itself asked for this one, because the version after it was not healthy.
+    returning = request["trigger"] == "return"
+    # An earlier version is not built again, so GitHub has no part in it.
+    source = ready() if fresh and not earlier else signed_in()
     session = release_session(request, settings)
     log = session.directory / f"release-{request['generation']}-failure.log"
     started = time.monotonic()
@@ -577,15 +634,17 @@ def release_service(request, settings):
         raise NotYet(f"Another program is working on {request['name']} right now.") from None
     own = session.journal.get("app")
     what = f"the newest commit of {own['repository']}" if own else f"commit {(source or '')[:12]}"
-    say(f"{name(request)}: releasing {what}" if source else f"{name(request)}: releasing, continuing")
+    what = "an earlier version" if earlier else what
+    say(f"{name(request)}: releasing {what}" if fresh else f"{name(request)}: releasing, continuing")
+    unhealthy = None
     with lock, ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
         begin_release(pool, session.op)
         try:
-            if not fresh and not request["written"]:
+            if not fresh and not request["written"] and not earlier:
                 raise RuntimeError("it_was_interrupted_before_anything_was_changed")
             if source and request["source_commit"] not in (None, source):
                 raise RuntimeError("this_commit_is_not_the_newest_one")
-            if own and not request["written"]:
+            if own and not request["written"] and not earlier:
                 session.journal.update(tested(request, {k: own[k] for k in own if k != "commit"}, settings))
                 session.save()
                 begin_release(pool, session.op)
@@ -596,6 +655,9 @@ def release_service(request, settings):
             if session.state()["state"] == "succeeded":
                 # Only the last answer was late. The catalog has the result.
                 pass
+            elif isinstance(error, NotHealthy) and not returning and (unhealthy := give_up(pool, session)):
+                # Both requests are on record now. The second one follows below.
+                pass
             elif close_release(
                 pool,
                 session.op,
@@ -604,24 +666,56 @@ def release_service(request, settings):
                 with contextlib.suppress(Exception):
                     asyncio.run(session.dismiss())
                 raise Stopped(
-                    f"{request['name']} was not released: {what}. The version from before keeps running, "
-                    f"and a new release can be requested. Read {log.relative_to(ROOT)}"
+                    f"{request['name']} was not released: {what.rstrip('.')}. The version from before keeps "
+                    f"running, and a new release can be requested. Read {log.relative_to(ROOT)}"
                 ) from error
             else:
                 needs_a_look(pool, session.op)
+                state = (
+                    "The last good version is not back yet" if returning else "Its version is already in Git"
+                )
                 raise Stopped(
-                    f"Releasing {request['name']} stopped: {what}. Its new version is already in Git. Read "
+                    f"Releasing {request['name']} stopped: {what}. {state}. Read "
                     f"{log.relative_to(ROOT)}. When the reason is gone, "
                     f"service_requests.py release {request['name']} continues"
                 ) from error
         finally:
             session.rest()
-        settle(session.sid, settings)
-        result = session.state()["result"]
+        if not unhealthy:
+            settle(session.sid, settings)
+            result = session.state()["result"]
+    if unhealthy:
+        return bring_back(request, unhealthy, settings)
     return (
-        f"{name(request)}: version {result.get('app_commit', result['source_commit'])[:12]} is online after "
-        f"{time.monotonic() - started:.0f} seconds. {address(result)}"
+        f"{name(request)}: version {result.get('app_commit', result['source_commit'])[:12]} is "
+        f"{'back ' if earlier else ''}online after {time.monotonic() - started:.0f} seconds. {address(result)}"
     )
+
+
+# When the branch of a service was looked at last. Once a minute is often enough to ask GitHub.
+LOOKED = {}
+
+
+def pushed(settings):
+    """Ask for the release of a new commit where a team wants every push online. True if there is one.
+
+    The branch is compared with what was built last. So nothing gets lost while this program is off, and
+    after several pushes only the newest commit is built.
+    """
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        for service in automatic(pool):
+            sid, commit = service["service_id"], None
+            if not is_ours(service) or time.monotonic() - LOOKED.get(sid, -60) < 60:
+                continue
+            LOOKED[sid] = time.monotonic()
+            # Without an answer the other services go on. The next look is in a minute.
+            with contextlib.suppress(subprocess.SubprocessError):
+                commit = newest_commit(service["repository"], service["branch"])
+            known = (None, service["built_commit"], service["seen_commit"])
+            if commit not in known and release_push(pool, sid, commit):
+                say(f"{name(service)}: commit {commit[:12]} was pushed to {service['branch']}")
+                return True
+    return False
 
 
 def stop_helpers(service):
@@ -727,6 +821,8 @@ def next_step(budget, kinds, only=None):
         signed_in()
         say(f"{name(changes[0])}: deleting")
         return delete(changes[0], settings)
+    if only is None and OWN_APP in kinds and pushed(settings):
+        return next_step(budget, kinds)
     if only is not None:
         chosen = [r for r in requests if only in (r["service_id"], r["name"])]
         if not chosen:

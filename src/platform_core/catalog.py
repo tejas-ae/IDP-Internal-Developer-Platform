@@ -1,6 +1,7 @@
 """Persist acceptance and the workflow handoff in the same transaction."""
 
 import json
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from hashlib import sha256
 from uuid import UUID, uuid4
@@ -14,9 +15,16 @@ from platform_core.operation_evidence import recorded_steps
 # the platform's web service learns its commit when the work starts.
 VERSION = """coalesce(build.app_commit, o.request->>'source_commit', (SELECT e.source_commit
     FROM catalog.release_executions e WHERE e.operation_id = o.id)) AS requested_source_commit"""
-# The last build of an own app. It has a reason only if it failed.
+# The last build of an own app. It has a reason only if it failed. An earlier version was built long ago.
 LAST_BUILD = """LEFT JOIN LATERAL (SELECT a.app_commit, a.reason, a.reason IS NULL AS passed FROM catalog.app_builds a
-    WHERE a.operation_id = o.id ORDER BY a.built_at DESC LIMIT 1) build ON true"""
+    WHERE a.operation_id = coalesce((o.request->>'version_of')::uuid, o.id)
+    ORDER BY a.built_at DESC LIMIT 1) build ON true"""
+# What started a release: a push, or the platform itself, because the version after this one was not healthy.
+STARTED_BY = """o.request->>'trigger' AS trigger, o.request->>'version_of' AS version_of,
+    o.request->>'because' AS because"""
+# Whether every push of an own app is released. NULL for every other kind of service.
+EVERY_PUSH = """CASE WHEN s.template = 'own-app' THEN coalesce((SELECT a.enabled FROM catalog.automatic_releases a
+    WHERE a.service_id = s.id), false) END AS every_push"""
 # Where the code of an own app comes from. NULL for every other kind of service.
 SOURCE = """CASE WHEN s.template = 'own-app' THEN (SELECT jsonb_build_object(
         'repository', first.request#>>'{inputs,repository}', 'branch', first.request#>>'{inputs,branch}')
@@ -33,6 +41,39 @@ class Conflict(Exception):
 
 class NotFound(Exception):
     pass
+
+
+CONFLICTS = {
+    "REQUEST_KEY_CONFLICT": "This request key was already used with different inputs",
+    "SERVICE_GENERATION_CONFLICT": "Service generation changed; inspect it before a new request",
+    "SERVICE_ALREADY_ABSENT": "Service removal was already requested",
+    "SERVICE_CHANGE_NOT_READY": "The current service operation must succeed before another change",
+    "SERVICE_CHANGE_PROFILE_UNSUPPORTED": "This kind of service does not support that change",
+    "VERSION_NOT_AVAILABLE": "Only a version that was online before and is not online now can come back",
+    "GIT_WRITER_UNRESOLVED": "Reconcile the pending Git write before changing the service",
+    "APPLICATION_WRITER_UNRESOLVED": "Reconcile the pending Application write before changing the service",
+}
+
+
+@contextmanager
+def explained():
+    """The catalog refuses a change with a code. The API answers with what it means."""
+    try:
+        yield
+    except RaiseException as error:
+        code = error.diag.message_primary
+        if code == "SERVICE_NOT_FOUND":
+            raise NotFound() from error
+        if code == "TEAM_WRITE_REQUIRED":
+            raise Forbidden() from error
+        if code in CONFLICTS:
+            raise Conflict(CONFLICTS[code]) from error
+        raise
+
+
+def went_back(result) -> bool:
+    """Whether this version was not healthy, so that the platform brought the one from before back."""
+    return isinstance(result, dict) and result.get("status") == "returned"
 
 
 class Catalog:
@@ -136,38 +177,37 @@ class Catalog:
         expected_generation: int,
         source_commit: str | None = None,
     ) -> dict:
-        try:
-            with self.pool.connection() as connection:
-                return connection.execute(
-                    "SELECT catalog.accept_service_change(%s,%s,%s,%s,%s,%s,%s) AS accepted",
-                    (issuer, subject, service_id, key, kind, expected_generation, source_commit),
-                ).fetchone()["accepted"]
-        except RaiseException as error:
-            code = error.diag.message_primary
-            if code == "SERVICE_NOT_FOUND":
-                raise NotFound() from error
-            if code == "TEAM_WRITE_REQUIRED":
-                raise Forbidden() from error
-            conflicts = {
-                "REQUEST_KEY_CONFLICT": "This request key was already used with different inputs",
-                "SERVICE_GENERATION_CONFLICT": "Service generation changed; inspect it before a new request",
-                "SERVICE_ALREADY_ABSENT": "Service removal was already requested",
-                "SERVICE_CHANGE_NOT_READY": "The current service operation must succeed before another change",
-                "SERVICE_CHANGE_PROFILE_UNSUPPORTED": "This kind of service does not support that change",
-                "GIT_WRITER_UNRESOLVED": "Reconcile the pending Git write before changing the service",
-                "APPLICATION_WRITER_UNRESOLVED": "Reconcile the pending Application write before changing the service",
-            }
-            if code in conflicts:
-                raise Conflict(conflicts[code]) from error
-            raise
+        with explained(), self.pool.connection() as connection:
+            return connection.execute(
+                "SELECT catalog.accept_service_change(%s,%s,%s,%s,%s,%s,%s) AS accepted",
+                (issuer, subject, service_id, key, kind, expected_generation, source_commit),
+            ).fetchone()["accepted"]
+
+    def earlier_version(
+        self, issuer: str, subject: str, service_id: UUID, key: str, expected_generation: int, version: UUID
+    ) -> dict:
+        """Ask for a version that was online before, by the request that brought it online then."""
+        with explained(), self.pool.connection() as connection:
+            return connection.execute(
+                "SELECT catalog.accept_earlier_version(%s,%s,%s,%s,%s,%s) AS accepted",
+                (issuer, subject, service_id, key, expected_generation, version),
+            ).fetchone()["accepted"]
+
+    def release_every_push(self, issuer: str, subject: str, service_id: UUID, enabled: bool) -> dict:
+        with explained(), self.pool.connection() as connection:
+            return connection.execute(
+                "SELECT catalog.release_every_push(%s,%s,%s,%s) AS saved",
+                (issuer, subject, service_id, enabled),
+            ).fetchone()["saved"]
 
     def services(self, issuer: str, subject: str, limit: int, offset: int) -> list[dict]:
         with self.pool.connection() as connection:
             rows = connection.execute(
                 f"""SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
-                          {SOURCE}, build.reason AS operation_build_error, build.passed AS operation_tested,
-                          o.id AS operation_id, o.kind AS operation_kind,
+                          {SOURCE}, {EVERY_PUSH}, build.reason AS operation_build_error,
+                          build.passed AS operation_tested, o.id AS operation_id, o.kind AS operation_kind,
+                          o.request->>'trigger' AS operation_trigger,
                           o.state AS operation_state, o.execution_step AS operation_step,
                           o.accepted_at AS operation_accepted_at, o.finished_at AS operation_finished_at,
                           o.workflow_run_id AS operation_run, o.result AS operation_result,
@@ -201,8 +241,9 @@ class Catalog:
             row = connection.execute(
                 f"""SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
-                          {SOURCE}, build.reason AS operation_build_error, build.passed AS operation_tested,
-                          o.id AS operation_id, o.kind AS operation_kind,
+                          {SOURCE}, {EVERY_PUSH}, build.reason AS operation_build_error,
+                          build.passed AS operation_tested, o.id AS operation_id, o.kind AS operation_kind,
+                          o.request->>'trigger' AS operation_trigger,
                           o.state AS operation_state, o.execution_step AS operation_step
                    FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id
                    JOIN catalog.memberships m ON m.team_id = s.team_id
@@ -222,7 +263,8 @@ class Catalog:
                 f"""SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                           o.finished_at, o.result, o.workflow_id, o.workflow_run_id,
                           o.execution_step, b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                          b.dispatch_state, {VERSION}, {SOURCE}, build.reason AS build_error, build.passed AS tested,
+                          b.dispatch_state, {VERSION}, {SOURCE}, {STARTED_BY}, build.reason AS build_error,
+                          build.passed AS tested,
                           CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                WHEN b.dispatch_state = 'held' THEN 'held'
                                WHEN b.delivered_at IS NOT NULL THEN 'delivered' ELSE 'pending' END AS delivery_status
@@ -238,7 +280,7 @@ class Catalog:
             steps = recorded_steps(
                 row["kind"], row["state"], row["workflow_run_id"], row["result"], bool(row.pop("tested"))
             )
-            return row | {"recorded_steps": steps}
+            return row | {"recorded_steps": steps, "went_back": went_back(row["result"])}
 
     def service_operations(
         self, issuer: str, subject: str, service_id: UUID, limit: int, before_generation: int | None
@@ -252,7 +294,7 @@ class Catalog:
                      SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                             o.finished_at, o.workflow_id, o.workflow_run_id, o.execution_step,
                             b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                            b.dispatch_state, o.result, {VERSION}, build.reason AS build_error,
+                            b.dispatch_state, o.result, {VERSION}, {STARTED_BY}, build.reason AS build_error,
                             build.passed AS tested,
                             CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                  WHEN b.dispatch_state = 'held' THEN 'held'
@@ -276,6 +318,7 @@ class Catalog:
                 row["recorded_steps"] = recorded_steps(
                     row["kind"], row["state"], row["workflow_run_id"], result, bool(row.pop("tested"))
                 )
+                row["went_back"] = went_back(result)
             items = rows[:limit]
             return {
                 "service_id": str(service_id),

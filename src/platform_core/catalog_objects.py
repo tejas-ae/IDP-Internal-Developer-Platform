@@ -2,10 +2,11 @@
 
 from platform_core.catalog_snapshot import CatalogChanged
 
-# Three later revisions replace the definitions of these objects: catalog_service_templates accepts more than
-# one template, catalog_portal_releases accepts a release without a commit and skips a closed one, and
-# catalog_own_apps accepts the image and the proof of an app that a developer brought along. The number says
-# where the definition is. The owner and the permissions stay, like everything else.
+# Four later revisions replace the definitions of these objects: catalog_service_templates accepts more than
+# one template, catalog_portal_releases accepts a release without a commit and skips a closed one,
+# catalog_own_apps accepts the image and the proof of an app that a developer brought along, and
+# catalog_automatic_releases accepts an earlier version. The number says where the definition is. The owner
+# and the permissions stay, like everything else.
 REVIEWED_CHANGES = {
     ("constraints", "services/services_template_check"): 0,
     ("constraints", "operations/operations_execution_step_check"): 0,

@@ -231,6 +231,7 @@ def list_services(limit: int = 50, offset: int = 0):
 def release(
     service_id: UUID,
     source_commit: str = typer.Option(None, help="A full commit. Without it, the newest checked version"),
+    version_of: UUID = typer.Option(None, help="An earlier request of this service. Its version comes back"),
     expected_generation: int = typer.Option(..., min=1, max=9223372036854775806),
     request_key: str = typer.Option(None),
 ):
@@ -241,10 +242,21 @@ def release(
         "POST",
         f"/v1/services/{service_id}/releases",
         json={"expected_generation": expected_generation}
-        | ({"source_commit": source_commit} if source_commit else {}),
+        | ({"source_commit": source_commit} if source_commit else {})
+        | ({"version_of": str(version_of)} if version_of else {}),
         headers={"Idempotency-Key": key},
     )
     typer.echo(json.dumps({**result, "request_key": key}, indent=2))
+
+
+@app.command()
+def every_push(service_id: UUID, enabled: bool = typer.Option(..., "--on/--off")):
+    """Release every new commit of your own app by itself, or stop doing so."""
+    typer.echo(
+        json.dumps(
+            request("PUT", f"/v1/services/{service_id}/every-push", json={"enabled": enabled}), indent=2
+        )
+    )
 
 
 @app.command()

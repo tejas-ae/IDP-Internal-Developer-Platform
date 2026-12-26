@@ -34,6 +34,11 @@ def closed(row):
     )
 
 
+def came_back(row):
+    """An earlier version that was put online again. It has the image of its first release and no run."""
+    return isinstance(row, dict) and row.get("version_of") is not None and row.get("run_id") is None
+
+
 def selected_builds(binding, snapshot, repository_id, now=None):
     """No new selection, binding, migration or runtime grant is performed here."""
     validate_snapshot(binding, snapshot, now)
@@ -41,9 +46,10 @@ def selected_builds(binding, snapshot, repository_id, now=None):
     require(decimal(repository_id), "publication_closure_repository")
     rows = snapshot.get("build_requests")
     require(isinstance(rows, list) and bool(rows), "publication_closure_builds_missing")
-    # A release can be closed before GitHub started its build, and then there is no run to wait for.
-    # Every run that exists is read later anyway, whatever it was started for.
-    rows = [row for row in rows if not closed(row) or row.get("run_id") is not None]
+    # A release can be closed before GitHub started its build, and then there is no run to wait for. A return
+    # to an earlier version has no build at all. Every run that exists is read later anyway.
+    earlier = [row for row in rows if came_back(row)]
+    rows = [row for row in rows if row not in earlier and (not closed(row) or row.get("run_id") is not None)]
     operations, generations, runs = set(), set(), set()
     for row in rows:
         require(
@@ -72,9 +78,10 @@ def selected_builds(binding, snapshot, repository_id, now=None):
         operations.add(row["operation_id"])
         generations.add(row["generation"])
         runs.add(row["run_id"])
+    known = operations | {row["operation_id"] for row in earlier if row["version_of"] in operations}
     require(
         {snapshot["execution"][k] for k in ("previous_operation_id", "provisioning_operation_id")}.issubset(
-            operations
+            known
         ),
         "publication_closure_prior_build_missing",
     )

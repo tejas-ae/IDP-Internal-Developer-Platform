@@ -77,9 +77,16 @@ def operation_evidence(operation: dict) -> dict:
         repository = {"executor_source": SOURCE_REPOSITORY, "app_source": own}.get(key)
         href = f"{repository}/commit/{value}" if repository else None
         record(key, label, value, "source" if href else "reference", href=href)
-    # A request that an operator refused, or a release that was closed before it changed anything.
-    if (operation["state"], result.get("status")) in {("cancelled", "refused"), ("failed", "unchanged")}:
+    # A request that an operator refused, a release that was closed before it changed anything, or one whose
+    # version was not healthy. The release that brought the version from before back names the same reason.
+    if (operation["state"], result.get("status")) in {
+        ("cancelled", "refused"),
+        ("failed", "unchanged"),
+        ("failed", "returned"),
+    }:
         record("reason", "Reason", result["reason"], "catalog", 5, operation["finished_at"])
+    elif operation.get("because"):
+        record("reason", "Reason", operation["because"], "catalog", 5, operation["accepted_at"])
     # What a developer needs to use a finished service, such as its bucket name or address.
     outputs = result.get("outputs")
     for output in outputs if isinstance(outputs, list) else []:

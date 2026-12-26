@@ -729,6 +729,11 @@ def running(command, ask, owner, catalog_settings, monkeypatch):
     """A finished service with its records, whose releases run through notes instead of AWS and GitHub."""
     module, session = command.module, command.module.PortalSession
     command.head, command.stopped, command.runs = SECOND, [], iter(range(100, 200))
+    command.unhealthy, command.chosen = set(), {}
+    monkeypatch.setattr(module, "LOOKED", {})
+    monkeypatch.setattr(module, "pods_of", lambda service: command.pods)
+    monkeypatch.setattr(module, "told_about", lambda pods: ["Startup probe failed: statuscode: 500"])
+    command.pods = [{"metadata": {"name": "new", "annotations": {"idp.local/generation": "2"}}}]
 
     def service(name="shop", **more):
         asked = ask(name, **more)
@@ -839,10 +844,27 @@ def running(command, ask, owner, catalog_settings, monkeypatch):
         if command.fail == "late":
             raise RuntimeError("simulated_late")
 
+    def deploy(self):
+        # Only the version that is named here does not become healthy. Every other one does.
+        if self.journal["generation"] not in command.unhealthy:
+            return
+        with psycopg.connect(catalog_settings.conninfo("admin")) as c:
+            c.execute("SET LOCAL session_replication_role=replica")
+            c.execute(
+                "INSERT INTO catalog.application_writes(operation_id,service_id,expected_version,state,"
+                "observation,resolved_at) VALUES(%s,%s,'1','applied','{}',now()) ON CONFLICT DO NOTHING",
+                (self.op, self.sid),
+            )
+        raise module.NotHealthy("aws_application_not_at_expected_healthy_revision")
+
     def query(self, statement, args=()):
         if "activate_release" in statement:
-            command.chosen = args[1] or command.chosen
-            return {"value": {"source_commit": command.chosen, "task_queue": "release-queue"}}
+            # The first answer stays. An earlier version brings its commit of the platform along.
+            chosen = command.chosen.setdefault(args[0], args[1] or SOURCE)
+            return {"value": {"source_commit": chosen, "task_queue": "release-queue"}}
+        if "reuse_build" in statement:
+            app = {"commit": "1" * 40, "run_id": "1"}
+            return {"value": {"image_digest": "first", "image_tag": "g1", "app": app}}
         with owner.connection() as c, c.cursor(row_factory=dict_row) as rows:
             return rows.execute(statement, args).fetchone()
 
@@ -857,7 +879,7 @@ def running(command, ask, owner, catalog_settings, monkeypatch):
         "dispatch_release": later("dispatch", dispatch),
         "build": note("build", build),
         "write_version": note("git", write),
-        "observe": note("deploy"),
+        "observe": note("deploy", deploy),
         "endpoint_proof": note("proof", lambda self: "seen"),
         "finish_version": later("finish", finish),
         "dismiss": dismiss,
@@ -1173,7 +1195,7 @@ def test_a_repository_that_nobody_can_read_leaves_the_request_waiting(command, g
 
 
 @pytest.fixture
-def own(command, running, github, owner):
+def own(command, running, github, owner, catalog_settings):
     """A running service that was created from the first commit of an own app."""
 
     def service():
@@ -1182,6 +1204,18 @@ def own(command, running, github, owner):
         app = APP | {"branch": "main", "memory": "256", "commit": "1" * 40}
         path.write_text(json.dumps(json.loads(path.read_text()) | {"app": app, "app_run": "1"}))
         github.commit = "2" * 40
+        run, image = str(next(RUNS)), "sha256:" + "a" * 64
+        with psycopg.connect(catalog_settings.conninfo("admin")) as c:
+            c.execute("SET LOCAL session_replication_role=replica")
+            c.execute(
+                "INSERT INTO catalog.app_builds(operation_id,run_id,repository,app_commit,source_commit,"
+                "image_config_digest) VALUES(%s,%s,%s,%s,%s,%s)",
+                (made["operation_id"], run, APP["repository"], "1" * 40, SOURCE, image),
+            )
+            c.execute(
+                "INSERT INTO catalog.build_results(operation_id,image_digest,proof) VALUES(%s,%s,'{}')",
+                (made["operation_id"], image),
+            )
         return made
 
     return service
@@ -1211,6 +1245,188 @@ def test_a_broken_release_of_an_own_app_keeps_the_running_version(command, own, 
     release(service, 2)
     assert "is online" in command.module.next_step(LARGE, KINDS)
     assert kept(command, service)["app"]["commit"] == "3" * 40
+
+
+# A return takes the same way as a release, without a build.
+BACK = [step for step in STEPS if step != "build"]
+
+
+def test_a_version_that_is_not_healthy_goes_back_by_itself(command, own, release, operation, client, headers):
+    service = own()
+    asked, command.unhealthy = release(service, 1), {2}
+    news = command.module.next_step(LARGE, KINDS)
+    assert f"version {'d' * 12} is back online" in news
+    assert command.steps == ["test run", *STEPS[: STEPS.index("proof")], "dismiss", *BACK]
+    failed = operation(asked)
+    assert (failed["state"], failed["went_back"]) == ("failed", True)
+    assert failed["result"]["reason"] == "GET /healthz answered 500 in the cluster. It has to answer 200."
+    current = client.get(f"/v1/services/{service['service_id']}", headers=headers).json()
+    assert (current["generation"], current["operation_trigger"]) == (3, "return")
+    back = operation({"operation_id": current["operation_id"]})
+    assert (back["state"], back["version_of"]) == ("succeeded", service["operation_id"])
+    assert back["because"] == failed["result"]["reason"]
+    # The records describe what runs. The run of the bad version is not one of them.
+    after = kept(command, service)
+    assert (after["generation"], after["app"]["commit"], after["image_digest"]) == (3, "1" * 40, "first")
+    assert after["runs"] == [1] and after["operation_id"] == back["id"]
+    assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
+
+
+@pytest.mark.parametrize("step", ["owned", "dispatch", "git", "deploy", "proof", "finish"])
+def test_a_way_back_that_stops_is_continued(command, own, release, operation, monkeypatch, step):
+    service = own()
+    release(service, 1)
+    command.unhealthy = {2}
+    give_up = command.module.give_up
+
+    def then_fail(pool, session):
+        command.fail = step
+        return give_up(pool, session)
+
+    monkeypatch.setattr(command.module, "give_up", then_fail)
+    with pytest.raises(command.module.Stopped, match="The last good version is not back yet.*continues"):
+        command.module.next_step(LARGE, KINDS)
+    assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
+    command.fail, command.steps[:] = None, []
+    assert "is back online" in command.module.release_named(service["name"])
+    assert "build" not in command.steps and command.steps[-1] == "finish"
+    assert kept(command, service)["generation"] == 3
+
+
+def test_a_way_back_that_is_not_healthy_never_starts_another_one(command, own, release):
+    service = own()
+    release(service, 1)
+    command.unhealthy = {2, 3}
+    with pytest.raises(command.module.Stopped, match="The last good version is not back yet"):
+        command.module.next_step(LARGE, KINDS)
+    assert command.steps.count("deploy") == 2
+    command.unhealthy = set()
+    assert "is back online" in command.module.release_named(service["name"])
+
+
+def test_the_web_service_of_the_platform_goes_back_too(command, running, release, operation):
+    service = running()
+    asked, command.unhealthy = release(service, 1), {2}
+    assert "is back online" in command.module.next_step(LARGE, WEB)
+    assert operation(asked)["went_back"] is True and kept(command, service)["generation"] == 3
+
+
+@pytest.fixture
+def every_push(client, headers):
+    def switch(service, enabled=True):
+        answer = client.put(
+            f"/v1/services/{service['service_id']}/every-push", json={"enabled": enabled}, headers=headers
+        )
+        assert answer.status_code == 200, answer.text
+        return answer.json()["enabled"]
+
+    return switch
+
+
+def test_a_push_is_released_by_itself(command, own, github, every_push, client, headers, operation, capsys):
+    service = own()
+    assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
+    assert every_push(service) is True
+    assert "is online" in command.module.next_step(LARGE, KINDS)
+    assert f"commit {'2' * 12} was pushed to main" in capsys.readouterr().out
+    assert command.steps == ["test run", *STEPS] and github.builds == ["2" * 40]
+    current = client.get(f"/v1/services/{service['service_id']}", headers=headers).json()
+    assert (current["every_push"], current["operation_trigger"]) == (True, "push")
+    # The branch is looked at once a minute, and a commit that is online is no news.
+    github.commit = "3" * 40
+    assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
+    command.module.LOOKED.clear()
+    assert "is online" in command.module.next_step(LARGE, KINDS)
+    command.module.LOOKED.clear()
+    assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
+    every_push(service, False)
+    github.commit = "4" * 40
+    command.module.LOOKED.clear()
+    assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
+    assert github.builds == ["2" * 40, "3" * 40]
+
+
+def test_two_services_can_follow_the_same_branch(command, own, github, every_push):
+    services = [own(), own()]
+    for service in services:
+        every_push(service)
+    news = [command.module.next_step(LARGE, KINDS) for _ in services]
+    assert [service["name"] in line for service, line in zip(services, news, strict=True)] == [True, True]
+    assert github.builds == ["2" * 40] * 2
+
+
+@pytest.mark.parametrize("trouble", ["test run", "cluster"])
+def test_a_push_that_does_not_work_is_tried_once(command, own, github, every_push, trouble):
+    service = own()
+    every_push(service)
+    if trouble == "cluster":
+        command.unhealthy = {2}
+        assert "is back online" in command.module.next_step(LARGE, KINDS)
+    else:
+        github.reason = "The image was not built."
+        with pytest.raises(command.module.Stopped, match="was not released: The image was not built"):
+            command.module.next_step(LARGE, KINDS)
+    for _ in range(3):
+        command.module.LOOKED.clear()
+        assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
+    # The correction goes online by itself.
+    github.commit, github.reason = "3" * 40, None
+    command.module.LOOKED.clear()
+    assert "is online" in command.module.next_step(LARGE, KINDS)
+    assert github.builds == ["2" * 40, "3" * 40] and kept(command, service)["app"]["commit"] == "3" * 40
+
+
+def test_other_work_goes_on_when_github_does_not_answer(command, own, github, every_push, ask, monkeypatch):
+    every_push(own())
+    other, command.head = ask("shop"), SOURCE
+
+    def silence(*_):
+        raise subprocess.TimeoutExpired("git", 30)
+
+    monkeypatch.setattr(command.module, "newest_commit", silence)
+    assert other["name"] in command.module.next_step(LARGE, KINDS) and github.builds == []
+
+
+def test_a_service_from_elsewhere_keeps_its_pushes(command, own, github, every_push):
+    service = own()
+    every_push(service)
+    (command.folder / service["service_id"] / "journal.json").unlink()
+    assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting." and github.builds == []
+
+
+def test_an_earlier_version_comes_back_without_a_build(command, own, github, release, every_push, operation):
+    service = own()
+    every_push(service)
+    command.module.next_step(LARGE, KINDS)
+    command.steps.clear()
+    asked = release(service, 2, version_of=service["operation_id"])
+    # GitHub and main have no part in it, so nothing there can be in the way.
+    command.module.ready = lambda: pytest.fail("An earlier version needs no check of main")
+    assert "is back online" in command.module.next_step(LARGE, KINDS)
+    assert command.steps == BACK and operation(asked)["requested_source_commit"] == "1" * 40
+    assert kept(command, service)["app"]["commit"] == "1" * 40
+    # The newest push was released before. Somebody decided against it, and that counts.
+    command.module.LOOKED.clear()
+    assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
+
+
+def test_an_earlier_version_that_fails_early_changes_nothing(command, own, release, operation):
+    service = own()
+    assert "is online" in command.module.next_step(LARGE, KINDS) if release(service, 1) else None
+    before = kept(command, service)
+    asked, command.fail = release(service, 2, version_of=service["operation_id"]), "owned"
+    with pytest.raises(command.module.Stopped, match="was not released.*keeps running"):
+        command.module.next_step(LARGE, KINDS)
+    assert operation(asked)["result"]["status"] == "unchanged" and kept(command, service) == before
+
+
+def test_a_release_names_a_commit_or_an_earlier_version(client, headers):
+    body = {"expected_generation": 1, "source_commit": SOURCE, "version_of": str(uuid4())}
+    path = f"/v1/services/{uuid4()}"
+    assert client.post(path + "/releases", json=body, headers=headers).status_code == 422
+    for wrong in ({}, {"enabled": "yes"}, {"enabled": True, "more": 1}):
+        assert client.put(path + "/every-push", json=wrong, headers=headers).status_code == 422
+    assert client.put(path + "/every-push", json={"enabled": True}, headers=headers).status_code == 404
 
 
 @pytest.mark.parametrize(

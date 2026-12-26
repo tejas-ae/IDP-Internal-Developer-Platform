@@ -23,6 +23,7 @@ from platform_core.cloud_routing import (
 from platform_core.operator_terraform import PROFILES, environment, optional_aws, paths, selected
 from platform_core.operator_terraform import apply as terraform_apply
 from platform_core.operator_terraform import plan as terraform_plan
+from platform_core.rollout import NotHealthy
 from platform_core.routing_contract import binding_name, tags
 
 
@@ -114,7 +115,7 @@ def wait_public(sid, arn, url, expected, previous_ip=None, previous_uid=None, ti
         ):
             return pod
         time.sleep(2)
-    raise RuntimeError("public_route_not_at_expected_target_and_response")
+    raise NotHealthy("public_route_not_at_expected_target_and_response")
 
 
 def execute(sid, mode):

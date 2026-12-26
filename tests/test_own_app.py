@@ -27,6 +27,7 @@ from platform_core.endpoint_verification import (
 from platform_core.git_delivery import bundle
 from platform_core.own_app import (
     IMAGE,
+    READY_SECONDS,
     REPORT,
     WORKFLOW,
     artifact,
@@ -365,6 +366,12 @@ def test_an_app_gets_its_path_and_memory_and_keeps_every_restriction():
     # and then has as much time again to finish what it is doing.
     assert new["lifecycle"] == {"preStop": {"sleep": {"seconds": 15}}} and "lifecycle" not in old
     assert "terminationGracePeriodSeconds" not in after
+    after, before = (
+        json.loads(files[f"services/{SERVICE}/deployment.json"])["spec"] for files in (own, plain)
+    )
+    # It has to be ready ten seconds in a row before the old one goes. A slow start still leaves time for that.
+    assert after["minReadySeconds"] == 10 and "minReadySeconds" not in before
+    assert READY_SECONDS + 10 < after["progressDeadlineSeconds"]
 
 
 @pytest.fixture

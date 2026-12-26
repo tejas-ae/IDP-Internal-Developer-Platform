@@ -129,6 +129,26 @@ def test_a_closed_release_is_no_obstacle(closure, monkeypatch, run):
         collect(closure)
 
 
+def test_an_earlier_version_that_came_back_has_no_run_of_its_own(closure, monkeypatch):
+    binding, snapshot, reader, _ = closure
+    monkeypatch.setattr("platform_core.publication_closure.validate_snapshot", lambda *_: None)
+    binding["generation"] += 1
+    first, second = snapshot["build_requests"]
+    row = second | {"operation_id": str(uuid4()), "generation": 3, "run_id": None, "run_attempt": None}
+    row |= {"version_of": first["operation_id"], "source_commit": first["source_commit"]}
+    snapshot["build_requests"].append(row)
+    # This is the version that runs now, and the deletion starts from it.
+    snapshot["execution"]["previous_operation_id"] = row["operation_id"]
+    assert collect(closure)["binding"] == binding and len(reader.runs) == 2
+    # Its first release has to be one of the builds that were checked.
+    row["version_of"] = str(uuid4())
+    with pytest.raises(Rejected, match="prior_build_missing"):
+        collect(closure)
+    del row["version_of"]
+    with pytest.raises(Rejected, match="unbound_or_foreign_build"):
+        collect(closure)
+
+
 def test_original_builds_are_read_without_mutation_and_result_is_not_full_fencing(closure):
     binding, snapshot, reader, _ = closure
     original = deepcopy((binding, snapshot))

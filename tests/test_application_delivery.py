@@ -18,6 +18,7 @@ from platform_core.application_delivery import (
     ApplicationCatalog,
     observation,
     publish_application,
+    publish_until_applied,
     publisher_role,
     select_manifest,
     write_patch,
@@ -93,6 +94,27 @@ def test_one_pinned_write_and_duplicate_recovery(database, configured, apps, api
         assert c.execute("SELECT count(*) FROM catalog.application_writes").fetchone() == (1,)
         assert c.execute("SELECT state FROM catalog.operations").fetchone() == ("accepted",)
         assert c.execute("SELECT observed_health FROM catalog.services").fetchone() == ("unknown",)
+
+
+@pytest.mark.parametrize("times", [2, 5])
+def test_a_write_next_to_argo_cd_starts_again_from_the_newer_object(configured, apps, api, times):
+    """Argo CD notes the state of the application at the moment between our look and our write."""
+    send, left = api.patch, [times]
+
+    def patch(change):
+        if left[0]:
+            left[0] -= 1
+            api.value["metadata"]["resourceVersion"] = "argo-" + uuid4().hex
+        return send(change)
+
+    api.patch = patch
+    if times == 5:
+        with pytest.raises(RuntimeError, match="reconcile_original_application_write"):
+            publish_until_applied(apps, configured["operation"], api)
+        assert api.writes == 0
+    else:
+        assert publish_until_applied(apps, configured["operation"], api)["state"] == "applied"
+        assert api.writes == 1
 
 
 def test_accepted_patch_with_lost_reply_adopts_without_another_write(configured, apps, api):

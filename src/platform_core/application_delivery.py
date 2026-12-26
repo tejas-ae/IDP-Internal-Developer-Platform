@@ -209,6 +209,18 @@ def publish_application(catalog, operation, api):
     return catalog.resolve(pending["id"], current)
 
 
+def publish_until_applied(catalog, operation, api, attempts=5):
+    """Argo CD writes into the same object, most of all while a version is not healthy.
+
+    A write that came too late was refused as a whole. So the next one can start from the newer object.
+    """
+    for _ in range(attempts):
+        outcome = publish_application(catalog, operation, api)
+        if outcome["state"] == "applied":
+            return outcome
+    raise RuntimeError("reconcile_original_application_write")
+
+
 def publisher_role(service_id, service_account, namespace=CONTROL):
     name = service_name(str(UUID(service_id)))
     if (

@@ -12,7 +12,16 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg import Error as DatabaseError
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool, PoolTimeout
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    StrictStr,
+    field_validator,
+    model_validator,
+)
 
 from platform_api.auth import Principal, TokenVerifier
 from platform_api.health_monitor import HealthMonitor, configured_seconds
@@ -49,6 +58,19 @@ class ReleaseService(BaseModel):
     expected_generation: int = Field(ge=1, le=9223372036854775806, strict=True)
     # Without a commit, the newest version that passed its checks is released.
     source_commit: str | None = Field(default=None, pattern=r"^[a-f0-9]{40}$")
+    # The request that brought an earlier version online. This version comes back, and nothing is built.
+    version_of: UUID | None = None
+
+    @model_validator(mode="after")
+    def one_version(self):
+        if self.source_commit and self.version_of:
+            raise ValueError("Name a commit or an earlier version, not both")
+        return self
+
+
+class EveryPush(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
 
 
 def create_app(
@@ -334,15 +356,11 @@ def create_app(
             str, Header(alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
         ],
     ):
-        result = catalog.change(
-            user.issuer,
-            user.subject,
-            service_id,
-            key,
-            "release",
-            request.expected_generation,
-            request.source_commit,
-        )
+        who, generation = (user.issuer, user.subject, service_id, key), request.expected_generation
+        if request.version_of:
+            result = catalog.earlier_version(*who, generation, request.version_of)
+        else:
+            result = catalog.change(*who, "release", generation, request.source_commit)
         event(
             "api",
             "release_requested",
@@ -351,6 +369,13 @@ def create_app(
             replayed=result["replayed"],
             dispatch_state=result["dispatch_state"],
         )
+        return result
+
+    @app.put("/v1/services/{service_id}/every-push")
+    def every_push(service_id: UUID, request: EveryPush, user: Annotated[Principal, Depends(writer)]):
+        """Release every new commit of the branch by itself, or stop doing so. Repeating it changes nothing."""
+        result = catalog.release_every_push(user.issuer, user.subject, service_id, request.enabled)
+        event("api", "every_push_set", **{k: str(v) for k, v in result.items()})
         return result
 
     @app.delete("/v1/services/{service_id}", status_code=202)

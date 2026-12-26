@@ -324,7 +324,8 @@ def published_images(pool, service_id):
             "SELECT r.proof->>'image_digest',r.proof->>'image_tag' FROM catalog.build_results r "
             "JOIN catalog.build_requests b ON b.operation_id=r.operation_id "
             "JOIN catalog.operations o ON o.id=r.operation_id "
-            "WHERE b.service_id=%s AND NOT (o.kind='release' AND o.state='failed')",
+            # A return to an earlier version has no run. It published nothing.
+            "WHERE b.service_id=%s AND b.run_id IS NOT NULL AND NOT (o.kind='release' AND o.state='failed')",
             (service_id,),
         ).fetchall()
     images = {}

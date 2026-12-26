@@ -300,7 +300,7 @@ class DeleteGuardCatalog:
                 (binding["service_id"],),
             ).fetchone()[0]
             builds = c.execute(
-                "SELECT coalesce(jsonb_agg(to_jsonb(b)||jsonb_build_object('operation_kind',o.kind,'operation_state',o.state) ORDER BY b.generation),'[]'::jsonb) FROM catalog.build_requests b JOIN catalog.operations o ON o.id=b.operation_id WHERE b.service_id=%s",
+                "SELECT coalesce(jsonb_agg(to_jsonb(b)||jsonb_build_object('operation_kind',o.kind,'operation_state',o.state,'version_of',o.request->>'version_of') ORDER BY b.generation),'[]'::jsonb) FROM catalog.build_requests b JOIN catalog.operations o ON o.id=b.operation_id WHERE b.service_id=%s",
                 (binding["service_id"],),
             ).fetchone()[0]
             predecessors = c.execute(

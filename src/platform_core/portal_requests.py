@@ -40,6 +40,7 @@ STOPPED = """
 RELEASES = """
     SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
            s.template, o.generation, o.state, o.execution_step, o.request->>'source_commit' AS source_commit,
+           o.request->>'version_of' AS version_of, o.request->>'trigger' AS trigger,
            EXISTS(SELECT 1 FROM catalog.git_publications g WHERE g.operation_id = o.id) AS written
     FROM catalog.operations o
     JOIN catalog.services s ON s.id = o.service_id AND s.generation = o.generation
@@ -48,6 +49,19 @@ RELEASES = """
     WHERE o.kind = 'release' AND o.state IN ('accepted', 'running') AND s.desired_state = 'present'
         AND b.workflow_type = 'AwsServiceReleaseWorkflowV1' AND b.quarantined_at IS NULL
     ORDER BY o.accepted_at, o.id
+"""
+# Own apps that release every push, as long as nothing else is going on with them.
+AUTOMATIC = """
+    SELECT s.id::text AS service_id, s.name, t.slug AS team, s.template, app->>'repository' AS repository,
+           app->>'branch' AS branch, a.seen_commit, catalog.last_built(s.id) AS built_commit
+    FROM catalog.automatic_releases a
+    JOIN catalog.services s ON s.id = a.service_id
+    JOIN catalog.teams t ON t.id = s.team_id
+    JOIN catalog.operations o ON o.service_id = s.id AND o.generation = s.generation
+    CROSS JOIN LATERAL catalog.own_app(s.id) AS app
+    WHERE a.enabled AND s.desired_state = 'present' AND o.kind IN ('create', 'release')
+        AND (o.state = 'succeeded' OR (o.state = 'failed' AND o.kind = 'release'))
+    ORDER BY s.created_at, s.id
 """
 DELETIONS = """
     SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
@@ -107,6 +121,35 @@ def deletions(pool) -> list[dict]:
 def releases(pool) -> list[dict]:
     """Every release that is not finished. `written` says that its new version is already in Git."""
     return _rows(pool, RELEASES)
+
+
+def automatic(pool) -> list[dict]:
+    """Own apps whose next push is released by itself, with the last commit that was looked at."""
+    return _rows(pool, AUTOMATIC)
+
+
+def release_push(pool, service_id: str, commit: str) -> dict | None:
+    """Ask for the release of a push, in the name of whoever switched that on. None if it is not possible.
+
+    Then it is not new, or somebody asked for something else a moment ago. The next look finds out.
+    """
+    try:
+        with pool.connection() as connection:
+            return connection.execute("SELECT catalog.release_push(%s,%s)", (service_id, commit)).fetchone()[
+                0
+            ]
+    except RaiseException:
+        return None
+
+
+def return_release(pool, operation_id: str, reason: str) -> bool:
+    """Close a release whose version is not healthy and ask for the last good one. False if a person is needed."""
+    try:
+        with pool.connection() as connection:
+            connection.execute("SELECT catalog.return_release(%s,%s)", (operation_id, reason))
+    except RaiseException:
+        return False
+    return True
 
 
 def reserve(pool) -> list[dict]:

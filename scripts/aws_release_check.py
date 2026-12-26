@@ -17,6 +17,7 @@ from uuid import UUID, uuid4
 import application_observer_check as observer_fixture
 import aws_completion_check as creation
 import cloud_worker_image
+import httpx
 import psycopg
 import public_routing_fixture as routing
 import publisher_check as publisher
@@ -34,7 +35,7 @@ from platform_core.application_delivery import (
     ApplicationApi,
     ApplicationCatalog,
     application_client,
-    publish_application,
+    publish_until_applied,
     select_manifest,
 )
 from platform_core.build_admission import BuildCatalog, GithubReader
@@ -63,6 +64,7 @@ from platform_core.operator_terraform import (
     paths,
     selected,
 )
+from platform_core.rollout import NotHealthy
 from platform_core.runner_image import selected_receipt
 from platform_core.workflow_catalog import WorkflowCatalog
 from platform_core.workflow_config import WorkflowSettings, local_docker_network
@@ -77,6 +79,10 @@ IDENTITY_RECOVERY_REPORT = EVIDENCE / "aws-create-identity-recovery-check.json"
 RELEASE_REPORT = EVIDENCE / "aws-release-check.json"
 WORKER_REPORT = EVIDENCE / "aws-create-worker-image.json"
 V1 = ["src/platform_worker/workflows.py", "src/platform_worker/cloud_workflow.py"]
+# The version from before may take its time to end. Only then is the new one alone.
+STILL_THERE = "another_image_is_still_running"
+# A new version may stumble while it takes over. If it stays like this, it is not healthy.
+STUMBLES = {"endpoint_not_ready", "selected_application_not_healthy_at_exact_release"}
 
 
 def inputs():
@@ -235,6 +241,21 @@ print(json.dumps({'revision':CATALOG_REVISION,'uid':os.getuid(),'manifest':json.
     print(json.dumps({"create_worker_checks": len(checks), "runner_selected": True, "success": True}))
 
 
+def proven(verify, patience=60, wait=time.sleep):
+    """The proof that this version is online. While it takes over, not every first try succeeds."""
+    deadline = time.monotonic() + patience
+    while True:
+        try:
+            return verify()
+        except (EndpointRejected, httpx.RequestError) as error:
+            reason = str(error)
+            if isinstance(error, EndpointRejected) and reason not in STUMBLES | {STILL_THERE}:
+                raise
+            if time.monotonic() > deadline:
+                raise NotHealthy(reason) if reason in STUMBLES else error
+            wait(2)
+
+
 def new_folder(parent, name):
     """A private folder that was not there before. Work that is repeated never mixes with older files."""
     folder, number = parent / name, 1
@@ -285,11 +306,9 @@ class Session(creation.CompletionSession):
         self.profile, _ = observer_fixture.profile(profiles, "idp-observe-" + self.journal["fixture"], 2)
         with ConnectionPool(self.settings.conninfo("app_publisher"), min_size=1, max_size=1) as pool:
             with application_client(writer) as client:
-                outcome = publish_application(
+                outcome = publish_until_applied(
                     ApplicationCatalog(pool), self.op, ApplicationApi(client, self.sid)
                 )
-        if outcome["state"] != "applied":
-            raise RuntimeError("reconcile_original_application_write")
         self.journal["completion_runtime"].update(
             application_write_id=str(outcome["id"]), observer_profile=str(self.profile)
         )
@@ -503,19 +522,8 @@ class Session(creation.CompletionSession):
         self.save()
         with ConnectionPool(self.settings.conninfo("endpoint_verifier"), min_size=1, max_size=1) as pool:
             with application_client(self.profile) as client:
-                observer = ApplicationObserver(client, self.sid)
-                # The version from before may take its time to end. Only then is the new one alone.
-                deadline = time.monotonic() + 60
-                while True:
-                    try:
-                        admitted = verify_release(
-                            EndpointCatalog(pool), self.op, observer, pods=lambda: pods_of(self.sid)
-                        )
-                        break
-                    except EndpointRejected as error:
-                        if str(error) != "another_image_is_still_running" or time.monotonic() > deadline:
-                            raise
-                        time.sleep(2)
+                observer, pods = ApplicationObserver(client, self.sid), lambda: pods_of(self.sid)
+                admitted = proven(lambda: verify_release(EndpointCatalog(pool), self.op, observer, pods=pods))
         return str(admitted["id"])
 
     async def finish_create(self):

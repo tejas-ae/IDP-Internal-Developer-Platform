@@ -28,26 +28,35 @@ from platform_core.cloud_delivery import (
 from platform_core.cloud_system_network import PREFIX
 from platform_core.git_delivery import DeliveryCatalog
 from platform_core.local_manifests import service_name
+from platform_core.rollout import NotHealthy, gave_up
 
 
 def wait_ready(sid, revision, timeout=180):
-    end = time.monotonic() + timeout
+    """Wait until this version runs. NotHealthy says that the cluster started it and that it does not work."""
+    end, started = time.monotonic() + timeout, False
     while time.monotonic() < end:
         app = get("application", service_name(sid), CONTROL)
         deployment = get("deployment", service_name(sid), APPS)
         s = (app or {}).get("status", {})
         d = (deployment or {}).get("status", {})
-        if (
-            s.get("sync", {}).get("revision") == revision
+        # From here on, the deployment that was read after the application asks for the new version.
+        started = (
+            deployment is not None
+            and s.get("sync", {}).get("revision") == revision
             and s.get("sync", {}).get("status") == "Synced"
+        )
+        if (
+            started
             and s.get("health", {}).get("status") == "Healthy"
             and deployment["spec"]["replicas"] == 1
             and d.get("observedGeneration") == deployment["metadata"]["generation"]
             and d.get("readyReplicas") == d.get("availableReplicas") == 1
         ):
             return app, deployment
+        if started and gave_up(deployment):
+            break
         time.sleep(1)
-    raise RuntimeError("aws_application_not_at_expected_healthy_revision")
+    raise (NotHealthy if started else RuntimeError)("aws_application_not_at_expected_healthy_revision")
 
 
 def ready_active_pod(rows, previous_uid=None):
@@ -68,6 +77,14 @@ def pods_of(sid):
     return json.loads(kube(query, name="active-workload-pod").stdout)["items"]
 
 
+def told_about(pods):
+    """What Kubernetes noted about these Pods, for example what their checks got as an answer."""
+    names = {pod["metadata"]["name"] for pod in pods}
+    query = ["get", "events", "-n", APPS, "--field-selector", "involvedObject.kind=Pod", "-o", "json"]
+    rows = json.loads(kube(query, name="workload-events").stdout)["items"]
+    return [row.get("message", "") for row in rows if row["involvedObject"]["name"] in names]
+
+
 def wait_active_pod(sid, previous_uid=None, timeout=90):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -75,7 +92,7 @@ def wait_active_pod(sid, previous_uid=None, timeout=90):
         if pod is not None:
             return pod
         time.sleep(1)
-    raise RuntimeError("aws_workload_has_no_single_ready_active_pod")
+    raise NotHealthy("aws_workload_has_no_single_ready_active_pod")
 
 
 @contextmanager
