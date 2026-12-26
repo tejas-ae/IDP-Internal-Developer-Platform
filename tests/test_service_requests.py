@@ -114,6 +114,9 @@ def command(monkeypatch, tmp_path, catalog_settings, owner):
         secrets=list(module.publisher.SECRETS),
         folder=tmp_path / "services",
         digest="sha256:" + "a" * 64,
+        state="running",
+        result=None,
+        docker=[],
     )
     (tmp_path / "context.json").write_text(json.dumps({"account_id": "111122223333"}))
     (tmp_path / "foundation.tfvars.json").write_text(
@@ -133,7 +136,23 @@ def command(monkeypatch, tmp_path, catalog_settings, owner):
     snapshot = {"publication": {"candidate_commit": "c" * 40}, "image_digest": world.digest}
     monkeypatch.setattr(session, "start", step("start"))
     monkeypatch.setattr(session, "publish", step("publish", (snapshot, {"run_id": 1})))
-    monkeypatch.setattr(session, "submit", step("submit"))
+
+    def submitted(self, *_):
+        # The real step writes this down when Argo CD has the application.
+        self.journal["completion_runtime"] = {
+            "application_write_id": "w",
+            "containers": ["server", "worker"],
+            "port": 1,
+        }
+        self.save()
+
+    monkeypatch.setattr(session, "submit", step("submit", submitted))
+    monkeypatch.setattr(session, "desired", lambda self: snapshot)
+    world.real_state = session.state
+    monkeypatch.setattr(session, "state", lambda self: {"state": world.state, "result": world.result})
+    monkeypatch.setattr(module, "wake", lambda journal: world.steps.append("wake"))
+    monkeypatch.setattr(module, "signed_in", lambda: None)
+    monkeypatch.setattr(module.removal, "docker", lambda *words: world.docker.append(words))
     monkeypatch.setattr(session, "route", step("route", ({"target_group_arn": "tg", "hostname": "h"}, {})))
     monkeypatch.setattr(session, "endpoint_proof", step("proof", "seen"))
     monkeypatch.setattr(session, "ownership", lambda self: {"kept": True})
@@ -174,6 +193,41 @@ def command(monkeypatch, tmp_path, catalog_settings, owner):
 
 
 ORDER = ["start", "publisher role", "publish", "submit", "deployed", "route", "public", "proof", "finish"]
+BEFORE = ORDER[: ORDER.index("deployed")]
+
+
+def test_a_creation_whose_result_is_recorded_only_writes_its_records(command, ask):
+    """The program was stopped after the catalog had the result, and before its own files were written."""
+    asked, command.fail = ask("orders"), "proof"
+    with pytest.raises(command.module.Stopped):
+        command.module.next_step(LARGE, WEB)
+    command.fail, command.steps[:] = None, []
+    command.state, command.result = "succeeded", {"endpoint": "http://h/health/ready", "generation": 1}
+    assert "http://h" in command.module.next_step(LARGE, WEB, asked["name"])
+    assert command.steps == ["wake"]
+    folder = command.folder / asked["service_id"]
+    assert json.loads((folder / "create-result.json").read_text()) == command.result
+
+
+def test_a_creation_that_stops_again_can_be_continued_again(command, ask, operation):
+    asked, command.fail = ask("orders"), "route"
+    for _ in range(2):
+        with pytest.raises(command.module.Stopped, match="stopped"):
+            command.module.next_step(LARGE, WEB, asked["name"])
+        assert operation(asked)["execution_step"] == "reconciliation_required"
+    command.fail = None
+    assert "finished after" in command.module.next_step(LARGE, WEB, asked["name"])
+
+
+def test_two_programs_never_continue_the_same_creation(command, ask):
+    asked, command.fail = ask("orders"), "route"
+    with pytest.raises(command.module.Stopped):
+        command.module.next_step(LARGE, WEB)
+    with (
+        command.module.launch_lock(command.folder / asked["service_id"]),
+        pytest.raises(command.module.NotYet, match="Another program is working"),
+    ):
+        command.module.next_step(LARGE, WEB, asked["name"])
 
 
 def test_one_request_goes_through_every_step_in_order(command, ask, operation):
@@ -201,11 +255,22 @@ def test_a_step_that_fails_ends_the_work_and_is_never_repeated(command, ask, ope
     assert json.loads((folder / "journal.json").read_text())["stopped"]["reason"] == "simulated_" + step
     assert "simulated_" in (folder / "failure.log").read_text()
     command.fail = None
-    # The watch leaves it to a person, and a person who names it learns that it was started.
+    # The watch leaves it to a person.
     assert command.module.next_step(LARGE, WEB) == "Nothing is waiting."
-    with pytest.raises(command.module.Stopped, match="was started before"):
-        command.module.next_step(LARGE, WEB, asked["name"])
     assert command.steps == ORDER[: ORDER.index(step) + 1]
+    if step in BEFORE:
+        # A second run could build or create something twice.
+        with pytest.raises(command.module.Stopped, match="before its app was deployed.*Look into"):
+            command.module.next_step(LARGE, WEB, asked["name"])
+        assert command.steps == ORDER[: ORDER.index(step) + 1]
+        return
+    command.steps.clear()
+    assert "finished after" in command.module.next_step(LARGE, WEB, asked["name"])
+    assert command.steps == ["wake", *ORDER[ORDER.index("deployed") :]]
+    assert command.docker == [("start", "server", "worker")]
+    assert json.loads((folder / "journal.json").read_text())["create_verified"] is True
+    with pytest.raises(command.module.NotYet, match="was created already"):
+        command.module.next_step(LARGE, WEB, asked["name"])
 
 
 def test_another_image_than_the_built_one_is_not_accepted(command, ask, monkeypatch):
@@ -786,6 +851,7 @@ def running(command, ask, owner, catalog_settings, monkeypatch):
 
     for name, value in {
         "query": query,
+        "state": command.real_state,
         "ownership": note("owned", lambda self: {"kept": command.fail != "foreign"}),
         "release_worker": note("worker"),
         "dispatch_release": later("dispatch", dispatch),

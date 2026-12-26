@@ -1,7 +1,7 @@
 """Create, release and delete what developers request in the portal.
 
 list              show what waits and what is in the way
-create SERVICE    carry out one request for a new service
+create SERVICE    carry out one request for a new service, or continue it once its app is deployed
 release SERVICE   carry out one release, or continue it after an interruption
 delete SERVICE    carry out one deletion, or continue it after an interruption
 watch             carry out all of them as they come in, one after the other
@@ -53,6 +53,7 @@ from platform_core.portal_requests import (
     on_aws,
     releases,
     reserve,
+    stopped_creations,
     wait_again,
 )
 from platform_core.runner_contract import Rejected
@@ -292,17 +293,25 @@ def tested(request, inputs, settings):
 
 
 def deliver(session):
-    """Every step from the reserved request to the recorded result. The catalog checks each of them."""
+    """Every step from the reserved request to the recorded result. The catalog checks each of them.
+
+    Once the app is deployed, a creation that stops can be continued. What there is can be recognized then.
+    """
     say("Preparing the infrastructure and starting its workflow")
     session.start()
     say("Connecting the publisher")
     connect_publisher(session)
     newest_source(session)
     say(session.publishing())
-    snapshot, publication = session.publish()
+    snapshot, _ = session.publish()
     account = json.loads((PRIVATE / "context.json").read_text())["account_id"]
     say("Deploying it with Argo CD")
     session.submit(snapshot, account)
+    return put_online(session, snapshot)
+
+
+def put_online(session, snapshot):
+    """From the deployed app to the recorded result. Each step looks at what is there, so all can be repeated."""
     wait_ready(session.sid, snapshot["publication"]["candidate_commit"])
     say("Creating the load balancer. This is the longest step")
     route, _ = session.route(snapshot)
@@ -316,20 +325,23 @@ def deliver(session):
     result, _ = asyncio.run(session.finish_create())
     if result["deployment_observation_id"] != observation or result["generation"] != 1:
         raise RuntimeError("the_recorded_result_is_another_one")
-    return result, publication
+    return result
 
 
-def keep(session, result, publication):
+def keep(session, result):
     """What a later release or removal of this service has to compare with."""
     folder = session.directory
     write_private(folder / "create-result.json", result)
     for name, statement in {
         "create-operation": "SELECT to_jsonb(o) AS value FROM catalog.operations o WHERE id=%s",
         "create-runner": "SELECT to_jsonb(r) AS value FROM catalog.runner_selections r WHERE operation_id=%s",
+        "publication": "SELECT to_jsonb(b)||jsonb_build_object('build_proof',r.proof,'image_digest',"
+        "r.image_digest,'git_commit',g.candidate_commit) AS value FROM catalog.build_requests b "
+        "JOIN catalog.build_results r USING(operation_id) JOIN catalog.git_publications g "
+        "USING(operation_id) WHERE operation_id=%s",
     }.items():
         write_private(folder / (name + ".json"), session.query(statement, (session.op,))["value"])
     write_private(folder / "create-ownership.json", session.ownership())
-    write_private(folder / "publication.json", publication)
     session.journal["create_verified"] = True
     session.save()
 
@@ -364,8 +376,9 @@ def web_service(request, folder, source, settings, catalog_identity, app):
     )
     session.save()
     try:
-        result, publication = deliver(session)
-        keep(session, result, publication)
+        with launch_lock(folder):
+            result = deliver(session)
+            keep(session, result)
     except BaseException as error:
         session.journal["stopped"] = {
             "reason": str(error) or type(error).__name__,
@@ -374,6 +387,51 @@ def web_service(request, folder, source, settings, catalog_identity, app):
         session.save()
         raise
     return address(result)
+
+
+def continue_creation(request, settings):
+    """Finish the creation of a web service that stopped after its app was deployed.
+
+    Before that, a second run could build or create something twice. Such a creation needs a closer look.
+    """
+    folder = FOLDER / request["service_id"]
+    path = folder / "journal.json"
+    journal = json.loads(path.read_text()) if path.exists() else {}
+    if journal.get("create_verified"):
+        raise NotYet(f"{request['name']} was created already.")
+    if "application_write_id" not in journal.get("completion_runtime", {}):
+        raise Stopped(
+            f"{request['name']} stopped before its app was deployed, so it cannot be continued. "
+            f"Look into {folder.relative_to(ROOT)}"
+        )
+    signed_in()
+    started = time.monotonic()
+    try:
+        lock = launch_lock(folder)
+    except Rejected:
+        raise NotYet(f"Another program is working on {request['name']} right now.") from None
+    say(f"{name(request)}: continuing")
+    with lock, ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        begin_release(pool, request["operation_id"])
+        session = PortalSession(settings, journal, path)
+        try:
+            # Its workflow server and its worker may be off since then.
+            wake(journal)
+            removal.docker("start", *journal["completion_runtime"]["containers"])
+            known = session.state()
+            result = (
+                known["result"] if known["state"] == "succeeded" else put_online(session, session.desired())
+            )
+            keep(session, result)
+        except BaseException as error:
+            write_private(folder / "failure.log", traceback.format_exc())
+            needs_a_look(pool, request["operation_id"])
+            raise Stopped(
+                f"{request['name']} stopped again: {str(error).replace('_', ' ') or type(error).__name__}. "
+                f"Read {folder.relative_to(ROOT)}/failure.log. When the reason is gone, "
+                f"service_requests.py create {request['name']} continues"
+            ) from error
+    return f"{name(request)}: finished after {time.monotonic() - started:.0f} more seconds. {address(result)}"
 
 
 def from_template(request):
@@ -672,6 +730,10 @@ def next_step(budget, kinds, only=None):
     if only is not None:
         chosen = [r for r in requests if only in (r["service_id"], r["name"])]
         if not chosen:
+            with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+                stopped = [r for r in stopped_creations(pool) if only in (r["service_id"], r["name"])]
+            if stopped:
+                return continue_creation(stopped[0], settings)
             raise NotYet(f"No request with the name or ID {only} is waiting.")
     else:
         # A request that stopped halfway belongs to a person. The others go on.
@@ -697,8 +759,10 @@ def next_step(budget, kinds, only=None):
             f"and --budget allows ${budget:.0f}."
         )
     folder = FOLDER / request["service_id"]
-    # What was started is never started again without a person.
+    # What was started is never started again. A person can only continue it.
     if folder.exists():
+        if only is not None and request["template"] in WEB:
+            return continue_creation(request, settings)
         raise Stopped(f"{request['name']} was started before. Look into {folder.relative_to(ROOT)}")
     source, app = None, {}
     if request["template"] in WEB:

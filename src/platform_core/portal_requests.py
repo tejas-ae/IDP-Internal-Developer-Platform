@@ -28,6 +28,15 @@ WAITING = """
                 OR b.workflow_namespace = 'complete-' || left(replace(s.id::text, '-', ''), 12))))
     ORDER BY o.accepted_at, o.id
 """
+STOPPED = """
+    SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, s.template
+    FROM catalog.operations o
+    JOIN catalog.services s ON s.id = o.service_id AND s.generation = o.generation
+    JOIN catalog.teams t ON t.id = s.team_id
+    WHERE o.kind = 'create' AND o.state IN ('running', 'succeeded') AND s.desired_state = 'present'
+        AND s.template IN ('python-http', 'own-app')
+    ORDER BY o.accepted_at, o.id
+"""
 RELEASES = """
     SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
            s.template, o.generation, o.state, o.execution_step, o.request->>'source_commit' AS source_commit,
@@ -83,6 +92,11 @@ def _rows(pool, query) -> list[dict]:
 def waiting(pool) -> list[dict]:
     """Requests that nobody has started, oldest first."""
     return _rows(pool, WAITING)
+
+
+def stopped_creations(pool) -> list[dict]:
+    """Web services whose creation was started. Whether it can be continued is in the operator's records."""
+    return _rows(pool, STOPPED)
 
 
 def deletions(pool) -> list[dict]:

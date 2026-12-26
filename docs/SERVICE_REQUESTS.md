@@ -68,6 +68,8 @@ The monthly cost comes from the prices in each [template](../templates), for the
 
 The request stops, and the watch goes on with the others. It removes nothing and never repeats a step on its own, since a second attempt could build on half a result. The private folder `.local/cloud/services/<id>` holds `failure.log` with the reason, and for a web service its journal.
 
+A web service whose app was already deployed can be continued, for example if AWS took too long to start the load balancer: read the log, then run `service_requests.py create NAME`. Every step looks first at what is there. If it stopped earlier, a second run could build or create something twice, so the command refuses and names the folder with the records.
+
 A Terraform kind can continue from there: read the log, then use [`plan` and `apply`](SERVICE_TEMPLATES.md#carry-it-out) of the template command. The new plan contains only what is missing.
 
 **Do not merge into `main` while a web service is created or released.** GitHub builds from the head of `main`. The program looks at it again right before the build and takes a newer head once it is checked. After that moment the commit is fixed, and a merge within the next seconds stops the request. `list` shows what is at work.

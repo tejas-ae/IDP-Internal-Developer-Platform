@@ -22,7 +22,7 @@ import public_routing_fixture as routing
 import publisher_check as publisher
 import release_worker_image
 import terraform_runner_image
-from aws_delivery_fixture import wait_ready
+from aws_delivery_fixture import pods_of, wait_ready
 from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
@@ -348,6 +348,11 @@ class Session(creation.CompletionSession):
             "image_digest": receipt["image_digest"],
         }
 
+    def desired(self):
+        """The version that this request has written to Git, from the catalog."""
+        with ConnectionPool(self.settings.conninfo("git_publisher"), min_size=1, max_size=1) as pool:
+            return DeliveryCatalog(pool).snapshot(self.op)
+
     def write_version(self):
         """Write the accepted image to Git. After an interruption, this first looks at what arrived there."""
         source, branch = self.journal["source_commit"], self.journal["git_branch"]
@@ -384,6 +389,8 @@ class Session(creation.CompletionSession):
     def route(self, snapshot):
         network = json.loads((ROUTING_DIRECTORY / "network.json").read_text())
         variables, _ = selected("routing", self.sid)
+        # After an interruption, a part of the route can be there already. It has our label then.
+        again = self.journal.get("public_routing_active", False)
         self.journal["public_routing_active"] = True
         self.save()
         created = routing.execute(self.sid, "create")
@@ -401,7 +408,7 @@ class Session(creation.CompletionSession):
             application_network(self.sid, network, self.journal.get("app", {}).get("internet", False)),
             binding(self.sid, route, network, variables["account_id"]),
         ]:
-            if get(value["kind"], value["metadata"]["name"], APPS) is not None:
+            if not again and get(value["kind"], value["metadata"]["name"], APPS) is not None:
                 raise RuntimeError("route_object_collision")
             ensure_owned(value)
             apply(value)
@@ -501,7 +508,9 @@ class Session(creation.CompletionSession):
                 deadline = time.monotonic() + 60
                 while True:
                     try:
-                        admitted = verify_release(EndpointCatalog(pool), self.op, observer)
+                        admitted = verify_release(
+                            EndpointCatalog(pool), self.op, observer, pods=lambda: pods_of(self.sid)
+                        )
                         break
                     except EndpointRejected as error:
                         if str(error) != "another_image_is_still_running" or time.monotonic() > deadline:
