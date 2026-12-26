@@ -7,6 +7,8 @@ export type HealthCheck = {
   since: string;
   generation: number | null;
 };
+/** Another service of the same team, as far as this one has to know it. */
+export type Neighbour = { id: string; name: string };
 /** Where the code of an own app comes from. */
 export type Source = { repository: string; branch: string };
 export type Service = {
@@ -37,6 +39,10 @@ export type Service = {
   source?: Source | null;
   /** Whether every push is released by itself. Null for a kind of service without a branch of its own. */
   every_push?: boolean | null;
+  /** The database that an own app uses, or null. Missing if an older API does not say. */
+  database?: Neighbour | null;
+  /** The apps that use this database. Missing for every other kind of service. */
+  used_by?: Neighbour[];
 };
 export type Operation = {
   id: string;
@@ -55,8 +61,11 @@ export type Operation = {
   workflow_run_id: string | null;
   requested_source_commit: string | null;
   build_error?: string | null;
-  /** What asked for a release: a push, or the platform, because the version after this one was not healthy. */
+  /** What asked for a release: a push, the choice of a database, or the platform, because the version after
+   * this one was not healthy. */
   trigger?: string | null;
+  /** The database that this request connects its app to. Null if it ends the use of one. */
+  chosen_database?: string | null;
   /** The request that brought this earlier version online the first time. */
   version_of?: string | null;
   /** This version was started and was not healthy, so the one from before came back. */
@@ -149,6 +158,7 @@ export function describeSteps(
   template = APPLICATION,
   /** An earlier version comes back, so there is nothing to build. */
   earlier = false,
+  trigger?: string | null,
 ) {
   const steps = stages.map((stage) => ({ ...stage }));
   if (!isApplication(template)) {
@@ -221,7 +231,15 @@ export function describeSteps(
       condition: "It found nothing, and all backups are still there.",
     });
   }
-  if (earlier)
+  if (earlier && trigger === "database")
+    Object.assign(steps[3], {
+      title: "Prepare its database",
+      system: "PostgreSQL · Cluster · Git",
+      description:
+        "The version stays the same, so nothing is built. A new user signs in to its own database once before the app gets its password.",
+      condition: "The desired version in Git names the Secret of this app.",
+    });
+  else if (earlier)
     Object.assign(steps[3], {
       title: "Take the earlier image",
       system: "Registry · Git",
@@ -267,6 +285,7 @@ const changes: Record<string, [string, string]> = {
   delete: ["Waiting to be deleted", "Deleting"],
   release: ["Waiting to be released", "Releasing"],
   earlier: ["Waiting to go back", "Going back"],
+  database: ["Waiting to change its database", "Changing its database"],
 };
 export function operationStatus(o: Operation): { label: string; tone: Status } {
   if (["succeeded", "failed", "cancelled"].includes(o.state))
@@ -289,7 +308,14 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
     o.execution_step !== "reconciliation_required" &&
     o.delivery_status !== "quarantined"
   ) {
-    const [waits, works] = changes[o.version_of ? "earlier" : o.kind];
+    const [waits, works] =
+      changes[
+        o.trigger === "database"
+          ? "database"
+          : o.version_of
+            ? "earlier"
+            : o.kind
+      ];
     if (
       o.state === "running" ||
       ["building", "preparing"].includes(o.execution_step)
@@ -480,6 +506,7 @@ export function normalizeService(v: unknown): Service {
     health_check: normalizeHealthCheck(x.health_check),
     source: normalizeSource(x.source),
     every_push: typeof x.every_push === "boolean" ? x.every_push : null,
+    ...normalizeNeighbours(x),
     operation_recorded_steps: steps(x.operation_recorded_steps),
     ...Object.fromEntries(
       [
@@ -497,6 +524,22 @@ export function normalizeService(v: unknown): Service {
         .filter((k) => typeof x[k] === "string")
         .map((k) => [k, x[k]]),
     ),
+  };
+}
+const neighbour = (v: unknown): v is Neighbour =>
+  !!v &&
+  typeof v === "object" &&
+  typeof (v as Neighbour).id === "string" &&
+  typeof (v as Neighbour).name === "string";
+/** An app says which database it uses, and a database says who uses it. Everything else says nothing. */
+function normalizeNeighbours(x: Record<string, unknown>) {
+  return {
+    ...(isOwnApp(x.template as string) && "database" in x
+      ? { database: neighbour(x.database) ? x.database : null }
+      : {}),
+    ...(Array.isArray(x.used_by)
+      ? { used_by: x.used_by.filter(neighbour) }
+      : {}),
   };
 }
 export function normalizeOperation(v: unknown): Operation {
@@ -541,6 +584,7 @@ export function normalizeOperation(v: unknown): Operation {
         "build_error",
         "trigger",
         "version_of",
+        "chosen_database",
       ].map((k) => [k, typeof x[k] === "string" ? x[k] : null]),
     ),
   } as Operation;

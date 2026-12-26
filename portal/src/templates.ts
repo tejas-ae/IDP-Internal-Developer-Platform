@@ -48,6 +48,7 @@ export type Draft = Record<string, string | boolean>;
 /** The web services are built and deployed. Everything else is finished when Terraform is. */
 export const APPLICATION = "python-http";
 export const OWN_APP = "own-app";
+export const DATABASE = "postgres-database";
 const web = [APPLICATION, OWN_APP];
 export const isApplication = (template: string) => web.includes(template);
 export const isOwnApp = (template?: string) => template === OWN_APP;

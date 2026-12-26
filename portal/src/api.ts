@@ -2,7 +2,7 @@ import { accessToken, expireSession } from "./auth";
 import { normalizeEvidence, normalizeHistory } from "./history";
 import { normalizeWorkflowEvents } from "./workflowEvents";
 import { normalizeArtifacts } from "./reportArtifacts";
-import { APPLICATION, normalizeTemplates } from "./templates";
+import { APPLICATION, isOwnApp, normalizeTemplates } from "./templates";
 import type { Template } from "./templates";
 import type { Operation } from "./domain";
 import { normalizeOperation, normalizeService, validName } from "./domain";
@@ -203,6 +203,15 @@ export function validMutation(x: {
     Object.keys(b).sort().join(",") === keys.sort().join(",");
   if (x.method === "POST" && x.path === "/v1/services") {
     const fields = ["name", "team", "template", "environment"];
+    // An own app can begin with a database of its team.
+    if (b && "database" in b) {
+      if (
+        !isOwnApp(`${b.template}`) ||
+        !new RegExp("^" + uuid + "$").test(`${b.database}`)
+      )
+        return false;
+      fields.push("database");
+    }
     return (
       typeof b?.template === "string" &&
       validName(b.template) &&
@@ -224,6 +233,17 @@ export function validMutation(x: {
       (exact(["expected_generation"]) ||
         (exact(["expected_generation", "version_of"]) &&
           new RegExp("^" + uuid + "$").test(`${b!.version_of}`))) &&
+      Number.isSafeInteger(b!.expected_generation) &&
+      Number(b!.expected_generation) > 0
+    );
+  if (
+    x.method === "PUT" &&
+    new RegExp("^" + servicePath + "/database$").test(x.path)
+  )
+    return (
+      exact(["expected_generation", "database"]) &&
+      (b!.database === null ||
+        new RegExp("^" + uuid + "$").test(`${b!.database}`)) &&
       Number.isSafeInteger(b!.expected_generation) &&
       Number(b!.expected_generation) > 0
     );

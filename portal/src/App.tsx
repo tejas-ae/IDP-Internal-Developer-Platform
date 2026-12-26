@@ -43,6 +43,7 @@ import { ObservedRequests } from "./ObservedRequests";
 import { ArchitectureExplorer } from "./ArchitectureExplorer";
 import { OperationComparison } from "./OperationComparison";
 import { CommandPalette } from "./CommandPalette";
+import { DatabaseDialog, readyDatabases } from "./DatabaseDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { ReleaseDialog } from "./ReleaseDialog";
 import { Journey } from "./Journey";
@@ -302,6 +303,7 @@ function WorkspaceApp({
     | "new"
     | "release"
     | "delete"
+    | "database"
     | "account"
     | "search"
     | "plan"
@@ -426,6 +428,7 @@ function WorkspaceApp({
     operation?.kind,
     service?.template,
     !!operation?.version_of,
+    operation?.trigger,
   );
   const titles = steps.map((x) => x.title);
   const visibleNodes = shownSteps(operation?.kind, service?.template);
@@ -742,7 +745,7 @@ function WorkspaceApp({
   const mayRelease = (s: Service, latest: Operation | null) =>
     isApplication(s.template) && isChangeable(latest) && mayAsk(s);
   function openChange(
-    kind: "release" | "delete",
+    kind: "release" | "delete" | "database",
     s: Service,
     version: Operation | null = null,
   ) {
@@ -880,7 +883,7 @@ function WorkspaceApp({
     );
   }
   async function submit(draft: RequestDraft) {
-    const { name, team, template, settings } = draft;
+    const { name, team, template, settings, database } = draft;
     if (!maySubmit(team)) return;
     setFormError("");
     if (demo) {
@@ -903,24 +906,30 @@ function WorkspaceApp({
             environment: "dev",
             // Every version of the API takes the platform's own web service in this form.
             ...(template === APPLICATION ? {} : { inputs: settings }),
+            ...(database ? { database } : {}),
           }
-        : modal === "release"
-          ? {
-              expected_generation: service?.generation,
-              ...(earlier ? { version_of: earlier.id } : {}),
-            }
-          : undefined;
+        : modal === "database"
+          ? { expected_generation: service?.generation, database }
+          : modal === "release"
+            ? {
+                expected_generation: service?.generation,
+                ...(earlier ? { version_of: earlier.id } : {}),
+              }
+            : undefined;
     const p = pending ?? {
       owner,
       key: crypto.randomUUID(),
       label: modal === "new" ? name : (service?.name ?? ""),
-      method: modal === "delete" ? "DELETE" : "POST",
+      method:
+        modal === "delete" ? "DELETE" : modal === "database" ? "PUT" : "POST",
       path:
         modal === "new"
           ? "/v1/services"
-          : modal === "release"
-            ? `/v1/services/${service?.id}/releases`
-            : `/v1/services/${service?.id}?expected_generation=${service?.generation}`,
+          : modal === "database"
+            ? `/v1/services/${service?.id}/database`
+            : modal === "release"
+              ? `/v1/services/${service?.id}/releases`
+              : `/v1/services/${service?.id}?expected_generation=${service?.generation}`,
       body,
     };
     let accepted: Record<string, unknown>;
@@ -959,9 +968,11 @@ function WorkspaceApp({
     setToast(
       modal === "delete"
         ? "Deletion saved. The status here shows when it starts and ends."
-        : modal === "release"
-          ? "Release saved. The status here shows when it starts and ends."
-          : "Request accepted. Deployment is not yet confirmed.",
+        : modal === "database"
+          ? "Saved. The running version is started once more with its new setting."
+          : modal === "release"
+            ? "Release saved. The status here shows when it starts and ends."
+            : "Request accepted. Deployment is not yet confirmed.",
     );
     try {
       if (
@@ -1653,6 +1664,9 @@ function WorkspaceApp({
                     openEvidence();
                   }}
                   onEveryPush={(enabled) => releaseEveryPush(service, enabled)}
+                  onDatabase={
+                    demo ? undefined : () => openChange("database", service)
+                  }
                   onPush={
                     demo && isOwnApp(service.template) && service.health_check
                       ? () => setModal("push")
@@ -1907,6 +1921,18 @@ function WorkspaceApp({
             }
           />
         )}
+        {modal === "database" && !pending && service && (
+          <DatabaseDialog
+            service={service}
+            databases={readyDatabases(services, service.team)}
+            busy={busy}
+            error={formError}
+            allowed={maySubmit(service.team)}
+            onClose={() => setModal(null)}
+            onNew={openForm}
+            onChoose={(database) => submit({ ...unchanged(service), database })}
+          />
+        )}
         {modal === "delete" && !pending && service && (
           <DeleteDialog
             service={service}
@@ -1921,7 +1947,10 @@ function WorkspaceApp({
           />
         )}
         {(modal === "new" ||
-          ((modal === "release" || modal === "delete") && pending)) && (
+          ((modal === "release" ||
+            modal === "delete" ||
+            modal === "database") &&
+            pending)) && (
           <RequestDialog
             kind={modal}
             demo={demo}
@@ -1931,6 +1960,9 @@ function WorkspaceApp({
             busy={busy}
             error={formError}
             suggestion={demo ? freeName(services) : ""}
+            databases={
+              demo ? [] : teams.flatMap((t) => readyDatabases(services, t.slug))
+            }
             maySubmit={maySubmit}
             onClose={() => setModal(null)}
             onSubmit={submit}

@@ -16,17 +16,20 @@ import {
 import type { Draft, Settings, Template, TemplateInput } from "./templates";
 import { Badge, Modal } from "./ui";
 
-export type RequestKind = "new" | "release" | "delete";
+export type RequestKind = "new" | "release" | "delete" | "database";
 export type RequestDraft = {
   name: string;
   team: string;
   template: string;
   settings: Settings;
+  /** The database that an app uses. Null for none, missing if this request is not about it. */
+  database?: string | null;
 };
 const titles: Record<RequestKind, string> = {
   new: "Create a service",
   release: "Repeat the saved request",
   delete: "Repeat the saved request",
+  database: "Repeat the saved request",
 };
 
 /** One field of the form. The template describes it, so a new kind needs no code here. */
@@ -107,6 +110,7 @@ export function RequestDialog({
   busy,
   error,
   suggestion = "",
+  databases = [],
   maySubmit,
   onClose,
   onSubmit,
@@ -121,6 +125,8 @@ export function RequestDialog({
   error: string;
   /** A name to start with. Only the demo has one. */
   suggestion?: string;
+  /** What an app can use from its first day on, with the team that owns it. */
+  databases?: { id: string; name: string; team: string }[];
   maySubmit: (team: string) => boolean;
   onClose: () => void;
   onSubmit: (request: RequestDraft) => void;
@@ -130,6 +136,7 @@ export function RequestDialog({
   const [draft, setDraft] = useState<Draft>({});
   const [name, setName] = useState(suggestion);
   const [chosenTeam, setTeam] = useState("");
+  const [chosenDatabase, setDatabase] = useState("");
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Each step replaces the last one, so the keyboard continues at its beginning.
@@ -138,6 +145,11 @@ export function RequestDialog({
   // A membership can end while the form is open.
   const team = teams.includes(chosenTeam) ? chosenTeam : (teams[0] ?? "");
   const settings = template && readSettings(template, draft);
+  // A database belongs to one team, so another team has another list.
+  const offered = isOwnApp(template?.name ?? "")
+    ? databases.filter((d) => d.team === team)
+    : [];
+  const database = offered.find((d) => d.id === chosenDatabase);
   const creating = kind === "new" && !pending;
   const configured = !!settings && validName(name) && !!team;
   const ready = !!pending || (kind === "new" && configured);
@@ -245,6 +257,26 @@ export function RequestDialog({
                     }
                   />
                 ))}
+                {offered.length > 0 && (
+                  <label>
+                    Database
+                    <select
+                      value={database?.id ?? ""}
+                      onChange={(e) => setDatabase(e.target.value)}
+                    >
+                      <option value="">None</option>
+                      {offered.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                    <small>
+                      The app gets a user and a database of its own there. You
+                      can also choose one later.
+                    </small>
+                  </label>
+                )}
                 <p className="form-cost" aria-live="polite">
                   {costText(template, settings)}
                 </p>
@@ -270,6 +302,12 @@ export function RequestDialog({
                         <dd>{settingText(field, settings[field.name])}</dd>
                       </div>
                     ))}
+                  {database && (
+                    <>
+                      <dt>Database</dt>
+                      <dd>{database.name}</dd>
+                    </>
+                  )}
                   <dt>Cost</dt>
                   <dd>{costText(template, settings)}</dd>
                   <dt>When you remove it</dt>
@@ -329,6 +367,7 @@ export function RequestDialog({
                 team,
                 template: template?.name ?? "",
                 settings: settings ?? {},
+                ...(database ? { database: database.id } : {}),
               })
             }
           >

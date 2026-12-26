@@ -5,6 +5,8 @@ import type { OperationPage } from "./history";
 
 /** Which version a request was about, and who asked for it. */
 function origin(o: Operation) {
+  if (o.trigger === "database")
+    return ` · Version ${versionName(o)}, ${o.chosen_database ? `with the database ${o.chosen_database}` : "without a database"}`;
   if (o.version_of)
     return ` · Back to ${versionName(o)}${o.trigger === "return" ? ", by itself" : ""}`;
   const commit = o.requested_source_commit

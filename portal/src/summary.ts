@@ -24,6 +24,10 @@ export function requestSentence(
     failed = states.indexOf("failed");
   switch (label) {
     case "Completed":
+      if (operation.trigger === "database")
+        return operation.chosen_database
+          ? `The app uses the database ${operation.chosen_database} since ${dateLabel(operation.finished_at)}. Its version has not changed.`
+          : `The app uses no database since ${dateLabel(operation.finished_at)}. Its data stays there.`;
       if (operation.version_of)
         return `Version ${versionName(operation)} is online again since ${dateLabel(operation.finished_at)}.${operation.trigger === "return" && reason ? ` The one after it was started and was not healthy. ${reason}` : ""}`;
       return `This ${operation.kind} request finished on ${dateLabel(operation.finished_at)}.`;
@@ -35,6 +39,10 @@ export function requestSentence(
         : "This service is being deleted. Terraform removes exactly what belongs to it. Then AWS is asked whether anything is left.";
     case "Releasing":
       return `${operation.trigger === "push" ? "A push started this release. " : ""}The newest version is being built and put online. The version from before answers until it is ready.`;
+    case "Changing its database":
+      return "The running version is started once more with its new setting. The old one answers until it is ready.";
+    case "Waiting to change its database":
+      return `The change is saved and starts by itself. ${waiting(operation)}`;
     case "Going back":
       return operation.trigger === "return"
         ? `The new version was started and is not healthy.${reason ? ` ${reason}` : ""} The last good one is coming back.`

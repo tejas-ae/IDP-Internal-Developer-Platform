@@ -43,6 +43,7 @@ export function ServiceControlCenter({
   onRequest,
   onEvidence,
   onEveryPush,
+  onDatabase,
   onPush,
   onRelease,
   onDelete,
@@ -68,6 +69,8 @@ export function ServiceControlCenter({
   onRequest: () => void;
   onEvidence: () => void;
   onEveryPush: (enabled: boolean) => void;
+  /** Only for an app, and only if the API knows about databases. */
+  onDatabase?: () => void;
   /** Only in the demo. Everybody else pushes from their own editor. */
   onPush?: () => void;
   onRelease: () => void;
@@ -121,6 +124,30 @@ export function ServiceControlCenter({
                 >
                   {service.source.repository}, {service.source.branch}
                 </a>
+              </dd>
+            </>
+          )}
+          {service.database !== undefined && (
+            <>
+              <dt>Database</dt>
+              <dd>
+                {service.database?.name ?? "None"}
+                {onDatabase && canChange && isChangeable(current) && (
+                  <>
+                    {" · "}
+                    <button className="link" onClick={onDatabase}>
+                      {service.database ? "Change" : "Use one"}
+                    </button>
+                  </>
+                )}
+              </dd>
+            </>
+          )}
+          {service.used_by && (
+            <>
+              <dt>Used by</dt>
+              <dd>
+                {service.used_by.map((a) => a.name).join(", ") || "No app yet"}
               </dd>
             </>
           )}
