@@ -44,11 +44,20 @@ export const ownApp = {
   /** The way back that the platform asked for itself. Compare, Git, Argo CD, check. */
   cameBack: [5, 4, 18, 7],
 };
-/** The only kind besides the web services that has run on AWS. Counted from the approved plan to the result. */
-export const queue = {
-  report: "evidence/aws-install/queue-check.json",
-  created: 58,
-  removed: 91,
+const others = "evidence/aws-install/other-kinds-check.json";
+/** The kinds that come from Terraform. The reports have the whole time from the approved plan to the result. */
+export const terraformRuns: Record<
+  string,
+  { report: string; created: number; removed: number }
+> = {
+  "message-queue": {
+    report: "evidence/aws-install/queue-check.json",
+    created: 58,
+    removed: 91,
+  },
+  "storage-bucket": { report: others, created: 12, removed: 10 },
+  "virtual-machine": { report: others, created: 35, removed: 38 },
+  "postgres-database": { report: others, created: 471, removed: 424 },
 };
 /** The names are ours, the keys and seconds are those of the report. */
 export const removed = {

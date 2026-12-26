@@ -152,7 +152,7 @@ export function LiveRun({
       box.scrollTop = box.scrollHeight;
   }, [log.length]);
   const { done, total } = progressAt(run, at);
-  const { report } = timingOf(run.service, run.request);
+  const { report, steps } = timingOf(run.service, run.request);
   return (
     <section
       className="panel live-run"
@@ -163,9 +163,11 @@ export function LiveRun({
         <div>
           <h2>Behind the scenes</h2>
           <p className="muted">
-            {report
+            {steps
               ? "The steps and their seconds are those of a recorded run on AWS."
-              : "This kind has not run on AWS yet, so its seconds are an estimate."}
+              : report
+                ? "From the approved plan on, it takes as long as a recorded run on AWS."
+                : "This kind has not run on AWS yet, so its seconds are an estimate."}
           </p>
         </div>
         <div className="run-time">

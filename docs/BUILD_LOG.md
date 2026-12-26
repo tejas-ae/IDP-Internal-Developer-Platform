@@ -2399,7 +2399,7 @@ The owner wants to be able to put the site online, and found its entrance confus
 
 **What leads where?** The address decides. `/demo/` is always the demo, `/login/` is the sign-in, and `/app/` shows the sign-in page until somebody is signed in. [Both ways in](PORTAL_DEMO.md) are on the first screen and say what happens behind them. Links from before still lead to the right side.
 
-**What should a demo show?** The old one had five examples that never moved, and a request that took a step every two and a half seconds. Now the visitor gets the whole platform with both roles: a log with the words of the real program, the infrastructure that appears and disappears part by part, plans to approve, a version that can be broken, and a program that can be stopped halfway. The web services take the seconds of the recorded runs, and a test compares every one with its report. Three kinds have never run on AWS, and the demo says that their seconds are an estimate.
+**What should a demo show?** The old one had five examples that never moved, and a request that took a step every two and a half seconds. Now the visitor gets the whole platform with both roles: a log with the words of the real program, the infrastructure that appears and disappears part by part, plans to approve, a version that can be broken, and a program that can be stopped halfway. Everything takes the seconds of the recorded runs, and a test compares them with the reports.
 
 **How does it stay consistent?** Only what somebody did is stored. How far a request is, what exists and who answers is worked out from that and from one clock. The old demo moved its state forward with a timer, and a reload lost everything that the visitor had done.
 

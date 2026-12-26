@@ -148,7 +148,7 @@ export function DemoDoor() {
       kind="Demo"
       needs="No account needed"
       title="Try it yourself"
-      text="Create a service, push a new version, delete it. A web service takes as long as it did on AWS, and nothing real is created."
+      text="Create a service, push a new version, delete it. Everything takes as long as it did on AWS, and nothing real is created."
       mark={play}
       to={demoPath}
     >

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import creation from "../../../evidence/aws-install/portal-request-check.json";
 import another from "../../../evidence/aws-install/portal-release-check.json";
 import brought from "../../../evidence/aws-install/push-check.json";
+import others from "../../../evidence/aws-install/other-kinds-check.json";
 import queued from "../../../evidence/aws-install/queue-check.json";
 import {
   isCancellable,
@@ -143,21 +144,49 @@ describe("The seconds of the demo", () => {
       measured(brought.earlier_version_by_hand.steps),
     );
     expect(PICKUP + run(closed).total).toBe(another.closed_release.seconds);
-    const { world: queue, end: done } = finished("message-queue");
-    expect((done - s(60)) / 1000).toBe(
-      queued.create.seconds_from_the_start_of_the_apply,
-    );
-    const removal = approve(change(queue, done, own(queue), "delete"), 1000);
-    expect((run(removal).end! - s(1000)) / 1000).toBe(
-      queued.delete.seconds_from_the_start_of_the_apply,
-    );
   });
-  it("say where they come from, and that three kinds have never run", () => {
+  it("are those of the approved plans of all other kinds", () => {
+    const { bucket, machine, database } = others;
+    const measured: Record<string, [created: number, removed: number]> = {
+      "message-queue": [
+        queued.create.seconds_from_the_start_of_the_apply,
+        queued.delete.seconds_from_the_start_of_the_apply,
+      ],
+      "storage-bucket": [
+        bucket.create.seconds_from_the_start_of_the_apply,
+        bucket.delete.seconds_of_the_last_apply,
+      ],
+      "virtual-machine": [
+        machine.create.seconds_from_the_start_of_the_apply,
+        machine.delete.seconds_from_the_start_of_the_apply,
+      ],
+      "postgres-database": [
+        database.create.seconds_from_the_start_of_the_apply,
+        database.delete.seconds_from_the_start_of_the_apply,
+      ],
+    };
+    const rest = kinds.filter((kind) => !web.includes(kind));
+    expect(Object.keys(measured).sort()).toEqual([...rest].sort());
+    for (const template of rest) {
+      const { world, end } = finished(template);
+      const removal = change(world, end, own(world), "delete");
+      const approved = approve(removal, 2000);
+      expect(
+        [(end - s(60)) / 1000, (run(approved).end! - s(2000)) / 1000],
+        template,
+      ).toEqual(measured[template]);
+    }
+  });
+  it("say where they come from, and when they are only an estimate", () => {
     for (const template of kinds) {
       const { service, request } = run(asked(template));
-      expect(!!timingOf(service, request).report, template).toBe(
-        [...web, "message-queue"].includes(template),
-      );
+      const { report, steps } = timingOf(service, request);
+      expect(report, template).toMatch(/^evidence\/aws-install\/.*\.json$/);
+      expect(steps).toBe(web.includes(template));
+      // Somebody can add a kind before it has run on AWS.
+      const added = { ...service, template: "another-kind" };
+      expect(timingOf(added, request).report).toBeNull();
+      expect(phasesOf(added, request).at(-1)!.seconds).toBeGreaterThan(0);
     }
   });
 });

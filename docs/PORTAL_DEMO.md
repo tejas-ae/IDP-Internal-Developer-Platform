@@ -44,8 +44,7 @@ More that is worth a try:
 | | |
 | --- | --- |
 | **The order of the steps and their words** | Real. They are taken from the [program that carries out requests](../scripts/service_requests.py) |
-| **The seconds of the web services and the queue** | Real. They are those of [recorded runs on AWS](../evidence/aws-install/README.md), and [a test compares every one](../portal/src/demo/demo.test.ts) with its report |
-| **The seconds of a machine, a database and a bucket** | An estimate, since these kinds have not run on AWS yet. The page says so |
+| **The seconds** | Real. They are those of [recorded runs on AWS](../evidence/aws-install/README.md), and [a test compares every one](../portal/src/demo/demo.test.ts) with its report. For a machine, a database, a bucket and a queue, the reports have the whole time from the approved plan to the result. How it is shared between the steps is made up |
 | **The rules** | Real. One web service after the other, a deletion before a release, no change while a request is at work, a name stays reserved. The branch of an app is looked at once a minute, and each commit gets one try |
 | **Commits, checksums, addresses and names of resources** | Made up. A push never reaches GitHub, and every address ends in `.example`, which belongs to nobody |
 | **An app of your own** | It is not built or opened. The demo takes any public repository, while a real platform only takes [those of its owners](OWN_APPS.md#set-it-up-for-your-organization) |

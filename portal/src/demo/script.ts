@@ -1,12 +1,19 @@
-import { answered, created, owned, ownApp, queue, removed } from "../facts";
+import {
+  answered,
+  created,
+  owned,
+  ownApp,
+  removed,
+  terraformRuns,
+} from "../facts";
 import { isApplication, isOwnApp, templateResources } from "../templates";
 import type { Broken, DemoRequest, DemoService } from "./world";
 
 /**
  * What the platform does for each kind of request, in its real order and with its real words.
  *
- * The seconds of the web services and of the queue are those of recorded runs on AWS. The other kinds have not
- * run there yet, so their seconds are an estimate and the page says so.
+ * The seconds are those of recorded runs on AWS. A kind that has not run there yet gets an estimate, and the page
+ * says so.
  */
 type Line = [at: number, who: string, text: string];
 export type Phase = {
@@ -523,23 +530,17 @@ function removeWeb(): Phase[] {
   ];
 }
 
-/** Seconds from the approved plan to the result. Only the queue has run on AWS, the others are estimates. */
-const estimates: Record<string, { created: number; removed: number }> = {
-  "message-queue": queue,
-  "storage-bucket": { created: 40, removed: 45 },
-  "virtual-machine": { created: 75, removed: 90 },
-  "postgres-database": { created: 420, removed: 330 },
-};
 const PLAN = 8;
-const COMPARE = 14;
+/** For a kind that has not run on AWS yet. */
+const estimate = { report: null, created: 60, removed: 60 };
 
 function terraform(service: DemoService, removal: boolean): Phase[] {
   const addresses = templateResources(service.template);
   const listed = removal ? [...addresses].reverse() : addresses;
-  const { created, removed } = estimates[service.template] ?? {
-    created: 60,
-    removed: 60,
-  };
+  const run = terraformRuns[service.template] ?? estimate;
+  const total = removal ? run.removed : run.created;
+  // How the time is shared between the work and the look at its result is not in the reports.
+  const look = Math.min(14, Math.round(total * 0.3));
   const count = `${listed.length} ${listed.length === 1 ? "resource" : "resources"}`;
   // What everything else belongs to comes last and takes the longest.
   const from = (i: number) => 0.03 + (i / listed.length) * 0.5;
@@ -574,7 +575,7 @@ function terraform(service: DemoService, removal: boolean): Phase[] {
     },
     {
       say: `Applying exactly this plan: ${count}`,
-      seconds: (removal ? removed : created) - COMPARE,
+      seconds: total - look,
       node: 2,
       step: "provisioning",
       gate: true,
@@ -593,7 +594,7 @@ function terraform(service: DemoService, removal: boolean): Phase[] {
       say: removal
         ? "Asking AWS for anything that is left of this service"
         : "Planning again: nothing may differ now",
-      seconds: COMPARE,
+      seconds: look,
       node: 5,
       step: removal ? "waiting_deletion" : "verifying_endpoint",
       lines: removal
@@ -726,10 +727,15 @@ const names: Record<string, string> = {
   aws_instance: "Machine",
 };
 
-/** Where the seconds come from. A kind that has never run on AWS says so. */
-export function timingOf(service: DemoService, request: DemoRequest) {
-  if (service.template === "message-queue") return { report: queue.report };
-  if (!isApplication(service.template)) return { report: null };
+/** Where the seconds come from, and whether each step has its own. A kind that has not run on AWS yet says so. */
+export function timingOf(
+  service: DemoService,
+  request: DemoRequest,
+): { report: string | null; steps: boolean } {
+  if (!isApplication(service.template)) {
+    const { report } = terraformRuns[service.template] ?? estimate;
+    return { report, steps: false };
+  }
   return {
     report:
       request.kind === "delete"
@@ -739,6 +745,7 @@ export function timingOf(service: DemoService, request: DemoRequest) {
           : request.kind === "release"
             ? answered.report
             : created.report,
+    steps: true,
   };
 }
 
