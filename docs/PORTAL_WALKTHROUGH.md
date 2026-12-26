@@ -1,52 +1,53 @@
 # Screenshots and video of the finished portal
 
-This page says when, where and how the owner takes the final pictures. It replaces the list for the environment that was torn down in November.
+This page says when, where and how the owner takes the final pictures. They follow one small app from the request to its removal, so the pictures tell a story and the video can use the same order. It takes about half an hour, and the service costs a few cents until it is deleted again.
 
-## When
+## Before you start
 
-- **All pictures:** now. The first service is running, and `test-service` and `test-new` are in the history.
-- **The video:** last, when the pictures are done.
-
-## Where
-
-Start the portal API and the portal as in [step 9 of the install guide](AWS_INSTALL.md#9-look-at-it-in-the-portal), open `http://127.0.0.1:5173/app/`, choose the workspace button in the top bar and sign in as `developer`. Use a browser window of about 1440 by 900 points and the dark theme, unless the list says otherwise.
-
-## How
+- The [watching program](SERVICE_REQUESTS.md#start-it), the portal API and the portal are running, and the AWS login is fresh.
+- Open `http://127.0.0.1:5173/app/`, choose the workspace button in the top bar and sign in as `developer`.
+- Use a browser window of about 1440 by 900 points and the dark theme, unless the list says otherwise.
 
 On a Mac press **Shift-Command-4**, then the **space bar**, and click the browser window. Move the pointer out of the way first.
 
-Put the files into `evidence/developer-portal/screenshots/` with the names they got. Do not rename, crop or edit them. Two files are better than one that is hard to read. Keep passwords, the sign-in page, account numbers, addresses of the load balancer and other windows out of the picture. The address of a service stands below its last step only, so choose another step first.
+Put the files into `evidence/developer-portal/screenshots/` with the names they got. Do not rename, crop or edit them. Keep passwords, the sign-in page, account numbers, the address of the load balancer and other windows out of the picture. The address of a service stands below its last step only, so choose another step before you take a picture.
 
-| # | Page | What must be visible | What it shows |
+## The pictures
+
+| # | Do this | Then take | What it shows |
 | --- | --- | --- | --- |
-| 1 | Overview, first step chosen | The four numbers, service name, **Completed**, release, generation 2, all icons filled | Every step of the second release has its own record |
-| 2 | Overview, step **Publish & promote**, tab **Evidence** | The commits and the image digest | Where the statement comes from |
-| 3 | Overview, scrolled down | **What happened** and **Requests** | What a team looks at in the morning |
-| 4 | Services | The cards with **Healthy now** and the time of the last check | The API asks the running services itself and says when it did |
-| 5 | Services, scrolled down | Intent on the left, last observation on the right | What was asked for and what was seen stay apart |
-| 6 | Requests | The history with generation 2 and generation 1 | The first request is still there after the release |
-| 7 | Requests, **Compare requests** open | Both requests with their commits and image digests | What changed between the two, without calling it faster or slower |
-| 8 | Architecture, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
-| 9 | Overview in the light theme, and once in a narrow window | The same service | Both themes and the phone layout |
-| 10 | Services, then the link that shows deleted services, then `test-service` | **Deleted**, with its three steps | The removal was verified by a separate check |
-| 0 | The home page, first screen, when the line has run through | The headline, **Dashboard** and all six icons filled | How a request becomes a running service |
-| 12 | The home page, section **Architecture**, drawing A-101 | One step highlighted, the explanation next to it | How the parts work together |
-| 11 | Services, then the link that shows deleted services, then `test-new`, then its first request under **Requests** | **Completed**, create, generation 1, all icons filled | A request from the portal that became a running service without a typed command |
+| 1 | Open the home page and wait until the line has run through | The first screen | How a request becomes a running service |
+| 2 | Scroll to **Architecture**, choose drawing A-101 and one step | The drawing with its explanation | How the parts work together |
+| 3 | In the portal: **New service**, **Your own app**. Name `guestbook`, repository `tejas-ae/idp-example-app` | The filled form | All that a developer has to know |
+| 4 | Send it and wait a few seconds | Overview, while **Build and test** is in progress | The code is tried out before anything exists on AWS |
+| 5 | Wait about eight minutes | Overview, **Completed**, first step chosen | Every step has its own record |
+| 6 | Step **Build and test**, tab **Evidence** | The commit of the app and the image | Where the statement comes from |
+| 7 | **Services** | The card with **Healthy now** | The API asks the app itself and says when it did |
+| 8 | Change one word in the example, push it, press **Release** | The dialog | What changes and what stays |
+| 9 | Wait two minutes | Overview, generation 2, **Completed** | A new version at the same address |
+| 10 | **Requests**, then **Compare requests** | Both requests with their commits and images | What is different, without calling it better |
+| 11 | **Architecture**, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
+| 12 | Overview once in the light theme, and once in a narrow window | Both | The other theme and the phone layout |
+| 13 | **Delete** next to the name | The dialog, before the name is typed | Nobody deletes by a slip |
+| 14 | Type the name and wait about nine minutes. Then **Services** and the link that shows deleted ones | The deleted service with its three steps | The removal was checked by a second program |
+
+The name `guestbook` stays reserved afterwards. For another round, choose another one.
 
 ## The video
 
-About five minutes, in your own words. Say what is recorded and what is not.
+About five minutes, in your own words, with the same service. Say what is recorded and what is not. Long waits can be cut, but say so.
 
 | Part | Screen | What to explain |
 | --- | --- | --- |
-| 1 | Overview | One request goes through six steps. A filled icon is recorded, a dotted one means the catalog does not know |
-| 2 | Overview, step by step | Which system does each step, and what must be true before it counts |
-| 3 | Evidence tab | A result names its commit and image, so it can be checked later |
-| 4 | **New service**, up to the review | A developer asks here and nowhere else. The [watching program](SERVICE_REQUESTS.md) carries it out within its limits. Close the form without sending it, or send it and show the status moving. A real service costs about $24 a month |
-| 5 | Services | Asking for a service and seeing it healthy are two different facts |
-| 6 | Requests, compared | Two generations of the same service, with the same owner and address |
-| 7 | Architecture | The runner may change infrastructure, the publisher may push images, and neither may do both |
-| 8 | The delete dialog, without confirming it, then the deleted `test-service` | The name has to be typed. Both writers are blocked first, then things go in order, and a second program looks for leftovers |
+| 1 | Home page | What the platform is for, and the six steps of a request |
+| 2 | The form | A developer asks here and nowhere else. They name a repository and need no account in the cloud |
+| 3 | Build and test | The code is foreign, so it is built where it cannot reach AWS. Nothing is created before it answered |
+| 4 | Overview, step by step | Which system does each step, and what must be true before it counts. A filled icon is recorded, a dotted one means the catalog does not know |
+| 5 | Evidence tab | A result names its commit and image, so it can be checked later |
+| 6 | Services | Asking for a service and seeing it healthy are two different facts |
+| 7 | Release | The old version answers until the new one is ready. If the new one is broken, nothing changes |
+| 8 | Architecture | The runner may change infrastructure, the publisher may push images, and neither may do both |
+| 9 | Delete, and the deleted service | Both writers are blocked first, then things go in order, and a second program looks for leftovers |
 
 Chapters and the transcript come from the finished recording, never from this plan. Look through the video for private information before it leaves your Mac.
 
