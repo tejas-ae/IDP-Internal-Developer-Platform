@@ -12,6 +12,7 @@ import {
   request,
   savePending,
   validMutation,
+  wasRefused,
   workspaces,
 } from "./api";
 import { bundledTemplates } from "./templates";
@@ -41,6 +42,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 describe("Request boundary", () => {
+  it("forgets a request only after a clear no", () => {
+    expect(wasRefused(new ApiError(422, "There is no Dockerfile"))).toBe(true);
+    // Here the catalog may have accepted it, so the same request is kept.
+    for (const status of [401, 409, 500, 503])
+      expect(wasRefused(new ApiError(status, "x"))).toBe(false);
+    expect(wasRefused(new TypeError("Failed to fetch"))).toBe(false);
+    expect(wasRefused(new DOMException("late", "TimeoutError"))).toBe(false);
+  });
   it("captures each workspace prefix while requests overlap", async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response("[]"));
     vi.stubGlobal("fetch", fetcher);

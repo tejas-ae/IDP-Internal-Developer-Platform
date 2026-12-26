@@ -8,11 +8,14 @@ from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
+import httpx
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
+from platform_api.app import create_app
 from platform_core import portal_requests as requests
 from platform_core.templates import load_templates
 from platform_core.workflow_catalog import WorkflowCatalog
@@ -1183,3 +1186,18 @@ def test_a_cancelled_request_is_never_started(command, github, ask, client, head
     assert command.steps == [] and not command.folder.exists()
     assert operation(asked)["state"] == "cancelled"
     assert command.module.next_step(LARGE, KINDS) == "Nothing is waiting."
+
+
+def test_repeating_an_accepted_request_gives_the_first_answer_even_without_its_repository(
+    catalog_settings, verifier, headers
+):
+    """The answer got lost, and the repository was renamed before the portal asked again."""
+    there = [404, 200, 404]
+    github = httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(there.pop(0))))
+    app = {"repository": "tejas-ae/renamed", "health_path": "/"}
+    body = {"team": "demo-team", "name": "app-" + uuid4().hex[:8], "template": "own-app", "inputs": app}
+    keyed = headers | {"Idempotency-Key": uuid4().hex}
+    with TestClient(create_app(catalog_settings, verifier, github=github)) as client:
+        answers = [client.post("/v1/services", json=body, headers=keyed) for _ in range(3)]
+    assert [answer.status_code for answer in answers] == [422, 202, 202] and there == []
+    assert answers[2].json() == answers[1].json() | {"replayed": True}

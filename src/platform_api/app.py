@@ -300,7 +300,8 @@ def create_app(
             raise HTTPException(422, str(error)) from None
         if template.name == OWN_APP:
             problem = cannot_be_built(inputs["repository"], inputs["branch"], github)
-            if problem:
+            # Whoever repeats an accepted request gets the first answer, whatever became of the repository.
+            if problem and not catalog.known(user.issuer, user.subject, key):
                 raise HTTPException(422, problem)
         # A web service has no settings. Its saved requests keep their original form.
         if template.inputs:

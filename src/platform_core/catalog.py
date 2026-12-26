@@ -48,6 +48,15 @@ class Catalog:
                 (issuer, subject),
             ).fetchall()
 
+    def known(self, issuer: str, subject: str, key: str) -> bool:
+        """Whether a request with this key was accepted before."""
+        with self.pool.connection() as connection:
+            return connection.execute(
+                "SELECT EXISTS(SELECT 1 FROM catalog.operations "
+                "WHERE issuer = %s AND subject = %s AND idempotency_key = %s) AS known",
+                (issuer, subject, key),
+            ).fetchone()["known"]
+
     def create(self, issuer: str, subject: str, key: str, request: dict) -> dict:
         canonical = json.dumps(request, sort_keys=True, separators=(",", ":"))
         fingerprint = sha256(canonical.encode()).hexdigest()

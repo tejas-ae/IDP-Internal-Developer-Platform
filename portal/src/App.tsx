@@ -14,6 +14,7 @@ import {
   clearPending,
   pendingFor,
   request,
+  wasRefused,
   savePending,
 } from "./api";
 import type { PendingRequest, Workspace } from "./api";
@@ -902,6 +903,11 @@ function WorkspaceApp({
         p.key,
       );
     } catch (e) {
+      // After a clear no, there is nothing to repeat. The form opens again with what was entered.
+      if (wasRefused(e)) {
+        clearPending();
+        setPending(null);
+      }
       setFormError(
         e instanceof Error
           ? e.message

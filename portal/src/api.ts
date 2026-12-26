@@ -14,6 +14,9 @@ export class ApiError extends Error {
     super(message);
   }
 }
+/** Nothing was accepted, and the same request would be refused again. Every other failure leaves that open. */
+export const wasRefused = (error: unknown) =>
+  error instanceof ApiError && error.status === 422;
 /** The API explains a refused setting in one sentence. A list of field errors is not for readers. */
 async function refusal(response: Response) {
   const detail = (await response.json().catch(() => null))?.detail;
