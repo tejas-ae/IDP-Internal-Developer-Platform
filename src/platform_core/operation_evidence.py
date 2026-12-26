@@ -10,11 +10,14 @@ SOURCE_REPOSITORY = "https://github.com/tejas-ae/IDP-Internal-Developer-Platform
 ADDRESS = re.compile(r"(http://[a-z0-9-]+(\.[a-z0-9-]+)*(:[0-9]{1,5})?)" + FORMATS["path"])
 
 
-def recorded_steps(kind: str | None, state: str | None, run: str | None, result: dict | None) -> list[int]:
+def recorded_steps(
+    kind: str | None, state: str | None, run: str | None, result: dict | None, tested: bool = False
+) -> list[int]:
     """The steps of a web service request for which the catalog keeps a fact of its own.
 
     Each step has one source, and nothing is concluded from the steps next to it. A finished result
-    names what the catalog compared before it accepted the end of the request.
+    names what the catalog compared before it accepted the end of the request. `tested` says that the
+    build of an own app is on record, long before anything of it runs in the cloud.
     """
     result = result if isinstance(result, dict) else {}
     verified = state == "succeeded" and result.get("status") == "verified"
@@ -25,7 +28,7 @@ def recorded_steps(kind: str | None, state: str | None, run: str | None, result:
         verified and (result.get("environment") == "aws" or result.get("plan_sha256"))
         if kind == "create"
         else state == "succeeded",
-        verified and result.get("image_digest") and result.get("git_commit"),
+        tested or (verified and result.get("image_digest") and result.get("git_commit")),
         verified and result.get("application_write_id"),
         state in {"succeeded", "failed", "cancelled"},
     ]

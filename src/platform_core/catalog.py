@@ -15,7 +15,7 @@ from platform_core.operation_evidence import recorded_steps
 VERSION = """coalesce(build.app_commit, o.request->>'source_commit', (SELECT e.source_commit
     FROM catalog.release_executions e WHERE e.operation_id = o.id)) AS requested_source_commit"""
 # The last build of an own app. It has a reason only if it failed.
-LAST_BUILD = """LEFT JOIN LATERAL (SELECT a.app_commit, a.reason FROM catalog.app_builds a
+LAST_BUILD = """LEFT JOIN LATERAL (SELECT a.app_commit, a.reason, a.reason IS NULL AS passed FROM catalog.app_builds a
     WHERE a.operation_id = o.id ORDER BY a.built_at DESC LIMIT 1) build ON true"""
 # Where the code of an own app comes from. NULL for every other kind of service.
 SOURCE = """CASE WHEN s.template = 'own-app' THEN (SELECT jsonb_build_object(
@@ -157,7 +157,7 @@ class Catalog:
             rows = connection.execute(
                 f"""SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
-                          {SOURCE}, build.reason AS operation_build_error,
+                          {SOURCE}, build.reason AS operation_build_error, build.passed AS operation_tested,
                           o.id AS operation_id, o.kind AS operation_kind,
                           o.state AS operation_state, o.execution_step AS operation_step,
                           o.accepted_at AS operation_accepted_at, o.finished_at AS operation_finished_at,
@@ -179,7 +179,11 @@ class Catalog:
             # The list says which steps are recorded. The result itself belongs to the single request.
             run, result = row.pop("operation_run"), row.pop("operation_result")
             row["operation_recorded_steps"] = recorded_steps(
-                row["operation_kind"], row["operation_state"], run, result
+                row["operation_kind"],
+                row["operation_state"],
+                run,
+                result,
+                bool(row.pop("operation_tested")),
             )
         return rows
 
@@ -188,7 +192,7 @@ class Catalog:
             row = connection.execute(
                 f"""SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
                           s.desired_state, s.generation, s.observed_health, s.observed_at, s.created_at,
-                          {SOURCE}, build.reason AS operation_build_error,
+                          {SOURCE}, build.reason AS operation_build_error, build.passed AS operation_tested,
                           o.id AS operation_id, o.kind AS operation_kind,
                           o.state AS operation_state, o.execution_step AS operation_step
                    FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id
@@ -200,6 +204,7 @@ class Catalog:
             ).fetchone()
             if row is None:
                 raise NotFound()
+            row.pop("operation_tested")
             return row
 
     def operation(self, issuer: str, subject: str, operation_id: UUID) -> dict:
@@ -208,7 +213,7 @@ class Catalog:
                 f"""SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                           o.finished_at, o.result, o.workflow_id, o.workflow_run_id,
                           o.execution_step, b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                          b.dispatch_state, {VERSION}, {SOURCE}, build.reason AS build_error,
+                          b.dispatch_state, {VERSION}, {SOURCE}, build.reason AS build_error, build.passed AS tested,
                           CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                WHEN b.dispatch_state = 'held' THEN 'held'
                                WHEN b.delivered_at IS NOT NULL THEN 'delivered' ELSE 'pending' END AS delivery_status
@@ -221,7 +226,9 @@ class Catalog:
             ).fetchone()
             if row is None:
                 raise NotFound()
-            steps = recorded_steps(row["kind"], row["state"], row["workflow_run_id"], row["result"])
+            steps = recorded_steps(
+                row["kind"], row["state"], row["workflow_run_id"], row["result"], bool(row.pop("tested"))
+            )
             return row | {"recorded_steps": steps}
 
     def service_operations(
@@ -237,6 +244,7 @@ class Catalog:
                             o.finished_at, o.workflow_id, o.workflow_run_id, o.execution_step,
                             b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
                             b.dispatch_state, o.result, {VERSION}, build.reason AS build_error,
+                            build.passed AS tested,
                             CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                  WHEN b.dispatch_state = 'held' THEN 'held'
                                  WHEN b.delivered_at IS NOT NULL THEN 'delivered'
@@ -257,7 +265,7 @@ class Catalog:
             for row in rows:
                 result = row.pop("result")
                 row["recorded_steps"] = recorded_steps(
-                    row["kind"], row["state"], row["workflow_run_id"], result
+                    row["kind"], row["state"], row["workflow_run_id"], result, bool(row.pop("tested"))
                 )
             items = rows[:limit]
             return {
