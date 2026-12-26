@@ -4,8 +4,7 @@ This page says when, where and how the owner takes the final pictures. It replac
 
 ## When
 
-- **Pictures 1 to 9 and 11:** now, while both services are running.
-- **Picture 10:** now too. `test-service` was deleted on December 25.
+- **All pictures:** now. The first service is running, and `test-service` and `test-new` are in the history.
 - **The video:** last, when the pictures are done.
 
 ## Where
@@ -31,7 +30,7 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 | 9 | Overview in the light theme, and once in a narrow window | The same service | Both themes and the phone layout |
 | 10 | Services, then the link that shows deleted services, then `test-service` | **Deleted**, with its three steps | The removal was verified by a separate check |
 | 0 | The home page, first screen, with drawing A-101 | One step highlighted, the explanation next to it | How a request travels through the system |
-| 11 | Overview of `test-new`, first step chosen, any time | **Completed**, create, generation 1, all shapes filled | A request from the portal that became a running service without a typed command |
+| 11 | Services, then the link that shows deleted services, then `test-new`, then its first request under **Requests** | **Completed**, create, generation 1, all shapes filled | A request from the portal that became a running service without a typed command |
 
 ## The video
 

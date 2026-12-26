@@ -2,9 +2,9 @@
 
 ## Current state
 
-Updated December 25, 2026.
+Updated December 26, 2026.
 
-**The complete lifecycle of a service has now run on AWS: create, release, recover, delete.** Two services are running in the new account. One is in its second release, the other one was requested in the portal. A third one was [deleted from the portal](SERVICE_REMOVAL.md#the-first-live-removal), with both writers refused by AWS first. Everything was built on December 25, 2026 with the [install guide](AWS_INSTALL.md). [Reports and times](../evidence/aws-install/README.md). Next are the final pictures, the recording and the other kinds of services. The earlier demonstration environment was torn down on November 29.
+**The complete lifecycle of a service has now run on AWS: create, release, recover, delete.** One service is running in the new account, in its second release. Everything that was requested in the portal was also [deleted from the portal](SERVICE_REMOVAL.md#the-first-live-removal), with both writers refused by AWS first. Everything was built on December 25, 2026 with the [install guide](AWS_INSTALL.md). [Reports and times](../evidence/aws-install/README.md). Next are the first release from the portal, the final pictures, the recording and the other kinds of services. The earlier demonstration environment was torn down on November 29.
 
 | Area | State | Evidence |
 | --- | --- | --- |
