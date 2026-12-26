@@ -13,7 +13,7 @@ Give developers one place to request, release, and inspect a service. Give platf
   <img src="docs/images/portal-light.jpg" alt="The demo of the developer portal on warm paper: a strip with the speed, four numbers about all services, and one line through six icons for the six steps of a request, with the current step in orange and its details below">
 </picture>
 
-*A service on its way through the demo, rendered from this source. It needs no account and creates nothing on AWS. [What the demo can do](docs/PORTAL_DEMO.md) · [How the portal looks, and why](docs/PORTAL_DESIGN.md)*
+*A service on its way through the demo, rendered from this source. **[Try it online](https://idp-tejas-ae.vercel.app)**. It needs no account and creates nothing on AWS. [What the demo can do](docs/PORTAL_DEMO.md) · [How the portal looks, and why](docs/PORTAL_DESIGN.md)*
 
 ## Why this exists
 
@@ -36,7 +36,7 @@ A request can be accepted while an image is still building. An image can be publ
 
 ## Try the demo
 
-Requires **Git and Node.js 22.12 or later**. The demo runs in your browser, sends nothing and creates nothing.
+The quickest way is **[idp-tejas-ae.vercel.app](https://idp-tejas-ae.vercel.app)**. Or start it on your own machine, which requires **Git and Node.js 22.12 or later**. The demo runs in your browser, sends nothing and creates nothing.
 
 ```sh
 git clone https://github.com/tejas-ae/IDP-Internal-Developer-Platform.git

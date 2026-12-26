@@ -71,7 +71,13 @@ npm run build:public
 
 The folder `portal/dist` is the whole site. Any web host that serves files at the root of a domain will do, without rules for redirects, because every address has a file of its own. The home page and the demo work right away.
 
-**Upload only this folder.** Then the host needs no access to the repository. With Vercel it is one command, `npx vercel deploy dist --prod`.
+**Upload only this folder.** Then the host needs no access to the repository. With Vercel it is one command:
+
+```sh
+npx vercel deploy dist --prod --project dist
+```
+
+`dist` is the name of the project as well, because Vercel named it after the folder on the first day. **[idp-tejas-ae.vercel.app](https://idp-tejas-ae.vercel.app)** is online this way since December 26, 2026.
 
 **The security headers come along.** The build writes them into `vercel.json`, and into `_headers` for Netlify and Cloudflare Pages. Another host needs the same lines in its own settings.
 
@@ -81,7 +87,7 @@ The folder `portal/dist` is the whole site. Any web host that serves files at th
 | `Strict-Transport-Security` | The browser stays with HTTPS |
 | The other three | No guessing of file types, no full addresses for other sites, no camera, microphone or location |
 
-They were checked with a local server that sends exactly these lines, by playing the demo and by trying to break in. The site has not been uploaded to a host yet. [How they are made](../portal/src/headers.ts)
+They were checked on the live site from outside, by playing the demo and by trying to break in: a script that was slipped in did not run, another server could not be asked, and a frame on another site stayed empty. [How they are made](../portal/src/headers.ts)
 
 **Never open the development server to the internet**, for example through a tunnel. `npm run dev` is made for your own machine. Before version 8.3.7, its tool let strangers who could reach it [run programs there](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
 
