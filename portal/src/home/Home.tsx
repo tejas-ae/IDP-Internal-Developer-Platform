@@ -2,7 +2,7 @@ import { ArrowRight, Moon, Sun } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { portalPath } from "../entry";
 import { Timeline, Trace } from "./charts";
-import { costs, created, owned, released, removed } from "./facts";
+import { answered, costs, created, owned, released, removed } from "./facts";
 import { Studio } from "./Studio";
 import "./home.css";
 
@@ -184,7 +184,8 @@ export default function Home() {
               <p>
                 A release keeps the address, the roles and the repository. Only
                 the image changes. From the request to the checked result it
-                took {released.seconds} seconds.
+                took {released.seconds} seconds. During another one, the service
+                was asked {answered.requests} times and always answered.
               </p>
             </div>
           </div>

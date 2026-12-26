@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { costs, created, released, removed } from "./facts";
+import { answered, costs, created, released, removed } from "./facts";
 import Home from "./Home";
 import { sheets } from "./sheets";
 import request from "../../../evidence/aws-install/portal-request-check.json";
 import release from "../../../evidence/aws-install/aws-release-check.json";
+import another from "../../../evidence/aws-install/portal-release-check.json";
 import deletion from "../../../evidence/aws-install/portal-deletion-check.json";
 import estimate from "../../../evidence/aws-foundations/cost-estimate.json";
 
@@ -22,6 +23,10 @@ describe("the numbers", () => {
       1,
     );
     expect(request.success && release.success).toBe(true);
+    const asked = another.asked_during_the_release;
+    expect(answered.requests).toBe(asked.requests);
+    expect(asked.not_answered).toBe(0);
+    expect(another.success).toBe(true);
   });
   it("account for every second of the deletion", () => {
     const measured: Record<string, number> = deletion.seconds;

@@ -161,6 +161,21 @@ Source `4ca18e8`, service `test-service`, December 25, 2026. One actual create b
 
 The first service in this account needed 449.7 seconds from its request. The two starting points differ, so this is not a comparison of speed. The request itself had waited for two hours, because the program did not exist yet. Active human time was not measured. Nobody typed a command for this service. [Report](../evidence/aws-install/portal-request-check.json)
 
+## First release from the portal
+
+Source `fcf386c`, service `release-check`, December 26, 2026. One actual release by the [watching program](SERVICE_REQUESTS.md#release-a-new-version), requested in the portal.
+
+| Interval | Seconds | Boundary |
+| --- | ---: | --- |
+| Request to recorded result | 97 | Catalog acceptance through the catalog's successful result, with the seconds until the program saw the request |
+| Compare the service with its records, start the worker | 5 | The step in the program's log |
+| Image on GitHub | 51 | The step in the program's log |
+| New version in Git | 10 | The step in the program's log |
+| Argo CD replaces the running version | 11 | The step in the program's log |
+| Public address and recorded result | 7 | The step in the program's log |
+
+A probe asked the public address twice a second during the whole time. It got 193 answers to 193 requests, the slowest one after 137 milliseconds. This says that nothing was refused in one release of a small service with little traffic. It is no promise for a large one. The [releases before](#second-release-in-the-third-account) were started by an operator and measured from another point, so the times are not compared. Active human time was not measured. [Report](../evidence/aws-install/portal-release-check.json)
+
 ## First live removal
 
 Source `dcecd2d`, service `test-service`, December 25, 2026. One actual deletion after a confirmation in the portal, with the program killed once on purpose.

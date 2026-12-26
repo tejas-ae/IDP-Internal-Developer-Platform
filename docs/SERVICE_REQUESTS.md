@@ -102,6 +102,22 @@ A request without a commit cannot go stale. If `main` moves while it waits, the 
 
 The database keeps this order, not only the program. A release can be closed only as long as nothing was written, and the next release or deletion starts from the version that really runs.
 
+### The first release from the portal
+
+On December 26, 2026 a test service was created in the portal and then released there, with a real browser and nothing behind the page.
+
+| Step | Seconds |
+| --- | ---: |
+| Compare the service with its records, start the worker | 5 |
+| Image on GitHub | 51 |
+| New version in Git | 10 |
+| Argo CD replaces the running version | 11 |
+| Public address and recorded result | 7 |
+
+From the request to the recorded result it took 97 seconds. Meanwhile a small program asked the public address twice a second, as a user would. **All 193 requests were answered**, first by the old version and then by the new one, at the same address.
+
+The next release was made to fail: its build was cancelled on GitHub. The program closed it, the portal said why, and the running version stayed. After that the service was deleted, with one good and one closed release in its history. [Report with eight checks](../evidence/aws-install/portal-release-check.json)
+
 ## Delete a service
 
 The delete button is on every card and next to the name of the service. The dialog says what goes and what stays, and it waits until the name is typed. Then the program starts by itself:

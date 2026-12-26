@@ -19,6 +19,11 @@ export const released = {
   /** The worker was stopped after the result was saved. Its replacement finished the same request. */
   recovery: 15.8,
 };
+/** Somebody asked the address twice a second while another release ran. */
+export const answered = {
+  report: "evidence/aws-install/portal-release-check.json",
+  requests: 193,
+};
 /** The names are ours, the keys and seconds are those of the report. */
 export const removed = {
   report: "evidence/aws-install/portal-deletion-check.json",

@@ -2331,3 +2331,18 @@ Then [the same again](../evidence/aws-install/end-to-end-repeat-check.json), wit
 
 The queue was the first of the other kinds on AWS. An operator read the plan, two queues and nothing else, and applied it. A message went in and came out again. After the deletion AWS knew nothing of it any more. The dialog in the portal had promised that a deletion always starts by itself. For these kinds it now says that it may wait for an operator.
 
+## Release a service from the portal
+
+Date: December 25, 2026, America/New_York.
+
+Creating and deleting worked from the portal, releasing did not. The form wanted a full commit, and then the request waited for commands that only the first service had. Now a developer presses one button, and [the program does the rest](SERVICE_REQUESTS.md#release-a-new-version).
+
+**Which version?** A request can wait while `main` moves, so a commit in the request could name a version that GitHub no longer builds. The request now says "the newest", and the program fixes the commit when it starts.
+
+**What if it fails?** One step decides, the write to Git. Before it, nothing has changed, so the release is closed and the running version simply stays. After it, the release can only be continued. The first plan had missed that the catalog accepts nothing after an unfinished request. One failed build would have blocked the service for good, even for its deletion.
+
+**What stays behind?** The removal compares every image and every build before it deletes anything. A closed release can leave an image that never went online. It is recognized by the build in its tag. Anything unknown is still refused.
+
+**On AWS** a test service went the whole way: created, released in 97 seconds, one more release closed after its build was cancelled on purpose, deleted. A probe asked the address twice a second during the release and was always answered. [Report](../evidence/aws-install/portal-release-check.json)
+
+The same evening the owner deleted `test-new` in the portal. Everything was gone when the last search stopped, because AWS answered one of ten simultaneous questions with "too many requests". Such a question is now repeated after a pause. A change is still sent only once.

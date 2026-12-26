@@ -4,14 +4,14 @@
 
 Updated December 26, 2026.
 
-**The complete lifecycle of a service has now run on AWS: create, release, recover, delete.** One service is running in the new account, in its second release. Everything that was requested in the portal was also [deleted from the portal](SERVICE_REMOVAL.md#the-first-live-removal), with both writers refused by AWS first. Everything was built on December 25, 2026 with the [install guide](AWS_INSTALL.md). [Reports and times](../evidence/aws-install/README.md). Next are the first release from the portal, the final pictures, the recording and the other kinds of services. The earlier demonstration environment was torn down on November 29.
+**The complete lifecycle of a service has now run on AWS: create, release, recover, delete.** One service is running in the new account, in its second release. Everything that was requested in the portal was also [deleted from the portal](SERVICE_REMOVAL.md#the-first-live-removal), with both writers refused by AWS first. Everything was built on December 25, 2026 with the [install guide](AWS_INSTALL.md). [Reports and times](../evidence/aws-install/README.md). Next are the final pictures, the recording and the other kinds of services. The earlier demonstration environment was torn down on November 29.
 
 | Area | State | Evidence |
 | --- | --- | --- |
 | Identity, API, catalog and workflow recovery | Implemented | Local and automated checks |
 | AWS foundations | Running in the new account since December 25 | [Rebuild](../evidence/aws-install/README.md) |
 | Service create and second release | Verified in the new account, as in the two before it | [Create](../evidence/aws-install/aws-create-check.json) · [Release](../evidence/aws-install/aws-release-check.json) |
-| Web service from a request in the portal | Created and deleted automatically on AWS | [Create](../evidence/aws-install/portal-request-check.json) · [Delete](../evidence/aws-install/portal-deletion-check.json) |
+| Web service from a request in the portal | Created, released and deleted automatically on AWS | [Create](../evidence/aws-install/portal-request-check.json) · [Release](../evidence/aws-install/portal-release-check.json) · [Delete](../evidence/aws-install/portal-deletion-check.json) |
 | Developer portal | Implemented, with an [automatic health check](HEALTH_CHECK.md) | [Portal checks](../evidence/developer-portal/README.md) |
 | Writer denial | Verified live. AWS refused both writers, in running and in new sessions | [Writer check](WRITER_CHECK.md#the-first-live-check) |
 | Terraform state-lock handoff | Used live once, also across a killed program | [Lock handoff](STATE_LOCK_HANDOFF.md) |

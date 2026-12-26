@@ -1,0 +1,77 @@
+{
+  "classification": "One test service, created, released and deleted through the portal on AWS. One more release was closed, because its build was cancelled on purpose",
+  "collected": "Read from the catalog, the log of the program and a probe that asked the public address twice a second",
+  "service_id": "84aa2c52-7842-4b16-8fc4-5a6ca77ce038",
+  "create": {
+    "operation_id": "bf0cd7e1-2cd6-42f8-ab45-0c475a0308c8",
+    "commit": "7e3c1c369faf5a5d3b931701e13c276583777044",
+    "seconds": 428
+  },
+  "release": {
+    "operation_id": "1527eab3-2998-436d-a164-68c252ac489a",
+    "requested_at": "2026-12-26T03:35:44+00:00",
+    "finished_at": "2026-12-26T03:37:21+00:00",
+    "commit": "fcf386cdc93a0d110d700a057da1641bc93d6efd",
+    "publication_run_id": "51891302343",
+    "seconds": 97,
+    "steps": [
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Building and publishing the image on GitHub",
+        "seconds": 51
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 10
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 11
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 7
+      }
+    ]
+  },
+  "asked_during_the_release": {
+    "requests": 193,
+    "with_the_seconds_before_and_after": 257,
+    "not_answered": 0,
+    "first_answer_of_the_new_version": "2026-12-26T03:37:19.641151+00:00",
+    "last_answer_of_the_old_version": "2026-12-26T03:37:19.136082+00:00",
+    "slowest_answer_ms": 137
+  },
+  "closed_release": {
+    "operation_id": "f275e04c-ea28-4859-9f46-3f884011fa04",
+    "publication_run_id": "51891523889",
+    "reason": "The build on GitHub failed.",
+    "requests_meanwhile": 82,
+    "not_answered": 0,
+    "seconds": 43
+  },
+  "delete": {
+    "operation_id": "c5094b7a-49e8-48b8-8b1b-08d41bfd6d73",
+    "requested_at": "2026-12-26T03:39:46+00:00",
+    "finished_at": "2026-12-26T03:48:26+00:00",
+    "seconds": 521
+  },
+  "checks": {
+    "released_without_help": true,
+    "nobody_typed_a_commit": true,
+    "the_address_stayed": true,
+    "another_image_runs": true,
+    "every_request_was_answered_during_the_release": true,
+    "the_closed_release_wrote_nothing": true,
+    "deleted_after_both": true,
+    "account_and_cluster_as_before": true
+  },
+  "limits": [
+    "One run. The times are no promise",
+    "The failed build was cancelled while it waited for a machine. A stop after the write to Git was only simulated"
+  ],
+  "success": true
+}
