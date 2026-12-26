@@ -90,6 +90,8 @@ On December 26, 2026 each of the four was requested in the portal, created on AW
 | Virtual machine | 35 | 38 | Its shell opened through AWS 45 seconds after its start. It has no public address, no key and no open port, HTTPS was the only way out, and it may not list other resources |
 | PostgreSQL database | 471 | 424 | It is private and encrypted and has a first backup, and the operator's laptop gets no answer from it. Its own log says that it takes connections. Nobody has connected to it, for the reason below |
 
+The database left its last snapshot behind, as the form says. It was deleted later the same day, and after that the account held as many resources of each kind as before.
+
 Two things were wrong that a simulated AWS could not show. Both are corrected:
 
 - **A full bucket lost its protection.** Its deletion was requested with a file inside. The file stayed, as promised. But Terraform removes the bucket last, so the public access block, the rule for encrypted connections and the versioning were gone already. Now S3 is asked first. The same bucket was then refused before anything started, emptied and deleted.
