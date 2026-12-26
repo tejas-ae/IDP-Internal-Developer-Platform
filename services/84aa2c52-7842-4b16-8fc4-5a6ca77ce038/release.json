@@ -1,0 +1,8 @@
+{
+  "generation": 1,
+  "image_digest": "sha256:c53e0083a184a6e2f9e76ea049012e9195162a3b3416ff4ae51e0341e26f98b8",
+  "operation_id": "bf0cd7e1-2cd6-42f8-ab45-0c475a0308c8",
+  "registry_binding": "operator-selected Argo application configuration required",
+  "service_id": "84aa2c52-7842-4b16-8fc4-5a6ca77ce038",
+  "source_commit": "7e3c1c369faf5a5d3b931701e13c276583777044"
+}

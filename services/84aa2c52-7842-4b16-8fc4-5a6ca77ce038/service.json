@@ -1,0 +1,30 @@
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "annotations": {
+      "idp.local/generation": "1",
+      "idp.local/image-digest": "sha256:c53e0083a184a6e2f9e76ea049012e9195162a3b3416ff4ae51e0341e26f98b8",
+      "idp.local/operation-id": "bf0cd7e1-2cd6-42f8-ab45-0c475a0308c8",
+      "idp.local/source-commit": "7e3c1c369faf5a5d3b931701e13c276583777044"
+    },
+    "labels": {
+      "app.kubernetes.io/name": "svc-84aa2c5278424b168fc45a6ca77ce038",
+      "idp.local/service-id": "84aa2c52-7842-4b16-8fc4-5a6ca77ce038"
+    },
+    "name": "svc-84aa2c5278424b168fc45a6ca77ce038",
+    "namespace": "idp-apps"
+  },
+  "spec": {
+    "ports": [
+      {
+        "port": 8080,
+        "targetPort": "http"
+      }
+    ],
+    "selector": {
+      "app.kubernetes.io/name": "svc-84aa2c5278424b168fc45a6ca77ce038",
+      "idp.local/service-id": "84aa2c52-7842-4b16-8fc4-5a6ca77ce038"
+    }
+  }
+}
