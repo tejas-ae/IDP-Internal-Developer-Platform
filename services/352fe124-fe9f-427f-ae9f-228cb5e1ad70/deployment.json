@@ -3,11 +3,11 @@
   "kind": "Deployment",
   "metadata": {
     "annotations": {
-      "idp.local/app-commit": "d4cf9ffed148dd67b3cb968f9a2ac7d558e8168e",
+      "idp.local/app-commit": "7ab3024cb83f3a39d73bbb27bf0e76b346d8b076",
       "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
-      "idp.local/generation": "1",
-      "idp.local/image-digest": "sha256:b18b509655c00102b2946ec23cc6b6b16476fd270903498ccdbf8b4dadde047d",
-      "idp.local/operation-id": "dd492a0b-871f-45c3-9ce1-236fc2eb3d69",
+      "idp.local/generation": "2",
+      "idp.local/image-digest": "sha256:fed4fd9dfcf9023ff73c0c83d4ef78e89b0ad7b9b7734316f8232920b19509ea",
+      "idp.local/operation-id": "9d93acd6-4420-4fc0-8c33-13cb58f24e17",
       "idp.local/source-commit": "7b0d6e59e2dbd934f73c99e9da51724aa9ccdab2"
     },
     "labels": {
@@ -38,11 +38,11 @@
     "template": {
       "metadata": {
         "annotations": {
-          "idp.local/app-commit": "d4cf9ffed148dd67b3cb968f9a2ac7d558e8168e",
+          "idp.local/app-commit": "7ab3024cb83f3a39d73bbb27bf0e76b346d8b076",
           "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
-          "idp.local/generation": "1",
-          "idp.local/image-digest": "sha256:b18b509655c00102b2946ec23cc6b6b16476fd270903498ccdbf8b4dadde047d",
-          "idp.local/operation-id": "dd492a0b-871f-45c3-9ce1-236fc2eb3d69",
+          "idp.local/generation": "2",
+          "idp.local/image-digest": "sha256:fed4fd9dfcf9023ff73c0c83d4ef78e89b0ad7b9b7734316f8232920b19509ea",
+          "idp.local/operation-id": "9d93acd6-4420-4fc0-8c33-13cb58f24e17",
           "idp.local/source-commit": "7b0d6e59e2dbd934f73c99e9da51724aa9ccdab2"
         },
         "labels": {
@@ -61,7 +61,7 @@
               },
               {
                 "name": "SERVICE_GENERATION",
-                "value": "1"
+                "value": "2"
               },
               {
                 "name": "PORT",
@@ -69,10 +69,10 @@
               },
               {
                 "name": "APP_COMMIT",
-                "value": "d4cf9ffed148dd67b3cb968f9a2ac7d558e8168e"
+                "value": "7ab3024cb83f3a39d73bbb27bf0e76b346d8b076"
               }
             ],
-            "image": "service-image@sha256:b18b509655c00102b2946ec23cc6b6b16476fd270903498ccdbf8b4dadde047d",
+            "image": "service-image@sha256:fed4fd9dfcf9023ff73c0c83d4ef78e89b0ad7b9b7734316f8232920b19509ea",
             "imagePullPolicy": "IfNotPresent",
             "lifecycle": {
               "preStop": {
