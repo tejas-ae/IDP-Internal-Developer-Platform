@@ -1,0 +1,57 @@
+/** Every measured number on the home page, next to the report it comes from. A test compares them. */
+export const created = {
+  report: "evidence/aws-install/portal-request-check.json",
+  day: "December 25, 2026",
+  service: "test-service",
+  steps: [
+    { name: "Infrastructure", seconds: 88 },
+    { name: "Publisher role", seconds: 36 },
+    { name: "Image", seconds: 79 },
+    { name: "Deployment", seconds: 21 },
+    { name: "Load balancer", seconds: 189 },
+    { name: "Check", seconds: 6 },
+  ],
+};
+export const released = {
+  report: "evidence/aws-install/aws-release-check.json",
+  /** From the accepted request to the recorded result. */
+  seconds: 69.8,
+  /** The worker was stopped after the result was saved. Its replacement finished the same request. */
+  recovery: 15.8,
+};
+/** The names are ours, the keys and seconds are those of the report. */
+export const removed = {
+  report: "evidence/aws-install/portal-deletion-check.json",
+  parts: [
+    {
+      name: "Back up and check",
+      keys: ["backups_and_inventory"],
+      seconds: 86,
+    },
+    {
+      name: "Block both writers",
+      keys: [
+        "block_until_both_writers_were_refused",
+        "last_observation_and_lock_handoff",
+      ],
+      seconds: 252,
+    },
+    { name: "Archive the branch", keys: ["git_retired"], seconds: 2 },
+    {
+      name: "Delete the application",
+      keys: ["application_removed"],
+      seconds: 100,
+    },
+    { name: "Delete the load balancer", keys: ["route_removed"], seconds: 35 },
+    { name: "Delete the images", keys: ["registry_removed"], seconds: 32 },
+    { name: "Delete the roles", keys: ["identities_removed"], seconds: 101 },
+    { name: "Search for leftovers", keys: ["absence_verified"], seconds: 3 },
+  ],
+};
+/** What Terraform tracks for one web service. */
+export const owned = { routing: 8, repository: 1, publisher: 3, runner: 4 };
+export const costs = {
+  report: "evidence/aws-foundations/cost-estimate.json",
+  platformPerDay: 7.83,
+  servicePerMonth: 24,
+};

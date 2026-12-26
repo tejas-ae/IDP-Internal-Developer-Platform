@@ -43,10 +43,23 @@ The [kinds of services](SERVICE_TEMPLATES.md) have flat shapes in the same squar
 
 A first redesign showed the steps as six moving 3D instruments. It was impressive for a minute and then in the way: the eye went to the scene and not to the record. The flat shapes say the same with less, and the page needs 118 kB of compressed script where the 3D version needed 266. Two open typefaces are part of the build, so the portal asks no other server for anything.
 
+## The home page
+
+The root of the site explains the platform to somebody who has never seen it. It looks like a set of technical drawings: one flat color, thin lines, square corners and a title block on every sheet.
+
+![The home page in the dark theme](images/home-dark.jpg)
+
+- Five sheets show the whole system, who may do what, what stands in the AWS account, what happens when an answer is lost, and how a service is deleted. Each has five to seven steps, and the current one is explained next to the drawing.
+- The sheets move on by themselves until somebody presses **Pause** or picks a step. Then nothing moves. With reduced motion they wait from the start.
+- A drawing shows the design and says so in its title block. Everything that was measured has a report, and [a test compares every number](../portal/src/home/home.test.tsx) with it.
+- Costs and limits stand on the page, next to what an installation needs.
+
+The portal itself lives under `/app/` and loads only there. Links from before and the answer of the sign-in page still arrive at the root and [are handed on](../portal/src/entry.ts).
+
 ## Checks
 
 `npm test` covers the sentence under the service name, the line between two steps and the linked views, next to the contract tests. On December 25, 2026, the automated WCAG 2.2 A and AA rules of axe-core found nothing on any page or dialog in the demo, in both themes at 1440 and at 390 pixels. Automated rules cover only a part of accessibility. A session with a screen reader is still open.
 
 ## Code
 
-[Shapes](../portal/src/StepMark.tsx) · [First screen](../portal/src/Journey.tsx) · [Details of a step](../portal/src/StepDetails.tsx) · [Sentence](../portal/src/summary.ts) · [Request form](../portal/src/RequestDialog.tsx) · [Styles](../portal/src/style.css)
+[Shapes](../portal/src/StepMark.tsx) · [First screen](../portal/src/Journey.tsx) · [Details of a step](../portal/src/StepDetails.tsx) · [Sentence](../portal/src/summary.ts) · [Request form](../portal/src/RequestDialog.tsx) · [Styles](../portal/src/style.css) · [Home page](../portal/src/home/Home.tsx) · [Drawings](../portal/src/home/sheets.tsx)

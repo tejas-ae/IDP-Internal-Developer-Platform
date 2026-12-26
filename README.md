@@ -43,7 +43,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/**. Select **inventory-api**, inspect a step in the service journey, then choose **Watch replay** to step through the operation. **New service** shows everything that can be requested. A request you send there moves on by itself, lives in browser memory and is gone after a reload.
+Open **http://127.0.0.1:5173/**. The home page explains the platform in five drawings. Choose **Open the portal**, then **inventory-api**, inspect a step in the service journey, then choose **Watch replay** to step through the operation. **New service** shows everything that can be requested. A request you send there moves on by itself, lives in browser memory and is gone after a reload.
 
 For an authenticated local catalog, follow the [local prerequisites](docs/LOCAL_SETUP.md), start Docker Desktop, and run `make setup`, `make catalog-init`, and `make identity-up` from the repository root. Follow the [catalog and CLI guide](docs/CATALOG_API.md) for the default API or the [portal connection guide](portal/README.md#connect-a-live-catalog) for browser sign-in.
 
