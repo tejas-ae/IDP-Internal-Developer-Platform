@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CheckCircle2,
-  Layers3,
-  Search,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowUpRight, CheckCircle2, LogOut, Search } from "lucide-react";
 import {
   apiFor,
   availableTemplates,
@@ -42,6 +35,7 @@ import {
   snapshotEvents,
 } from "./domain";
 import type { JourneyEvent, Operation, Service, Status } from "./domain";
+import type { OperationPage } from "./history";
 import { OperationHistory } from "./OperationHistory";
 import { RecordedReplay } from "./RecordedReplay";
 import { ServiceControlCenter } from "./ServiceControlCenter";
@@ -57,14 +51,17 @@ import type { RequestDraft } from "./RequestDialog";
 import { ServiceGrid } from "./ServiceGrid";
 import { StepDetails } from "./StepDetails";
 import { TopBar } from "./TopBar";
+import { demoPath, entrance } from "./entry";
+import Login from "./login/Login";
+import { useTheme } from "./theme";
+import { maker } from "./titles";
 import { Badge, Modal } from "./ui";
 import { seemsHealthy } from "./health";
 import { requestSentence } from "./summary";
 import {
   APPLICATION,
-  bundledTemplates,
+  demoTemplates,
   isApplication,
-  isOwnApp,
   templateTitle,
   webService,
 } from "./templates";
@@ -91,15 +88,29 @@ import {
   useOperationEvidence,
   useServiceHistory,
 } from "./useOperationRecords";
+import { DemoBrowser } from "./demo/DemoBrowser";
+import { DemoGuide } from "./demo/DemoGuide";
+import { DemoStrip } from "./demo/DemoStrip";
+import { clockOf } from "./demo/format";
+import { LiveRun } from "./demo/LiveRun";
+import { NextAction, Ticker } from "./demo/Now";
+import { PlanDialog } from "./demo/PlanDialog";
 import {
-  advanceDemo,
-  demoEvents,
-  demoOperations,
-  demoOutputs,
-  demoServices,
-  demoStates,
-  sentInDemo,
-} from "./demo";
+  canStop,
+  eventsAt,
+  evidenceAt,
+  isOver,
+  operationAt,
+  stageAt,
+  statesAt,
+} from "./demo/run";
+import {
+  demo as simulation,
+  operationsOf,
+  servicesOf,
+  useDemo,
+} from "./demo/store";
+import { isExample } from "./demo/world";
 
 const repo = "https://github.com/tejas-ae/IDP-Internal-Developer-Platform";
 const leads: Record<string, string> = {
@@ -166,7 +177,7 @@ function initialNavigation(): ParsedLink {
   }
   return direct;
 }
-export default function App() {
+export default function App({ demo }: { demo: boolean }) {
   const [navigation, setNavigation] = useState(() => ({
     link: initialNavigation(),
     revision: 0,
@@ -177,16 +188,23 @@ export default function App() {
   useEffect(() => {
     const update = () => {
       if (location.hash === "#main") return;
+      // A link from the demo into the portal, or back, opens on the other side.
+      const { page, address } = entrance(location);
+      if ((page === "demo") !== demo) {
+        location.assign(address);
+        return;
+      }
       const link = parseViewLink(location.hash);
       setNavigation((current) => ({ link, revision: current.revision + 1 }));
       if (link.kind === "view") setWorkspace(link.value.workspace);
     };
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
-  }, []);
+  }, [demo]);
   return (
     <WorkspaceApp
       key={`${workspace}:${navigation.revision}`}
+      demo={demo}
       workspace={workspace}
       initialLink={navigation.link}
       onWorkspaceChange={(next) => {
@@ -200,11 +218,29 @@ export default function App() {
     />
   );
 }
+/** A release and a deletion change nothing that somebody has chosen. */
+const unchanged = ({ name, team, template }: Service): RequestDraft => ({
+  name,
+  team,
+  template,
+  settings: {},
+});
+/** Nobody should have to think of a name before they can look around. */
+function freeName(services: Service[]) {
+  for (let i = 1; ; i++) {
+    const name = i === 1 ? "hello-api" : `hello-api-${i}`;
+    if (!services.some((s) => s.name === name)) return name;
+  }
+}
+/** In the demo everybody may do everything. */
+const demoTeams = [{ slug: "platform", role: "writer" }];
 function WorkspaceApp({
+  demo,
   workspace,
   onWorkspaceChange,
   initialLink,
 }: {
+  demo: boolean;
   workspace: Workspace;
   onWorkspaceChange: (workspace: Workspace) => void;
   initialLink: ParsedLink;
@@ -220,33 +256,29 @@ function WorkspaceApp({
   const [page, setPage] = useState<string>(
     initialLink.kind === "view" ? initialLink.value.page : "Overview",
   );
-  const [mode, setMode] = useState<"demo" | "live">(
-    initialLink.kind === "view"
-      ? initialLink.value.mode
-      : localStorage.getItem("idp.portal.mode") === "live"
-        ? "live"
-        : "demo",
-  );
-  const [theme, setTheme] = useState(
-    localStorage.getItem("idp.portal.theme") || "dark",
-  );
+  const [theme, toggleTheme] = useTheme();
   const [mobile, setMobile] = useState(false);
-  const [services, setServices] = useState<Service[]>(
-    mode === "demo" ? demoServices : [],
+  const played = useDemo(demo);
+  const [loadedServices, setServices] = useState<Service[]>([]);
+  const [loadedOperations, setOperations] = useState<Operation[]>([]);
+  const [loadedTeams, setTeams] = useState<{ slug: string; role: string }[]>(
+    [],
   );
-  const [operations, setOperations] = useState<Operation[]>(
-    mode === "demo" ? demoOperations : [],
-  );
-  const [selected, setSelected] = useState(
-    requestedService ?? (mode === "demo" ? demoServices[0].id : ""),
-  );
+  const services = demo ? servicesOf(played) : loadedServices;
+  const operations = demo ? operationsOf(played) : loadedOperations;
+  const teams = demo ? demoTeams : loadedTeams;
+  const [selected, setSelected] = useState(requestedService ?? "");
   const [selectedOperation, setSelectedOperation] = useState("");
-  const [teams, setTeams] = useState<{ slug: string; role: string }[]>(
-    mode === "demo" ? [{ slug: "platform", role: "writer" }] : [],
-  );
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [connected, setConnected] = useState(false);
+  /** The identity server has just sent somebody back, and its answer is still being checked. */
+  const [arriving, setArriving] = useState(
+    () =>
+      !demo &&
+      configured() &&
+      new URLSearchParams(location.search).has("state"),
+  );
   const [observed, setObserved] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
   // Null means the reader has not picked a step, so the page opens on the current one.
@@ -258,10 +290,17 @@ function WorkspaceApp({
   const [timelineFilter, setTimelineFilter] = useState("All events");
   const [requestFilter, setRequestFilter] = useState<RequestFilter>("all");
   const [replay, setReplay] = useState(false);
-  const [cursor, setCursor] = useState(demoEvents.length - 1);
+  const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [modal, setModal] = useState<
-    "new" | "release" | "delete" | "connect" | "search" | null
+    | "new"
+    | "release"
+    | "delete"
+    | "account"
+    | "search"
+    | "plan"
+    | "browser"
+    | null
   >(null);
   /** The earlier version that the open release dialog is about. Null for the newest one. */
   const [earlier, setEarlier] = useState<Operation | null>(null);
@@ -274,26 +313,46 @@ function WorkspaceApp({
   const service = requestedService
     ? services.find((x) => x.id === requestedService)
     : (services.find((x) => x.id === selected) ?? services[0]);
-  const demo = mode === "demo";
   const history = useServiceHistory(service?.id, !demo && connected, api);
+  const historyPage: OperationPage | null = !demo
+    ? history.page
+    : service
+      ? {
+          service_id: service.id,
+          items: operations
+            .filter((o) => o.service_id === service.id)
+            .sort((a, b) => b.generation - a.generation),
+          next_before_generation: null,
+          observed_at: new Date(played.now).toISOString(),
+          coverage: "operation_snapshots",
+        }
+      : null;
   const currentOperation =
     operations.find(
       (x) =>
         x.service_id === service?.id && x.generation === service?.generation,
     ) ??
-    history.page?.items.find((o) => o.generation === service?.generation) ??
+    historyPage?.items.find((o) => o.generation === service?.generation) ??
     null;
   const linkedRequest = requestedView?.operation
     ? linkedOperation(service, requestedView.operation, [
         ...operations,
-        ...(history.page?.items ?? []),
+        ...(historyPage?.items ?? []),
       ])
     : null;
-  const operation = requestedView?.operation
+  const chosen = requestedView?.operation
     ? linkedRequest
     : ((selectedOperation && selectedOperation !== currentOperation?.id
-        ? history.page?.items.find((o) => o.id === selectedOperation)
+        ? historyPage?.items.find((o) => o.id === selectedOperation)
         : currentOperation) ?? currentOperation);
+  const runOf = (o: Operation | null) =>
+    demo ? played.runs.find((r) => r.request.id === o?.id) : undefined;
+  const run = runOf(chosen);
+  const playedService = played.world.services.find((s) => s.id === service?.id);
+  const log = run ? played.logOf(run) : [];
+  // A finished request of the demo can be seen again. The whole page then belongs to that moment.
+  const moment = (replay && log[cursor]?.time) || played.now;
+  const operation = run ? operationAt(run, moment) : chosen;
   const unavailableStep =
     !!requestedView?.step &&
     !!operation &&
@@ -310,12 +369,17 @@ function WorkspaceApp({
     !!operation &&
     operation.generation < (service?.generation ?? operation.generation);
   const contentPage = targetBlocked ? null : page;
-  const evidence = useOperationEvidence(operation, !demo && connected, api);
-  const currentEvidence = useOperationEvidence(
+  const read = useOperationEvidence(operation, !demo && connected, api);
+  const evidence = run ? { ...read, value: evidenceAt(run, moment) } : read;
+  const readCurrent = useOperationEvidence(
     currentOperation,
     !demo && connected && page === "Services",
     api,
   );
+  const currentRun = runOf(currentOperation);
+  const currentEvidence = currentRun
+    ? { ...readCurrent, value: evidenceAt(currentRun, played.now) }
+    : readCurrent;
   const requests = currentRequests(services, operations);
   const observedRequests = loadedRequests(services, requests);
   const workflowEvents = useOperationEvents(operation, !demo && connected, api);
@@ -353,32 +417,28 @@ function WorkspaceApp({
   );
   const titles = steps.map((x) => x.title);
   const visibleNodes = shownSteps(operation?.kind, service?.template);
-  const wantedNode = selectedNode ?? (operation && nodeFor(operation)) ?? 0;
+  const wantedNode =
+    selectedNode ??
+    (run
+      ? stageAt(run, moment).phase?.node
+      : operation && nodeFor(operation)) ??
+    0;
   const node = visibleNodes.includes(wantedNode) ? wantedNode : 0;
-  const isDemoJourney = demo && operation?.id === demoOperations[0].id;
-  const states = demo
-    ? demoStates(
-        operation,
-        service?.template ?? APPLICATION,
-        replay ? cursor : undefined,
-      )
+  const states = run
+    ? statesAt(run, moment)
     : project(operation, service?.template);
-  const templates = demo ? bundledTemplates : liveTemplates;
-  const outputs = demo
-    ? demoOutputs(operation, service?.template)
-    : (evidence.value?.records.filter((r) => r.kind === "output") ?? []);
+  const templates = demo ? demoTemplates : liveTemplates;
+  const outputs =
+    evidence.value?.records.filter((r) => r.kind === "output") ?? [];
   const reason = evidence.value?.records.find((r) =>
     r.id.endsWith(":reason"),
   )?.value;
-  const activeEvents: JourneyEvent[] = isDemoJourney
-    ? demoEvents.slice(0, replay ? cursor + 1 : demoEvents.length)
+  const activeEvents: JourneyEvent[] = run
+    ? eventsAt(run, moment)
     : operation
       ? [
-          ...snapshotEvents(operation).map((e): JourneyEvent => ({
-            ...e,
-            source: demo ? "demo" : "catalog",
-          })),
-          ...(!demo ? (workflowEvents.value?.events ?? []) : []),
+          ...snapshotEvents(operation),
+          ...(workflowEvents.value?.events ?? []),
         ].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
       : [];
   const events = activeEvents.filter(
@@ -389,12 +449,14 @@ function WorkspaceApp({
   const current = steps[node];
   const latestController = useRef<AbortController | null>(null);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("idp.portal.theme", theme);
+    // A phone paints the edge of its screen like the top of the page.
+    const [light, dark] = demo
+      ? ["#1c36c9", "#14227e"]
+      : ["#f4f5f7", "#000000"];
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "light" ? "#f4f5f7" : "#000000");
-  }, [theme]);
+      ?.setAttribute("content", theme === "light" ? light : dark);
+  }, [demo, theme]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -413,134 +475,64 @@ function WorkspaceApp({
     }
   }, [toast]);
   useEffect(() => {
-    if (!playing || !replay || !demo) return;
-    const id = setInterval(
-      () =>
-        setCursor((c) => {
-          if (c >= demoEvents.length - 1) {
-            setPlaying(false);
-            return c;
-          }
-          return c + 1;
-        }),
-      1200,
-    );
-    return () => clearInterval(id);
-  }, [playing, replay, demo]);
+    if (!playing || !replay) return;
+    if (cursor >= log.length - 1) {
+      setPlaying(false);
+      return;
+    }
+    const id = setTimeout(() => setCursor(cursor + 1), 650);
+    return () => clearTimeout(id);
+  }, [playing, replay, cursor, log.length]);
+  const ended = played.runs.filter(
+    (r) =>
+      demo &&
+      !isExample(r.request) &&
+      ["done", "failed"].includes(stageAt(r, played.now).stage),
+  );
+  const endedBefore = useRef(ended.length);
   useEffect(() => {
-    const open = demo
-      ? operations.filter((o) => sentInDemo(o) && !o.finished_at)
-      : [];
-    if (!open.length) return;
-    const timer = setTimeout(() => {
-      const time = new Date().toISOString();
-      const next = open.map((o) =>
-        advanceDemo(
-          o,
-          services.find((s) => s.id === o.service_id)?.template ?? APPLICATION,
-          time,
-        ),
+    const { request, service: one } =
+      ended.sort((a, b) => b.end! - a.end!)[0] ?? {};
+    if (ended.length > endedBefore.current && request && one)
+      setToast(
+        request.broken
+          ? `${one.name} was not released. The version from before keeps running.`
+          : request.kind === "delete"
+            ? `${one.name} is deleted. Nothing of it is left.`
+            : request.versionOf
+              ? `The earlier version of ${one.name} is online again.`
+              : request.kind === "release"
+                ? `The new version of ${one.name} is online.`
+                : `${one.name} is ready.`,
       );
-      setOperations((all) =>
-        all.map((o) => next.find((x) => x.id === o.id) ?? o),
-      );
-      const finished = next.filter((o) => o.finished_at);
-      if (!finished.length) return;
-      setServices((all) =>
-        all.map((s) => {
-          const done = finished.find((o) => o.service_id === s.id);
-          return done
-            ? {
-                ...s,
-                observed_health: done.kind === "delete" ? "absent" : "healthy",
-                observed_at: time,
-                health_check:
-                  done.kind !== "delete" && isApplication(s.template)
-                    ? {
-                        status: "healthy",
-                        checked_at: time,
-                        since: time,
-                        generation: done.generation,
-                      }
-                    : null,
-              }
-            : s;
-        }),
-      );
-      setToast("Finished in the demo. Nothing was created on AWS.");
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, [demo, operations]);
-  useEffect(() => {
-    // The demo asks nobody. It only shows how the automatic check looks.
-    if (!demo) return;
-    const id = setInterval(() => {
-      const checked_at = new Date().toISOString();
-      setServices((all) =>
-        all.map((s) =>
-          s.health_check
-            ? { ...s, health_check: { ...s.health_check, checked_at } }
-            : s,
-        ),
-      );
-    }, 15000);
-    return () => clearInterval(id);
-  }, [demo]);
-  useEffect(() => {
-    // The details follow the replay from one step to the next.
-    const at = demoEvents[cursor]?.node;
-    if (replay && demo && at != null) setNode(at);
-  }, [cursor, replay, demo]);
+    endedBefore.current = ended.length;
+  }, [ended.length]);
   useEffect(() => {
     setSelectedOperation("");
-  }, [selected, mode, connected]);
+  }, [selected, connected]);
   useEffect(() => {
     if (linkedRequest) setSelectedOperation(linkedRequest.id);
   }, [linkedRequest?.id]);
   useEffect(() => {
-    localStorage.setItem("idp.portal.mode", mode);
-    if (demo) {
-      setServices(demoServices);
-      setOperations(demoOperations);
-      setSelected(requestedService ?? demoServices[0].id);
-      setTeams([{ slug: "platform", role: "writer" }]);
-      setConnected(false);
-      setError("");
-      setObserved(null);
-      return;
-    }
-    setServices([]);
-    setOperations([]);
-    setTeams([]);
-    setObserved(null);
-    setConnected(false);
-    setSelected(requestedService ?? "");
-    setError("");
-    setPlaying(false);
-    setReplay(false);
-    setPending(null);
+    if (demo || !configured()) return;
     let cancelled = false;
-    if (configured())
-      authenticate()
-        .then((ok) => {
-          if (cancelled) return;
-          setConnected(ok);
-          if (!ok) setError("Sign in to load your team workspace.");
-        })
-        .catch(() => {
-          if (!cancelled)
-            setError(
-              "Sign-in could not be completed. Check the portal client configuration.",
-            );
-        });
-    else
-      setError(
-        "Live connection needs the dedicated browser client. Your demo data is not shown in live mode.",
-      );
+    authenticate()
+      .then((ok) => {
+        if (!cancelled) setConnected(ok);
+      })
+      .catch(() => {
+        if (!cancelled)
+          setError(
+            "The sign-in was not completed. Try again, or ask whoever runs the platform.",
+          );
+      })
+      .finally(() => {
+        if (!cancelled) setArriving(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, [mode]);
+  }, [demo]);
   useEffect(
     () =>
       onSessionLost(() => {
@@ -552,10 +544,10 @@ function WorkspaceApp({
         setSelected("");
         setObserved(null);
         setPending(null);
-        if (!demo)
-          setError("Your session ended. Sign in again to load your workspace.");
+        setModal(null);
+        setError("Your session has ended. Sign in again to go on.");
       }),
-    [demo],
+    [],
   );
   useEffect(() => {
     setAvailable(["local"]);
@@ -638,7 +630,7 @@ function WorkspaceApp({
       clearTimeout(timer);
       latestController.current?.abort();
     };
-  }, [mode, connected, offset, requestedService]);
+  }, [demo, connected, offset, requestedService]);
   useEffect(() => {
     if (demo || !connected || !selected || !service) return;
     let cancelled = false;
@@ -683,7 +675,7 @@ function WorkspaceApp({
       controller?.abort();
       clearTimeout(timer);
     };
-  }, [mode, connected, selected, service?.id]);
+  }, [demo, connected, selected, service?.id]);
 
   function closeNavigation() {
     setMobile(false);
@@ -711,22 +703,6 @@ function WorkspaceApp({
     setReplay(false);
     setPlaying(false);
   }
-  function switchMode(next: "demo" | "live") {
-    if (busy || next === mode) return;
-    setTarget({ kind: "none" });
-    window.history.replaceState(null, "", location.pathname + location.search);
-    if (next === "demo" && recorded) {
-      localStorage.setItem("idp.portal.mode", "demo");
-      onWorkspaceChange("local");
-      return;
-    }
-    setMode(next);
-    localStorage.setItem("idp.portal.mode", next);
-    setModal(null);
-    setOffset(0);
-    setQuery("");
-    setPending(null);
-  }
   function openForm() {
     if (!demo && !mayCreate) {
       setToast("Team write permission is required for this action.");
@@ -740,7 +716,7 @@ function WorkspaceApp({
   const mayAsk = (s: Service) =>
     demo || (!recorded && connected && mayWrite(s.team, teams));
   const mayDelete = (s: Service, latest: Operation | null) =>
-    (isChangeable(latest) || (!demo && isCancellable(latest))) && mayAsk(s);
+    (isChangeable(latest) || isCancellable(latest)) && mayAsk(s);
   const mayRelease = (s: Service, latest: Operation | null) =>
     isApplication(s.template) && isChangeable(latest) && mayAsk(s);
   function openChange(
@@ -758,9 +734,20 @@ function WorkspaceApp({
   async function releaseEveryPush(s: Service, enabled: boolean) {
     setSwitching(true);
     try {
-      const saved = demo
-        ? enabled
-        : await api.releaseEveryPush(s.id, enabled, AbortSignal.timeout(15000));
+      if (demo) {
+        simulation.everyPush(s.id, enabled);
+        setToast(
+          enabled
+            ? "Switched on. Nobody pushes in the demo, so nothing follows."
+            : "Pushes are not released by themselves any more.",
+        );
+        return;
+      }
+      const saved = await api.releaseEveryPush(
+        s.id,
+        enabled,
+        AbortSignal.timeout(15000),
+      );
       setServices((all) =>
         all.map((x) => (x.id === s.id ? { ...x, every_push: saved } : x)),
       );
@@ -776,13 +763,18 @@ function WorkspaceApp({
     }
   }
   function copy(value: string) {
-    navigator.clipboard
-      .writeText(value)
+    // Without HTTPS a browser has no clipboard at all.
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(value))
       .then(() => setToast("Copied to clipboard"))
       .catch(() => setToast("Clipboard unavailable"));
   }
   function copyView() {
-    const view: ViewLink = { workspace, mode, page: page as ViewLink["page"] };
+    const view: ViewLink = {
+      workspace,
+      mode: "live",
+      page: page as ViewLink["page"],
+    };
     if (service) view.service = service.id;
     if (
       operation &&
@@ -812,89 +804,61 @@ function WorkspaceApp({
       /* Sign-in still works if the browser cannot retain a navigation preference. */
     }
   }
-  async function submit({ name, team, template, settings }: RequestDraft) {
+  /** The request of the visitor begins, and the page shows it. */
+  function follow(id: string) {
+    setTarget({ kind: "none" });
+    setSelected(id);
+    window.history.replaceState(
+      null,
+      "",
+      location.pathname + location.search + "#service=" + id,
+    );
+    setSelectedOperation("");
+    setModal(null);
+    setNode(null);
+    setTab("Overview");
+    setReplay(false);
+    setPlaying(false);
+    setPage("Overview");
+    window.scrollTo({ top: 0 });
+  }
+  function submitInDemo(draft: RequestDraft, broken = false) {
+    if (modal === "new") {
+      if (services.some((s) => s.name === draft.name)) {
+        setFormError(
+          `There is already a service called ${draft.name}. A name stays reserved, also after a deletion.`,
+        );
+        return;
+      }
+      follow(simulation.create(draft));
+      setToast(
+        "Request accepted. The platform looks for it every ten seconds.",
+      );
+    } else if (service) {
+      if (modal === "release")
+        simulation.release(
+          service.id,
+          earlier
+            ? { versionOf: { id: earlier.id, generation: earlier.generation } }
+            : broken
+              ? { broken }
+              : {},
+        );
+      else if (currentOperation && isCancellable(currentOperation))
+        simulation.cancel(currentOperation.id);
+      else simulation.remove(service.id);
+      follow(service.id);
+    }
+  }
+  async function submit(draft: RequestDraft) {
+    const { name, team, template, settings } = draft;
     if (!maySubmit(team)) return;
-    const application = isApplication(template);
-    setBusy(true);
     setFormError("");
     if (demo) {
-      if (modal === "new") {
-        const id = crypto.randomUUID();
-        const opId = crypto.randomUUID();
-        const time = new Date().toISOString();
-        const s: Service = {
-          id,
-          name,
-          team,
-          template,
-          environment: "dev",
-          generation: 1,
-          desired_state: "present",
-          observed_health: null,
-          observed_at: null,
-          created_at: time,
-          operation_id: opId,
-          source: isOwnApp(template)
-            ? {
-                repository: `${settings.repository}`,
-                branch: `${settings.branch}`,
-              }
-            : null,
-          every_push: isOwnApp(template) ? false : null,
-        };
-        setServices((xs) => [...xs, s]);
-        setOperations((xs) => [
-          ...xs,
-          {
-            ...demoOperations[0],
-            id: opId,
-            service_id: id,
-            state: "accepted",
-            execution_step: "accepted",
-            accepted_at: time,
-            delivery_status: application ? "pending" : "held",
-            finished_at: null,
-          },
-        ]);
-        setSelected(id);
-      } else if (service) {
-        const op: Operation = {
-          ...demoOperations[1],
-          id: crypto.randomUUID(),
-          service_id: service.id,
-          kind: modal === "delete" ? "delete" : "release",
-          generation: service.generation + 1,
-          accepted_at: new Date().toISOString(),
-          requested_source_commit: earlier?.requested_source_commit ?? null,
-          version_of: earlier?.id ?? null,
-        };
-        setOperations((xs) => [
-          ...xs.filter((x) => x.service_id !== service.id),
-          op,
-        ]);
-        setServices((xs) =>
-          xs.map((x) =>
-            x.id === service.id
-              ? {
-                  ...x,
-                  generation: op.generation,
-                  desired_state: modal === "delete" ? "absent" : "present",
-                }
-              : x,
-          ),
-        );
-      }
-      setBusy(false);
-      setModal(null);
-      setNode(null);
-      setReplay(false);
-      setPlaying(false);
-      setPage("Overview");
-      setToast(
-        "Demo request accepted locally. No API or cloud action was sent.",
-      );
+      submitInDemo(draft);
       return;
     }
+    setBusy(true);
     const owner = identity();
     if (!owner) {
       setBusy(false);
@@ -1015,15 +979,10 @@ function WorkspaceApp({
     openStep(null);
     go("Overview");
   };
-  const notice = (
-    <p className={"notice" + (!demo && error ? " warning" : "")}>
-      {demo ? (
-        <>
-          <strong>Demo workspace.</strong> Illustrative services and events. A
-          request you send moves on by itself. It stays in this browser; nothing
-          is sent to AWS.
-        </>
-      ) : error ? (
+  // The strip at the top says everything about the demo.
+  const notice = demo ? null : (
+    <p className={"notice" + (error ? " warning" : "")}>
+      {error ? (
         <>
           <strong>Connection notice.</strong> {error}{" "}
           {observed &&
@@ -1044,16 +1003,39 @@ function WorkspaceApp({
               : "Catalog connectivity does not establish current workload health."}
         </>
       )}{" "}
-      <button className="link" onClick={() => setModal("connect")}>
-        {demo ? "Connect live API" : "Connection settings"}
+      <button className="link" onClick={() => setModal("account")}>
+        Your account
       </button>
     </p>
   );
+  const stage = run && stageAt(run, played.now).stage;
+  const latestOf = (id: string) => {
+    const one = services.find((s) => s.id === id);
+    return {
+      one,
+      request:
+        operations.find(
+          (o) => o.service_id === id && o.generation === one?.generation,
+        ) ?? null,
+    };
+  };
+  function startOver() {
+    simulation.startOver();
+    setSelected("");
+    setSelectedOperation("");
+    setReplay(false);
+    setPlaying(false);
+    setNode(null);
+    setTab("Overview");
+    setModal(null);
+    go("Overview");
+    setToast("The demo starts from the beginning.");
+  }
   const renderHistory = () => (
     <OperationHistory
       services={services}
       service={service}
-      page={history.page}
+      page={historyPage}
       selectedId={operation?.id}
       loading={history.loading}
       error={history.error}
@@ -1074,7 +1056,7 @@ function WorkspaceApp({
           <p className="muted">
             {activeEvents.length}{" "}
             {demo
-              ? "illustrative events"
+              ? "steps so far"
               : workflowEvents.value?.coverage === "saved_workflow_history"
                 ? "events from the catalog and the saved workflow"
                 : activeEvents.length === 1
@@ -1177,11 +1159,7 @@ function WorkspaceApp({
     {
       value: existing.length,
       label: existing.length === 1 ? "Service" : "Services",
-      note: gone
-        ? `${gone} deleted or cancelled`
-        : demo
-          ? "Examples in this demo"
-          : "None deleted so far",
+      note: gone ? `${gone} deleted or cancelled` : "None deleted so far",
       onOpen: () => go("Services"),
     },
     {
@@ -1211,24 +1189,36 @@ function WorkspaceApp({
     },
   ];
 
+  if (!demo && !connected)
+    return (
+      <Login
+        arriving={arriving}
+        message={
+          error ||
+          (requestedView && !arriving
+            ? "Sign in to open this link. It shows only what your team may see."
+            : "")
+        }
+        onSignIn={() => {
+          rememberDestination();
+          return authenticate(true);
+        }}
+      />
+    );
   return (
     <div className="app" data-page={page.toLowerCase()}>
       <a className="skip" href="#main">
         Skip to content
       </a>
+      {demo && (
+        <DemoStrip speed={played.world.clock.speed} onStartOver={startOver} />
+      )}
       <TopBar
         page={page}
         open={mobile}
         demo={demo}
-        connected={connected}
-        workspace={
-          demo
-            ? "Demo workspace"
-            : recorded
-              ? "Retained AWS, read only"
-              : connected
-                ? "Live workspace"
-                : "Not connected"
+        account={
+          demo ? null : recorded ? "Retained AWS, read only" : accountLabel()
         }
         theme={theme}
         mayCreate={mayCreate}
@@ -1243,11 +1233,36 @@ function WorkspaceApp({
         }}
         onClose={closeNavigation}
         onSearch={() => setModal("search")}
-        onTheme={() => setTheme((x) => (x === "dark" ? "light" : "dark"))}
-        onWorkspace={() => setModal("connect")}
+        onTheme={toggleTheme}
+        onAccount={() => setModal("account")}
         onNew={openForm}
       />
       <main id="main" key={contentPage ?? "linked"}>
+        {demo && contentPage === "Overview" && played.world.guide && (
+          <DemoGuide
+            played={played}
+            run={run}
+            mayChange={(kind, id) => {
+              const { one, request } = latestOf(id);
+              return (
+                !!one &&
+                (kind === "release" ? mayRelease : mayDelete)(one, request)
+              );
+            }}
+            onNew={openForm}
+            onPlan={() => setModal("plan")}
+            onOpen={(id) => {
+              const { one } = latestOf(id);
+              if (one) select(one);
+              setModal("browser");
+            }}
+            onChange={(kind, id) => {
+              const { one } = latestOf(id);
+              if (one) openChange(kind, one);
+            }}
+            onStartOver={startOver}
+          />
+        )}
         {contentPage === "Overview" && services.length > 0 && (
           <div className="numbers" role="group" aria-label="All services">
             {numbers.map((n) => (
@@ -1270,17 +1285,36 @@ function WorkspaceApp({
             operation={operation}
             status={status}
             sentence={
-              isDemoJourney && replay
-                ? demoEvents[cursor].detail
-                : service
-                  ? requestSentence(
-                      operation,
-                      states,
-                      titles,
-                      reason,
-                      isApplication(service.template),
-                    )
-                  : leads.Overview
+              service
+                ? requestSentence(
+                    operation,
+                    states,
+                    titles,
+                    reason,
+                    isApplication(service.template),
+                  )
+                : leads.Overview
+            }
+            note={
+              run && (
+                <Ticker
+                  run={run}
+                  played={played}
+                  shown={replay ? log[cursor] : undefined}
+                />
+              )
+            }
+            action={
+              run &&
+              !replay &&
+              !historical && (
+                <NextAction
+                  run={run}
+                  played={played}
+                  onPlan={() => setModal("plan")}
+                  onOpen={() => setModal("browser")}
+                />
+              )
             }
             titles={titles}
             states={states}
@@ -1293,20 +1327,22 @@ function WorkspaceApp({
                 : null
             }
             replay={
-              isDemoJourney
+              run && isOver(stage!) && log.length > 2
                 ? {
                     open: replay,
                     playing,
                     cursor,
-                    events: demoEvents,
+                    events: log.map((entry) => ({
+                      title: clockOf(entry.time - run.request.accepted),
+                    })),
                     onToggle: () => {
                       setReplay(!replay);
                       setPlaying(!replay);
                       setCursor(0);
+                      setNode(null);
                     },
                     onPlay: () => {
-                      if (!playing && cursor === demoEvents.length - 1)
-                        setCursor(0);
+                      if (!playing && cursor === log.length - 1) setCursor(0);
                       setPlaying((x) => !x);
                     },
                     onSeek: (next) => {
@@ -1316,7 +1352,8 @@ function WorkspaceApp({
                   }
                 : null
             }
-            copyable={!targetBlocked && (demo || connected)}
+            copyable={demo ? null : !targetBlocked}
+            linkCommits={!demo}
             onService={select}
             onStep={(i) => openStep(i, tab)}
             onCopy={copyView}
@@ -1337,7 +1374,7 @@ function WorkspaceApp({
               canComeBack(operation) &&
               operation.id !==
                 runningVersion([
-                  ...(history.page?.items ?? []),
+                  ...(historyPage?.items ?? []),
                   ...(currentOperation ? [currentOperation] : []),
                 ]) &&
               mayRelease(service, currentOperation)
@@ -1370,6 +1407,7 @@ function WorkspaceApp({
               artifacts={artifacts}
               repository={repo}
               onTab={setTab}
+              onOpen={demo ? () => setModal("browser") : undefined}
             />
           </Journey>
         ) : (
@@ -1381,14 +1419,13 @@ function WorkspaceApp({
               <p className="lead">{leads[page]}</p>
               {notice}
             </div>
-            <div className="heading-actions">
-              <button
-                disabled={targetBlocked || (!demo && !connected)}
-                onClick={copyView}
-              >
-                Copy view link
-              </button>
-            </div>
+            {!demo && (
+              <div className="heading-actions">
+                <button disabled={targetBlocked} onClick={copyView}>
+                  Copy view link
+                </button>
+              </div>
+            )}
           </header>
         )}
         <div className="sections">
@@ -1401,15 +1438,13 @@ function WorkspaceApp({
           {targetBlocked && (
             <div className="navigation-notice" role="status">
               <h2>
-                {!demo && !connected
-                  ? "Sign in to resolve this view"
-                  : loading || history.loading || (!demo && !observed)
-                    ? "Resolving linked view…"
-                    : unavailableStep
-                      ? "Step unavailable for this request"
-                      : !service
-                        ? "Linked service unavailable in this loaded catalog page"
-                        : "Linked request unavailable in loaded history"}
+                {loading || history.loading || (!demo && !observed)
+                  ? "Resolving linked view…"
+                  : unavailableStep
+                    ? "Step unavailable for this request"
+                    : !service
+                      ? "Linked service unavailable in this loaded catalog page"
+                      : "Linked request unavailable in loaded history"}
               </h2>
               <p>
                 Links do not grant access. Only authorized loaded records can
@@ -1430,6 +1465,19 @@ function WorkspaceApp({
           )}
           {contentPage === "Overview" && (
             <>
+              {run && (
+                <LiveRun
+                  run={run}
+                  at={moment}
+                  log={replay ? log.slice(0, cursor + 1) : log}
+                  active={!replay && stage === "working"}
+                  onStop={
+                    !replay && canStop(run, played.now)
+                      ? () => simulation.stop(run.request.id)
+                      : null
+                  }
+                />
+              )}
               <div className="split">
                 {renderTimeline(false)}
                 <section className="panel requests-panel">
@@ -1493,8 +1541,9 @@ function WorkspaceApp({
                 error={error}
                 templates={templates}
                 statesFor={(s, o) => {
-                  const all = demo
-                    ? demoStates(o, s.template)
+                  const shown = runOf(o);
+                  const all = shown
+                    ? statesAt(shown, played.now)
                     : project(o, s.template);
                   return shownSteps(o?.kind, s.template).map(
                     (step) => all[step],
@@ -1506,7 +1555,7 @@ function WorkspaceApp({
                 onNew={openForm}
                 onRelease={(s) => openChange("release", s)}
                 onDelete={(s) => openChange("delete", s)}
-                onConnect={() => setModal("connect")}
+                onConnect={() => setModal("account")}
                 paging={
                   demo
                     ? null
@@ -1529,21 +1578,19 @@ function WorkspaceApp({
                   services={services}
                   operation={currentOperation}
                   kind={templateTitle(service.template, templates)}
-                  outputs={
-                    demo
-                      ? demoOutputs(currentOperation, service.template)
-                      : currentOutputs(
-                          service,
-                          currentOperation,
-                          currentEvidence.value,
-                        )
-                  }
+                  outputs={currentOutputs(
+                    service,
+                    currentOperation,
+                    currentEvidence.value,
+                  )}
                   evidence={currentEvidence.value}
                   loading={currentEvidence.loading}
                   error={currentEvidence.error}
                   canChange={mayChange}
                   switching={switching}
                   demo={demo}
+                  now={demo ? played.now : undefined}
+                  onOpen={demo ? () => setModal("browser") : undefined}
                   restriction={
                     recorded
                       ? "Recorded AWS workspace is read only, including for team writers."
@@ -1580,15 +1627,22 @@ function WorkspaceApp({
                 onSelect={openJourney}
                 demo={demo}
               />
-              {!demo && renderHistory()}
+              {renderHistory()}
               <OperationComparison
-                key={`${mode}:${service?.id ?? "none"}`}
+                key={service?.id ?? "none"}
                 service={service}
-                page={demo ? null : history.page}
+                page={historyPage}
                 loading={history.loading}
                 error={history.error}
-                active={!demo && connected}
-                demo={demo}
+                active={demo || connected}
+                proofOf={
+                  demo
+                    ? (o) => {
+                        const one = runOf(o);
+                        return one ? evidenceAt(one, played.now) : null;
+                      }
+                    : undefined
+                }
                 client={api}
                 onInspect={inspect}
               />
@@ -1609,7 +1663,7 @@ function WorkspaceApp({
           )}
           {contentPage === "Architecture" && (
             <ArchitectureExplorer
-              key={`${mode}:${service?.id ?? ""}:${operation?.id ?? ""}`}
+              key={`${service?.id ?? ""}:${operation?.id ?? ""}`}
               services={services}
               service={service}
               operation={operation}
@@ -1651,10 +1705,11 @@ function WorkspaceApp({
         <footer className="workspace-footer">
           <span>
             {demo
-              ? "Demo data, no infrastructure access"
-              : observed
-                ? "Catalog snapshot, current health is separate"
-                : "Live mode, sign-in required"}
+              ? "Made up by the demo, nothing exists on AWS"
+              : "Catalog snapshot, current health is separate"}
+          </span>
+          <span>
+            Built by <a href={maker.link}>{maker.name}</a>
           </span>
           <a href={repo} target="_blank" rel="noreferrer">
             View source <ArrowUpRight size={14} />
@@ -1672,7 +1727,7 @@ function WorkspaceApp({
           <CommandPalette
             commands={navigationCommands(services, [
               ...operations,
-              ...(history.page?.items ?? []),
+              ...(historyPage?.items ?? []),
             ])}
             onSelect={(command) => {
               if (command.service) {
@@ -1691,108 +1746,95 @@ function WorkspaceApp({
           />
         </Modal>
       )}
-      {modal === "connect" && (
-        <Modal title="Choose your workspace" onClose={() => setModal(null)}>
-          <p className="muted">
-            Explore locally or connect through your dedicated browser identity.
-          </p>
-          <div className="connection-options">
-            <button
-              className={demo ? "chosen" : ""}
-              onClick={() => switchMode("demo")}
-            >
-              <Layers3 size={23} />
-              <strong>Demo workspace</strong>
-              <p>
-                Explore deterministic examples. No login, API calls or AWS
-                changes.
+      {modal === "account" && (
+        <Modal title={accountLabel()} onClose={() => setModal(null)}>
+          <div className="account">
+            {teams.length ? (
+              <dl className="facts">
+                {teams.map((t) => (
+                  <div key={t.slug}>
+                    <dt>{t.slug}</dt>
+                    <dd>
+                      {t.role === "writer"
+                        ? "You may create, release and delete"
+                        : "You may look, but not change anything"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="muted">
+                {loading
+                  ? "Your teams are being loaded."
+                  : "You are not a member of a team yet."}
               </p>
-              <span>
-                Open demo <ArrowRight size={14} />
-              </span>
-            </button>
-            <div className={!demo ? "chosen" : ""}>
-              <ShieldCheck size={23} />
-              <strong>Live catalog</strong>
-              <p>
-                {configured()
-                  ? "Sign in with the configured portal client. Team permissions are enforced by the API."
-                  : "Configure the dedicated platform-portal client and a compatible API before connecting."}
-              </p>
-              <button
-                className="primary"
-                onClick={() => {
-                  rememberDestination();
-                  if (mode !== "live") switchMode("live");
-                  if (configured())
-                    authenticate(true).catch(() =>
-                      setError(
-                        "Sign-in unavailable. Check the dedicated portal client.",
-                      ),
-                    );
-                  else {
-                    setError(
-                      "Live sign-in is not configured. Follow portal/README.md; no CLI tokens are used.",
-                    );
-                    setModal(null);
-                  }
-                }}
-              >
-                {configured() ? "Sign in to workspace" : "Open live setup"}
-                <ArrowRight size={14} />
+            )}
+            {available.length > 1 && (
+              <div>
+                <h3>Which catalog</h3>
+                <div
+                  className="workspace-choices"
+                  role="group"
+                  aria-label="Catalog workspace"
+                >
+                  {available.map((choice) => (
+                    <button
+                      key={choice}
+                      className={workspace === choice ? "chosen" : ""}
+                      disabled={busy || workspace === choice}
+                      onClick={() => {
+                        if (!busy) onWorkspaceChange(choice);
+                      }}
+                    >
+                      {choice === "aws"
+                        ? "Retained AWS · Read only"
+                        : "Local development"}
+                    </button>
+                  ))}
+                </div>
+                <p className="small muted">
+                  Another catalog has its own services, history and evidence. A
+                  request that you have sent stays saved.
+                </p>
+              </div>
+            )}
+            <p className="small muted">
+              Your session stays in the memory of this page. After a reload you
+              sign in again.
+            </p>
+            <div className="modal-actions">
+              <a className="link" href={demoPath}>
+                Open the demo
+              </a>
+              <button onClick={() => void signOut()}>
+                <LogOut size={16} />
+                Sign out
               </button>
             </div>
           </div>
-          <p className="small muted">
-            Access and refresh tokens stay in SDK memory. No CLI session file is
-            used.
-          </p>
-          {connected && (
-            <div className="workspace-choices" aria-label="Catalog workspace">
-              {available.map((choice) => (
-                <button
-                  key={choice}
-                  className={workspace === choice ? "chosen" : ""}
-                  disabled={busy || workspace === choice}
-                  onClick={() => {
-                    if (!busy) {
-                      onWorkspaceChange(choice);
-                    }
-                  }}
-                >
-                  {choice === "aws"
-                    ? "Retained AWS · Read only"
-                    : "Local development"}
-                </button>
-              ))}
-              <p className="small muted">
-                Switching clears the displayed catalog, history and evidence.
-                Saved local request identities are retained.
-              </p>
-            </div>
-          )}
-          {connected && (
-            <p className="small muted">
-              {accountLabel()}.{" "}
-              {teams.length
-                ? teams.map((t) => `${t.slug}: ${t.role}`).join(" · ")
-                : "Team permissions are loading."}
-            </p>
-          )}
-          {connected && (
-            <button
-              className="text-btn"
-              onClick={() => {
-                setConnected(false);
-                setServices([]);
-                setOperations([]);
-                signOut();
-              }}
-            >
-              Sign out
-            </button>
-          )}
         </Modal>
+      )}
+      {modal === "plan" && run && (
+        <PlanDialog
+          run={run}
+          template={templates.find((t) => t.name === run.service.template)!}
+          onApprove={() => {
+            simulation.approve(run.request.id);
+            setModal(null);
+          }}
+          onRefuse={() => {
+            simulation.refuse(run.request.id);
+            setModal(null);
+          }}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal === "browser" && playedService && (
+        <DemoBrowser
+          played={played}
+          service={playedService}
+          onClose={() => setModal(null)}
+        />
       )}
       {modal === "release" && !pending && service && (
         <ReleaseDialog
@@ -1803,34 +1845,24 @@ function WorkspaceApp({
           error={formError}
           allowed={maySubmit(service.team)}
           onClose={() => setModal(null)}
-          onRelease={() =>
-            submit({
-              name: service.name,
-              team: service.team,
-              template: service.template,
-              settings: {},
-            })
+          onRelease={(broken) =>
+            demo
+              ? submitInDemo(unchanged(service), broken)
+              : submit(unchanged(service))
           }
         />
       )}
       {modal === "delete" && !pending && service && (
         <DeleteDialog
           service={service}
-          unstarted={!demo && isCancellable(currentOperation)}
+          unstarted={isCancellable(currentOperation)}
           template={templates.find((t) => t.name === service.template)}
           demo={demo}
           busy={busy}
           error={formError}
           allowed={maySubmit(service.team)}
           onClose={() => setModal(null)}
-          onDelete={() =>
-            submit({
-              name: service.name,
-              team: service.team,
-              template: service.template,
-              settings: {},
-            })
-          }
+          onDelete={() => submit(unchanged(service))}
         />
       )}
       {(modal === "new" ||
@@ -1843,6 +1875,7 @@ function WorkspaceApp({
           pending={pending}
           busy={busy}
           error={formError}
+          suggestion={demo ? freeName(services) : ""}
           maySubmit={maySubmit}
           onClose={() => setModal(null)}
           onSubmit={submit}

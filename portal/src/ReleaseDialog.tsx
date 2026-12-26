@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CircleArrowUp, Undo2 } from "lucide-react";
 import { Lines } from "./DeleteDialog";
 import { versionName } from "./domain";
@@ -32,8 +33,10 @@ export function ReleaseDialog({
   error: string;
   allowed: boolean;
   onClose: () => void;
-  onRelease: () => void;
+  /** In the demo, the new version can be broken on purpose. */
+  onRelease: (broken: boolean) => void;
 }) {
+  const [broken, setBroken] = useState(false);
   return (
     <Modal
       title={
@@ -47,7 +50,7 @@ export function ReleaseDialog({
         className="confirm-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (allowed && !busy) onRelease();
+          if (allowed && !busy) onRelease(broken);
         }}
       >
         {demo && (
@@ -83,6 +86,19 @@ export function ReleaseDialog({
           />
           <Lines title="Stays" items={stays} kept />
         </div>
+        {demo && !earlier && (
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={broken}
+              onChange={(e) => setBroken(e.target.checked)}
+            />
+            <span>
+              Break this version on purpose
+              <small>See that the running one stays online</small>
+            </span>
+          </label>
+        )}
         {error && (
           <div className="form-error" role="alert">
             {error}

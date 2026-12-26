@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { CircleArrowUp, Pause, Play, Trash2, Undo2, X } from "lucide-react";
 import { isCancellable } from "./domain";
-import type { JourneyEvent, Operation, Service, Status } from "./domain";
+import type { Operation, Service, Status } from "./domain";
 import { currentHealth } from "./health";
 import { StepMark } from "./StepMark";
 import { Badge, stateLabels } from "./ui";
@@ -11,7 +11,8 @@ export type DemoReplay = {
   open: boolean;
   playing: boolean;
   cursor: number;
-  events: JourneyEvent[];
+  /** One title for each place that the slider can take. */
+  events: { title: string }[];
   onToggle: () => void;
   onPlay: () => void;
   onSeek: (cursor: number) => void;
@@ -33,6 +34,8 @@ export function Journey({
   states,
   visible,
   selected,
+  note,
+  action,
   notice,
   historical,
   replay,
@@ -44,6 +47,7 @@ export function Journey({
   onDelete,
   onReturn,
   onGoBack = null,
+  linkCommits = true,
   children,
 }: {
   service?: Service;
@@ -55,10 +59,15 @@ export function Journey({
   states: Status[];
   visible: number[];
   selected: number;
+  /** What is happening right now, below the sentence. */
+  note?: ReactNode;
+  /** What somebody can or has to do next. */
+  action?: ReactNode;
   notice: ReactNode;
   historical: ReactNode;
   replay: DemoReplay | null;
-  copyable: boolean;
+  /** Null where a link would lead to nothing, because the records exist only in this browser. */
+  copyable: boolean | null;
   onService: (service: Service) => void;
   onStep: (step: number) => void;
   onCopy: () => void;
@@ -68,12 +77,14 @@ export function Journey({
   onReturn: () => void;
   /** Null when the earlier version on this page cannot be put online again. */
   onGoBack?: (() => void) | null;
+  /** The demo makes its commits up, so only the branch exists on GitHub. */
+  linkCommits?: boolean;
   /** The details of the selected step. */
   children: ReactNode;
 }) {
   const health = service && currentHealth(service);
   const source = service?.source;
-  const commit = source && operation?.requested_source_commit;
+  const commit = linkCommits && source && operation?.requested_source_commit;
   const remove = isCancellable(operation) ? "Cancel" : "Delete";
   const list = useRef<HTMLOListElement>(null);
   // The details come from the side where the new step is.
@@ -150,9 +161,11 @@ export function Journey({
               {replay.open ? "Exit replay" : "Watch replay"}
             </button>
           )}
-          <button className="copy-link" disabled={!copyable} onClick={onCopy}>
-            Copy view link
-          </button>
+          {copyable !== null && (
+            <button className="copy-link" disabled={!copyable} onClick={onCopy}>
+              Copy view link
+            </button>
+          )}
           {onRelease && service && (
             <button
               className="icon-btn release"
@@ -192,7 +205,13 @@ export function Journey({
         </div>
       )}
       <div className="sheet" style={{ "--from": last.from } as CSSProperties}>
-        <p className="lead">{sentence}</p>
+        <div className="now">
+          <div>
+            <p className="lead">{sentence}</p>
+            {note}
+          </div>
+          {action}
+        </div>
         {replay?.open && (
           <div className="replay">
             <button
@@ -207,14 +226,14 @@ export function Journey({
             <input
               type="range"
               aria-label="Demo replay position"
-              aria-valuetext={`Event ${replay.cursor + 1} of ${replay.events.length}, ${replay.events[replay.cursor].title}`}
+              aria-valuetext={`Line ${replay.cursor + 1} of ${replay.events.length}, ${replay.events[replay.cursor].title}`}
               min={0}
               max={replay.events.length - 1}
               value={replay.cursor}
               onChange={(e) => replay.onSeek(Number(e.target.value))}
             />
             <span role="status">
-              <strong>{replay.events[replay.cursor].title}</strong> Demo event{" "}
+              <strong>{replay.events[replay.cursor].title}</strong> Line{" "}
               {replay.cursor + 1} of {replay.events.length}
             </span>
           </div>

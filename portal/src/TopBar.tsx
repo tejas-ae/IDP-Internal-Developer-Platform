@@ -1,4 +1,12 @@
-import { Menu, Moon, Plus, Search, Sun, X } from "lucide-react";
+import {
+  CircleUserRound,
+  Menu,
+  Moon,
+  Plus,
+  Search,
+  Sun,
+  X,
+} from "lucide-react";
 
 export const pages = [
   "Overview",
@@ -13,8 +21,7 @@ export function TopBar({
   page,
   open,
   demo,
-  workspace,
-  connected,
+  account,
   theme,
   mayCreate,
   onPage,
@@ -22,14 +29,14 @@ export function TopBar({
   onClose,
   onSearch,
   onTheme,
-  onWorkspace,
+  onAccount,
   onNew,
 }: {
   page: string;
   open: boolean;
   demo: boolean;
-  workspace: string;
-  connected: boolean;
+  /** Who is signed in. The demo knows nobody. */
+  account: string | null;
   theme: string;
   mayCreate: boolean;
   onPage: (page: string) => void;
@@ -37,7 +44,7 @@ export function TopBar({
   onClose: () => void;
   onSearch: () => void;
   onTheme: () => void;
-  onWorkspace: () => void;
+  onAccount: () => void;
   onNew: () => void;
 }) {
   return (
@@ -52,10 +59,7 @@ export function TopBar({
         }}
       >
         IDP
-        <i
-          className={demo ? "demo" : connected ? "live" : "off"}
-          aria-hidden="true"
-        />
+        <i className={demo ? "demo" : "live"} aria-hidden="true" />
       </a>
       <nav
         id="workspace-navigation"
@@ -115,9 +119,16 @@ export function TopBar({
             <Moon size={19} strokeWidth={1.6} />
           )}
         </button>
-        <button className="workspace-pill" onClick={onWorkspace}>
-          {workspace}
-        </button>
+        {account && (
+          <button
+            className="account-pill"
+            aria-label={`Your account: ${account}`}
+            onClick={onAccount}
+          >
+            <CircleUserRound size={18} strokeWidth={1.7} />
+            <span>{account}</span>
+          </button>
+        )}
         <button
           className="primary top-new"
           aria-label="New service"

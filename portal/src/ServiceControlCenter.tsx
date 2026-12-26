@@ -32,6 +32,8 @@ export function ServiceControlCenter({
   switching,
   restriction,
   demo,
+  now,
+  onOpen,
   onService,
   onRequest,
   onEvidence,
@@ -53,6 +55,9 @@ export function ServiceControlCenter({
   switching: boolean;
   restriction: string;
   demo: boolean;
+  /** The demo has a clock of its own. */
+  now?: number;
+  onOpen?: () => void;
   onService: (service: Service) => void;
   onRequest: () => void;
   onEvidence: () => void;
@@ -89,9 +94,7 @@ export function ServiceControlCenter({
         </select>
       </div>
       <p className="muted small">
-        {demo
-          ? "Illustrative demo snapshot."
-          : "Current service catalog snapshot."}{" "}
+        {demo ? "Made up by the demo." : "Current service catalog snapshot."}{" "}
         Inspecting an older request does not replace these current service
         facts.
       </p>
@@ -156,7 +159,7 @@ export function ServiceControlCenter({
             <dt>Recorded at</dt>
             <dd>{dateLabel(service.observed_at)}</dd>
             <dt>Observation age</dt>
-            <dd>{observationAge(service.observed_at)}</dd>
+            <dd>{observationAge(service.observed_at, now)}</dd>
             <dt>Resource presence</dt>
             <dd>Not supplied by this API</dd>
             <dt>Resource inventory</dt>
@@ -214,7 +217,7 @@ export function ServiceControlCenter({
                 <p className="muted small">
                   Recorded when the current request was finished.
                 </p>
-                <Outputs items={outputs} />
+                <Outputs items={outputs} onOpen={onOpen} />
               </>
             ) : (
               <p className="muted small">

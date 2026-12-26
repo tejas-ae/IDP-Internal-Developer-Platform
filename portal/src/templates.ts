@@ -152,10 +152,14 @@ export function normalizeTemplates(value: unknown): Template[] {
   return templates;
 }
 
-const files = import.meta.glob<{ name: string; title: string; creates: [] }>(
-  "../../templates/*/template.json",
-  { eager: true, import: "default" },
-);
+const files = import.meta.glob<{
+  name: string;
+  title: string;
+  creates: string[];
+}>("../../templates/*/template.json", { eager: true, import: "default" });
+/** What an approved plan of this kind creates, by its Terraform addresses. */
+export const templateResources = (name: string) =>
+  Object.values(files).find((file) => file.name === name)?.creates ?? [];
 /** The same files that the API reads. The demo uses them, and they give a service its readable name. */
 export const bundledTemplates = normalizeTemplates(
   Object.values(files)
@@ -166,6 +170,15 @@ export const bundledTemplates = normalizeTemplates(
       return place(a.name) - place(b.name) || a.title.localeCompare(b.title);
     }),
 );
+/** Whose repositories may be built is a decision of every real platform. The demo builds nothing, so it takes any. */
+export const demoTemplates = bundledTemplates.map((template) => ({
+  ...template,
+  inputs: template.inputs.map((field) =>
+    field.type === "text" && field.format === "repository"
+      ? { ...field, owners: undefined, default: field.example }
+      : field,
+  ),
+}));
 /** What every version of the API can create. */
 export const webService = bundledTemplates.filter(
   (t) => t.name === APPLICATION,
@@ -215,7 +228,9 @@ export function readSettings(template: Template, draft: Draft) {
 export function textHint(field: TemplateInput) {
   if (field.type !== "text") return "";
   if (field.format === "repository")
-    return `Public, with a Dockerfile at the top. Owner: ${(field.owners ?? []).join(", ")}`;
+    return field.owners
+      ? `Public, with a Dockerfile at the top. Owner: ${field.owners.join(", ")}`
+      : "Any public repository. The demo neither opens nor builds it";
   return field.format === "path"
     ? "It has to answer 200. Begin with /"
     : "The newest commit of this branch is built";

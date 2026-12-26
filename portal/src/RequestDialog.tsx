@@ -106,6 +106,7 @@ export function RequestDialog({
   pending,
   busy,
   error,
+  suggestion = "",
   maySubmit,
   onClose,
   onSubmit,
@@ -118,6 +119,8 @@ export function RequestDialog({
   pending: PendingRequest | null;
   busy: boolean;
   error: string;
+  /** A name to start with. Only the demo has one. */
+  suggestion?: string;
   maySubmit: (team: string) => boolean;
   onClose: () => void;
   onSubmit: (request: RequestDraft) => void;
@@ -125,7 +128,7 @@ export function RequestDialog({
   const [step, setStep] = useState(0);
   const [template, setTemplate] = useState<Template | null>(null);
   const [draft, setDraft] = useState<Draft>({});
-  const [name, setName] = useState("");
+  const [name, setName] = useState(suggestion);
   const [chosenTeam, setTeam] = useState("");
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {

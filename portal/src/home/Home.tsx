@@ -1,16 +1,22 @@
-import { ArrowRight, Moon, Sun } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { portalPath } from "../entry";
-import { Timeline, Trace } from "./charts";
-import { answered, costs, created, owned, released, removed } from "./facts";
-import { Line } from "./Line";
+import { ArrowRight } from "lucide-react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
+import { demoPath, loginPath } from "../entry";
+import { answered, costs, created, owned, released, removed } from "../facts";
 import { useSeen } from "../motion";
+import { useTheme } from "../theme";
+import { maker } from "../titles";
+import { Timeline, Trace } from "./charts";
+import { Line } from "./Line";
+import {
+  DemoDoor,
+  LoginDoor,
+  repository,
+  SiteFooter,
+  SiteHeader,
+} from "./Site";
 import { Studio } from "./Studio";
-import "./home.css";
 
-const repository =
-  "https://github.com/tejas-ae/IDP-Internal-Developer-Platform";
-const guide = (path: string) => `${repository}/blob/main/${path}`;
 const leaves = [
   "What the plan was allowed to create, and what it created",
   "An identity that can push images for this service only",
@@ -81,13 +87,11 @@ function Section({
 }
 
 export default function Home() {
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("idp.portal.theme") || "dark",
-  );
+  const [theme, toggleTheme] = useTheme();
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("idp.portal.theme", theme);
-  }, [theme]);
+    // The browser looks for the place in the address before this page exists.
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
   const minutes = Math.round(
     created.steps.reduce((sum, step) => sum + step.seconds, 0) / 60,
   );
@@ -97,54 +101,26 @@ export default function Home() {
       <a className="skip" href="#start">
         Skip to content
       </a>
-      <header>
-        <div className="wide">
-          <a className="brand" href="/" aria-label="IDP, home page">
-            IDP
-            <i aria-hidden="true" />
-          </a>
-          <nav aria-label="Home page">
-            <a href="#architecture">Architecture</a>
-            <a href="#how-it-works">How it works</a>
-            <a href="#recovery">Recovery</a>
-            <a href="#removal">Deleting</a>
-            <a href="#ownership">What you need</a>
-          </nav>
-          <button
-            className="theme"
-            aria-label={
-              theme === "dark"
-                ? "Switch to light theme"
-                : "Switch to dark theme"
-            }
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          >
-            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-          <a className="action" href={portalPath}>
-            Dashboard
-          </a>
-        </div>
-      </header>
+      <SiteHeader page="home" theme={theme} onTheme={toggleTheme} />
       <main id="start">
         <div className="hero">
           <div className="wide">
-            <h1>
-              One request in.
-              <br />A running service out.
-            </h1>
-            <p>
-              A free developer platform for your own AWS account. It builds your
-              app from GitHub, checks the result and keeps a record of every
-              step.
-            </p>
-            <div className="actions">
-              <a className="action" href={portalPath}>
-                Open the dashboard <ArrowRight size={17} />
-              </a>
-              <a className="action quiet" href="#how-it-works">
-                See how it works
-              </a>
+            <div className="opening">
+              <div>
+                <h1>
+                  One request in.
+                  <br />A running service out.
+                </h1>
+                <p>
+                  A free developer platform for your own AWS account. It builds
+                  your app from GitHub, checks the result and keeps a record of
+                  every step.
+                </p>
+              </div>
+              <ul className="doors" aria-label="Two ways in">
+                <DemoDoor />
+                <LoginDoor />
+              </ul>
             </div>
             <Line minutes={minutes} />
           </div>
@@ -366,40 +342,57 @@ export default function Home() {
 
         <section id="try-it" className="flat" aria-labelledby="try-it-title">
           <div className="wide">
-            <h2 id="try-it-title">Try it without an account.</h2>
+            <h2 id="try-it-title">See it run, then make it yours.</h2>
             <div className="try">
-              <p>
-                The demo runs in your browser with example services. It needs no
-                AWS account, no database and no sign-in.
-              </p>
-              <pre tabIndex={0} aria-label="Commands to start the demo">
-                <code>{`git clone ${repository}.git
+              <div>
+                <p>
+                  The demo runs in your browser. It needs no AWS account, no
+                  database and no sign-in, and it costs nothing.
+                </p>
+                <div className="actions">
+                  <a className="action" href={demoPath}>
+                    Start the demo <ArrowRight size={17} />
+                  </a>
+                  <a className="action quiet" href={loginPath}>
+                    Sign in
+                  </a>
+                </div>
+              </div>
+              <div>
+                <p>Or start the same on your own machine:</p>
+                <pre tabIndex={0} aria-label="Commands to start the demo">
+                  <code>{`git clone ${repository}.git
 cd IDP-Internal-Developer-Platform/portal
 npm ci && npm run dev`}</code>
-              </pre>
+                </pre>
+              </div>
             </div>
-            <a className="action" href={portalPath}>
-              Open the dashboard <ArrowRight size={17} />
-            </a>
+            <dl className="title-block">
+              <div>
+                <dt>Designed and built by</dt>
+                <dd>{maker.name}</dd>
+              </div>
+              <div>
+                <dt>Questions and ideas</dt>
+                <dd>
+                  <a href={maker.link}>{maker.handle}</a>
+                </dd>
+              </div>
+              <div>
+                <dt>License</dt>
+                <dd>Apache 2.0</dd>
+              </div>
+              <div>
+                <dt>Tested on AWS</dt>
+                <dd>{created.day}</dd>
+              </div>
+            </dl>
           </div>
         </section>
       </main>
-      <footer>
-        <div className="wide">
-          <a className="brand" href="/" aria-label="IDP, home page">
-            IDP
-            <i aria-hidden="true" />
-          </a>
-          <nav aria-label="More">
-            <a href={portalPath}>Dashboard</a>
-            <a href={guide("docs/AWS_INSTALL.md")}>Install guide</a>
-            <a href={guide("docs/ARCHITECTURE.md")}>Architecture</a>
-            <a href={guide("docs/EVIDENCE.md")}>Evidence</a>
-            <a href={repository}>Source</a>
-          </nav>
-          <p>The times are single runs from {created.day}, not a promise.</p>
-        </div>
-      </footer>
+      <SiteFooter>
+        <p>The times are single runs from {created.day}, not a promise.</p>
+      </SiteFooter>
     </div>
   );
 }

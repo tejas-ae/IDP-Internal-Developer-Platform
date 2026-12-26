@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { maker } from "../titles";
 
 /** The few parts every drawing is made of. All sizes are in the units of one sheet, 960 by 600. */
 type Lit = { at: number | number[]; step: number };
@@ -180,7 +181,7 @@ export function Frame({
             </text>
           </g>
         ))}
-        <path d="M28 526 H932 M150 526 V572 M500 526 V572 M610 526 V572 M812 526 V572 M500 549 H812" />
+        <path d="M28 526 H932 M150 526 V572 M446 526 V572 M610 526 V572 M812 526 V572 M446 549 H812" />
         <text className="mark" x="89" y="555" textAnchor="middle">
           IDP
         </text>
@@ -190,13 +191,13 @@ export function Frame({
         <text className="key" x="162" y="554">
           NOT THE CURRENT STATE OF AN INSTALLATION.
         </text>
-        <text className="key" x="508" y="541">
-          SCALE
+        <text className="key" x="454" y="541">
+          DRAWN BY
         </text>
         <text className="value" x="602" y="541" textAnchor="end">
-          NONE
+          {maker.name.toUpperCase()}
         </text>
-        <text className="key" x="508" y="564">
+        <text className="key" x="454" y="564">
           LICENSE
         </text>
         <text className="value" x="602" y="564" textAnchor="end">

@@ -3,13 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { validMutation } from "./api";
 import { listedRequest, matchesRequest } from "./controlCenter";
 import { DeleteDialog } from "./DeleteDialog";
-import {
-  advanceDemo,
-  demoOperations,
-  demoOutputs,
-  demoServices,
-  demoStates,
-} from "./demo";
+import { demoOperations, demoServices } from "./fixtures";
 import {
   describeSteps,
   isCancellable,
@@ -331,34 +325,4 @@ describe("The record of a commit", () => {
   ])("refuses %s", (href) =>
     expect(record(href)).toThrow("Unsupported evidence destination"),
   );
-});
-
-describe("The demo", () => {
-  it("builds an own app first and ends like every other service", () => {
-    let current = operation({ id: "sent-here", recorded_steps: [] });
-    const seen: string[] = [];
-    while (!current.finished_at) {
-      current = advanceDemo(current, "own-app", "2026-12-26T00:00:00Z");
-      seen.push(current.execution_step);
-      if (current.execution_step === "preparing")
-        expect(demoStates(current, "own-app").slice(0, 4)).toEqual([
-          "complete",
-          "active",
-          "waiting",
-          "complete",
-        ]);
-    }
-    expect(seen).toEqual([
-      "building",
-      "preparing",
-      "provisioning",
-      "waiting_deployment",
-      "verifying_endpoint",
-      "complete",
-    ]);
-    expect(new Set(demoStates(current, "own-app"))).toEqual(
-      new Set(["complete"]),
-    );
-    expect(demoOutputs(current, "own-app")).toEqual([]);
-  });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, ApiError } from "../src/api";
-import { demoOperations } from "../src/demo";
+import { demoOperations } from "../src/fixtures";
 import type { Operation } from "../src/domain";
 import type { OperationPage } from "../src/history";
 import {

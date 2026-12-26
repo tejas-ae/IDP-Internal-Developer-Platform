@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoOperations } from "./demo";
+import { demoOperations } from "./fixtures";
 import { appendHistory, normalizeEvidence, normalizeHistory } from "./history";
 import type { OperationPage } from "./history";
 

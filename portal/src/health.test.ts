@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoServices } from "./demo";
+import { demoServices } from "./fixtures";
 import { normalizeService } from "./domain";
 import type { HealthCheck, Service } from "./domain";
 import {

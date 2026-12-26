@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoOperations } from "./demo";
+import { demoOperations } from "./fixtures";
 import { dateLabel, project, stages } from "./domain";
 import type { Operation, Status } from "./domain";
 import { lineBetween } from "./Journey";

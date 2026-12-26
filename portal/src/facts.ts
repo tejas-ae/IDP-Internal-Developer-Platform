@@ -1,4 +1,4 @@
-/** Every measured number on the home page, next to the report it comes from. A test compares them. */
+/** Every measured number on the home page and in the demo, next to the report it comes from. Tests compare them. */
 export const created = {
   report: "evidence/aws-install/portal-request-check.json",
   day: "December 25, 2026",
@@ -23,6 +23,26 @@ export const released = {
 export const answered = {
   report: "evidence/aws-install/portal-release-check.json",
   requests: 193,
+  /** Compare, image, Git, Argo CD, check. */
+  steps: [5, 51, 10, 11, 7],
+  /** Another release, whose build was cancelled on purpose. From the request until it was closed. */
+  closed: 43,
+};
+/** The first app of a developer that went the whole way without help. */
+export const ownApp = {
+  report: "evidence/aws-install/push-check.json",
+  /** Try it out, infrastructure, publisher role, image, deployment, load balancer, check. */
+  created: [46, 80, 29, 82, 26, 180, 5],
+  /** Try it out, compare, image, Git, Argo CD, check. */
+  released: [40, 5, 66, 3, 19, 20],
+  /** An earlier version that a person chose. Compare, Git, Argo CD, check. Nothing is built. */
+  broughtBack: [5, 3, 20, 20],
+};
+/** The only kind besides the web services that has run on AWS. Counted from the approved plan to the result. */
+export const queue = {
+  report: "evidence/aws-install/queue-check.json",
+  created: 58,
+  removed: 91,
 };
 /** The names are ours, the keys and seconds are those of the report. */
 export const removed = {

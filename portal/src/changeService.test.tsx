@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DeleteDialog } from "./DeleteDialog";
-import { demoOperations, demoServices } from "./demo";
+import { demoOperations, demoServices } from "./fixtures";
 import type { Operation } from "./domain";
 import { isChangeable, operationStatus, project } from "./domain";
 import { ReleaseDialog } from "./ReleaseDialog";

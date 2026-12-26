@@ -6,7 +6,6 @@ vi.mock("./auth", () => ({
 }));
 import { apiFor, validMutation } from "./api";
 import { listedRequest, matchesRequest } from "./controlCenter";
-import { advanceDemo, demoOperations, demoServices } from "./demo";
 import {
   canComeBack,
   describeSteps,
@@ -20,6 +19,7 @@ import {
   visibleSteps,
 } from "./domain";
 import type { Operation, Service } from "./domain";
+import { demoOperations, demoServices } from "./fixtures";
 import { Journey } from "./Journey";
 import { OperationHistory } from "./OperationHistory";
 import { ReleaseDialog } from "./ReleaseDialog";
@@ -118,18 +118,7 @@ describe("A version that was not healthy", () => {
     const step = describeSteps("release", "own-app", true)[3];
     expect(step.title).toBe("Take the earlier image");
     expect(describeSteps("release", "own-app")[3].title).toBe("Build and test");
-    let next: Operation = {
-      ...back,
-      state: "accepted",
-      execution_step: "accepted",
-      finished_at: null,
-    };
-    const seen: string[] = [];
-    while (!next.finished_at) {
-      next = advanceDemo(next, "own-app", "2026-12-26T14:01:00Z");
-      seen.push(next.execution_step);
-    }
-    expect(seen).not.toContain("building");
+    // The demo goes back in the same way. That is tested in demo/.
     expect(visibleSteps("release", "own-app")).toEqual([0, 3, 1, 4, 5]);
   });
   it("reads all of this from the API and from the list", () => {

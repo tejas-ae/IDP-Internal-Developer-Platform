@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { demoOperations } from "./demo";
+import { demoOperations } from "./fixtures";
 import { normalizeWorkflowEvents } from "./workflowEvents";
 
 type FixtureEvent = {
