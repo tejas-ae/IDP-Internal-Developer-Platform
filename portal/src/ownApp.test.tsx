@@ -14,6 +14,7 @@ import {
   describeSteps,
   isCancellable,
   isChangeable,
+  isGone,
   normalizeOperation,
   normalizeService,
   operationStatus,
@@ -24,6 +25,7 @@ import type { Operation, Service } from "./domain";
 import { normalizeEvidence } from "./history";
 import { Journey } from "./Journey";
 import { ReleaseDialog } from "./ReleaseDialog";
+import { ServiceGrid } from "./ServiceGrid";
 import { requestSentence } from "./summary";
 
 const COMMIT = "1234567" + "a".repeat(33);
@@ -208,6 +210,47 @@ describe("Taking a request back", () => {
     expect(html).toContain("Nothing has been created");
     expect(html).not.toContain("<input");
     expect(html).not.toMatch(/class="danger solid"[^>]*disabled/);
+  });
+  it("leaves the page like a deleted service", () => {
+    const cancelled = operation({ state: "cancelled" });
+    expect(isGone(cancelled)).toBe(true);
+    expect(isGone(operation({ kind: "delete", state: "succeeded" }))).toBe(
+      true,
+    );
+    // A cancelled release says nothing about the service.
+    expect(isGone(operation({ kind: "release", state: "cancelled" }))).toBe(
+      false,
+    );
+    expect(isGone(operation())).toBe(false);
+    const html = renderToStaticMarkup(
+      <ServiceGrid
+        services={[
+          {
+            ...service,
+            id: cancelled.service_id,
+            generation: cancelled.generation,
+          },
+        ]}
+        operations={[cancelled]}
+        recorded={false}
+        demo={false}
+        connected
+        mayCreate
+        error=""
+        templates={[]}
+        statesFor={() => []}
+        mayRelease={() => false}
+        mayDelete={() => false}
+        onOpen={() => {}}
+        onNew={() => {}}
+        onRelease={() => {}}
+        onDelete={() => {}}
+        onConnect={() => {}}
+        paging={null}
+      />,
+    );
+    expect(html).not.toContain("<strong>guestbook</strong>");
+    expect(html).toContain("1 deleted or cancelled service.");
   });
   it("is told as what it was", () =>
     expect(

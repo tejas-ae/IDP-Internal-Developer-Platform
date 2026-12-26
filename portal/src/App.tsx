@@ -32,7 +32,7 @@ import {
   describeSteps,
   isCancellable,
   isChangeable,
-  isDeleted,
+  isGone,
   nodeFor,
   operationStatus,
   project,
@@ -1124,7 +1124,7 @@ function WorkspaceApp({
   const count = (filter: RequestFilter) =>
     observedRequests.filter((o) => matchesRequest(o, filter)).length;
   const existing = services.filter(
-    (s) => !isDeleted(requests.find((o) => o.service_id === s.id) ?? null),
+    (s) => !isGone(requests.find((o) => o.service_id === s.id) ?? null),
   );
   const gone = services.length - existing.length;
   const numbers: {
@@ -1139,7 +1139,7 @@ function WorkspaceApp({
       value: existing.length,
       label: existing.length === 1 ? "Service" : "Services",
       note: gone
-        ? `${gone} deleted, still in the history`
+        ? `${gone} deleted or cancelled`
         : demo
           ? "Examples in this demo"
           : "None deleted so far",

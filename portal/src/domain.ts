@@ -221,6 +221,9 @@ export const isCancellable = (o: Operation | null) =>
   ["pending", "held"].includes(o.delivery_status);
 export const isDeleted = (o: Operation | null) =>
   o?.state === "succeeded" && o.kind === "delete";
+/** Nothing of it exists: it was deleted, or its creation was cancelled or refused before anything was made. */
+export const isGone = (o: Operation | null) =>
+  isDeleted(o) || (o?.state === "cancelled" && o.kind === "create");
 /** What the platform's program takes by itself, while it waits and while it is at work. */
 const changes: Record<string, [string, string]> = {
   delete: ["Waiting to be deleted", "Deleting"],

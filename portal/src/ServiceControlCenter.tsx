@@ -5,6 +5,7 @@ import {
   isCancellable,
   isChangeable,
   isDeleted,
+  isGone,
   operationStatus,
 } from "./domain";
 import type { Operation, Service } from "./domain";
@@ -279,7 +280,7 @@ export function ServiceControlCenter({
           </dd>
         </dl>
       </details>
-      {!isDeleted(current) && (
+      {!isGone(current) && (
         <div className="actions">
           {application && (
             <button
@@ -306,11 +307,13 @@ export function ServiceControlCenter({
         {restriction ||
           (isDeleted(current)
             ? "This service is deleted. Its name stays reserved."
-            : isChangeable(current)
-              ? "What you request here starts by itself."
-              : isCancellable(current)
-                ? "Nobody works on this request yet, so you can still cancel it."
-                : "The next change is possible when the latest request is finished.")}
+            : isGone(current)
+              ? "This request was cancelled. Its name stays reserved."
+              : isChangeable(current)
+                ? "What you request here starts by itself."
+                : isCancellable(current)
+                  ? "Nobody works on this request yet, so you can still cancel it."
+                  : "The next change is possible when the latest request is finished.")}
       </p>
     </section>
   );

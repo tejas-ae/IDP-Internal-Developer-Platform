@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, CircleArrowUp, Plus, Trash2 } from "lucide-react";
-import { isCancellable, isDeleted, operationStatus } from "./domain";
+import { isCancellable, isGone, operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
 import { currentHealth, healthLine } from "./health";
 import { templateTitle } from "./templates";
@@ -52,10 +52,11 @@ export function ServiceGrid({
     operations.find(
       (x) => x.service_id === s.id && x.generation === s.generation,
     ) ?? null;
-  const deleted = services.filter((s) => isDeleted(latest(s)));
+  const gone = services.filter((s) => isGone(latest(s)));
+  const cancelled = gone.some((s) => latest(s)?.state === "cancelled");
   const shown = showDeleted
     ? services
-    : services.filter((s) => !deleted.includes(s));
+    : services.filter((s) => !gone.includes(s));
   return (
     <section className="services" aria-label="Services">
       {services.length > 0 && (
@@ -134,10 +135,10 @@ export function ServiceGrid({
           )}
         </ul>
       )}
-      {deleted.length > 0 && (
+      {gone.length > 0 && (
         <p className="deleted-note">
-          {deleted.length} deleted{" "}
-          {deleted.length === 1 ? "service" : "services"}.{" "}
+          {gone.length} {cancelled ? "deleted or cancelled" : "deleted"}{" "}
+          {gone.length === 1 ? "service" : "services"}.{" "}
           <button
             className="link"
             aria-expanded={showDeleted}
