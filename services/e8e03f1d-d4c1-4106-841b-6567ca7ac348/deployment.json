@@ -3,12 +3,12 @@
   "kind": "Deployment",
   "metadata": {
     "annotations": {
-      "idp.local/app-commit": "828e6e20fd64f70c3f396136bb401078125ee7d8",
+      "idp.local/app-commit": "da875163b98bcff4c536551df45c55844da681e0",
       "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
-      "idp.local/generation": "2",
-      "idp.local/image-digest": "sha256:7312451e8d41ff9ae1f5d0b1f1fc224d8e378b4725c47afd16746e604719a472",
-      "idp.local/operation-id": "a1a813c1-9178-42bf-b545-b9ff32851791",
-      "idp.local/source-commit": "31ecfd0e84c21a119668482cff1a0eec3463077c"
+      "idp.local/generation": "4",
+      "idp.local/image-digest": "sha256:6dc05f7adac1878504512c5bb398e93b440c50023b228aa283f2ba19a44f27fb",
+      "idp.local/operation-id": "3bdee91c-38c5-4f5e-9899-88b73f4bb811",
+      "idp.local/source-commit": "98252dcf695a5fc37f82b91d236403d3da32783c"
     },
     "labels": {
       "app.kubernetes.io/name": "svc-e8e03f1dd4c14106841b6567ca7ac348",
@@ -37,12 +37,12 @@
     "template": {
       "metadata": {
         "annotations": {
-          "idp.local/app-commit": "828e6e20fd64f70c3f396136bb401078125ee7d8",
+          "idp.local/app-commit": "da875163b98bcff4c536551df45c55844da681e0",
           "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
-          "idp.local/generation": "2",
-          "idp.local/image-digest": "sha256:7312451e8d41ff9ae1f5d0b1f1fc224d8e378b4725c47afd16746e604719a472",
-          "idp.local/operation-id": "a1a813c1-9178-42bf-b545-b9ff32851791",
-          "idp.local/source-commit": "31ecfd0e84c21a119668482cff1a0eec3463077c"
+          "idp.local/generation": "4",
+          "idp.local/image-digest": "sha256:6dc05f7adac1878504512c5bb398e93b440c50023b228aa283f2ba19a44f27fb",
+          "idp.local/operation-id": "3bdee91c-38c5-4f5e-9899-88b73f4bb811",
+          "idp.local/source-commit": "98252dcf695a5fc37f82b91d236403d3da32783c"
         },
         "labels": {
           "app.kubernetes.io/name": "svc-e8e03f1dd4c14106841b6567ca7ac348",
@@ -60,7 +60,7 @@
               },
               {
                 "name": "SERVICE_GENERATION",
-                "value": "2"
+                "value": "4"
               },
               {
                 "name": "PORT",
@@ -68,11 +68,18 @@
               },
               {
                 "name": "APP_COMMIT",
-                "value": "828e6e20fd64f70c3f396136bb401078125ee7d8"
+                "value": "da875163b98bcff4c536551df45c55844da681e0"
               }
             ],
-            "image": "service-image@sha256:7312451e8d41ff9ae1f5d0b1f1fc224d8e378b4725c47afd16746e604719a472",
+            "image": "service-image@sha256:6dc05f7adac1878504512c5bb398e93b440c50023b228aa283f2ba19a44f27fb",
             "imagePullPolicy": "IfNotPresent",
+            "lifecycle": {
+              "preStop": {
+                "sleep": {
+                  "seconds": 15
+                }
+              }
+            },
             "livenessProbe": {
               "failureThreshold": 3,
               "httpGet": {
