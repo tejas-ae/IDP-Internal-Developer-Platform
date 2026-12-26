@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { configured } from "./auth";
-import { connectDoors } from "./doors";
 import { anotherDoor, entrance } from "./entry";
 import type { Entrance } from "./entry";
 import { smoothly } from "./motion";
 import { titles } from "./titles";
-import "@fontsource-variable/geist/wght.css";
-import "@fontsource-variable/geist-mono";
-import "@fontsource-variable/newsreader/opsz.css";
-import "@fontsource-variable/newsreader/opsz-italic.css";
+import "@fontsource-variable/archivo/wght.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./style.css";
 
 // Every page has a bundle of its own. A visitor of the home page does not load the portal.
@@ -73,11 +72,6 @@ const doorAt = (event: Event) => {
     : null;
 };
 
-connectDoors((address) => {
-  const to = free() ? anotherDoor(address, location) : null;
-  if (to) go(to).catch(() => load(to));
-  else load(address);
-});
 addEventListener("click", (event) => {
   if (
     event.defaultPrevented ||

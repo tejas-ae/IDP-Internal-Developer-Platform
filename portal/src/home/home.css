@@ -1,5 +1,7 @@
-/* The pages in front of the portal: paper, thin lines, drawings, and a few words in italics. */
+/* The pages in front of the portal: navy, white and pale blue, thin lines and technical drawings. In the
+   drawings, whatever is explained right now has the color of the house. */
 .home {
+  --active: var(--accent);
   --draw: var(--accent);
   --hair: var(--edge);
   --paper: var(--sheet);
@@ -21,12 +23,8 @@
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
-/* The words that matter in a headline */
 .home :is(h1, h2) em {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.015em;
+  font-style: normal;
 }
 
 /* Top */
@@ -47,13 +45,12 @@
   margin-right: 18px;
 }
 .home .brand i {
-  background: var(--active);
+  background: currentColor;
 }
 .home > header nav {
   display: flex;
   gap: 26px;
   font-size: 0.875rem;
-  font-weight: 480;
 }
 .home > header nav a {
   color: var(--ink-2);
@@ -76,11 +73,10 @@
   height: 42px;
   padding: 0 22px;
   border: 1px solid var(--solid);
-  border-radius: 99px;
   background: var(--solid);
   color: var(--bg);
   font-size: 0.9375rem;
-  font-weight: 480;
+  font-weight: 600;
   white-space: nowrap;
   transition:
     background-color var(--quick) var(--ease),
@@ -117,6 +113,7 @@
 /* First screen. The squared paper begins below the headline. */
 .home .hero {
   position: relative;
+  isolation: isolate;
   padding: clamp(48px, 6vw, 92px) 0 clamp(40px, 4.4vw, 64px);
 }
 .home .hero::before {
@@ -139,26 +136,35 @@
   gap: 40px 64px;
   margin-bottom: clamp(48px, 5.6vw, 84px);
 }
-/* A short dash in orange, and what this is about */
 .home .number {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--ink-2);
-  font-size: 0.875rem;
+  align-items: baseline;
+  gap: 16px;
+  color: var(--accent);
+  font-weight: 600;
 }
-.home .number::before {
-  content: "";
-  width: 12px;
-  height: 3px;
-  background: var(--active);
+/* Every part begins with a line and has a number, like the sheets of a set. */
+.home main {
+  counter-reset: part;
+}
+.home main > section {
+  counter-increment: part;
+}
+.home main > section .wide > .number {
+  padding-top: 15px;
+  border-top: 1px solid var(--ink);
+}
+.home main > section .wide > .number::before {
+  content: counter(part) ".0";
+  font-size: 0.8125rem;
+  letter-spacing: 0;
 }
 .home h1 {
   margin-top: 20px;
-  font-size: clamp(2.375rem, 4.9vw, 4rem);
-  font-weight: 400;
-  line-height: 1.06;
-  letter-spacing: -0.035em;
+  font-size: clamp(2.75rem, 5vw, 4.125rem);
+  font-weight: 620;
+  line-height: 1.02;
+  letter-spacing: -0.042em;
 }
 .home .opening > div > p:not(.number) {
   max-width: 36rem;
@@ -186,7 +192,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   padding: 20px 22px 18px;
   border: 1px solid var(--edge);
-  border-radius: 10px;
   background: var(--bg);
   transition: border-color var(--quick) var(--ease);
 }
@@ -207,20 +212,19 @@
 .home .door .kind {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
+  gap: 2px 12px;
   color: var(--ink-3);
-  font-size: 0.8125rem;
 }
 .home .door .kind b {
-  color: var(--ink);
-  font-weight: 540;
+  color: var(--accent);
+  font-weight: 600;
 }
 .home .door h2 {
-  margin: 7px 0 5px;
+  margin: 9px 0 6px;
   font-size: 1.25rem;
-  font-weight: 480;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.022em;
 }
 .home .door > p:not(.kind) {
   grid-column: 1 / -1;
@@ -296,7 +300,6 @@
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 6px;
   color: inherit;
   font-size: 0.9375rem;
 }
@@ -326,7 +329,6 @@
   min-height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
   color: var(--ink-3);
   font-size: 0.875rem;
 }
@@ -340,7 +342,6 @@
   overflow: hidden;
   scroll-margin-top: 84px;
   border: 1px solid var(--hair);
-  border-radius: 10px;
   background: var(--paper);
 }
 .home .legend b {
@@ -370,7 +371,6 @@
   padding: 0 18px 0 16px;
   border: 0;
   border-right: 1px solid var(--hair);
-  border-radius: 0;
   background: color-mix(in srgb, var(--ink) 4%, transparent);
   color: var(--ink-2);
   font-weight: 420;
@@ -432,7 +432,6 @@
   min-height: 46px;
   padding: 0 16px 0 14px;
   border: 0;
-  border-radius: 0;
   letter-spacing: -0.005em;
 }
 .home .legend b {
@@ -636,27 +635,28 @@
 }
 .home .tint {
   --paper: var(--bg);
-  border-block: 1px solid var(--line);
+  background: var(--flat);
+}
+:root[data-theme="dark"] .home .tint {
   background: var(--sheet);
 }
 .home h2 {
   max-width: 44rem;
-  margin: 14px 0 36px;
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  font-weight: 400;
-  line-height: 1.12;
-  letter-spacing: -0.028em;
+  margin: 34px 0 36px;
+  font-size: clamp(1.875rem, 3.2vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.038em;
 }
 .home h3 {
   font-size: 1rem;
-  font-weight: 540;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .home .panels {
   display: grid;
   grid-template-columns: 1.34fr 1fr;
   border: 1px solid var(--hair);
-  border-radius: 10px;
   background: var(--paper);
 }
 .home .panels > * {
@@ -717,14 +717,11 @@
 .home .terms {
   display: grid;
   border: 1px solid var(--hair);
-  border-radius: 10px;
   background: var(--paper);
 }
 .home .owners {
-  border-radius: 10px 10px 0 0;
 }
 .home .terms {
-  border-radius: 0 0 10px 10px;
 }
 .home .pair {
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -758,8 +755,7 @@
 .home .bars i {
   height: 10px;
   min-width: 2px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 74%, var(--paper));
+  background: color-mix(in srgb, var(--stroke) 88%, var(--paper));
 }
 .home .bars b,
 .home .after dd {
@@ -842,22 +838,17 @@
   border-top: 0;
 }
 .home .terms dt {
-  color: var(--ink-2);
-  font-size: 0.875rem;
+  color: var(--ink-3);
 }
 .home .terms dd {
   margin-top: 3px;
 }
 
-/* Last screen: one pale area with the last mark of the journey, drawn very large. */
+/* Last screen: the color of the first one, with the last mark of the journey, drawn very large. */
 .home .flat {
   position: relative;
   overflow: hidden;
-  width: min(1280px, 100% - 2 * clamp(12px, 2.4vw, 32px));
-  margin: 0 auto;
   padding: clamp(44px, 6vw, 84px) 0 clamp(32px, 4vw, 52px);
-  border: 1px solid var(--flat-line);
-  border-radius: 10px;
   background: var(--flat);
 }
 .home .flat > .mark {
@@ -873,7 +864,6 @@
 }
 .home .flat .wide {
   position: relative;
-  width: calc(100% - 2 * clamp(20px, 4.4vw, 64px));
 }
 .home .flat h2 {
   margin-top: 0;
@@ -905,12 +895,11 @@
   padding: 16px 20px 0 0;
 }
 .home .title-block dt {
-  color: color-mix(in srgb, var(--ink-2) 70%, var(--ink));
-  font-size: 0.8125rem;
+  color: var(--ink-3);
 }
 .home .title-block dd {
-  margin-top: 2px;
-  font-weight: 480;
+  margin-top: 4px;
+  font-weight: 560;
 }
 .home .title-block a {
   text-decoration: underline;
@@ -922,7 +911,6 @@
   overflow-x: auto;
   padding: 18px 20px;
   border: 1px solid var(--flat-line);
-  border-radius: 8px;
   background: color-mix(in srgb, var(--sheet) 62%, transparent);
 }
 .home pre code {
@@ -1061,6 +1049,10 @@
   }
 }
 @media (max-width: 720px) {
+  /* The second line of the headline fits exactly. */
+  .home .hero h1 {
+    font-size: clamp(1.75rem, 9.1vw, 4rem);
+  }
   .home .opening .doors {
     grid-template-columns: minmax(0, 1fr);
   }

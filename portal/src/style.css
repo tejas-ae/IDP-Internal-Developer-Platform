@@ -1,33 +1,37 @@
-/* Tokens. Paper and ink, with thin lines between them. Color is used for state only, and orange always means
-   that something is at work. */
+/* Tokens. White, ink and navy, thin lines and no round corners, like a sheet of technical drawings. Color is
+   used for state only, and orange always means that something is at work. */
 :root {
-  --font: "Geist Variable", system-ui, sans-serif;
-  --mono: "Geist Mono Variable", ui-monospace, monospace;
-  --serif: "Newsreader Variable", Georgia, serif;
-  --bg: #f2efe8;
-  --sheet: #f9f7f3;
-  --edge: #dfd9cc;
-  --ink: #2a2823;
-  --ink-2: #5b554a;
-  --ink-3: #6c6557;
-  --line: #ddd7ca;
-  --line-strong: #c4bcab;
-  --wash: rgb(42 40 35 / 0.06);
-  --solid: #12110e;
-  --active: #e4590a;
-  --good: #2f8f57;
-  --warn: #b57a16;
-  --crit: #cf3a2b;
+  --font: "Archivo Variable", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --navy: #004474;
+  --bg: #ffffff;
+  --sheet: #ffffff;
+  --pale: #f2f4f6;
+  --edge: #d5dae0;
+  --ink: #12181f;
+  --ink-2: #4a5663;
+  --ink-3: #5b6773;
+  --line: #d5dae0;
+  --line-strong: #a9b4bf;
+  --wash: rgb(0 68 116 / 0.07);
+  --solid: var(--navy);
+  --active: #dd5a0b;
   /* The same orange, dark enough to be read. */
-  --accent: #b04a06;
-  --focus: #b04a06;
-  /* Two pale areas: in front of the portal, and the strip that says "demo". */
-  --flat: #cfdfe1;
-  --flat-line: #a9c2c6;
-  --peach: #f6e6d2;
-  --peach-line: #e5cda9;
+  --active-ink: #b04a06;
+  --good: #16805a;
+  --warn: #a8700f;
+  --crit: #b3261e;
+  --accent: var(--navy);
+  /* Icons, and the lines between them. */
+  --stroke: var(--navy);
+  --focus: #0a6fb8;
+  /* One pale area, and the strip that says "demo". */
+  --flat: #e9eff5;
+  --flat-line: #bccbd9;
+  --strip: #00335c;
+  --strip-line: transparent;
   /* The squares of the paper. */
-  --squares: rgb(94 82 56 / 0.1);
+  --squares: rgb(0 68 116 / 0.055);
   --bar: 68px;
   --gutter: clamp(20px, 4vw, 48px);
   --mark: 72px;
@@ -87,6 +91,7 @@
   /* True black: on an OLED screen these pixels are off. The ink stays warm. */
   --bg: #000000;
   --sheet: #0f0e0c;
+  --pale: #0f0e0c;
   --edge: #26231d;
   --ink: #f5f2ea;
   --ink-2: #bdb6a8;
@@ -96,17 +101,60 @@
   --wash: rgb(245 242 234 / 0.08);
   --solid: #f5f2ea;
   --active: #ff7a21;
+  --active-ink: #ff9a55;
   --good: #3ecb80;
   --warn: #e0a63a;
   --crit: #ff5d4d;
   --accent: #ff9a55;
+  --stroke: var(--ink);
   --focus: #ff9a55;
   --flat: #132022;
   --flat-line: #2c4347;
-  --peach: #20150a;
-  --peach-line: #46311a;
+  --strip: #20150a;
+  --strip-line: #46311a;
   --squares: rgb(245 242 234 / 0.055);
   color-scheme: dark;
+}
+/* What stands on navy. The names stay the same, so whatever is in it does not have to know. */
+:root:not([data-theme="dark"])
+  :is(
+    .topbar,
+    .demo-strip,
+    .home > header,
+    .home .hero,
+    .home .flat,
+    .login aside
+  ) {
+  --bg: var(--navy);
+  --sheet: var(--navy);
+  --ink: #ffffff;
+  --ink-2: rgb(255 255 255 / 0.84);
+  --ink-3: rgb(255 255 255 / 0.68);
+  --edge: rgb(255 255 255 / 0.32);
+  --line: rgb(255 255 255 / 0.18);
+  --line-strong: rgb(255 255 255 / 0.42);
+  --wash: rgb(255 255 255 / 0.1);
+  --solid: #ffffff;
+  --accent: #ffffff;
+  --stroke: #ffffff;
+  --focus: #ffffff;
+  --flat: var(--navy);
+  --flat-line: rgb(255 255 255 / 0.24);
+  --squares: rgb(255 255 255 / 0.045);
+  background-color: var(--ground, var(--bg));
+  color: var(--ink);
+}
+/* And a white card on it is a piece of the page again. */
+:root:not([data-theme="dark"]) .door.main {
+  --bg: #ffffff;
+  --sheet: #ffffff;
+  --ink: #12181f;
+  --ink-2: #4a5663;
+  --ink-3: #5b6773;
+  --edge: #ffffff;
+  --accent: var(--navy);
+  --stroke: var(--navy);
+  color: var(--ink);
 }
 
 /* Base */
@@ -138,9 +186,9 @@ h2 {
 }
 h1 {
   font-size: var(--title);
-  font-weight: 420;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-weight: 620;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 h1:focus,
@@ -149,17 +197,33 @@ h2:focus {
 }
 h2 {
   font-size: var(--heading);
-  font-weight: 480;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
 }
 h3 {
   font-size: var(--text);
-  font-weight: 540;
+  font-weight: 600;
   line-height: 1.5;
 }
 strong {
-  font-weight: 540;
+  font-weight: 600;
+}
+/* Lettering, as on a drawing */
+:is(
+  .step-number,
+  .inspector-step,
+  .architecture-node small,
+  .home .number,
+  .home .kind,
+  .home .title-block dt,
+  .home .terms dt
+) {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 small,
 .small {
@@ -192,10 +256,10 @@ button {
   min-height: var(--control);
   padding: 0 var(--side);
   border: 1px solid var(--line-strong);
-  border-radius: 99px;
+  border-radius: 0;
   background: transparent;
   font-size: var(--text);
-  font-weight: 480;
+  font-weight: 560;
   white-space: nowrap;
   transition:
     background-color var(--quick) var(--ease),
@@ -261,7 +325,6 @@ button.delete:hover:not(:disabled) {
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 3px;
   color: inherit;
   font-size: inherit;
   font-weight: inherit;
@@ -285,7 +348,7 @@ select {
   max-width: 100%;
   padding: 0 38px 0 var(--side);
   border: 1px solid var(--line-strong);
-  border-radius: 99px;
+  border-radius: 0;
   background-color: transparent;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--ink-2) 50%),
@@ -305,10 +368,10 @@ select option {
 input:not([type="range"], [type="checkbox"]) {
   width: 100%;
   min-height: 48px;
-  padding: 0 16px;
+  padding: 0 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--sheet) 60%, transparent);
+  border-radius: 0;
+  background: var(--sheet);
   font-size: 1rem;
   transition: border-color var(--quick) var(--ease);
 }
@@ -345,7 +408,6 @@ input[type="range"] {
   left: 20px;
   z-index: 60;
   padding: 10px 18px;
-  border-radius: 99px;
   background: var(--solid);
   color: var(--bg);
 }
@@ -392,7 +454,6 @@ input[type="range"] {
 .badge.failed::before,
 .event-dot.failed::before {
   border-color: var(--crit);
-  border-radius: 1px;
   background: var(--crit);
   transform: rotate(45deg);
 }
@@ -406,14 +467,17 @@ input[type="range"] {
   /* The squared paper is as wide as the window, also next to a scrollbar. */
   overflow-x: clip;
 }
-.topbar,
 main {
   width: min(1240px, 100%);
   margin: 0 auto;
   padding: 0 var(--gutter);
 }
+/* The bar is as wide as the window, and what is in it as wide as the page. */
 .topbar {
+  position: relative;
   min-height: var(--bar);
+  padding: 0 max(var(--gutter), calc((100% - 1240px) / 2 + var(--gutter)));
+  border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   gap: 40px;
@@ -423,9 +487,8 @@ main {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  border-radius: 6px;
   font-size: 1.25rem;
-  font-weight: 560;
+  font-weight: 680;
   letter-spacing: -0.03em;
 }
 .brand i {
@@ -454,7 +517,6 @@ main {
   padding: 0;
   border: 0;
   border-bottom: 1px solid transparent;
-  border-radius: 0;
   color: var(--ink-2);
 }
 .navigation-item:hover:not(:disabled) {
@@ -488,7 +550,7 @@ main {
     left: anchor(left);
     width: anchor-size(width);
     height: 1px;
-    background: var(--ink);
+    background: var(--stroke);
     transition:
       left var(--calm) var(--ease),
       width var(--calm) var(--ease),
@@ -593,11 +655,6 @@ button.mobile-menu {
   --row: 11px;
   font-size: var(--body);
 }
-.app:not([data-page="overview"]) h1 {
-  font-family: var(--serif);
-  font-weight: 400;
-  letter-spacing: -0.022em;
-}
 .app:not([data-page="overview"]) .page-heading {
   padding: clamp(26px, 5vh, 48px) 0 30px;
 }
@@ -612,7 +669,6 @@ button.mobile-menu {
 /* The journey: one line through six flat shapes */
 .sheet {
   padding: clamp(24px, 3.2vw, 44px);
-  border-radius: 12px;
   background: var(--sheet);
 }
 :is(.sheet, .replay-current, .architecture-map-viewport, .navigation-notice) {
@@ -681,7 +737,7 @@ button.mobile-menu {
   left: 0;
   width: var(--width);
   height: 1px;
-  background: var(--ink);
+  background: var(--stroke);
   transform: translateX(calc(var(--at) * (100% + var(--gap))));
   transition: transform var(--calm) var(--ease);
 }
@@ -695,7 +751,7 @@ button.mobile-menu {
   top: calc(var(--mark) / 2 - 1px);
   left: calc(var(--mark) + 12px);
   right: calc(12px - var(--gap));
-  border-top: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--stroke);
   transform-origin: left;
 }
 /* A signal on its way to the step that is at work. */
@@ -727,7 +783,6 @@ button.mobile-menu {
   gap: 2px;
   padding: 0 0 24px;
   border: 0;
-  border-radius: 12px 12px 0 0;
   text-align: left;
   white-space: normal;
 }
@@ -747,6 +802,7 @@ button.mobile-menu {
 .step .badge {
   color: var(--ink-3);
   font-size: var(--note);
+  font-weight: 400;
 }
 .details {
   display: grid;
@@ -771,7 +827,6 @@ button.mobile-menu {
   padding: 0;
   border: 0;
   border-bottom: 1px solid transparent;
-  border-radius: 0;
   color: var(--ink-3);
 }
 .tabs button:hover:not(:disabled) {
@@ -785,7 +840,6 @@ button.mobile-menu {
 .details-content {
   min-height: 132px;
   margin-top: 20px;
-  border-radius: 8px;
 }
 .details-content > * + * {
   margin-top: 12px;
@@ -881,7 +935,7 @@ button.mobile-menu {
 .numbers {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: clamp(8px, 2vh, 20px);
+  margin-top: clamp(20px, 3.4vh, 32px);
   border-block: 1px solid var(--line);
 }
 .numbers button {
@@ -893,7 +947,6 @@ button.mobile-menu {
   min-height: 0;
   padding: 17px 20px;
   border: 0;
-  border-radius: 0;
   text-align: left;
   white-space: normal;
 }
@@ -908,11 +961,11 @@ button.mobile-menu {
 }
 .numbers strong {
   grid-row: span 2;
-  font-family: var(--serif);
-  font-size: 2.625rem;
-  font-weight: 400;
+  color: var(--stroke);
+  font-size: 2.375rem;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
 }
 .numbers .calls strong {
   color: var(--crit);
@@ -926,6 +979,7 @@ button.mobile-menu {
 }
 .numbers small {
   color: var(--ink-3);
+  font-weight: 400;
   line-height: 1.35;
 }
 
@@ -938,7 +992,6 @@ button.mobile-menu {
   padding: var(--row) 0;
   border: 0;
   border-top: 1px solid var(--line);
-  border-radius: 0;
   font-weight: 400;
   text-align: left;
   white-space: normal;
@@ -1014,7 +1067,6 @@ button.mobile-menu {
 .timeline-tools input:not([type="range"]) {
   min-height: var(--control);
   padding-left: 38px;
-  border-radius: 99px;
   font-size: var(--text);
 }
 .history-tools {
@@ -1060,7 +1112,6 @@ button.mobile-menu {
   gap: 0;
   padding: 20px 22px 19px;
   border: 1px solid var(--edge);
-  border-radius: 10px;
   background: var(--sheet);
   font-weight: 400;
   text-align: left;
@@ -1087,9 +1138,9 @@ button.mobile-menu {
 .service-card > strong {
   margin: 8px 0 auto;
   font-size: 1.1875rem;
-  font-weight: 480;
+  font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .card-line {
@@ -1132,12 +1183,11 @@ button.mobile-menu {
 .glyph i {
   flex: 1;
   height: 3px;
-  border-radius: 3px;
   background: var(--line);
   transition: background-color var(--calm) var(--ease);
 }
 .glyph i.complete {
-  background: var(--ink);
+  background: var(--stroke);
 }
 .glyph i.active {
   background: var(--active);
@@ -1233,7 +1283,6 @@ details > summary {
   align-items: center;
   gap: 12px;
   cursor: pointer;
-  border-radius: 6px;
   list-style: none;
 }
 details > summary::-webkit-details-marker {
@@ -1306,7 +1355,6 @@ details[open]::details-content {
 .replay-current {
   margin: 22px 0;
   padding: 24px;
-  border-radius: 10px;
   background: var(--sheet);
 }
 .replay-current h3 {
@@ -1325,7 +1373,6 @@ details[open]::details-content {
   padding: 0;
   border: 0;
   border-top: 1px solid var(--line);
-  border-radius: 0;
 }
 .replay-prefix li button[aria-current] {
   font-weight: 640;
@@ -1435,7 +1482,6 @@ th small {
   padding: 0;
   border: 0;
   border-bottom: 1px solid transparent;
-  border-radius: 0;
   color: var(--ink-3);
 }
 .architecture-perspectives button:hover:not(:disabled) {
@@ -1466,7 +1512,6 @@ th small {
   container-type: inline-size;
   margin-bottom: 24px;
   overflow-x: auto;
-  border-radius: 12px;
   background: var(--sheet);
 }
 .architecture-canvas {
@@ -1506,7 +1551,6 @@ th small {
   gap: 0;
   padding: 0 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
   background: var(--sheet);
   text-align: left;
   white-space: normal;
@@ -1551,7 +1595,6 @@ th small {
   padding: 12px 0;
   border: 0;
   border-top: 1px solid var(--line);
-  border-radius: 0;
   font-weight: 400;
   text-align: left;
   white-space: normal;
@@ -1640,7 +1683,6 @@ th small {
 .navigation-notice {
   max-width: 78ch;
   padding: 24px;
-  border-radius: 10px;
   background: var(--sheet);
 }
 .navigation-notice > * + * {
@@ -1682,12 +1724,11 @@ th small {
   padding: 28px 30px;
   overflow-y: auto;
   border: 1px solid var(--edge);
-  border-radius: 14px;
   background: var(--sheet);
   color: var(--ink);
 }
 .modal::backdrop {
-  background: rgb(28 25 18 / 0.42);
+  background: rgb(6 24 40 / 0.46);
 }
 :root[data-theme="dark"] .modal::backdrop {
   background: rgb(0 0 0 / 0.72);
@@ -1756,7 +1797,7 @@ th small {
   height: 44px;
   overflow: visible;
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--stroke);
   stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1782,7 +1823,6 @@ th small {
   gap: 20px;
   padding: 16px 0;
   border: 0;
-  border-radius: 8px;
   font-weight: 400;
   text-align: left;
   white-space: normal;
@@ -1876,7 +1916,6 @@ input[aria-invalid="true"] {
 }
 .form-fields select {
   min-height: 48px;
-  border-radius: 10px;
   background-color: color-mix(in srgb, var(--sheet) 60%, transparent);
   font-size: 1rem;
 }
@@ -1960,10 +1999,8 @@ input[aria-invalid="true"] {
   margin-top: -1px;
 }
 .choices label:first-of-type {
-  border-radius: 10px 10px 0 0;
 }
 .choices label:last-of-type {
-  border-radius: 0 0 10px 10px;
 }
 .choices label:has(:checked) {
   position: relative;
@@ -1993,7 +2030,6 @@ input[aria-invalid="true"] {
   display: flex;
   gap: 12px;
   padding: 16px;
-  border-radius: 10px;
   background: var(--wash);
 }
 .pending-notice svg {
@@ -2030,7 +2066,6 @@ kbd {
   gap: 14px;
   padding: 6px 12px;
   border: 0;
-  border-radius: 8px;
   text-align: left;
   white-space: normal;
 }
@@ -2056,7 +2091,6 @@ kbd {
   width: max-content;
   max-width: calc(100vw - 32px);
   padding: 11px 20px;
-  border-radius: 99px;
   background: var(--solid);
   color: var(--bg);
   font-size: 0.875rem;
@@ -2209,6 +2243,10 @@ kbd {
 }
 ::view-transition-new(root) {
   animation: rise var(--calm) var(--ease) 0.08s both;
+}
+/* Between two doors, the color of the whole page may change. That takes a little longer. */
+:root[data-moving="door"]::view-transition-old(root) {
+  animation-duration: 0.42s;
 }
 /* The strip belongs to the demo only. It comes down with it and goes up again. */
 ::view-transition-new(strip):only-child {
@@ -2378,7 +2416,6 @@ kbd {
     padding: 8px 0;
     border: 0;
     border-top: 1px solid var(--line);
-    border-radius: 0;
     text-align: left;
     white-space: normal;
   }
