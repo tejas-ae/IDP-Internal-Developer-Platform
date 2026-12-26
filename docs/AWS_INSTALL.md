@@ -165,6 +165,18 @@ From here on, developers can request web services in the portal. [Start the prog
 
 [Service removal](SERVICE_REMOVAL.md) takes away the service and leaves the platform running.
 
+## Bring an installation up to date
+
+Stop the watching program and the portal API, then update the checkout and everything that belongs to it:
+
+```bash
+git pull --ff-only
+.venv/bin/python scripts/update_installation.py check
+.venv/bin/python scripts/update_installation.py update
+```
+
+`check` says what is behind. `update` saves a backup of the catalog, migrates it, compares every row that was there before, and builds only the worker images that are too old. It refuses to start while a service is created, released or deleted. Start both programs again afterwards.
+
 ## If a step stops
 
 Read the message before you repeat anything. A plan is valid for 30 minutes. A command that may have changed something keeps its records and asks for them to be reconciled, and starting again from the beginning would hide what happened. Private logs are in `.local/cloud`.
