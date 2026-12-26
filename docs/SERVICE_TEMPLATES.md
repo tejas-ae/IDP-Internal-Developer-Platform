@@ -120,7 +120,7 @@ Both find new folders on their own. A drawing in [the portal](../portal/src/Temp
 
 ## Limits
 
-- **Not used on AWS yet.** The request, the catalog and the operator commands were run together against a real PostgreSQL server, with simulated answers from Terraform and AWS. The Terraform files went through the real Terraform and AWS provider against a local imitation of AWS: created, compared without a difference and removed.
+- **Only the queue has run on AWS.** On December 26, 2026 one was requested in the portal, created in 58 seconds, used with a real message and deleted in 91. [Report](../evidence/aws-install/queue-check.json). For the other three, the request, the catalog and the operator commands were run together against a real PostgreSQL server, with simulated answers from Terraform and AWS. The Terraform files went through the real Terraform and AWS provider against a local imitation of AWS: created, compared without a difference and removed.
 - Settings cannot be changed after the creation. Remove the service and ask for a new one.
 - If a template changes later, remove an older service from the commit that created it. The catalog records that commit.
 - These plans run with the operator's own rights, on the operator's machine. The web service uses a [restricted runner](RUNNER_PERMISSIONS.md) in the cluster.

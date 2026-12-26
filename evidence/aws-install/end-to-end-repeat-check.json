@@ -1,0 +1,76 @@
+{
+  "classification": "The complete test through the portal once more, after the correction. Nobody touched anything between the request and the last check",
+  "collected": "Read from the catalog, the log of the program, the private records and the cluster after the run",
+  "service_id": "0d8a0368-82a8-4768-9da7-463d302d134a",
+  "source_commit": "bcf4d99c5a86f590e34f1d510c1fc2183c460c6b",
+  "publication_run_id": 51883178742,
+  "create": {
+    "operation_id": "5c15017f-a23a-4c66-97f5-dfb71edb5567",
+    "requested_at": "2026-12-26T02:18:29+00:00",
+    "finished_at": "2026-12-26T02:24:59+00:00",
+    "steps": [
+      {
+        "step": "Preparing the infrastructure and starting its workflow",
+        "seconds": 74
+      },
+      {
+        "step": "Connecting the publisher",
+        "seconds": 25
+      },
+      {
+        "step": "Building and publishing the image on GitHub",
+        "seconds": 73
+      },
+      {
+        "step": "Deploying it with Argo CD",
+        "seconds": 15
+      },
+      {
+        "step": "Creating the load balancer",
+        "seconds": 182
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 5
+      }
+    ],
+    "seconds": 390
+  },
+  "delete": {
+    "operation_id": "f61e1496-6c0d-47f6-8674-68bb2aee0ac1",
+    "requested_at": "2026-12-26T02:25:28+00:00",
+    "finished_at": "2026-12-26T02:33:46+00:00",
+    "seconds": {
+      "backups_and_inventory": 38,
+      "block_observation_and_lock_handoff": 198,
+      "from_request_to_result": 499,
+      "git_retired": 6,
+      "application_removed": 73,
+      "route_removed": 35,
+      "registry_removed": 31,
+      "identities_removed": 108,
+      "absence_verified": 3
+    },
+    "stop": null,
+    "left": {
+      "aws": 0,
+      "cluster": 0,
+      "terraform_states_with_resources": 0,
+      "branches": 0
+    }
+  },
+  "checks": {
+    "created_without_help": true,
+    "deleted_without_help": true,
+    "both_writers_were_refused_first": true,
+    "every_step_recorded_once": true,
+    "nothing_left": true,
+    "history_and_backups_kept": true,
+    "portal_shows_it_as_deleted": true,
+    "two_other_services_never_restarted": true
+  },
+  "limits": [
+    "One run. The times are no promise"
+  ],
+  "success": true
+}

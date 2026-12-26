@@ -1,0 +1,81 @@
+{
+  "classification": "A complete test through the portal: one web service requested, created, used, deleted and searched for. Real browser, real sign-in, real AWS",
+  "collected": "Read from the catalog, the log of the program, the private records and the cluster after the run",
+  "service_id": "dd2f11b6-2db2-4d1f-b7c4-b199a988fb53",
+  "source_commit": "cf50825aebcc856488d2c7ff5997878a3fa68024",
+  "publication_run_id": 51879637944,
+  "create": {
+    "operation_id": "5337cd3e-0c68-4926-9ba8-14693c853c30",
+    "requested_at": "2026-12-26T01:45:35+00:00",
+    "finished_at": "2026-12-26T01:52:10+00:00",
+    "steps": [
+      {
+        "step": "Preparing the infrastructure and starting its workflow",
+        "seconds": 77
+      },
+      {
+        "step": "Connecting the publisher",
+        "seconds": 25
+      },
+      {
+        "step": "Building and publishing the image on GitHub",
+        "seconds": 57
+      },
+      {
+        "step": "Deploying it with Argo CD",
+        "seconds": 15
+      },
+      {
+        "step": "Creating the load balancer",
+        "seconds": 205
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 4
+      }
+    ],
+    "seconds": 395
+  },
+  "delete": {
+    "operation_id": "412a21d2-997c-464d-a69f-f9e5671ef155",
+    "requested_at": "2026-12-26T01:52:51+00:00",
+    "finished_at": "2026-12-26T02:17:44+00:00",
+    "seconds": {
+      "backups_and_inventory": 40,
+      "block_until_the_stop": 184,
+      "repeated_observation_and_lock_handoff": 40,
+      "git_retired": 4,
+      "application_removed": 73,
+      "route_removed": 35,
+      "registry_removed": 28,
+      "identities_removed": 106,
+      "absence_verified": 3
+    },
+    "stop": {
+      "reason": "GitHub gave the creation of one publication two times that were a second apart",
+      "deleted_until_then": "Nothing",
+      "corrected_in": "#33"
+    },
+    "left": {
+      "aws": 0,
+      "cluster": 0,
+      "terraform_states_with_resources": 0,
+      "branches": 0
+    }
+  },
+  "checks": {
+    "created_without_help": true,
+    "half_a_name_kept_the_delete_button_locked": true,
+    "both_writers_were_refused_first": true,
+    "every_step_recorded_once": true,
+    "nothing_left": true,
+    "history_and_backups_kept": true,
+    "portal_shows_it_as_deleted": true,
+    "two_other_services_never_restarted": true
+  },
+  "limits": [
+    "One run. The times are no promise",
+    "The deletion needed a correction in between, so it was not one run without help"
+  ],
+  "success": true
+}

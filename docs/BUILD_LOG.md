@@ -2318,3 +2318,16 @@ It took five attempts. Three stopped by themselves before anything was deleted, 
 
 **Killed on purpose.** In the fourth attempt the program was killed three seconds after it began to delete the application. The fifth attempt was the same command again. It found the half-finished state, repeated no step, and the separate search found nothing left. The two other services kept running.
 
+
+## Test everything once more, like a user
+
+Date: December 25, 2026, America/New_York.
+
+After the home page and the other kinds of services had been merged, the whole way was tested again: a real browser, the real sign-in, clicks and typing, and nothing behind the page. [A web service](../evidence/aws-install/end-to-end-check.json) was created and deleted, and then the first [message queue](../evidence/aws-install/queue-check.json).
+
+The creation needed no help. The deletion blocked both writers and then stopped, because GitHub had given the creation of one publication two times that were a second apart. Before a deletion, every publication is read. So this one run would have stopped every deletion from then on, of any service. The update time had shown the same behavior in October. Now both times are compared only within the endpoint that gave them, and everything that identifies a run still has to match exactly.
+
+Then [the same again](../evidence/aws-install/end-to-end-repeat-check.json), with nobody touching anything: created in 6 minutes and 13 seconds, deleted in 8 minutes and 14 seconds. Afterwards the account and the cluster were compared with the state from before the tests, and they were the same.
+
+The queue was the first of the other kinds on AWS. An operator read the plan, two queues and nothing else, and applied it. A message went in and came out again. After the deletion AWS knew nothing of it any more. The dialog in the portal had promised that a deletion always starts by itself. For these kinds it now says that it may wait for an operator.
+

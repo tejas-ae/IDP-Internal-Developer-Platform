@@ -115,8 +115,8 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 
 - It creates and deletes. A release that is requested in the portal still needs the operator's own commands.
 - The name of a deleted service stays reserved.
-- The other kinds than the web service have not been created on AWS yet.
-- One request at a time, about 7 minutes for a new web service and about 10 for its deletion. These are single runs and no promise.
+- Of the other kinds, only the queue has been created on AWS so far, with the [operator's commands](SERVICE_TEMPLATES.md#carry-it-out).
+- One request at a time, between 6 and 7 minutes for a new web service and 8 to 10 for its deletion. These are a few runs and no promise.
 - It runs where the operator is signed in. An installation for a team needs a machine that stays on, with an identity of its own.
 - All services share the three publishing secrets on GitHub. They only name the account. Each service has its own role, which can reach its own repository and nothing else.
 

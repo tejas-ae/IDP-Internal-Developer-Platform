@@ -1,0 +1,54 @@
+{
+  "classification": "The first service of another kind on AWS: a message queue, requested in the portal, used once and deleted again",
+  "collected": "Read from the catalog and the private results of the operator commands. The queue was used with the AWS CLI",
+  "service_id": "56bd7874-7ef4-40e4-8e66-745458ce6246",
+  "template": "message-queue",
+  "source_commit": "cf50825aebcc856488d2c7ff5997878a3fa68024",
+  "create": {
+    "operation_id": "14f8566e-7dcb-4b16-a0f9-4730fb382e1b",
+    "requested_at": "2026-12-26T02:00:00+00:00",
+    "finished_at": "2026-12-26T02:01:36+00:00",
+    "plan": {
+      "aws_sqs_queue.failed": [
+        "create"
+      ],
+      "aws_sqs_queue.messages": [
+        "create"
+      ]
+    },
+    "seconds_from_the_start_of_the_apply": 58
+  },
+  "delete": {
+    "operation_id": "d38b9014-f112-4c40-95ed-29e98cdeba6f",
+    "requested_at": "2026-12-26T02:02:37+00:00",
+    "finished_at": "2026-12-26T02:04:28+00:00",
+    "plan": {
+      "aws_sqs_queue.failed": [
+        "delete"
+      ],
+      "aws_sqs_queue.messages": [
+        "delete"
+      ]
+    },
+    "seconds_from_the_start_of_the_apply": 91
+  },
+  "checks": {
+    "plan_had_only_the_two_queues": true,
+    "second_plan_found_no_difference": true,
+    "settings_of_the_form_arrived": true,
+    "a_message_was_sent_received_and_finished": true,
+    "deletion_plan_had_only_the_two_queues": true,
+    "nothing_left_in_aws": true,
+    "portal_showed_it_as_deleted": true
+  },
+  "observed_by_hand": [
+    "Four days, encryption, five attempts and the second queue were read back from AWS",
+    "Afterwards AWS listed no queue with this name and nothing with the tag of the service"
+  ],
+  "cost": "Nothing. A handful of requests, and the first million a month are free",
+  "limits": [
+    "One run of one kind. A machine, a database and a bucket have not run on AWS yet",
+    "An operator read and applied both plans"
+  ],
+  "success": true
+}
