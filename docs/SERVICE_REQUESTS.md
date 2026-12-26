@@ -2,7 +2,7 @@
 
 A developer requests a service in the portal. A small program on the operator's machine picks the request up and carries it out. The portal shows every step, and at the end what the developer can use: the address of a web service, or the names of a machine, a database, a bucket or a queue.
 
-A web service goes through infrastructure, image, deployment, load balancer and a final check. Everything else is [one Terraform template](SERVICE_TEMPLATES.md): plan, apply, compare.
+A web service goes through infrastructure, image, deployment, load balancer and a final check. An [app that a developer brings along](OWN_APPS.md) takes the same way, but it is built and tested before anything else. Everything else is [one Terraform template](SERVICE_TEMPLATES.md): plan, apply, compare.
 
 ```mermaid
 flowchart LR
@@ -29,11 +29,11 @@ caffeinate -is .venv/bin/python scripts/service_requests.py watch
 
 `caffeinate` keeps a Mac awake. As long as this program runs, requests are carried out one after the other without anybody typing a command. `list` shows what waits, what it would cost and what is in the way. `create NAME`, `release NAME` and `delete NAME` carry out a single one. A deletion goes first because it makes room, then a release, then a new service.
 
-On its own the watch works only on web services. Allow another kind after you have watched its first run:
+On its own the watch works on the two kinds of web services, `python-http` and `own-app`. Allow another kind after you have watched its first run:
 
 ```sh
 caffeinate -is .venv/bin/python scripts/service_requests.py watch --budget 100 \
-  --kinds python-http storage-bucket virtual-machine
+  --kinds python-http own-app storage-bucket virtual-machine
 ```
 
 ## What has to be true before it starts one
@@ -45,7 +45,9 @@ caffeinate -is .venv/bin/python scripts/service_requests.py watch --budget 100 \
 | Its kind is in `--kinds`, or a person names the request with `create` | The request waits for a person |
 | For a web service: the checkout is at the head of `main`, and that commit passed **Verify platform** | The request waits. The image is built from exactly this commit |
 
-Nothing is started before all of this is true, so a waiting request costs nothing.
+| For an own app: its newest commit was built and answered in a test run | The request waits for the next commit, and the portal shows the reason |
+
+Nothing is started before all of this is true, so a waiting request costs nothing. As long as nobody works on it, the developer can cancel it with the button next to its name.
 
 The monthly cost comes from the prices in each [template](../templates), for the size and disk that the developer chose. It is what the service costs while nobody uses it. Traffic, stored files and messages come on top. A service counts from its start until its removal is finished.
 
@@ -54,7 +56,9 @@ The monthly cost comes from the prices in each [template](../templates), for the
 | Status | Meaning |
 | --- | --- |
 | Accepted | The request is saved. Nobody has started the work yet, with the time since when |
-| Awaiting operator | The same for every kind other than the web service |
+| Awaiting operator | The same for every kind that only needs Terraform |
+| Building | An own app is built on GitHub and started once as a test. Nothing exists on AWS yet |
+| Build failed | The app was not accepted. The first sentence says why, and the next commit is tried on its own |
 | Starting | The program has taken it and prepares the infrastructure |
 | Running | The work is at the step that is shown |
 | Completed | The public address answered with the right version, or Terraform found no difference. The address or the names are shown under **What you can use** |
@@ -70,7 +74,7 @@ A Terraform kind can continue from there: read the log, then use [`plan` and `ap
 
 ## Release a new version
 
-The rocket is on every card of a web service and next to its name. Nobody has to know a commit. The dialog says what changes and what stays, and then the program starts by itself:
+The release button is on every card of a web service and next to its name. Nobody has to know a commit. The dialog says what changes and what stays, and then the program starts by itself:
 
 1. It checks that the service is still the one from its records, and fixes the commit: the head of `main`, once that passed all checks.
 2. GitHub builds the image. The program accepts it only with the matching proof.
@@ -78,6 +82,8 @@ The rocket is on every card of a web service and next to its name. Nobody has to
 4. The public address has to answer with the new version and the running image has to be the one that was built. Only then is the release recorded.
 
 The address, the load balancer, the repository and the roles stay. A service can be released as often as needed.
+
+For an [own app](OWN_APPS.md#release), the newest commit of its branch is taken instead. It has to answer in a test run before step 2.
 
 ```mermaid
 flowchart LR
@@ -133,12 +139,14 @@ The portal shows **Waiting to be deleted**, **Deleting** and **Deleted**. After 
 
 | Condition | If it is not true |
 | --- | --- |
-| The latest request of the service has succeeded, or it was a release that failed and changed nothing | There is no delete button. A service that is still created or released, or stopped halfway, cannot be deleted yet |
+| The latest request of the service has succeeded, or it was a release that failed and changed nothing | There is no delete button. A service that is still created or released, or stopped halfway, cannot be deleted yet. A request that nobody has started is cancelled instead |
 | Somebody with write access to the team asked for it | The API refuses |
 | This installation created the service | The program leaves it alone |
 | There is a valid AWS login | The deletion waits |
 
 If a part stops, nothing after it is deleted. Read the log that the program names. When the reason is gone, `service_requests.py delete NAME` continues at the same place.
+
+At the end, the workflow server and the workers of this service on the operator's machine are stopped. They are not removed.
 
 The [first deletion on AWS](SERVICE_REMOVAL.md#the-first-live-removal) used this on December 25, 2026. It stopped three times before anything was deleted, was killed once on purpose, and continued at the same place each time.
 
@@ -164,11 +172,11 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 ## Limits
 
 - A release takes the newest version of `main`. Going back to an older one is not possible yet, and a new version that never becomes healthy needs a person.
-- Every web service runs the [ready-made example](../templates/python-http/app.py). It does not run your own code yet.
+- A **Python web service** runs the [ready-made example](../templates/python-http/app.py). For code of your own, choose [Your own app](OWN_APPS.md).
 - The name of a deleted service stays reserved.
 - Of the other kinds, only the queue has been created on AWS so far, with the [operator's commands](SERVICE_TEMPLATES.md#carry-it-out).
 - One request at a time, between 6 and 7 minutes for a new web service and 8 to 10 for its deletion. These are a few runs and no promise.
 - It runs where the operator is signed in. An installation for a team needs a machine that stays on, with an identity of its own.
 - All services share the three publishing secrets on GitHub. They only name the account. Each service has its own role, which can reach its own repository and nothing else.
 
-[Command](../scripts/service_requests.py) · [Reservation](../src/platform_core/portal_requests.py) · [Tests](../tests/test_service_requests.py) · [Health check afterwards](HEALTH_CHECK.md)
+[Command](../scripts/service_requests.py) · [Builds of own apps](../scripts/own_app_build.py) · [Reservation](../src/platform_core/portal_requests.py) · [Tests](../tests/test_service_requests.py) · [Health check afterwards](HEALTH_CHECK.md)

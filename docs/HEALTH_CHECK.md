@@ -6,6 +6,8 @@ The API asks every web service every 30 seconds whether it is ready, and the por
 
 The address comes from the last finished create or release of the service, where the verifier recorded it. The API calls `/health/ready` there. The answer counts only if it says `ready` and names this service, so another service behind the same address is not mistaken for it.
 
+An [own app](OWN_APPS.md) is asked at the path that its developer named. There, status 200 is enough. It does not tell its version, so the portal shows the newest one that was proven.
+
 | Situation | What the portal shows |
 | --- | --- |
 | Ready | Healthy now, checked 11:09:12 AM |

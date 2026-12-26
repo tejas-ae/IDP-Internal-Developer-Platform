@@ -1,23 +1,24 @@
 # Create any kind of service
 
-A developer chooses what they need, answers a few questions and sends the request. That works for a web service, a file store, a queue, a machine and a database. None of the last four is built into the platform. Each one is a folder under `templates/`, and the portal, the API and the operator command all read that folder.
+A developer chooses what they need, answers a few questions and sends the request. That works for a web service, an app of their own, a file store, a queue, a machine and a database. None of the last four is built into the platform. Each one is a folder under `templates/`, and the portal, the API and the operator command all read that folder.
 
 "Any service" therefore means anything that Terraform can create, once somebody has described it in such a folder and somebody else has reviewed it. Developers choose from reviewed kinds. They cannot send Terraform of their own.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="images/templates-light.jpg">
-  <img src="images/templates-dark.jpg" alt="The first step of a request in the portal: five kinds of services, each with a flat shape, one sentence and its cost">
+  <img src="images/templates-dark.jpg" alt="The first step of a request in the portal: six kinds of services, each with a line drawing, one sentence and its cost">
 </picture>
 
 | Kind | What the developer chooses | What the owner gets | Cost |
 | --- | --- | --- | --- |
 | Python web service | Nothing, the code decides | A container with its own public address | About $24 a month for the load balancer |
+| Your own app | A public GitHub repository, its branch, the path that answers, and memory | [Their own code](OWN_APPS.md) in a container with its own public address | About $24 a month for the load balancer |
 | Virtual machine | Size and disk | A private Linux machine on EC2, opened through AWS Session Manager without a key or an open port | From about $14 a month |
 | PostgreSQL database | Size, storage and how long backups are kept | A private RDS database. AWS creates the password and keeps it in Secrets Manager | From about $14 a month |
 | Storage bucket | Whether earlier versions are kept | A private, encrypted S3 bucket | A few cents per GB and month |
 | Message queue | How long messages wait, and after how many failures they are moved aside | An SQS queue and a second one for failed messages | The first million requests a month are free |
 
-The costs are from the public AWS price list for us-east-1 in December 2026. The form in the portal shows the price for the chosen size and disk. The web service keeps [its own delivery](RELEASE_EXECUTION.md) with a build, Git and Argo CD. The rest of this page is about the other four.
+The costs are from the public AWS price list for us-east-1 in December 2026. The form in the portal shows the price for the chosen size and disk. The two web services keep [their own delivery](RELEASE_EXECUTION.md) with a build, Git and Argo CD. The rest of this page is about the other four.
 
 ## What happens to a request
 
@@ -87,7 +88,7 @@ Three files are enough. The new kind then appears in the portal, the API and the
 | --- | --- |
 | `title`, `summary`, `cost`, `removal` | What a developer reads before asking. Say what it costs while idle and what happens to the data |
 | `monthly` | Dollars a month that do not depend on the settings, 0 if there are none |
-| `inputs` | The questions. A `choice` has fixed options, a `number` has a range, a `switch` is yes or no. Free text does not exist. An option, or one unit of a number, can have a `monthly` price of its own |
+| `inputs` | The questions. A `choice` has fixed options, a `number` has a range, a `switch` is yes or no. Free text does not exist. Only an own app takes text, in one of [three fixed formats](../src/platform_core/templates.py), and never for Terraform. An option, or one unit of a number, can have a `monthly` price of its own |
 | `creates` | Every resource, by its Terraform address |
 | `reads` | Every data source |
 | `outputs` | What the owner needs afterwards. Never a secret, only its name |

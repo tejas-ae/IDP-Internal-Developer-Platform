@@ -1,0 +1,91 @@
+# Run your own app
+
+A developer names a GitHub repository, and the platform puts the app online: with a public address, health checks, releases and a clean removal. Any language works, as long as there is a `Dockerfile`.
+
+The code is foreign to the platform. So it is built and tried out in a place that cannot reach the cloud, and nothing is created on AWS before the app has answered there.
+
+```mermaid
+flowchart LR
+    Ask["Repository, branch,<br/>path, memory"] --> Build["GitHub builds the newest<br/>commit and starts it once"]
+    Build -->|no answer| Reason["The portal says why.<br/>Nothing was created"]
+    Reason -->|next commit| Build
+    Build -->|200| Create["Repository, roles and<br/>load balancer on AWS"]
+    Create --> Publish["Exactly this image<br/>is published"]
+    Publish --> Argo["Argo CD starts it"]
+    Argo --> Proof["Its image runs and<br/>its address answers"]
+```
+
+## What an app has to do
+
+| Rule | Why |
+| --- | --- |
+| There is a `Dockerfile` at the top of a public repository | The platform reads the code without any account |
+| It listens on all addresses, on the port in the variable `PORT` (8080) | The load balancer comes from outside the container |
+| One path answers with status 200 when the app is ready. The developer names it, `/` by default | This is how everybody finds out that it works: the test run, the cluster, the load balancer and the health check |
+| It works as an ordinary user and writes only to `/tmp` | It runs as user 10001 with a read-only disk |
+| It fits into the memory that was chosen: 256 MB, 512 MB or 1 GB | It gets this memory for sure, and never more |
+| It answers within 90 seconds after its start | Then the start counts as failed |
+
+`APP_COMMIT` holds the commit that was built, `SERVICE_ID` and `SERVICE_GENERATION` the identity in the catalog. An app that ends on `SIGTERM` is replaced faster.
+
+[idp-example-app](https://github.com/tejas-ae/idp-example-app) does all of this in 60 lines and explains how to try an app with the same limits on your own machine.
+
+## Put it online
+
+In the portal: **New service**, **Your own app**, then the repository. An address copied from the browser is fine. On the command line:
+
+```sh
+uv run --locked idp create guestbook --team demo-team --template own-app \
+  --set repository=tejas-ae/idp-example-app --set health_path=/healthz
+```
+
+If there is no Dockerfile on that branch, the API says so at once. Everything after that is done by the [watching program](SERVICE_REQUESTS.md).
+
+Outgoing traffic is closed. With **The app may call other services over HTTPS**, port 443 on the internet is open. The network of the platform and the metadata of the machine stay closed either way.
+
+## If the build fails
+
+The first sentence in the portal says what was wrong, for example:
+
+- *Nothing answered on port 8080 within 90 seconds. The app has to listen on 0.0.0.0 and on the port that the variable PORT names.*
+- *GET /healthz answered 404. It has to answer 200.*
+- *The app ended with exit code 1. It runs as user 10001, and only /tmp can be written. Its last line was: …*
+- *The app needed more than 256 MB of memory.*
+- *The image was not built. ERROR: failed to solve: …*
+
+Push a correction. The program looks at the branch once a minute and builds the next commit on its own. The same commit is not built twice, unless the operator asks for it with `service_requests.py create NAME`. Other requests are not held up.
+
+If the request itself was wrong, cancel it with the button next to its name. That is possible as long as nobody works on it, because nothing exists yet.
+
+## Release
+
+**Release** takes the newest commit of the branch and tests it in the same way. If it does not answer, the release is closed and the running version stays. If it does, the new version starts next to the old one, and the old one ends when the new one is ready. The address stays the same.
+
+## What keeps this safe
+
+| Risk | What prevents it |
+| --- | --- |
+| The code tries to reach AWS while it is built | The [build job](../.github/workflows/build-app.yml) has no secret and no permission to ask for an identity. Its containers have no privileges |
+| The image is exchanged between the test and the cloud | The job records the checksum of the image. The [publishing job](../scripts/publish_service_image.py) compares it before it signs in, and the catalog accepts no other image for this request |
+| The app attacks the job that publishes it | That job reads the image as a file and never starts it |
+| Somebody has a foreign repository built | Whose repositories are allowed is part of the [template](../templates/own-app/template.json), so it takes a review to change it |
+| A build prints commands for GitHub into its log | The log is marked, so GitHub does not read it |
+| The app reads the network or other services | No outgoing traffic without the switch, no account in the cluster, no names of its neighbours |
+| It takes the machine away from others | Fixed memory, half a CPU, 512 MB of disk |
+| "Online" is only a claim | Argo CD has to report exactly the tested image for every Pod, and the public address has to answer |
+
+An app does not tell which version it is, so the platform does not ask. The [web service that comes with it](../templates/python-http/app.py) answers with its identity. An app is recognized by the checksum of its image instead.
+
+## Set it up for your organization
+
+`owners` in the [template](../templates/own-app/template.json) lists the GitHub accounts whose repositories may be built. Everything else is part of the [installation](AWS_INSTALL.md). An older installation has to be [brought up to date](AWS_INSTALL.md#bring-an-installation-up-to-date) first.
+
+## Limits
+
+- Public repositories only. A private one needs an app on GitHub with read access.
+- One container, one port, HTTP. No database comes with it, but the [database template](SERVICE_TEMPLATES.md) can create one next to it.
+- Secrets cannot be passed to the app yet.
+- A version that passes its test run and then does not start in the cluster needs a person. The old version keeps running meanwhile.
+- A build costs two to four minutes of the GitHub Actions quota.
+
+[Rules](../src/platform_core/own_app.py) · [Build job](../scripts/build_own_app.py) · [Catalog](../migrations/versions/catalog_own_apps.py) · [Tests of the job](../tests/test_own_app_build.py) · [Tests of the catalog](../tests/test_own_app_catalog.py)

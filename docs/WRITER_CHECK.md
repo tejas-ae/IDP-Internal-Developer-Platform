@@ -46,7 +46,7 @@ Every stop keeps the lock, the policies, the Jobs and the saved records. Running
 | `sessions_are_too_old_to_block` | Too little of the sessions' time is left. No policy was installed. Use a new attempt number |
 | `not_refused_in_time`, `new_session_is_still_allowed` | A block does not work. Do not remove anything |
 | `state_lock_is_unresolved`, `dispatch_is_unresolved`, `block_is_unresolved` | A write may or may not have arrived. It is never sent twice. Look again later |
-| `delete_guard_stale_observation` | The last observation took longer than 30 seconds. Nothing is lost. Run it again when the machine and the line are less busy |
+| `delete_guard_stale_observation` | An observation took longer than 30 seconds. While the blocks are installed, the check reads again on its own for four minutes. Anywhere else nothing is lost either. Run it again when the machine and the line are less busy |
 | `images_do_not_match_the_admitted_builds`, `job_inventory_changed` | Something wrote outside the catalog. Find out what first |
 
 Once a block exists, no session can show the allowed side again. If the first evidence is lost after that point, the check cannot finish and the owner has to decide. For that reason it installs the blocks only while both sessions still have several minutes left.

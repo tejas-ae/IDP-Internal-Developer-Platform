@@ -25,7 +25,7 @@ The platform code is licensed under [Apache 2.0](LICENSE). Organizations can use
 
 | Team | What the platform gives them |
 | --- | --- |
-| Application developers | A team-scoped catalog, [one form for any kind of service](docs/SERVICE_TEMPLATES.md) from a web service to a machine or a database, and release history that connects a source revision to the observed endpoint |
+| Application developers | A team-scoped catalog, [one form for any kind of service](docs/SERVICE_TEMPLATES.md) from a web service to a machine or a database, [their own code from a GitHub repository](docs/OWN_APPS.md) online without knowing the cloud, and release history that connects a source revision to the observed endpoint |
 | Platform engineers | A transactional request handoff, durable workflows, reviewed Terraform execution, and GitOps reconciliation they can inspect independently |
 | Security and operations | Separate identities for developers, infrastructure runners, artifact publishers, and deployment readers, with scoped permissions and recorded evidence |
 | SRE and incident responders | Stable operation IDs, explicit checks before resuming uncertain work, and timestamped observations that show what was actually verified |
@@ -183,7 +183,7 @@ The removal protocol first blocks new service changes and reconciles outstanding
 
 1. **Evaluate locally.** Try the sample portal, then connect the authenticated catalog and inspect team access, request generations, and operation history.
 2. **Choose the parts that fit.** Teams can reuse the catalog/outbox contract, workflow recovery pattern, scoped build and Terraform identities, or evidence model independently.
-3. **Pilot in a sandbox.** The reference deployment uses one AWS account and region, a shared EKS cluster, one development environment, and five [kinds of services](docs/SERVICE_TEMPLATES.md), of which the web service and the queue have run on AWS. The [installation guide](docs/AWS_INSTALL.md) lists every command in order, with its cost. Operators own any infrastructure and runner costs.
+3. **Pilot in a sandbox.** The reference deployment uses one AWS account and region, a shared EKS cluster, one development environment, and six [kinds of services](docs/SERVICE_TEMPLATES.md), of which the web service and the queue have run on AWS. The [installation guide](docs/AWS_INSTALL.md) lists every command in order, with its cost. Operators own any infrastructure and runner costs.
 4. **Review before shared production use.** Establish your requirements for HTTPS and enterprise identity, tenant isolation, backups and restoration, secret rotation, observability, and incident ownership. Verify removal and recovery with your own infrastructure and policies.
 
 [Local setup](docs/LOCAL_SETUP.md) · [AWS installation](docs/AWS_INSTALL.md) · [Cloud background](docs/AWS_SETUP.md) · [Terraform plan and execution](docs/TERRAFORM_JOBS.md) · [Evidence index](docs/EVIDENCE.md)

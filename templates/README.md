@@ -5,6 +5,7 @@ Every folder here is one kind of service that a developer can request.
 | Folder | What it creates |
 | --- | --- |
 | `python-http` | A Python web service in a container, built and deployed by the platform |
+| `own-app` | [An app from a developer's own repository](../docs/OWN_APPS.md), built, tested and deployed by the platform |
 | `virtual-machine` | A private Linux machine on EC2 |
 | `postgres-database` | A private PostgreSQL database on RDS |
 | `storage-bucket` | A private, encrypted S3 bucket |
