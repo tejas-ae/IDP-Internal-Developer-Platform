@@ -3,6 +3,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { portalPath } from "../entry";
 import { Timeline, Trace } from "./charts";
 import { answered, costs, created, owned, released, removed } from "./facts";
+import { Line } from "./Line";
+import { useSeen } from "../motion";
 import { Studio } from "./Studio";
 import "./home.css";
 
@@ -57,8 +59,15 @@ function Section({
   tone?: string;
   children: ReactNode;
 }) {
+  // It comes in once, when somebody gets there.
+  const [ref, seen] = useSeen<HTMLElement>(0.12);
   return (
-    <section id={id} className={tone} aria-labelledby={id + "-title"}>
+    <section
+      id={id}
+      ref={ref}
+      className={[tone, seen ? "seen" : "ahead"].filter(Boolean).join(" ")}
+      aria-labelledby={id + "-title"}
+    >
       <div className="wide">
         <p className="number">
           <b>{no}</b>
@@ -95,7 +104,7 @@ export default function Home() {
             <i aria-hidden="true" />
           </a>
           <nav aria-label="Home page">
-            <a href="#drawings">Architecture</a>
+            <a href="#architecture">Architecture</a>
             <a href="#how-it-works">How it works</a>
             <a href="#recovery">Recovery</a>
             <a href="#removal">Deleting</a>
@@ -113,7 +122,7 @@ export default function Home() {
             {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           <a className="action" href={portalPath}>
-            Open the portal
+            Dashboard
           </a>
         </div>
       </header>
@@ -130,19 +139,28 @@ export default function Home() {
             </p>
             <div className="actions">
               <a className="action" href={portalPath}>
-                Open the portal <ArrowRight size={17} />
+                Open the dashboard <ArrowRight size={17} />
               </a>
               <a className="action quiet" href="#how-it-works">
                 See how it works
               </a>
             </div>
-            <Studio />
+            <Line minutes={minutes} />
           </div>
         </div>
 
         <Section
-          id="how-it-works"
+          id="architecture"
           no="1.0"
+          label="Architecture"
+          title="The whole platform in five drawings."
+        >
+          <Studio />
+        </Section>
+
+        <Section
+          id="how-it-works"
+          no="2.0"
           label="How it works"
           title={`From a request to a running service in ${minutes} minutes.`}
         >
@@ -193,7 +211,7 @@ export default function Home() {
 
         <Section
           id="recovery"
-          no="2.0"
+          no="3.0"
           label="When something breaks"
           title="It expects answers to get lost."
           tone="tint"
@@ -225,7 +243,7 @@ export default function Home() {
 
         <Section
           id="removal"
-          no="3.0"
+          no="4.0"
           label="Deleting a service"
           title="Deleted means that a search found nothing."
         >
@@ -283,7 +301,7 @@ export default function Home() {
 
         <Section
           id="ownership"
-          no="4.0"
+          no="5.0"
           label="What you need"
           title="Your server, your Git, your AWS account."
         >
@@ -351,7 +369,7 @@ npm ci && npm run dev`}</code>
               </pre>
             </div>
             <a className="action" href={portalPath}>
-              Open the portal <ArrowRight size={17} />
+              Open the dashboard <ArrowRight size={17} />
             </a>
           </div>
         </section>
@@ -363,6 +381,7 @@ npm ci && npm run dev`}</code>
             <i aria-hidden="true" />
           </a>
           <nav aria-label="More">
+            <a href={portalPath}>Dashboard</a>
             <a href={guide("docs/AWS_INSTALL.md")}>Install guide</a>
             <a href={guide("docs/ARCHITECTURE.md")}>Architecture</a>
             <a href={guide("docs/EVIDENCE.md")}>Evidence</a>

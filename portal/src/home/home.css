@@ -10,6 +10,7 @@
 }
 :root[data-theme="light"] .home {
   --bg: #ffffff;
+  --good: #087a4c;
   --blue: #1c36c9;
   --draw: #1c36c9;
   --tint: #eef1fb;
@@ -127,7 +128,7 @@
   color: #ffffff;
 }
 .home .hero {
-  padding: clamp(56px, 7.5vw, 104px) 0 56px;
+  padding: clamp(56px, 8.5vw, 124px) 0 clamp(44px, 5vw, 72px);
 }
 .home h1 {
   font-size: clamp(2.5rem, 5.6vw, 4.75rem);
@@ -146,7 +147,94 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 34px 0 clamp(48px, 6vw, 80px);
+  margin: 34px 0 clamp(64px, 9vw, 128px);
+}
+
+/* One request, from left to right */
+.home .line {
+  --ink: #ffffff;
+  --ink-3: rgb(255 255 255 / 0.5);
+  --active: #ffffff;
+  --glow-wide: 0px;
+  --mark: 46px;
+  --gap: 20px;
+}
+.home .line ol {
+  display: grid;
+  /* The last step ends at the right edge. */
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: var(--gap);
+}
+.home .line li {
+  position: relative;
+  color: rgb(255 255 255 / 0.6);
+}
+.home .line li:not(:last-child)::before,
+.home .line li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 22px;
+  right: -6px;
+  left: calc(var(--mark) + 14px);
+  height: 2px;
+  background: rgb(255 255 255 / 0.28);
+  transform-origin: left;
+}
+.home .line li:not(:last-child)::after {
+  background: #ffffff;
+  transform: scaleX(0);
+}
+.home .line li.passed:not(:last-child)::after {
+  transform: none;
+}
+.home .line li button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 560;
+}
+.home .line li.passed {
+  color: rgb(255 255 255 / 0.9);
+}
+.home .line li button:hover {
+  background: none;
+  color: #ffffff;
+}
+.home .line li button[aria-pressed="true"] {
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+.home .line p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 3.2em;
+  margin-top: 26px;
+  color: rgb(255 255 255 / 0.84);
+  font-size: 1.0625rem;
+}
+.home .line .again {
+  gap: 7px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.9375rem;
+  font-weight: 480;
+}
+.home .line .again:hover {
+  background: none;
+  color: #ffffff;
 }
 
 /* The drawings */
@@ -156,23 +244,9 @@
   color: var(--ink);
   border: 1px solid var(--hair);
 }
-.home .studio-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 42px;
-  padding: 0 18px;
-  border-bottom: 1px solid var(--hair);
-  font-size: 0.9375rem;
-}
-.home .studio-title span,
 .home .studio-bar button,
 .home .legend b {
   font-family: var(--mono);
-}
-.home .studio-title span {
-  color: var(--ink-3);
-  font-size: 0.75rem;
 }
 .home .studio-bar {
   display: flex;
@@ -724,6 +798,34 @@
   .home {
     scroll-behavior: smooth;
   }
+  .home .line li:not(:last-child)::after {
+    transition: transform 0.6s ease-out;
+  }
+  .home .line p span {
+    animation: appear 0.35s ease;
+  }
+  /* A section comes in once. Its lines and bars draw themselves, and then they rest. */
+  .home section.ahead .wide > * {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .home section .wide > * {
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s ease;
+  }
+  .home .seen .signal {
+    animation: draw 1.1s ease-out backwards;
+  }
+  .home .seen .signal:nth-of-type(even) {
+    animation-delay: 0.12s;
+  }
+  .home .bars i {
+    transform-origin: left;
+  }
+  .home .seen .bars i {
+    animation: reach 0.9s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+  }
   /* Pause stops everything that moves, also the lines. */
   .home .playing .wire.on:not(.stop) {
     stroke-dasharray: 9 5;
@@ -764,6 +866,14 @@
   }
 }
 @media (max-width: 720px) {
+  .home .line ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 12px;
+  }
+  .home .line li:not(:last-child)::before,
+  .home .line li:not(:last-child)::after {
+    display: none;
+  }
   .home > header .wide {
     gap: 12px;
   }

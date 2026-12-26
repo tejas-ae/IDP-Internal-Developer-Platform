@@ -47,10 +47,6 @@ export function Studio() {
       ref={window_}
       id="drawings"
     >
-      <div className="studio-title">
-        <strong>The platform in five drawings</strong>
-        <span>{no}</span>
-      </div>
       <div className="studio-bar">
         <div
           role="tablist"

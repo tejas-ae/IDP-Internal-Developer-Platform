@@ -57,6 +57,7 @@ describe("the page", () => {
   it("has one main heading, named sections and a way into the portal", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     for (const id of [
+      "architecture",
       "how-it-works",
       "recovery",
       "removal",
@@ -64,7 +65,22 @@ describe("the page", () => {
       "try-it",
     ])
       expect(html).toContain(`aria-labelledby="${id}-title"`);
-    expect(html).toContain('href="/app/"');
+    // The dashboard is one click away, at the top and below the headline.
+    expect(html).toMatch(/<header>.*href="\/app\/">Dashboard<.*<\/header>/s);
+    expect(html).toContain("Open the dashboard");
+  });
+  it("tells the way of a request in six short steps", () => {
+    const line = html.slice(html.indexOf('class="line"'));
+    const names = ["Ask", "Hand over", "Prepare", "Build", "Start", "Check"];
+    let last = 0;
+    for (const name of names) {
+      const at = line.indexOf(`</svg>${name}</button>`);
+      expect(at, name).toBeGreaterThan(last);
+      last = at;
+    }
+    // Without movement, the page shows the end of the story right away.
+    expect(html).toContain("the service is running.");
+    expect(line.match(/class="mark complete"/g)).toHaveLength(6);
   });
   it("explains every drawing in words and highlights each step", () => {
     for (const { no, summary, steps, draw } of sheets) {

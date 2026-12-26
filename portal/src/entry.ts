@@ -4,6 +4,7 @@ import { parseViewLink } from "./navigationModel";
 export const portalPath = "/app/";
 /** Places on the home page that a link may name. */
 export const homeSections = [
+  "architecture",
   "drawings",
   "how-it-works",
   "recovery",
