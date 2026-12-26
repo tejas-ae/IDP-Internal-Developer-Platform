@@ -59,7 +59,56 @@ If the request itself was wrong, cancel it with the button next to its name. Tha
 
 ## Release
 
-**Release** takes the newest commit of the branch and tests it in the same way. If it does not answer, the release is closed and the running version stays. If it does, the new version starts next to the old one. When it is ready, the old one keeps answering for 15 seconds, until the load balancer has moved on, and only then is asked to end. The address stays the same.
+**Release** takes the newest commit of the branch and tests it in the same way. If it does not answer, the release is closed and the running version stays. If it does, the new version starts next to the old one. When it has been ready for ten seconds in a row, the old one keeps answering for 15 more, until the load balancer has moved on, and only then is asked to end. The address stays the same.
+
+### Release every push
+
+**Release every push** is a switch for each app, under **Services** in the portal. On the command line it is `idp every-push SERVICE_ID --on`.
+
+```mermaid
+flowchart LR
+    Push["Push to<br/>the branch"] --> Look["Seen within<br/>a minute"]
+    Look --> Test["Built and tested<br/>on GitHub"]
+    Test -->|no answer| Stays["The running version<br/>was never touched"]
+    Test -->|200| Start["Started next to<br/>the running one"]
+    Start -->|healthy| Online["Online, and checked<br/>from outside"]
+    Start -->|not healthy| Back["The last good<br/>version comes back"]
+    Stays -->|next push| Push
+    Back -->|next push| Push
+```
+
+The watching program compares the branch with the last commit that it built, once a minute. It asks for the release in the name of the person who used the switch.
+
+- **Nothing gets lost.** What counts is where the branch is now, not a message from GitHub. If the program was off, it finds the push when it starts again.
+- **Only the newest commit is released** after several pushes in a row.
+- **Each push is tried once.** If it fails, the portal says why, and the next push is tried.
+- **The rights stay the same.** If this person loses write access to the team, the switch goes off.
+
+### If a new version is not healthy
+
+An app can pass its test run and still fail in the cluster, for example because something is different there. Kubernetes gives it two minutes to become healthy. If it does not, the platform goes back by itself:
+
+1. It reads in the cluster what went wrong, and closes the release with this reason.
+2. In the same transaction it asks for the last good version, so there is always one of the two on record.
+3. This version takes the way of every release: a new commit in Git, Argo CD, and the check from outside. Its image exists already, so nothing is built.
+
+The old version is still running when the new one fails, so it answers the whole time.
+
+| What happens | What the program does |
+| --- | --- |
+| The cluster started the new version, and it does not become healthy | Goes back |
+| It is healthy first, and fails before the release is recorded | Goes back. The old version has ended by then, so there is a gap of a few minutes |
+| The cluster, AWS or the network does not answer | Stops, and a person continues. Nobody knows yet whether the version is bad |
+| The version that comes back is not healthy either | Stops for a person. A way back never starts another one |
+| A version fails hours later | The portal shows it. Go back by hand |
+
+### Go back by hand
+
+Under **Requests**, choose the earlier request, then **Go back to this version**. Every version that was online can come back, after about a minute. The newest push is not released again after that, but the next one is. On the command line, name the request that brought the version online:
+
+```sh
+uv run --locked idp release SERVICE_ID --expected-generation 4 --version-of OPERATION_ID
+```
 
 ## The first app on AWS
 
@@ -111,7 +160,7 @@ An app does not tell which version it is, so the platform does not ask. The [web
 - Public repositories only. A private one needs an app on GitHub with read access.
 - One container, one port, HTTP. No database comes with it, but the [database template](SERVICE_TEMPLATES.md) can create one next to it.
 - Secrets cannot be passed to the app yet.
-- A version that passes its test run and then does not start in the cluster needs a person. The old version keeps running meanwhile.
-- A build costs two to four minutes of the GitHub Actions quota.
+- A build costs two to four minutes of the GitHub Actions quota, also for each push that is released by itself.
+- Going back changes the code, not the data. An older version has to understand what a newer one has stored.
 
-[Rules](../src/platform_core/own_app.py) · [Build job](../scripts/build_own_app.py) · [Catalog](../migrations/versions/catalog_own_apps.py) · [Tests of the job](../tests/test_own_app_build.py) · [Tests of the catalog](../tests/test_own_app_catalog.py)
+[Rules](../src/platform_core/own_app.py) · [Build job](../scripts/build_own_app.py) · [Catalog](../migrations/versions/catalog_own_apps.py) · [Pushes and the way back](../migrations/versions/catalog_automatic_releases.py) · [Tests of the job](../tests/test_own_app_build.py) · [Tests of the catalog](../tests/test_own_app_catalog.py) · [Tests of the way back](../tests/test_automatic_releases.py)

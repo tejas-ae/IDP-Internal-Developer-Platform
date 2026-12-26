@@ -44,7 +44,6 @@ caffeinate -is .venv/bin/python scripts/service_requests.py watch --budget 100 \
 | All services together stay within `--budget`, $75 a month by default. That is enough for three web services | The request waits. A smaller one may pass it |
 | Its kind is in `--kinds`, or a person names the request with `create` | The request waits for a person |
 | For a web service: the checkout is at the head of `main`, and that commit passed **Verify platform** | The request waits. The image is built from exactly this commit |
-
 | For an own app: its newest commit was built and answered in a test run | The request waits for the next commit, and the portal shows the reason |
 
 Nothing is started before all of this is true, so a waiting request costs nothing. As long as nobody works on it, the developer can cancel it with the button next to its name.
@@ -62,6 +61,8 @@ The monthly cost comes from the prices in each [template](../templates), for the
 | Starting | The program has taken it and prepares the infrastructure |
 | Running | The work is at the step that is shown |
 | Completed | The public address answered with the right version, or Terraform found no difference. The address or the names are shown under **What you can use** |
+| Going back | An earlier version is put online again, by itself or because somebody asked for it |
+| Taken back | This version was started and was not healthy, so the one from before came back. The reason is next to it |
 | Needs reconciliation | A step failed or its result is unclear. A person has to look |
 
 ## If a step fails
@@ -85,7 +86,7 @@ The release button is on every card of a web service and next to its name. Nobod
 
 The address, the load balancer, the repository and the roles stay. A service can be released as often as needed.
 
-For an [own app](OWN_APPS.md#release), the newest commit of its branch is taken instead. It has to answer in a test run before step 2.
+For an [own app](OWN_APPS.md#release), the newest commit of its branch is taken instead. It has to answer in a test run before step 2. Its team can also have [every push released by itself](OWN_APPS.md#release-every-push).
 
 ```mermaid
 flowchart LR
@@ -94,21 +95,26 @@ flowchart LR
     Build -->|proof accepted| Git["New version<br/>in Git"]
     Git --> Swap["Argo CD replaces<br/>the old version"]
     Swap --> Done["Public address checked,<br/>result recorded"]
-    Swap -->|stopped| Person["A person continues<br/>the same release"]
+    Swap -->|not healthy| Back["The last good version<br/>comes back"]
+    Swap -->|result unclear| Person["A person continues<br/>the same release"]
     Person --> Swap
     Closed --> Ask
+    Back --> Ask
 ```
 
-**What happens if it fails** depends on one moment, the write to Git.
+**What happens if it fails** depends on how far it came.
 
 | When it stops | What the program does | What the developer can do |
 | --- | --- | --- |
-| Before the write, for example because the build failed | It closes the release as **Failed** and says why. The running version was never touched | Release again, or delete the service |
-| After the write | It stops at **Needs reconciliation**. `service_requests.py release NAME` continues: every step looks first at what is already there, and nothing is built twice | Wait |
+| Before the write to Git, for example because the build failed | It closes the release as **Failed** and says why. The running version was never touched | Release again, or delete the service |
+| After it, because the new version is not healthy | It closes the release as **Taken back** and brings [the last good version back](OWN_APPS.md#if-a-new-version-is-not-healthy), without a build | Correct the version and release again |
+| After it, for any other reason | It stops at **Needs reconciliation**. `service_requests.py release NAME` continues: every step looks first at what is already there, and nothing is built twice | Wait |
 
 A request without a commit cannot go stale. If `main` moves while it waits, the newer version is released. The API still accepts a full commit, but GitHub builds only from the head of `main`. A release that names another commit is closed, with that reason.
 
-The database keeps this order, not only the program. A release can be closed only as long as nothing was written, and the next release or deletion starts from the version that really runs.
+The database keeps this order, not only the program. A release can be closed only as long as nothing was written, or together with the request that brings the last good version back. The next release or deletion starts from the version that really runs.
+
+Any earlier version of a web service can also be [put online again by hand](OWN_APPS.md#go-back-by-hand).
 
 ### The first release from the portal
 
@@ -173,7 +179,8 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 
 ## Limits
 
-- A release takes the newest version of `main`. Going back to an older one is not possible yet, and a new version that never becomes healthy needs a person.
+- A release takes the newest version of `main`, or one that was online before. A version that was never online cannot be chosen.
+- After a release is recorded, nobody goes back by itself any more. The portal shows an unhealthy service, and a person decides.
 - A **Python web service** runs the [ready-made example](../templates/python-http/app.py). For code of your own, choose [Your own app](OWN_APPS.md).
 - The name of a deleted service stays reserved.
 - Of the other kinds, only the queue has been created on AWS so far, with the [operator's commands](SERVICE_TEMPLATES.md#carry-it-out).
@@ -181,4 +188,4 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 - It runs where the operator is signed in. An installation for a team needs a machine that stays on, with an identity of its own.
 - All services share the three publishing secrets on GitHub. They only name the account. Each service has its own role, which can reach its own repository and nothing else.
 
-[Command](../scripts/service_requests.py) · [Builds of own apps](../scripts/own_app_build.py) · [Reservation](../src/platform_core/portal_requests.py) · [Tests](../tests/test_service_requests.py) · [Health check afterwards](HEALTH_CHECK.md)
+[Command](../scripts/service_requests.py) · [Builds of own apps](../scripts/own_app_build.py) · [Reservation](../src/platform_core/portal_requests.py) · [When a version counts as not healthy](../src/platform_core/rollout.py) · [Tests](../tests/test_service_requests.py) · [Health check afterwards](HEALTH_CHECK.md)
