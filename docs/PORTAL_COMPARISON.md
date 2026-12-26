@@ -23,7 +23,7 @@ Different request kinds display an explicit warning. The original dataset has on
 
 ## Empty states and verification
 
-A single local operation cannot form a comparison. Demo services do not have two-generation per-service history; the page explains this without inventing comparative proof or creating another request. Native selectors, disclosure and buttons work with the keyboard. The table has semantic headers/caption and contained horizontal scrolling; page overflow must be checked separately.
+A single local operation cannot form a comparison. In the [demo](PORTAL_DEMO.md), a service has a second request after its first release. Its values are made up. Native selectors, disclosure and buttons work with the keyboard. The table has semantic headers/caption and contained horizontal scrolling; page overflow must be checked separately.
 
 Model tests exercise scope rejection, pair identity, missing/invalid intervals, original values, reference identity and missing-value semantics. Local browser observations and exact-source hosted verification are recorded in the [evidence index](../evidence/developer-portal/README.md). Model tests do not establish actual browser races or authorization scenarios; those remain separate checks.
 

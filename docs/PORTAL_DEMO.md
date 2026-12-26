@@ -1,0 +1,68 @@
+# The demo, and how to put the site online
+
+Somebody who hears about the platform should be able to try it before anything is installed. The demo is the portal itself, with a small platform behind it that exists only in the browser. It asks no server for anything and creates nothing on AWS.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/demo-light.jpg">
+  <img src="images/demo-dark.jpg" alt="The demo while a service is created: the log of the platform on the left, and next to it the parts of the infrastructure. Most of them exist, the load balancer is being created, and the public address is not there yet">
+</picture>
+
+## Four addresses
+
+| Address | What it is | Who it is for |
+| --- | --- | --- |
+| `/` | The home page. Both ways in are on its first screen and at the top | Everybody |
+| `/demo/` | The demo. A blue strip says so on every page | Everybody, without an account |
+| `/login/` | The sign-in | Your team |
+| `/app/` | The portal with real services. Without a sign-in it shows the sign-in page instead | Your team |
+
+Before, one button called "Dashboard" opened a portal that was a demo until somebody found the switch in a dialog. Now the address decides, so nobody can take one for the other. Links from before still work: one that names the demo opens the demo, and one that names a real service opens the portal.
+
+## What somebody can do there
+
+The visitor is the developer and the operator. A guide leads through the whole life of a service and ticks off what is done:
+
+1. **Request a service.** All six [kinds of services](SERVICE_TEMPLATES.md) are there, with the real form, settings and prices.
+2. **Watch it being built.** The log says what the real program says, and every part of the infrastructure appears when it is created.
+3. **Open it.** The page of the service is drawn by the demo. It is asked again and again, so a gap would be visible.
+4. **Release a new version.** The old one answers until the new one is ready. The new version can also be broken on purpose, and then the running one stays.
+5. **Delete it.** Everything goes in the [real order](SERVICE_REMOVAL.md#order), and a last search finds nothing.
+
+More that is worth a try: approve or refuse the plan of a database or a bucket. [Go back to an earlier version](OWN_APPS.md#go-back-by-hand) from the history under **Requests**. Stop a deletion halfway, look at what is left, and let it continue. Request two web services at once and see the second one wait. Reload the page in the middle.
+
+Not in the demo yet: nobody pushes there, so the switch [Release every push](OWN_APPS.md#release-every-push) can be used, but nothing follows. A version that fails only in the cluster and is taken back by itself is not played either.
+
+## What is real and what is not
+
+| | |
+| --- | --- |
+| **The order of the steps and their words** | Real. They are taken from the [program that carries out requests](../scripts/service_requests.py) |
+| **The seconds of the web services and the queue** | Real. They are those of [recorded runs on AWS](../evidence/aws-install/README.md), and [a test compares every one](../portal/src/demo/demo.test.ts) with its report |
+| **The seconds of a machine, a database and a bucket** | An estimate, since these kinds have not run on AWS yet. The page says so |
+| **The rules** | Real. One web service after the other, a deletion before a release, no change while a request is at work, a name stays reserved |
+| **Commits, checksums, addresses and names of resources** | Made up. Every address ends in `.example`, which belongs to nobody |
+| **An app of your own** | It is not built or opened. The demo takes any public repository, while a real platform only takes [those of its owners](OWN_APPS.md#set-it-up-for-your-organization) |
+
+A web service takes about seven minutes, as on AWS. The switch at the top makes it 10 or 60 times as fast. It hurries only while there is something to wait for.
+
+The demo lives in one browser tab. A reload or a look at the home page loses nothing, and **Start over** or closing the tab ends it.
+
+## How it works
+
+Only what somebody did is stored, with the moment on the clock of the demo: this request, this approval, this stop. Everything on the screen is worked out from that list and the current time: how far a request is, what the log says, what exists, who answers at an address. So nothing can get out of step, whatever the speed, and an old moment can be shown again. That is what **Watch replay** does.
+
+[What each kind of request does](../portal/src/demo/script.ts) · [What is stored](../portal/src/demo/world.ts) · [What follows from it](../portal/src/demo/run.ts) · [Clock and storage](../portal/src/demo/store.ts)
+
+## Put the site online
+
+```sh
+cd portal
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+```
+
+The folder `portal/dist` is the whole site. Any web host that serves files at the root of a domain will do, without rules for redirects, because every address has a file of its own. The home page and the demo work right away.
+
+Until an identity server is connected, the sign-in page says that nobody can sign in yet. To change that, set the three public `VITE_OIDC_*` values before the build, and let the host pass `/api` on to the platform API. The address of the site has to be registered [with the identity server](PORTAL_CONNECTION.md), and both have to use HTTPS. **Read [what is missing for production](../portal/README.md#connect-a-live-catalog) first.** The portal can create and delete real resources.
+
+The home page links to this repository. As long as it is private, visitors cannot open those links.

@@ -2,16 +2,18 @@
 
 **A free, self-hosted internal developer platform for organizations of any size.**
 
+Designed and built by **Tejas Attarde** · [github.com/tejas-ae](https://github.com/tejas-ae)
+
 Give developers one place to request, release, and inspect a service. Give platform operators a record of what changed, what is running, and how to recover when delivery is interrupted.
 
 [Why this exists](#why-this-exists) · [Try the demo](#try-the-demo) · [Explore the architecture](#architecture) · [Review the evidence](#what-we-verified) · [Evaluate for your organization](#adoption-guide)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/portal-light.jpg">
-  <img src="docs/images/portal-dark.jpg" alt="The developer portal: four numbers about all services, and one line through six icons for the six steps of a request, with the current step in blue and its details below">
+  <img src="docs/images/portal-dark.jpg" alt="The demo of the developer portal: a blue strip with the speed, four numbers about all services, and one line through six icons for the six steps of a request, with the current step in blue and its details below">
 </picture>
 
-*The local developer portal in demo mode, rendered from this source. The example data works without AWS credentials. [How it looks, and why](docs/PORTAL_DESIGN.md)*
+*A service on its way through the demo, rendered from this source. It needs no account and creates nothing on AWS. [What the demo can do](docs/PORTAL_DEMO.md) · [How the portal looks, and why](docs/PORTAL_DESIGN.md)*
 
 ## Why this exists
 
@@ -34,7 +36,7 @@ A request can be accepted while an image is still building. An image can be publ
 
 ## Try the demo
 
-Requires **Git and Node.js 22.12 or later**. The browser demo uses sample services and makes no cloud requests.
+Requires **Git and Node.js 22.12 or later**. The demo runs in your browser, sends nothing and creates nothing.
 
 ```sh
 git clone https://github.com/tejas-ae/IDP-Internal-Developer-Platform.git
@@ -43,7 +45,14 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/**. The home page explains the platform in five drawings. Choose **Dashboard**, then **inventory-api**, inspect a step in the service journey, then choose **Watch replay** to step through the operation. **New service** shows everything that can be requested. A request you send there moves on by itself, lives in browser memory and is gone after a reload.
+Open **http://127.0.0.1:5173/** and choose **Start the demo**. You are the developer and the operator of a small platform. Request a service, watch its infrastructure appear part by part, open it, release a new version, break one on purpose and delete it again. The web services take as long as they did in the [recorded runs on AWS](evidence/aws-install/README.md), about seven minutes for a new one, or 60 times less if you are in a hurry. [What is real in the demo, and how to put the site online](docs/PORTAL_DEMO.md)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/demo-light.jpg">
+  <img src="docs/images/demo-dark.jpg" alt="Behind the scenes of the demo: the log of the platform on the left, and next to it the parts of the infrastructure in GitHub, AWS and the cluster as they are created">
+</picture>
+
+The other way in, **Sign in**, leads your team to its own services once a catalog is connected.
 
 For an authenticated local catalog, follow the [local prerequisites](docs/LOCAL_SETUP.md), start Docker Desktop, and run `make setup`, `make catalog-init`, and `make identity-up` from the repository root. Follow the [catalog and CLI guide](docs/CATALOG_API.md) for the default API or the [portal connection guide](portal/README.md#connect-a-live-catalog) for browser sign-in.
 
@@ -176,7 +185,7 @@ The removal protocol first blocks new service changes and reconciles outstanding
 | Every push, and the way back | A second app was created without help and then followed its branch. Two pushes went online by themselves in under four minutes. A version that failed only inside the cluster was taken back, and an earlier version came back by hand. All 1,309 requests were answered meanwhile. | [Guide](docs/OWN_APPS.md#the-first-pushes-on-aws) · [Report](evidence/aws-install/push-check.json) |
 | Other kinds of services | A machine, a database, a bucket and a queue were each requested in the portal, created on AWS, tried out and deleted again. The first runs showed that a full bucket lost its protection while its deletion was refused, and that nothing could reach a database. Both are corrected, the second one is not yet tried on AWS. | [Service templates](docs/SERVICE_TEMPLATES.md#the-first-run-of-each-kind) · [Report](evidence/aws-install/other-kinds-check.json) |
 | Automatic health check | The API asks each web service every 30 seconds and the portal shows the current answer. Tried with the running service in the new account. | [Health check](docs/HEALTH_CHECK.md) |
-| Portal verification | 464 tests and the production build pass. Automated accessibility rules find nothing in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
+| Portal verification | 524 tests and the production build pass. Automated accessibility rules find nothing on the home page, the sign-in page and in the demo, in both themes and on a phone layout. A screen reader session is still open. | [Portal design](docs/PORTAL_DESIGN.md) · [Earlier checks](evidence/developer-portal/README.md) |
 
 **A release took about 70 seconds** in each of three accounts: 68.7, 70.4 and 69.8 seconds from the accepted request to the recorded result. That includes operator activation, worker setup, publication, deployment and endpoint verification. It ends before the later recovery from a worker that is stopped on purpose, which took 16 seconds each time. Three runs are a consistent path and not a promise, and a comparable manual baseline is still missing. [Measurement definitions and intervals](docs/MEASUREMENTS.md#second-release-in-the-third-account)
 
@@ -204,4 +213,4 @@ Reproducible issues, improvements to the developer experience, new template prop
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE). Copyright 2026 Tejas Attarde. Whoever passes this work on keeps the [notice](NOTICE) with it.

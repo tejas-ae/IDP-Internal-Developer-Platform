@@ -14,7 +14,7 @@ Updated December 26, 2026.
 | Web service from a request in the portal | Created, released and deleted automatically on AWS | [Create](../evidence/aws-install/portal-request-check.json) · [Release](../evidence/aws-install/portal-release-check.json) · [Delete](../evidence/aws-install/portal-deletion-check.json) |
 | A developer's own app | Built from a public repository without access to the cloud, then created, released and deleted on AWS. The creation needed one correction, and the next one no help | [Guide](OWN_APPS.md) · [Report](../evidence/aws-install/own-app-check.json) |
 | Releases by themselves, and the way back | Two pushes went online on AWS without a click, a broken version was taken back, and an earlier one came back by hand | [Guide](OWN_APPS.md#release-every-push) · [Report](../evidence/aws-install/push-check.json) |
-| Developer portal | Implemented, with an [automatic health check](HEALTH_CHECK.md) | [Portal checks](../evidence/developer-portal/README.md) |
+| Developer portal | Implemented, with an [automatic health check](HEALTH_CHECK.md) and a [demo](PORTAL_DEMO.md) that needs no account | [Portal checks](../evidence/developer-portal/README.md) |
 | Writer denial | Verified live. AWS refused both writers, in running and in new sessions | [Writer check](WRITER_CHECK.md#the-first-live-check) |
 | Terraform state-lock handoff | Used live once, also across a killed program | [Lock handoff](STATE_LOCK_HANDOFF.md) |
 | Ordered service removal | Verified live with one service, one deliberate kill and a separate search for leftovers | [Service removal](SERVICE_REMOVAL.md#the-first-live-removal) |

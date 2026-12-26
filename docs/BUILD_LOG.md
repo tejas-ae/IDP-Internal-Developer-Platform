@@ -2390,3 +2390,19 @@ These three had only run against a simulated AWS. Each of them was now requested
 **The database.** Its own rule was right, and still nobody could connect. A connection needs two permissions, one to come in and one to go out, and the second one belongs to somebody else. Neither the cluster nor a virtual machine had it. A machine has it now. An app needs more than that: a way through the network of the cluster, the address and the password. That is a feature of its own.
 
 **What the tests had shown.** Everything that a description can show: private, encrypted, tagged, exactly the listed parts. A simulated AWS accepts a database that nobody can reach. [What was tried, with the times](SERVICE_TEMPLATES.md#the-first-run-of-each-kind) · [Report](../evidence/aws-install/other-kinds-check.json)
+
+## Give the demo and the sign-in separate doors
+
+Date: December 26, 2026, America/New_York.
+
+The owner wants to be able to put the site online, and found its entrance confusing. One button called "Dashboard" opened a portal that was a demo until somebody found the switch in a dialog. Whoever chose the other side without a connection stood in an empty portal.
+
+**What leads where?** The address decides. `/demo/` is always the demo, `/login/` is the sign-in, and `/app/` shows the sign-in page until somebody is signed in. [Both ways in](PORTAL_DEMO.md) are on the first screen and say what happens behind them. Links from before still lead to the right side.
+
+**What should a demo show?** The old one had five examples that never moved, and a request that took a step every two and a half seconds. Now the visitor gets the whole platform with both roles: a log with the words of the real program, the infrastructure that appears and disappears part by part, plans to approve, a version that can be broken, and a program that can be stopped halfway. The web services take the seconds of the recorded runs, and a test compares every one with its report. Three kinds have never run on AWS, and the demo says that their seconds are an estimate.
+
+**How does it stay consistent?** Only what somebody did is stored. How far a request is, what exists and who answers is worked out from that and from one clock. The old demo moved its state forward with a timer, and a reload lost everything that the visitor had done.
+
+**What was found on the way?** The numbers of the demo and of the home page now come from [one file](../portal/src/facts.ts). A site without HTTPS has no `crypto.randomUUID`, so the old demo would have failed there with its first request. The name of the owner was meant to go into `pyproject.toml` as well. Three worker images are built from that file, and each of them would have counted as outdated, so it is in the [notice](../NOTICE) instead.
+
+The sign-in was tested with a stand-in for the identity server and the API, not with the real Keycloak. Nothing was created on AWS for this.

@@ -18,7 +18,7 @@ No AWS, IAM, retained database migration, worker replacement, resource removal o
 
 1. Keep the portal on `127.0.0.1:5173` and its API on `127.0.0.1:58001`.
 2. Configure the public values from `portal/.env.example` in ignored `portal/.env.local`.
-3. Choose the live workspace and use the existing local developer account through normal browser login.
+3. Open `http://127.0.0.1:5173/login/`, choose **Continue to sign-in** and use the existing local developer account through normal browser login.
 4. Confirm an authenticated team listing and the real catalog. An empty catalog is valid; never substitute demo services.
 5. Verify that readers cannot submit writes, outsiders cannot inspect another team's service, and CLI tokens are rejected by the portal API. Check the inverse client boundary too.
 6. Inspect acceptance and immutable same-key retry using a separately named local service request. Preserve its actual pending state; do not start workers, force a success result or claim a cloud deployment.
