@@ -50,8 +50,35 @@ RUNNER_AGE_SECONDS = 780
 BLOCK_SECONDS = 240
 
 
-def operator_call(arguments):
-    """Send one AWS CLI attempt under the selected operator profile. The answer stays in memory."""
+READS = ("batch-get-", "describe-", "get-", "head-", "list-")
+# EKS answers with the plain number, the other services with a name.
+TOO_MANY = {
+    "429",
+    "RequestLimitExceeded",
+    "Throttling",
+    "ThrottlingException",
+    "ThrottledException",
+    "TooManyRequestsException",
+}
+
+
+def operator_call(arguments, wait=time.sleep):
+    """Ask AWS under the selected operator profile. The answer stays in memory.
+
+    Several questions go out at once, and AWS may ask for a pause. Then the same question is repeated.
+    A change is sent only once, whatever the answer is.
+    """
+    for pause in (1, 2, 4):
+        try:
+            return _send(arguments)
+        except AwsFailure as error:
+            if error.code not in TOO_MANY or not arguments[1].startswith(READS):
+                raise
+        wait(pause)
+    return _send(arguments)
+
+
+def _send(arguments):
     environment = {k: v for k, v in os.environ.items() if not k.startswith(("AWS_ENDPOINT_URL", "TF_"))}
     environment.update(
         AWS_MAX_ATTEMPTS="1", AWS_RETRY_MODE="standard", AWS_PAGER="", AWS_CLI_AUTO_PROMPT="off"

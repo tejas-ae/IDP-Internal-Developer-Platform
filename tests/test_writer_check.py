@@ -31,6 +31,7 @@ from platform_core.writer_check import (
     CheckRun,
     Parts,
     Registry,
+    operator_call,
     run_check,
     writer_proof,
 )
@@ -428,3 +429,36 @@ def test_an_incomplete_image_list_is_refused(world):
     registry = Registry(lambda arguments: {"imageDetails": [], "NextToken": "more"}, world.sid)
     with pytest.raises(Rejected, match="image_list_is_incomplete"):
         registry.images()
+
+
+@pytest.mark.parametrize("busy", ["429", "ThrottlingException", "RequestLimitExceeded"])
+def test_a_question_is_repeated_when_aws_is_busy_and_a_change_never(monkeypatch, busy):
+    sent, pauses, answers = [], [], [busy, busy, None]
+
+    def run(command, **_):
+        sent.append(command[1:3])
+        code = answers.pop(0)
+        failure = f"An error occurred ({code}) when calling the operation: private details"
+        return SimpleNamespace(returncode=bool(code), stderr=failure if code else "", stdout='{"found": 1}')
+
+    monkeypatch.setattr("platform_core.writer_check.subprocess.run", run)
+
+    def ask(*arguments):
+        return operator_call(list(arguments), pauses.append)
+
+    assert ask("eks", "list-pod-identity-associations") == {"found": 1}
+    assert len(sent) == 3 and pauses == [1, 2]
+    # AWS may have carried out the first attempt, so nobody sends a change again without looking.
+    sent.clear()
+    answers[:] = [busy]
+    with pytest.raises(AwsFailure, match="aws_request_failed_" + busy):
+        ask("iam", "delete-role")
+    # A clear refusal is an answer. Asking again would not change it.
+    answers[:] = ["AccessDenied"]
+    with pytest.raises(AwsFailure, match="AccessDenied"):
+        ask("iam", "get-role")
+    assert len(sent) == 2 and pauses == [1, 2]
+    answers[:] = [busy] * 4
+    with pytest.raises(AwsFailure, match=busy):
+        ask("iam", "list-roles")
+    assert len(sent) == 6 and pauses == [1, 2, 1, 2, 4]
