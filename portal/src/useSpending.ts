@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import type { Spending } from "./spending";
 
-/** What everything costs, asked for again every half minute. In between, the page counts by itself. */
+/** What everything costs, asked for again as often as the list of services. In between, the page counts by itself. */
 export function useSpending(active: boolean, client: typeof api = api) {
   const [value, setValue] = useState<Spending | null>(null);
   const [failed, setFailed] = useState(false);
@@ -24,7 +24,7 @@ export function useSpending(active: boolean, client: typeof api = api) {
           if (controller.signal.aborted) return;
           setFailed(true);
         }
-      timer = setTimeout(load, 30_000);
+      timer = setTimeout(load, 15_000);
     }
     void load();
     return () => {

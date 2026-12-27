@@ -1810,7 +1810,7 @@ function WorkspaceApp({
                 recorded
                   ? "This catalog is a record. Nothing in it costs anything any more."
                   : asked.failed
-                    ? "The costs could not be loaded. The next try follows in half a minute."
+                    ? "The costs could not be loaded. The next try follows in a moment."
                     : "Loading what each service costs…"
               }
               templates={templates}
