@@ -18,6 +18,7 @@ NEW_TABLES = frozenset(
         "archived_services",
         "proposals",
         "agent_access",
+        "watch",
     }
 )
 
