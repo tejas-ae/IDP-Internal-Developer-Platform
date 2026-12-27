@@ -33,6 +33,7 @@ export function SiteHeader({
         <nav aria-label="Home page">
           <a href={home + "#architecture"}>Architecture</a>
           <a href={home + "#how-it-works"}>How it works</a>
+          <a href={home + "#agents"}>Coding agents</a>
           <a href={home + "#recovery"}>Recovery</a>
           <a href={home + "#removal"}>Deleting</a>
           <a href={home + "#ownership"}>What you need</a>
