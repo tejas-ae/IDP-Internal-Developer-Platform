@@ -18,6 +18,8 @@ import { currentHealth } from "./health";
 import type { OperationEvidence } from "./history";
 import { CostLine } from "./SpendingPage";
 import type { Spending } from "./spending";
+import { promise } from "./starts";
+import type { Starts } from "./starts";
 import { isApplication } from "./templates";
 import { Outputs } from "./StepDetails";
 import {
@@ -31,6 +33,7 @@ export function ServiceControlCenter({
   services,
   operation,
   kind,
+  starts,
   spending,
   outputs,
   evidence,
@@ -56,6 +59,8 @@ export function ServiceControlCenter({
   operation: Operation | null;
   /** The readable name of its template. */
   kind: string;
+  /** Whether what is requested for this kind starts by itself. */
+  starts?: Starts;
   /** Missing as long as nobody knows what the services cost. */
   spending?: Spending | null;
   outputs: { id: string; label: string; value: string }[];
@@ -267,7 +272,7 @@ export function ServiceControlCenter({
             : isGone(current)
               ? "This request was cancelled. Its name stays reserved."
               : isChangeable(current)
-                ? "What you request here starts by itself."
+                ? promise(starts, "What you request here")
                 : isCancellable(current)
                   ? "Nobody works on this request yet, so you can still cancel it."
                   : "The next change is possible when the latest request is finished.")}

@@ -4,6 +4,8 @@ import type { Status } from "./domain";
 import { headline, isOpen, outcome } from "./proposals";
 import type { Proposal } from "./proposals";
 import { price } from "./spending";
+import { promise } from "./starts";
+import type { Starts } from "./starts";
 import { costText, isOwnApp, settingText } from "./templates";
 import type { Template } from "./templates";
 import { Badge, Modal } from "./ui";
@@ -174,6 +176,7 @@ export function ProposalDialog({
   proposal,
   template,
   repository,
+  starts,
   demo,
   busy,
   error,
@@ -184,6 +187,8 @@ export function ProposalDialog({
 }: {
   proposal: Proposal;
   template?: Template;
+  /** Whether the request starts by itself after the yes. */
+  starts?: Starts;
   /** Where the code of the app is, so that a person can read what they say yes to. */
   repository?: string;
   demo: boolean;
@@ -225,7 +230,7 @@ export function ProposalDialog({
         </div>
         <p>
           {open
-            ? kindNote(proposal)
+            ? `${kindNote(proposal)} ${promise(starts)}`.trim()
             : `${outcome[proposal.state]}. Nobody can change that any more.`}
         </p>
         {error && (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Info } from "lucide-react";
 import type { PendingRequest } from "./api";
 import { validName } from "./domain";
+import { promise } from "./starts";
 import { TemplateMark } from "./TemplateMark";
 import {
   costText,
@@ -319,7 +320,8 @@ export function RequestDialog({
                   <p>
                     {isOwnApp(template.name)
                       ? "This saves your request. Your app is built and tested first. Nothing is created before it answered."
-                      : "This saves your request. Nothing is created before its exact plan has been checked."}
+                      : "This saves your request. Nothing is created before its exact plan has been checked."}{" "}
+                    {promise(template.starts)}
                   </p>
                 </div>
               )}

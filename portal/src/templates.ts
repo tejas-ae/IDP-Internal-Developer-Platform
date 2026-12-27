@@ -1,3 +1,6 @@
+import { startsFrom } from "./starts";
+import type { Starts } from "./starts";
+
 /** Every kind of service is a folder under templates/. The form is built from its description. */
 type Common = { name: string; label: string; unit?: string };
 export type TemplateInput = Common &
@@ -39,6 +42,8 @@ export type Template = {
   inputs: TemplateInput[];
   /** How many resources an approved plan creates. */
   creates: number;
+  /** Whether a request for it starts by itself on this platform. */
+  starts: Starts;
 };
 export type Setting = string | number | boolean;
 export type Settings = Record<string, Setting>;
@@ -146,6 +151,7 @@ export function normalizeTemplates(value: unknown): Template[] {
       delivery,
       inputs,
       creates: x.creates,
+      starts: startsFrom(x.starts),
     };
   });
   if (new Set(templates.map((t) => t.name)).size !== templates.length)
@@ -174,6 +180,7 @@ export const bundledTemplates = normalizeTemplates(
 /** Whose repositories may be built is a decision of every real platform. The demo builds nothing, so it takes any. */
 export const demoTemplates = bundledTemplates.map((template) => ({
   ...template,
+  starts: "by itself" as const,
   inputs: template.inputs.map((field) =>
     field.type === "text" && field.format === "repository"
       ? { ...field, owners: undefined, default: field.example }

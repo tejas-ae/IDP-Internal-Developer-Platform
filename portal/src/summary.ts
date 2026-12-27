@@ -1,8 +1,23 @@
 import { dateLabel, operationStatus, versionName } from "./domain";
 import type { Operation, Status } from "./domain";
+import type { Waits } from "./starts";
 
-const waiting = (operation: Operation) =>
-  `It has been waiting since ${dateLabel(operation.accepted_at)}.`;
+/** Why a request waits, in the words of the program that takes them. Undefined if it has said nothing. */
+export function because(waits: Waits | null | undefined): string | undefined {
+  if (!waits) return undefined;
+  if (!waits.watched)
+    return `Nobody is looking for requests right now. The last look was on ${dateLabel(waits.looked_at)}.`;
+  return (
+    waits.because ??
+    (waits.by_itself
+      ? "It starts by itself."
+      : "Somebody who runs the platform has to start it.")
+  );
+}
+/** Why it waits, or else what is given here, and since when. */
+const waiting = (operation: Operation, otherwise: string) =>
+  `${because(operation.waits) ?? otherwise} It has been waiting since ${dateLabel(operation.accepted_at)}.`;
+const NOBODY = "Nobody has started it yet.";
 /** One plain sentence about a request. It repeats the record and adds nothing to it. */
 export function requestSentence(
   operation: Operation | null,
@@ -42,7 +57,7 @@ export function requestSentence(
     case "Changing its database":
       return "The running version is started once more with its new setting. The old one answers until it is ready.";
     case "Waiting to change its database":
-      return `The change is saved and starts by itself. ${waiting(operation)}`;
+      return `The change is saved. ${waiting(operation, NOBODY)}`;
     case "Going back":
       return operation.trigger === "return"
         ? `The last change was started and is not healthy.${reason ? ` ${reason}` : ""} The last good one is coming back.`
@@ -53,9 +68,9 @@ export function requestSentence(
       return `This version was started and was not healthy.${reason ? ` ${reason}` : ""} The version from before came back.`;
     case "Waiting to go back":
     case "Waiting to be released":
-      return `The release is saved and starts by itself. ${waiting(operation)}`;
+      return `The release is saved. ${waiting(operation, NOBODY)}`;
     case "Waiting to be deleted":
-      return `The deletion is saved. Nobody has started it yet. ${waiting(operation)}`;
+      return `The deletion is saved. ${waiting(operation, NOBODY)}`;
     case "Failed":
       if (reason && operation.trigger === "database")
         return `The database of this app did not change. ${reason} The app keeps running as before.`;
@@ -75,7 +90,7 @@ export function requestSentence(
         ? `An operator did not approve this request: “${reason}”`
         : "This request was cancelled.";
     case "Awaiting operator":
-      return `The request is saved. An operator has to start the work. ${waiting(operation)}`;
+      return `The request is saved. ${waiting(operation, "Somebody who runs the platform has to start the work.")}`;
     case "Needs reconciliation":
       return "The result of a step is unclear. An operator has to look at it first.";
     case "Running":
@@ -85,7 +100,7 @@ export function requestSentence(
     case "Starting":
       return "The platform has taken this request and prepares its infrastructure. The rest follows by itself.";
     case "Accepted":
-      return `The request is saved. Nobody has started the work yet. ${waiting(operation)}`;
+      return `The request is saved. ${waiting(operation, "Nobody has started the work yet.")}`;
     default:
       return "The catalog reports a state that this view does not know.";
   }

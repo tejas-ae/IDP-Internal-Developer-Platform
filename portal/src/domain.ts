@@ -1,3 +1,5 @@
+import { waitsFrom } from "./starts";
+import type { Waits } from "./starts";
 import { APPLICATION, isApplication, isOwnApp } from "./templates";
 
 /** The last answer of the service itself. The API asks for it, the catalog does not store it. */
@@ -74,6 +76,8 @@ export type Operation = {
   proposed_by?: string | null;
   /** The steps for which the catalog keeps a fact of its own. An older API does not say. */
   recorded_steps?: number[];
+  /** Why nobody has started it yet. Null when it has started, or when nobody has said why. */
+  waits?: Waits | null;
 };
 export type Status = "complete" | "active" | "waiting" | "failed" | "unknown";
 export type JourneyEvent = {
@@ -332,7 +336,10 @@ export function operationStatus(o: Operation): { label: string; tone: Status } {
     o.execution_step === "reconciliation_required"
   )
     return { label: "Needs reconciliation", tone: "waiting" };
-  if (o.delivery_status === "held" || o.dispatch_state === "held")
+  if (
+    (o.delivery_status === "held" || o.dispatch_state === "held") &&
+    !o.waits?.by_itself
+  )
     return { label: "Awaiting operator", tone: "waiting" };
   return (
     (
@@ -570,6 +577,7 @@ export function normalizeOperation(v: unknown): Operation {
     generation: x.generation as number,
     recorded_steps: steps(x.recorded_steps),
     went_back: x.went_back === true,
+    waits: waitsFrom(x.waits),
     dispatch_state:
       typeof x.dispatch_state === "string" ? x.dispatch_state : "unknown",
     delivery_status:

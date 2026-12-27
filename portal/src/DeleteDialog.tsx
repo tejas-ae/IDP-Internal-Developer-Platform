@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Minus, Trash2, X } from "lucide-react";
 import type { Service } from "./domain";
 import type { Template } from "./templates";
+import { promise } from "./starts";
 import { Badge, Modal } from "./ui";
 
 const goes = [
@@ -65,7 +66,6 @@ export function DeleteDialog({
 }) {
   const [typed, setTyped] = useState("");
   const ready = allowed && !busy && (unstarted || typed === service.name);
-  // The watching program starts these only when it was allowed to.
   const terraform = template?.delivery === "terraform";
   if (unstarted)
     return (
@@ -114,9 +114,8 @@ export function DeleteDialog({
           <Badge tone="waiting">Demo, nothing leaves this browser</Badge>
         )}
         <p>
-          {terraform
-            ? "This deletes the service on AWS and cannot be undone. It may have to wait until an operator starts it."
-            : "This deletes the service on AWS. It starts by itself and cannot be undone."}
+          This deletes the service on AWS and cannot be undone.{" "}
+          {promise(template?.starts)}
         </p>
         {terraform ? (
           <p className="confirm-note">{template.removal}</p>

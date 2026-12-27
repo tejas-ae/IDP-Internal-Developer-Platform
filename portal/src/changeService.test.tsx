@@ -75,7 +75,6 @@ describe("Deleting a service", () => {
     );
     expect(html).toContain(`Delete ${inventory.name}?`);
     expect(html).toContain("cannot be undone");
-    expect(html).toContain("starts by itself");
     expect(html).toMatch(/Goes.*load balancer.*Stays.*history/s);
     expect(html).toMatch(/class="danger solid" disabled=""/);
   });
@@ -95,7 +94,6 @@ describe("Deleting a service", () => {
     );
     expect(html).toContain("The disk is removed with the machine.");
     expect(html).not.toContain("load balancer");
-    expect(html).toContain("until an operator starts it");
     expect(html).not.toContain("by itself");
   });
 });
@@ -191,11 +189,11 @@ describe("Releasing a service", () => {
     expect(html).toContain(`Release ${inventory.name}?`);
     expect(html).toMatch(/Changes.*container.*Stays.*address/s);
     expect(html).toContain(
-      "The old version answers until the new one is ready.",
+      "the old version answers until the new one is ready.",
     );
     expect(html).not.toContain("<input");
   });
-  it("says that it starts by itself, and when it is at work", () => {
+  it("says when it waits and when it is at work", () => {
     const release = (change: Partial<Operation>) =>
       operationStatus(operation(1, { kind: "release", ...change })).label;
     expect(release({ state: "accepted" })).toBe("Waiting to be released");
@@ -207,7 +205,9 @@ describe("Releasing a service", () => {
       release({ state: "running", execution_step: "reconciliation_required" }),
     ).toBe("Needs reconciliation");
     const waiting = operation(1, { kind: "release" });
-    expect(requestSentence(waiting, [], [])).toContain("starts by itself");
+    expect(requestSentence(waiting, [], [])).toMatch(
+      /^The release is saved\. Nobody has started it yet\./,
+    );
   });
   it("says after a failed release that nothing changed", () => {
     const failed = operation(1, { kind: "release", state: "failed" });

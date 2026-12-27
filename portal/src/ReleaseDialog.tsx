@@ -5,6 +5,8 @@ import { VersionChoice } from "./demo/VersionChoice";
 import type { Broken } from "./demo/world";
 import { versionName } from "./domain";
 import type { Operation, Service } from "./domain";
+import { promise } from "./starts";
+import type { Starts } from "./starts";
 import { Badge, Modal } from "./ui";
 
 const changes = ["The running container", "The version it answers with"];
@@ -21,6 +23,7 @@ export function ReleaseDialog({
   service,
   earlier = null,
   pushed = null,
+  starts,
   demo,
   busy,
   error,
@@ -33,6 +36,8 @@ export function ReleaseDialog({
   earlier?: Operation | null;
   /** The commit that waits on the branch. Only the demo knows it before somebody looks. */
   pushed?: string | null;
+  /** Whether the release starts by itself. */
+  starts?: Starts;
   demo: boolean;
   busy: boolean;
   error: string;
@@ -98,8 +103,8 @@ export function ReleaseDialog({
             ) : (
               "The newest version that passed all checks replaces the running one. "
             )}
-            It starts by itself and takes a few minutes. The old version answers
-            until the new one is ready.
+            {promise(starts)} It takes a few minutes, and the old version
+            answers until the new one is ready.
           </p>
         )}
         <div className="confirm-lists">

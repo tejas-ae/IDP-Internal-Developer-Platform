@@ -35,7 +35,7 @@ describe("The sentence under the service name", () => {
       `The request is saved. Nobody has started the work yet. It has been waiting since ${dateLabel(base.accepted_at)}.`,
     );
     expect(say({ state: "accepted", delivery_status: "held" })).toBe(
-      `The request is saved. An operator has to start the work. It has been waiting since ${dateLabel(base.accepted_at)}.`,
+      `The request is saved. Somebody who runs the platform has to start the work. It has been waiting since ${dateLabel(base.accepted_at)}.`,
     );
   });
   it("tells that the platform took the request", () =>

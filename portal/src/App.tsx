@@ -486,6 +486,8 @@ function WorkspaceApp({
     ? statesAt(run, moment)
     : project(operation, service?.template);
   const templates = demo ? demoTemplates : liveTemplates;
+  const startsOf = (kind?: string) =>
+    templates.find((t) => t.name === kind)?.starts;
   const outputs =
     evidence.value?.records.filter((r) => r.kind === "output") ?? [];
   const reason = evidence.value?.records.find((r) =>
@@ -630,7 +632,8 @@ function WorkspaceApp({
         /* An older API has no list. The web service works with every version. */
       });
     return () => controller.abort();
-  }, [demo, connected, modal === "new"]);
+    // Whether something starts by itself can change, so every dialog asks again.
+  }, [demo, connected, modal !== null]);
   useEffect(() => {
     // The link of an agent can lead to something that is not among the newest ones any more.
     if (!live || !asking || proposal || !polledProposals.value) return;
@@ -900,7 +903,7 @@ function WorkspaceApp({
         const made = await api.confirm(one.id, one.digest, signal);
         polledProposals.refresh();
         setToast(
-          `Confirmed. ${serviceName(one)} starts by itself, like a request of your own.`,
+          `Confirmed. ${serviceName(one)} is a request now, like one of your own.`,
         );
         await followProposal(made.service_id, made.operation_id).catch(() =>
           setModal(null),
@@ -1416,7 +1419,7 @@ function WorkspaceApp({
     {
       value: existing.filter(seemsHealthy).length,
       label: "Healthy",
-      note: "Asked just now",
+      note: "At the last check",
       onOpen: () => go("Services"),
     },
     {
@@ -1895,6 +1898,7 @@ function WorkspaceApp({
                   services={services}
                   operation={currentOperation}
                   kind={templateTitle(service.template, templates)}
+                  starts={startsOf(service.template)}
                   spending={spending}
                   outputs={currentOutputs(
                     service,
@@ -2250,6 +2254,10 @@ function WorkspaceApp({
               services.find((s) => s.id === proposal.service_id)?.source
                 ?.repository
             }
+            starts={startsOf(
+              proposal.request.template ??
+                services.find((s) => s.id === proposal.service_id)?.template,
+            )}
             demo={demo}
             busy={busy}
             error={formError}
@@ -2283,6 +2291,7 @@ function WorkspaceApp({
             service={service}
             earlier={earlier}
             pushed={waiting?.push.commit}
+            starts={startsOf(service.template)}
             demo={demo}
             busy={busy}
             error={formError}
