@@ -171,11 +171,12 @@ Stop the watching program and the portal API, then update the checkout and every
 
 ```bash
 git pull --ff-only
+uv sync --locked
 .venv/bin/python scripts/update_installation.py check
 .venv/bin/python scripts/update_installation.py update
 ```
 
-`check` says what is behind. `update` saves a backup of the catalog, migrates it, compares every row that was there before, and builds only the worker images that are too old. It refuses to start while a service is created, released or deleted. Start both programs again afterwards.
+`uv sync` renews the Python packages that both programs run with, for example after a security fix. `check` says what is behind. `update` saves a backup of the catalog, migrates it, compares every row that was there before, and builds only the worker images that are too old. It refuses to start while a service is created, released or deleted. Start both programs again afterwards.
 
 ## If a step stops
 
