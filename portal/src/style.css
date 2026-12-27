@@ -385,7 +385,7 @@ input::placeholder {
 input[type="range"] {
   flex: 1;
   height: 24px;
-  accent-color: var(--active);
+  accent-color: var(--accent);
 }
 .muted {
   color: var(--ink-2);
@@ -1909,7 +1909,7 @@ th small {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--active);
+  accent-color: var(--accent);
 }
 input[aria-invalid="true"] {
   border-color: var(--crit);
@@ -1998,21 +1998,17 @@ input[aria-invalid="true"] {
 .choices label + label {
   margin-top: -1px;
 }
-.choices label:first-of-type {
-}
-.choices label:last-of-type {
-}
 .choices label:has(:checked) {
   position: relative;
-  border-color: var(--active);
-  background: color-mix(in srgb, var(--active) 9%, transparent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
 .choices input {
   flex: none;
   width: 19px;
   height: 19px;
   margin: 2px 0 0;
-  accent-color: var(--active);
+  accent-color: var(--accent);
 }
 .choices strong {
   font-weight: 560;
