@@ -82,10 +82,17 @@ def test_a_kind_that_is_paid_by_use_has_no_price_of_its_own(client, headers, own
 def test_a_kind_that_this_version_does_not_know_has_no_price_at_all(client, headers, owner):  # noqa: F811
     accepted = ask(client, headers).json()
     call(owner, "begin_terraform", accepted["operation_id"], TEMPLATE, PLAN, SOURCE)
-    owner.execute(
-        "UPDATE catalog.services SET template='message-board' WHERE id=%s", (accepted["service_id"],)
-    )
-    assert costs(client, headers, accepted["service_id"])["monthly"] is None
+
+    def rename(template):
+        change = "UPDATE catalog.services SET template=%s WHERE id=%s"
+        owner.execute(change, (template, accepted["service_id"]))
+
+    rename("message-board")
+    try:
+        assert costs(client, headers, accepted["service_id"])["monthly"] is None
+    finally:
+        # The other tests share this catalog, and the operator's program refuses to guess a price.
+        rename("virtual-machine")
 
 
 def test_only_the_own_team_sees_it(client, headers, token, owner):  # noqa: F811
