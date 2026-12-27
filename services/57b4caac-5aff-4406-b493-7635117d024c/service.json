@@ -1,0 +1,32 @@
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "annotations": {
+      "idp.local/app-commit": "ce04e4c9bea415d3e95ec7856f50a712cb70f057",
+      "idp.local/app-source": "https://github.com/tejas-ae/idp-example-app",
+      "idp.local/generation": "1",
+      "idp.local/image-digest": "sha256:06021a21086a9ff7834000637efa49419a7ef47388e4f48a4aa4ede9eb99abf7",
+      "idp.local/operation-id": "e7803c5a-e330-4087-a5ca-b09b41d9ece3",
+      "idp.local/source-commit": "f39fb1e91c05d60715b79fcdd604dc7b371b667f"
+    },
+    "labels": {
+      "app.kubernetes.io/name": "svc-57b4caac5aff4406b4937635117d024c",
+      "idp.local/service-id": "57b4caac-5aff-4406-b493-7635117d024c"
+    },
+    "name": "svc-57b4caac5aff4406b4937635117d024c",
+    "namespace": "idp-apps"
+  },
+  "spec": {
+    "ports": [
+      {
+        "port": 8080,
+        "targetPort": "http"
+      }
+    ],
+    "selector": {
+      "app.kubernetes.io/name": "svc-57b4caac5aff4406b4937635117d024c",
+      "idp.local/service-id": "57b4caac-5aff-4406-b493-7635117d024c"
+    }
+  }
+}
