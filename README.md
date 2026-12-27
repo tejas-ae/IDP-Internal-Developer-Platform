@@ -48,7 +48,7 @@ cd IDP-Internal-Developer-Platform/portal
 npm ci --ignore-scripts --no-audit --no-fund && npm run dev
 ```
 
-You pay AWS and nobody else: about $7.83 a day for the platform and $24 a month for each web service.
+You pay AWS and nobody else: about $7.83 a day for the platform and $24 a month for each web service. The portal counts live [what every service costs](docs/SERVICE_REQUESTS.md#what-a-service-costs).
 
 ## How it works
 

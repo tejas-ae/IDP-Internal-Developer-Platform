@@ -2448,3 +2448,19 @@ The parts were built and tested a day earlier, with a real PostgreSQL and a simu
 - **The deletion of the app could not end.** The last look compares every older record in the catalog with what is there now. That was right as long as a deletion changed none of them. An app with a database is different: its user is locked, and its record says when. The test with a real catalog even had a comment that its service never used a database.
 
 **How is a "no" tested?** Twice. After the use had ended, the app could not find the name of the database any more. That alone says nothing about the door, so it tried the address as well. And the same question had been answered with a yes before.
+
+## See what every service costs
+
+Date: December 27, 2026, America/New_York.
+
+The portal named a price before a request, and nothing after it. Whoever forgot a test service learned about it from the bill.
+
+**Why not ask AWS?** Its numbers are about a day old, every question costs a cent, and a single service only shows up after a tag was switched on in the billing settings. The price of each kind is already in its template, and the catalog knows the times. Both together answer at once. It is an estimate, and the page says what is missing in it.
+
+**When does a service begin to cost something?** Not with its request. One of ours waited two hours for a login. The catalog also keeps the moment in which the work on AWS began, for every kind of service, and that one counts. The end is the proof of the removal and not the click on *Delete*, because the load balancer is paid for until it is gone.
+
+**Whose clock?** The API sends its own time with every answer, and the page counts on from there. The clock of a laptop can be wrong by hours, and here that would be dollars.
+
+**What is a zero?** A bucket has no price of its own, it is paid by use. A zero next to it would be a claim, so there are words instead of a number. A request that only ran in local development is not in the list at all, because nothing of it was ever on AWS. The API could not see that, so it may now read one more column.
+
+**What did a copy of the real catalog say?** The fifteen services from the tests on AWS have cost about $1.50 together. That is less than the platform itself costs in five hours.

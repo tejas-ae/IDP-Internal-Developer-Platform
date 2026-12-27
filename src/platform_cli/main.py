@@ -231,6 +231,12 @@ def list_services(limit: int = 50, offset: int = 0):
 
 
 @app.command()
+def spending():
+    """Show the monthly price of every service, since when it costs that, and until when."""
+    typer.echo(json.dumps(request("GET", "/v1/spending"), indent=2))
+
+
+@app.command()
 def release(
     service_id: UUID,
     source_commit: str = typer.Option(None, help="A full commit. Without it, the newest checked version"),

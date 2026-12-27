@@ -108,7 +108,7 @@ Three files are enough. The new kind then appears in the portal, the API and the
 | Field | Meaning |
 | --- | --- |
 | `title`, `summary`, `cost`, `removal` | What a developer reads before asking. Say what it costs while idle and what happens to the data |
-| `monthly` | Dollars a month that do not depend on the settings, 0 if there are none |
+| `monthly` | Dollars a month that do not depend on the settings, 0 if there are none. The budget of the watching program and [the costs in the portal](SERVICE_REQUESTS.md#what-a-service-costs) come from here |
 | `inputs` | The questions. A `choice` has fixed options, a `number` has a range, a `switch` is yes or no. Free text does not exist. Only an own app takes text, in one of [three fixed formats](../src/platform_core/templates.py), and never for Terraform. An option, or one unit of a number, can have a `monthly` price of its own |
 | `creates` | Every resource, by its Terraform address |
 | `reads` | Every data source |

@@ -50,7 +50,7 @@ Only one operation at a time changes the installation. If you create a database 
 
 Nothing is started before all of this is true, so a waiting request costs nothing. As long as nobody works on it, the developer can cancel it with the button next to its name.
 
-The monthly cost comes from the prices in each [template](../templates), for the size and disk that the developer chose. It is what the service costs while nobody uses it. Traffic, stored files and messages come on top. A service counts from its start until its removal is finished.
+The monthly cost comes from the prices in each [template](../templates), for the size and disk that the developer chose. It is what the service costs while nobody uses it. Traffic, stored files and messages come on top. A service counts from its start until its removal is finished. What that adds up to is [in the portal](#what-a-service-costs).
 
 ## What the developer sees
 
@@ -66,6 +66,20 @@ The monthly cost comes from the prices in each [template](../templates), for the
 | Going back | An earlier version is put online again, by itself or because somebody asked for it |
 | Taken back | This version was started and was not healthy, so the one from before came back. The reason is next to it |
 | Needs reconciliation | A step failed or its result is unclear. A person has to look |
+
+## What a service costs
+
+The page **Spending** lists what every service has cost this month and counts on, once a second. The same number is on the card of the service and next to its other facts. `idp spending` shows the prices and the times behind it.
+
+It is an estimate: the monthly price for the chosen size and disk, times how long the service exists. The time runs from the moment in which the work on AWS begins until the removal is proven. So a waiting request costs nothing, and a removal that takes half an hour is paid for.
+
+| Part of it | Not part of it |
+| --- | --- |
+| The load balancer of a web service with its two addresses | Traffic, stored files and messages |
+| Size and disk of a machine, size and storage of a database | The last snapshot of a deleted database, a few cents a month |
+| | The platform itself, about $7.83 a day. The page says so in a line of its own |
+
+AWS shows what was really spent about a day later. The bill is a little higher after short tests, because AWS rounds a load balancer up to full hours. To see it for each service, switch on the tag `ServiceId` as a cost allocation tag in the billing settings. Every resource already has it.
 
 ## If a step fails
 

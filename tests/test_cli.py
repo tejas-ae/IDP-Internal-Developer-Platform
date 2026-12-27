@@ -1,3 +1,4 @@
+import json
 import time
 from uuid import uuid4
 
@@ -308,3 +309,12 @@ def test_an_app_gets_a_database_or_none_but_never_by_accident(monkeypatch):
             {"name": "shop", "team": "demo-team", "template": "own-app", "database": database},
         )
     ]
+
+
+def test_the_costs_come_as_the_api_tells_them(monkeypatch):
+    answer = {"as_of": "2026-12-27T12:00:00+00:00", "items": [{"name": "orders", "monthly": 13.98}]}
+    sent = []
+    monkeypatch.setattr(main, "request", lambda *asked: sent.append(asked) or answer)
+    result = CliRunner().invoke(main.app, ["spending"])
+    assert result.exit_code == 0 and json.loads(result.output) == answer
+    assert sent == [("GET", "/v1/spending")]
