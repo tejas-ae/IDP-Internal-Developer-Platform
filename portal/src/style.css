@@ -506,7 +506,8 @@ main {
 .navigation {
   position: relative;
   display: flex;
-  gap: 24px;
+  gap: 21px;
+  white-space: nowrap;
 }
 .navigation-item {
   display: inline-flex;
@@ -2349,6 +2350,15 @@ kbd {
 }
 
 /* Smaller screens */
+@media (max-width: 1360px) {
+  .account-pill {
+    width: 42px;
+    padding: 0;
+  }
+  .account-pill span {
+    display: none;
+  }
+}
 @media (max-width: 1120px) {
   :root {
     --mark: 62px;
@@ -2366,18 +2376,11 @@ kbd {
   .navigation {
     gap: 18px;
   }
-  .account-pill {
-    width: 42px;
-    padding: 0;
-  }
-  .account-pill span {
-    display: none;
-  }
   .architecture-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1060px) {
   .top-new span {
     display: none;
   }
@@ -2385,6 +2388,14 @@ kbd {
     width: 42px;
     padding: 0;
   }
+  .topbar {
+    gap: 18px;
+  }
+  .navigation {
+    gap: 14px;
+  }
+}
+@media (max-width: 900px) {
   button.mobile-menu {
     display: inline-flex;
   }
