@@ -13,6 +13,7 @@ import httpx2
 import jwt
 import pytest
 from conftest import DEVELOPER, OUTSIDER, READER, ROOT
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
@@ -184,6 +185,22 @@ def test_a_token_opens_one_door_only(portal, token, agent_token, catalog_setting
         sign = {"Authorization": f"Bearer {agent_token(scope=BOTH + ' platform:write')}"}
         assert portal.get(path, headers=sign).status_code == 401
     assert rpc(portal, agent_token(scope="platform:propose")).status_code == 403
+
+
+def test_an_outage_of_the_sign_in_server_is_no_reason_to_sign_in_again(make, agent_token):
+    app = make()
+
+    class Away:
+        def verify(self, token):
+            raise HTTPException(503, "Identity provider keys are temporarily unavailable")
+
+    app.state.agent_tokens.verifier = Away()
+    with TestClient(app, base_url="http://127.0.0.1:58001") as client:
+        answer = rpc(client, agent_token())
+        assert answer.status_code == 503 and "www-authenticate" not in answer.headers
+        assert "temporarily unavailable" in answer.json()["detail"]
+        # Whoever brings no token is told where to get one, as always.
+        assert rpc(client).status_code == 401
 
 
 def test_a_page_in_the_browser_cannot_use_it(portal, agent_token):

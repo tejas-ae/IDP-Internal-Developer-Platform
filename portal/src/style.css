@@ -1984,6 +1984,13 @@ th small {
   border-top: 1px solid var(--line);
   color: var(--ink-2);
 }
+.agents-switch {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin: 12px 0 16px;
+  cursor: pointer;
+}
 .every-push {
   display: flex;
   gap: 14px;
@@ -1993,10 +2000,10 @@ th small {
   border-top: 1px solid var(--line);
   cursor: pointer;
 }
-.every-push:has(:disabled) {
+:is(.every-push, .agents-switch):has(:disabled) {
   cursor: default;
 }
-.every-push small {
+:is(.every-push, .agents-switch) small {
   display: block;
   max-width: 68ch;
   margin-top: 4px;

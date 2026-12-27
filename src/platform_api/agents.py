@@ -30,7 +30,9 @@ from mcp_types import ToolAnnotations
 from psycopg import Error as DatabaseError
 from psycopg_pool import PoolTimeout
 from pydantic import BaseModel, Field, StrictBool, StrictInt, StrictStr, ValidationError
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
+from starlette.responses import JSONResponse
 
 from platform_api.auth import TokenVerifier
 from platform_api.requests import CreateService, creation
@@ -282,7 +284,7 @@ def app_rules(root: Path) -> str:
 
 
 def agent_server(
-    settings, catalog, monitor, templates: dict, github, tokens=None, pace=None, newest=newest_commit
+    settings, catalog, monitor, templates: dict, github, tokens, pace=None, newest=newest_commit
 ) -> MCPServer:
     """The server for agents. It has no rights of its own: every answer is what the catalog gives this person."""
     pace, rules = pace or Pace(), app_rules(settings.root)
@@ -292,7 +294,7 @@ def agent_server(
         title="Internal Developer Platform",
         instructions=INSTRUCTIONS,
         version="1",
-        token_verifier=tokens or AgentTokens(settings),
+        token_verifier=tokens,
         auth=AuthSettings(
             issuer_url=settings.issuer,
             resource_server_url=settings.agent_url,
@@ -729,12 +731,34 @@ def agent_server(
     return server
 
 
-def agent_app(server: MCPServer, settings):
+class Door:
+    """Say in front of the door if nobody can check a token right now.
+
+    Behind it, that would look like a mistake of the platform, or like a token that is no good any more. Then the
+    agent would throw its sign-in away and send its person to a server that does not answer.
+    """
+
+    def __init__(self, app, tokens: AgentTokens, path: str):
+        self.app, self.tokens, self.path = app, tokens, path
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"].endswith(self.path):
+            kind, _, token = Headers(scope=scope).get("authorization", "").partition(" ")
+            if kind.lower() == "bearer" and token:
+                try:
+                    await self.tokens.verify_token(token)
+                except HTTPException as error:
+                    answer = JSONResponse({"detail": error.detail}, error.status_code)
+                    return await answer(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
+def agent_app(server: MCPServer, settings, tokens: AgentTokens):
     """The web application for the server above. Only pages of this machine or of its own address may call it."""
     own = settings.agent_url.removesuffix("/mcp")
     host = own.split("://", 1)[1]
     local = ["127.0.0.1:*", "localhost:*"] if own.startswith("http://") else []
-    return server.streamable_http_app(
+    app = server.streamable_http_app(
         stateless_http=True,
         json_response=True,
         max_request_body_size=64 * 1024,
@@ -743,3 +767,4 @@ def agent_app(server: MCPServer, settings):
             allowed_origins=[own, *(f"http://{one}" for one in local)],
         ),
     )
+    return Door(app, tokens, "/mcp")

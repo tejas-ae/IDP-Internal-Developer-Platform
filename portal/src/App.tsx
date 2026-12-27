@@ -2146,7 +2146,7 @@ function WorkspaceApp({
               {agents && (
                 <div>
                   <h3>Coding agents</h3>
-                  <label className="switch">
+                  <label className="switch agents-switch">
                     <input
                       type="checkbox"
                       role="switch"
@@ -2179,14 +2179,16 @@ function WorkspaceApp({
                     ))}
                   </dl>
                   {source && (
-                    <a
-                      className="link small"
-                      href={source + "/blob/main/docs/CODING_AGENTS.md"}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      How to connect it <ArrowUpRight size={13} />
-                    </a>
+                    <p className="small">
+                      <a
+                        className="link"
+                        href={source + "/blob/main/docs/CODING_AGENTS.md"}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        How to connect one <ArrowUpRight size={13} />
+                      </a>
+                    </p>
                   )}
                 </div>
               )}

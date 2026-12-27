@@ -21,7 +21,7 @@ from pydantic import (
     model_validator,
 )
 
-from platform_api.agents import agent_app, agent_server
+from platform_api.agents import AgentTokens, agent_app, agent_server
 from platform_api.auth import Principal, TokenVerifier
 from platform_api.health_monitor import HealthMonitor, configured_seconds
 from platform_api.report_artifacts import ReportArtifacts
@@ -129,8 +129,9 @@ def create_app(
     # Without a sign-in for agents there is no entrance for them. A recorded catalog never has one.
     agents = None
     if settings.agent_client_id and not aws_only:
+        agent_tokens = agent_tokens or AgentTokens(settings)
         agents = agent_server(settings, catalog, monitor, templates, github, agent_tokens, newest=newest)
-        agent_routes = agent_app(agents, settings)
+        agent_routes = agent_app(agents, settings, agent_tokens)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -168,6 +169,7 @@ def create_app(
 
     app = FastAPI(title="Internal Developer Platform", version="0.1.0", lifespan=lifespan)
     app.state.monitor = monitor
+    app.state.agent_tokens = agent_tokens
     bearer = HTTPBearer(auto_error=False)
 
     if aws_only:
