@@ -431,6 +431,33 @@ def web_service(request, folder, source, settings, catalog_identity, app):
     return address(result)
 
 
+def nothing_was_created(request):
+    """The first plan is the first step that reaches AWS. Without one, no part of the service can exist."""
+    plan_of_its_role = PRIVATE / "operator/identity" / request["service_id"] / "review.json"
+    return not plan_of_its_role.exists()
+
+
+def put_aside(request, folder, settings):
+    """Keep the records of an attempt that created nothing. After that the request waits like a new one."""
+    try:
+        lock = launch_lock(folder)
+    except Rejected:
+        raise NotYet(f"Another program is working on {request['name']} right now.") from None
+    with lock:
+        path, at = folder / "journal.json", f"{datetime.now(UTC):%Y%m%d-%H%M%S}"
+        journal = json.loads(path.read_text()) if path.exists() else {}
+        for container in journal.get("completion_runtime", {}).get("containers", []):
+            # The next attempt needs this name. If it is taken nevertheless, that attempt says so.
+            removal.docker("stop", container)
+            removal.docker("rename", container, f"{container}-stopped-{at}")
+        kept = PRIVATE / "stopped" / f"{request['service_id']}-{at}"
+        kept.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        folder.rename(kept)
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        wait_again(pool, request["operation_id"])
+    say(f"{name(request)}: nothing was created before it stopped. It begins again, {kept.name} is kept")
+
+
 def continue_creation(request, settings):
     """Finish the creation of a web service that stopped after its app was deployed.
 
@@ -955,11 +982,13 @@ def next_step(budget, kinds, only=None):
             f"and --budget allows ${budget:.0f}."
         )
     folder = FOLDER / request["service_id"]
-    # What was started is never started again. A person can only continue it.
+    # What was started is never started again. A person can only continue it, unless it created nothing.
     if folder.exists():
-        if only is not None and request["template"] in WEB:
+        if only is None or request["template"] not in WEB:
+            raise Stopped(f"{request['name']} was started before. Look into {folder.relative_to(ROOT)}")
+        if not nothing_was_created(request):
             return continue_creation(request, settings)
-        raise Stopped(f"{request['name']} was started before. Look into {folder.relative_to(ROOT)}")
+        put_aside(request, folder, settings)
     source, app = None, {}
     if request["template"] in WEB:
         source = ready()

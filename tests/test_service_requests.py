@@ -134,7 +134,14 @@ def command(monkeypatch, tmp_path, catalog_settings, owner):
 
     session = module.PortalSession
     snapshot = {"publication": {"candidate_commit": "c" * 40}, "image_digest": world.digest}
-    monkeypatch.setattr(session, "start", step("start"))
+
+    def planned(self):
+        # The real step plans the role of the service first. From then on something may exist.
+        review = tmp_path / "operator/identity" / self.sid / "review.json"
+        review.parent.mkdir(parents=True)
+        review.write_text("{}")
+
+    monkeypatch.setattr(session, "start", step("start", planned))
     monkeypatch.setattr(session, "publish", step("publish", (snapshot, {"run_id": 1})))
 
     def submitted(self, *_):
@@ -259,6 +266,8 @@ def test_a_step_that_fails_ends_the_work_and_is_never_repeated(command, ask, ope
     # The watch leaves it to a person.
     assert command.module.next_step(LARGE, WEB) == "Nothing is waiting."
     assert command.steps == ORDER[: ORDER.index(step) + 1]
+    if step == "start":
+        return
     if step in BEFORE:
         # A second run could build or create something twice.
         with pytest.raises(command.module.Stopped, match="before its app was deployed.*Look into"):
@@ -272,6 +281,41 @@ def test_a_step_that_fails_ends_the_work_and_is_never_repeated(command, ask, ope
     assert json.loads((folder / "journal.json").read_text())["create_verified"] is True
     with pytest.raises(command.module.NotYet, match="was created already"):
         command.module.next_step(LARGE, WEB, asked["name"])
+
+
+def test_a_creation_that_stopped_before_its_first_plan_begins_again(command, ask, operation):
+    """Docker was not running, or the login had ended. Nothing exists, so a person can start over."""
+    asked, command.fail = ask("orders"), "start"
+    with pytest.raises(command.module.Stopped):
+        command.module.next_step(LARGE, WEB)
+    folder, command.fail = command.folder / asked["service_id"], None
+    journal = json.loads((folder / "journal.json").read_text())
+    journal["completion_runtime"] = {"containers": ["server"]}
+    (folder / "journal.json").write_text(json.dumps(journal))
+    with command.module.launch_lock(folder), pytest.raises(command.module.NotYet, match="Another program"):
+        command.module.next_step(LARGE, WEB, asked["name"])
+    # On its own the watch does not try again.
+    assert command.module.next_step(LARGE, WEB) == "Nothing is waiting."
+    command.steps.clear()
+    assert "finished after" in command.module.next_step(LARGE, WEB, asked["name"])
+    assert command.steps == ORDER and operation(asked)["execution_step"] == "preparing"
+    [kept] = (command.module.PRIVATE / "stopped").iterdir()
+    assert kept.name.startswith(asked["service_id"])
+    assert "simulated_start" in (kept / "failure.log").read_text()
+    assert command.docker == [("stop", "server"), ("rename", "server", "server-stopped-" + kept.name[37:])]
+
+
+def test_a_creation_with_a_plan_never_begins_again(command, ask):
+    asked, command.fail = ask("orders"), "start"
+    with pytest.raises(command.module.Stopped):
+        command.module.next_step(LARGE, WEB)
+    review = command.module.PRIVATE / "operator/identity" / asked["service_id"] / "review.json"
+    review.parent.mkdir(parents=True)
+    review.write_text("{}")
+    command.fail = None
+    with pytest.raises(command.module.Stopped, match="before its app was deployed.*Look into"):
+        command.module.next_step(LARGE, WEB, asked["name"])
+    assert command.steps == ["start"] and command.docker == []
 
 
 def test_another_image_than_the_built_one_is_not_accepted(command, ask, monkeypatch):

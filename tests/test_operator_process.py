@@ -265,6 +265,7 @@ def test_existing_operator_lock_prevents_a_competing_apply_before_selection(tmp_
     import platform_core.operator_terraform as operator
 
     monkeypatch.setattr(foundation, "PRIVATE", tmp_path)
+    monkeypatch.setattr(foundation, "PATIENCE", 0)
     monkeypatch.setattr(operator, "paths", lambda *args: pytest.fail("competing apply entered selection"))
     with foundation.operation_lock():
         with pytest.raises(RuntimeError, match="Another foundation operation"):

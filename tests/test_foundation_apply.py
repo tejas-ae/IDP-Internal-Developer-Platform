@@ -12,12 +12,30 @@ from platform_core import cloud_foundation as foundation
 
 def test_competing_operator_does_not_enter_running_operation(tmp_path, monkeypatch):
     monkeypatch.setattr(foundation, "PRIVATE", tmp_path)
+    monkeypatch.setattr(foundation, "PATIENCE", 0)
     with foundation.operation_lock():
         with pytest.raises(RuntimeError, match="Another foundation operation"):
             with foundation.operation_lock():
                 pytest.fail("A second operator entered the protected operation.")
     with foundation.operation_lock():
         pass
+
+
+def test_the_next_operator_waits_until_the_running_operation_is_finished(tmp_path, monkeypatch, capsys):
+    """An app that somebody asked for while a database was created stopped here, and nobody could go on."""
+    monkeypatch.setattr(foundation, "PRIVATE", tmp_path)
+    first, waited = foundation.operation_lock(), []
+    first.__enter__()
+
+    def pause(seconds):
+        waited.append(seconds)
+        if len(waited) == 3:
+            first.__exit__(None, None, None)
+
+    monkeypatch.setattr(foundation.time, "sleep", pause)
+    with foundation.operation_lock():
+        assert len(waited) == 3
+    assert capsys.readouterr().err.count("Waiting until another operation is finished") == 1
 
 
 def test_cli_injection_is_removed_from_apply_environment(tmp_path, monkeypatch):

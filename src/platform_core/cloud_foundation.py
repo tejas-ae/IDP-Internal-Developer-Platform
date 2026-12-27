@@ -9,6 +9,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from contextlib import contextmanager
@@ -19,21 +20,39 @@ from pathlib import Path
 from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, run, write_private
 from platform_core.local_environment import state_backups
 
+# How long an operation waits for the one before it. The longest one, a database, takes about ten minutes.
+PATIENCE = 20 * 60
+
 
 @contextmanager
 def operation_lock():
+    """One operation at a time in this installation, whoever starts it. The next one waits for its turn.
+
+    It has not read, planned or changed anything before that, so nothing it knows gets old while it waits.
+    """
     PRIVATE.mkdir(parents=True, exist_ok=True, mode=0o700)
     descriptor = os.open(PRIVATE / "foundation-operation.lock", os.O_RDWR | os.O_CREAT, 0o600)
     try:
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise RuntimeError(
-                "Another foundation operation is running; reconnect instead of competing."
-            ) from None
+        take_turn(descriptor)
         yield
     finally:
         os.close(descriptor)
+
+
+def take_turn(descriptor):
+    until, said = time.monotonic() + PATIENCE, False
+    while True:
+        try:
+            return fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if time.monotonic() >= until:
+                raise RuntimeError(
+                    "Another foundation operation is running; reconnect instead of competing."
+                ) from None
+        if not said:
+            print("Waiting until another operation is finished", file=sys.stderr, flush=True)
+            said = True
+        time.sleep(1)
 
 
 def serialized(function):

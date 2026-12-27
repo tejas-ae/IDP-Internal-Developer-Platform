@@ -40,11 +40,13 @@ caffeinate -is .venv/bin/python scripts/service_requests.py watch --budget 100 \
 
 | Condition | If it is not |
 | --- | --- |
-| There is a valid AWS login. It ends after about 12 hours | The request waits. Sign in again |
+| There is a valid AWS login. It lasts at least 12 hours | The request waits. Sign in again |
 | All services together stay within `--budget`, $75 a month by default. That is enough for three web services | The request waits. A smaller one may pass it |
 | Its kind is in `--kinds`, or a person names the request with `create` | The request waits for a person |
 | For a web service: the checkout is at the head of `main`, and that commit passed **Verify platform** | The request waits. The image is built from exactly this commit |
 | For an own app: its newest commit was built and answered in a test run | The request waits for the next commit, and the portal shows the reason |
+
+Only one operation at a time changes the installation. If you create a database by hand while a developer asks for an app, the app waits for its turn, up to 20 minutes, and the log says so.
 
 Nothing is started before all of this is true, so a waiting request costs nothing. As long as nobody works on it, the developer can cancel it with the button next to its name.
 
@@ -69,7 +71,7 @@ The monthly cost comes from the prices in each [template](../templates), for the
 
 The request stops, and the watch goes on with the others. It removes nothing and never repeats a step on its own, since a second attempt could build on half a result. The private folder `.local/cloud/services/<id>` holds `failure.log` with the reason, and for a web service its journal.
 
-A web service whose app was already deployed can be continued, for example if AWS took too long to start the load balancer: read the log, then run `service_requests.py create NAME`. Every step looks first at what is there. If it stopped earlier, a second run could build or create something twice, so the command refuses and names the folder with the records.
+A web service whose app was already deployed can be continued, for example if AWS took too long to start the load balancer: read the log, then run `service_requests.py create NAME`. Every step looks first at what is there. If it stopped earlier, a second run could build or create something twice, so the command refuses and names the folder with the records. There is one exception. A request that stopped before its first plan has created nothing, for example because Docker was not running. The same command then keeps the old records in `.local/cloud/stopped` and begins again.
 
 A Terraform kind can continue from there: read the log, then use [`plan` and `apply`](SERVICE_TEMPLATES.md#carry-it-out) of the template command. The new plan contains only what is missing.
 
