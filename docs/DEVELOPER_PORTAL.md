@@ -79,6 +79,8 @@ Inspection on October 16 confirms these routes in `src/platform_api/app.py` and 
 | `GET /v1/services/{id}/operations?limit=&before_generation=` | Newest-first team-scoped operation snapshots, bounded generation cursor and explicit observation/coverage. |
 | `GET /v1/operations/{id}/evidence` | Allowlisted catalog timestamps and validated references; executor source links are fixed to the platform repository. No raw worker results or arbitrary artifact URLs. |
 | `GET /v1/templates` | The kinds of services that can be requested. The portal builds its form from this list. An older API without it still offers the web service. |
+| `GET /v1/proposals`, `POST /v1/proposals/{id}/confirm`, `POST /v1/proposals/{id}/decline` | What [coding agents](CODING_AGENTS.md) have proposed, with its price. A yes carries the checksum of what the person has read, and exactly that becomes a request. Only the sign-in of the portal can decide. |
+| `GET /v1/agents`, `PUT /v1/agents` | Where agents connect, and the switch with which a person stops all of theirs. |
 | `GET /v1/spending` | The monthly price of every service of the user's teams, since when it costs that and until when, with the time of the API. The portal multiplies. It is [an estimate, not the bill](SERVICE_REQUESTS.md#what-a-service-costs). |
 | `PUT /v1/archive` | The IDs of up to 100 deleted or cancelled services, and whether they go into the archive or come back: all of them or none. It only changes the lists, and repeating it changes nothing. |
 | `POST /v1/services` | One of those templates with checked settings, the `dev` environment, real team/name validation and `Idempotency-Key`. No unsupported template options. |

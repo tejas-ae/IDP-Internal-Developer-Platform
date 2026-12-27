@@ -24,6 +24,7 @@ Every platform team connects the same parts again: sign-in, templates, Terraform
 | Team | What it gets |
 | --- | --- |
 | **Developers** | One form for [six kinds of services](docs/SERVICE_TEMPLATES.md): a web service, [their own app from GitHub](docs/OWN_APPS.md), a machine, a database, a bucket, a queue. Every push can go online by itself, and a broken version goes back by itself. An app gets [a database of its own](docs/OWN_APPS.md#use-a-database) with one choice, and nobody copies a password |
+| **Coding agents** | [A door of their own](docs/CODING_AGENTS.md) through the Model Context Protocol. An agent may ask for everything and decide nothing: a person confirms exactly what it has proposed, and only a separate check can call it done |
 | **Platform** | Reviewed Terraform instead of tickets. A new kind of service is a folder with a form, a Terraform file and a list of what it may create |
 | **Security** | A separate, short-lived identity for each step and no stored cloud keys. Only the exact plan that was checked is applied |
 | **Operations** | Every step is on record. Work survives a killed program and is never repeated blindly. *Deleted* means that a separate search found nothing left |

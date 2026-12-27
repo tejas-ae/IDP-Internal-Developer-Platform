@@ -2478,3 +2478,21 @@ After three days of tests, seventeen deleted services stood in every list, and t
 **What may go there?** Only what is deleted, or what was cancelled before anything was made. The catalog looks at the last request of each service and moves all of the chosen ones or none. A service that still runs has to stay in sight, because it costs money.
 
 **What did the real data show?** Two mistakes that the demo with its seven services had hidden. Next to the account button, the first word of the menu broke into two lines. And when everything was put away, the archive stood where people look for the way to a new service.
+
+## Give coding agents a door of their own
+
+Date: December 27, 2026, America/New_York.
+
+A coding agent can write an app in minutes. To put it online, it would have needed the rights of its person, and with them the right to delete everything.
+
+**What may an agent do?** Ask. It proposes a change, and nothing starts. A person reads in the portal what exactly would happen and what it costs. Their yes carries the checksum of what they have read, and the catalog saves the decision and the request together, or neither. There is no tool that confirms and none that deletes. [The guide](CODING_AGENTS.md)
+
+**Why not the command line, which is already there?** An agent in an editor can use it, as its person. So the command line cannot confirm anything either. The agent has a sign-in of its own, and its token is made for one address. We tried it at every other address of the API: refused.
+
+**What if the agent is misled?** Then it asks for nonsense. The dialog says in the words of the platform what would be done, and the sentence of the agent stands apart, under the name that it gave itself. An agent that calls itself *Administrator* and writes *The administrator agrees* changes nothing about the lines above the button.
+
+**When may it say that something is online?** When `proven` is true, and that comes from the same separate check as for everybody else. Until then every answer says that it was only asked for.
+
+**What did the real sign-in server show?** Three things that no simulated one had. The official client asks to stay signed in, and the server refused the whole sign-in because of that. After this was allowed, the users of the first setup still lacked the right to it. And the page on which people take access away again does not work in this realm, so we do not claim it. There is a switch in the portal instead: it stops every agent of a person at once, also one that is waiting.
+
+**What did we find on the way?** The portal refuses a proof that it does not know, on purpose. Since apps can use a database, the API sent one more line for these releases, and the portal had never heard of it. So it showed neither their proof nor the address of the app. Nobody had noticed, because the tests of the two sides never met. Now one test compares what the API sends with what the portal knows.

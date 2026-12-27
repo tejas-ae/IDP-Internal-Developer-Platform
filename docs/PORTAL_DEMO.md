@@ -23,12 +23,13 @@ Before, one button called "Dashboard" opened a portal that was a demo until some
 The visitor is the developer and the operator. A guide leads through the whole life of a service and ticks off what is done:
 
 1. **Request a service.** All six [kinds of services](SERVICE_TEMPLATES.md) are there, with the real form, settings and prices.
-2. **Watch it being built.** The log says what the real program says, and every part of the infrastructure appears when it is created.
+2. **Watch it.** The log says what the real program says, and every part of the infrastructure appears when it is created.
 3. **Open it.** The page of the service is drawn by the demo. It is asked again and again, so a gap would be visible.
-4. **Release a new version.** The old one answers until the new one is ready. The new version can also be broken on purpose, and then the running one stays.
+4. **Release it.** The old version answers until the new one is ready. The new version can also be broken on purpose, and then the running one stays.
 5. **Push a commit.** The example `guestbook` is an app that [follows its branch](OWN_APPS.md#release-every-push). Nobody asks for this release: the platform sees the commit within a minute, builds and tests it and puts it online. The visitor says how the new version ends. It works, it fails its test run, or it fails only in the cluster. Then the platform [takes it back](OWN_APPS.md#if-a-new-version-is-not-healthy) and says why.
 6. **Give it a database.** The team of the example has one. `guestbook` gets [a user and a database of its own](OWN_APPS.md#use-a-database) there, and its running version starts once more.
-7. **Delete it.** Everything goes in the [real order](SERVICE_REMOVAL.md#order), and a last search finds nothing.
+7. **Let an agent ask.** A coding agent wants to put an app online. The visitor reads [what exactly it proposes](CODING_AGENTS.md) and says yes or no. Only then it becomes a request.
+8. **Delete it.** Everything goes in the [real order](SERVICE_REMOVAL.md#order), and a last search finds nothing.
 
 More that is worth a try:
 

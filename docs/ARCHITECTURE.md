@@ -65,7 +65,7 @@ The release experiment reused the service identity and infrastructure. Its repor
 
 ### Identity and trust boundaries
 
-Each integration uses an identity scoped to its responsibility. The portal and CLI authenticate separately, and the API checks team membership before accepting requests.
+Each integration uses an identity scoped to its responsibility. The portal and CLI authenticate separately, and the API checks team membership before accepting requests. Coding agents have [a door and a sign-in of their own](CODING_AGENTS.md): their tokens are made for one address, carry no right to change anything, and the rest of the API refuses them.
 
 ```mermaid
 flowchart TB
