@@ -318,3 +318,21 @@ def test_the_costs_come_as_the_api_tells_them(monkeypatch):
     result = CliRunner().invoke(main.app, ["spending"])
     assert result.exit_code == 0 and json.loads(result.output) == answer
     assert sent == [("GET", "/v1/spending")]
+
+
+def test_the_archive_is_a_list_of_its_own(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        main, "request", lambda method, path, **more: sent.append((method, path, more)) or {"moved": 2}
+    )
+    runner, one, two = CliRunner(), str(uuid4()), str(uuid4())
+    for command in (["list"], ["list", "--archived"], ["archive", one, two], ["archive", one, "--back"]):
+        assert runner.invoke(main.app, command).exit_code == 0
+    page = {"limit": 50, "offset": 0}
+    assert sent == [
+        ("GET", "/v1/services", {"params": page}),
+        ("GET", "/v1/services", {"params": page | {"archived": True}}),
+        ("PUT", "/v1/archive", {"json": {"services": [one, two], "archived": True}}),
+        ("PUT", "/v1/archive", {"json": {"services": [one], "archived": False}}),
+    ]
+    assert runner.invoke(main.app, ["archive"]).exit_code == 2

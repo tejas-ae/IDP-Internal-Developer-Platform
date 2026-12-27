@@ -224,10 +224,23 @@ def create(
 
 
 @app.command("list")
-def list_services(limit: int = 50, offset: int = 0):
-    typer.echo(
-        json.dumps(request("GET", "/v1/services", params={"limit": limit, "offset": offset}), indent=2)
-    )
+def list_services(
+    limit: int = 50,
+    offset: int = 0,
+    archived: bool = typer.Option(False, "--archived", help="Show only what is in the archive"),
+):
+    query = {"limit": limit, "offset": offset} | ({"archived": True} if archived else {})
+    typer.echo(json.dumps(request("GET", "/v1/services", params=query), indent=2))
+
+
+@app.command()
+def archive(
+    service_ids: list[UUID],
+    back: bool = typer.Option(False, "--back", help="Bring them back into the list"),
+):
+    """Take deleted services out of the list. Nothing of them is erased."""
+    chosen = {"services": [str(service) for service in service_ids], "archived": not back}
+    typer.echo(json.dumps(request("PUT", "/v1/archive", json=chosen), indent=2))
 
 
 @app.command()

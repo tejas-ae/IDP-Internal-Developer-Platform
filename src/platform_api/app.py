@@ -83,6 +83,13 @@ class EveryPush(BaseModel):
     enabled: StrictBool
 
 
+class Archive(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    services: list[UUID] = Field(min_length=1, max_length=100)
+    # Into the archive, or out of it again.
+    archived: StrictBool
+
+
 def create_app(
     settings: Settings | None = None,
     verifier: TokenVerifier | None = None,
@@ -357,9 +364,17 @@ def create_app(
         user: Annotated[Principal, Depends(reader)],
         limit: Annotated[int, Query(ge=1, le=100)] = 50,
         offset: Annotated[int, Query(ge=0)] = 0,
+        archived: bool = False,
     ):
-        found = catalog.services(user.issuer, user.subject, limit, offset)
+        found = catalog.services(user.issuer, user.subject, limit, offset, archived)
         return [{**row, "health_check": monitor.state(row["id"])} for row in found]
+
+    @app.put("/v1/archive")
+    def archive(request: Archive, user: Annotated[Principal, Depends(writer)]):
+        """Take deleted services out of the lists, or bring them back. Nothing of them is erased."""
+        moved = catalog.archive(user.issuer, user.subject, request.services, request.archived)
+        event("api", "archive_changed", archived=request.archived, services=moved)
+        return {"archived": request.archived, "moved": moved}
 
     @app.get("/v1/spending")
     def spending(user: Annotated[Principal, Depends(reader)]):

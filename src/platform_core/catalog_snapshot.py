@@ -15,6 +15,7 @@ NEW_TABLES = frozenset(
         "app_builds",
         "automatic_releases",
         "app_databases",
+        "archived_services",
     }
 )
 

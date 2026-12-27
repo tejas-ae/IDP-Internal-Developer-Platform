@@ -78,6 +78,7 @@ CONFLICTS = {
     "SERVICE_CHANGE_PROFILE_UNSUPPORTED": "This kind of service does not support that change",
     "DATABASE_NOT_AVAILABLE": "Choose a PostgreSQL database of the same team that is ready",
     "DATABASE_UNCHANGED": "This is what the app uses already",
+    "SERVICE_STILL_EXISTS": "Only a deleted or cancelled service can go into the archive",
     "VERSION_NOT_AVAILABLE": "Only a version that was online before and is not online now can come back",
     "GIT_WRITER_UNRESOLVED": "Reconcile the pending Git write before changing the service",
     "APPLICATION_WRITER_UNRESOLVED": "Reconcile the pending Application write before changing the service",
@@ -249,7 +250,17 @@ class Catalog:
                 (issuer, subject, service_id, enabled),
             ).fetchone()["saved"]
 
-    def services(self, issuer: str, subject: str, limit: int, offset: int) -> list[dict]:
+    def archive(self, issuer: str, subject: str, services: list[UUID], archived: bool) -> int:
+        """Take deleted services out of the lists, or bring them back. The answer is how many were moved."""
+        with explained(), self.pool.connection() as connection:
+            return connection.execute(
+                "SELECT catalog.archive_services(%s,%s,%s,%s) AS moved", (issuer, subject, services, archived)
+            ).fetchone()["moved"]
+
+    def services(
+        self, issuer: str, subject: str, limit: int, offset: int, archived: bool = False
+    ) -> list[dict]:
+        """The services of the user's teams without those in the archive, or only those."""
         with self.pool.connection() as connection:
             rows = connection.execute(
                 f"""SELECT s.id, t.slug AS team, s.name, s.template, s.environment,
@@ -264,15 +275,16 @@ class Catalog:
                           CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                WHEN b.dispatch_state = 'held' THEN 'held'
                                WHEN b.delivered_at IS NOT NULL THEN 'delivered'
-                               ELSE 'pending' END AS operation_delivery
+                               ELSE 'pending' END AS operation_delivery, a.archived_at
                    FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id
                    JOIN catalog.memberships m ON m.team_id = s.team_id
                    LEFT JOIN catalog.operations o ON o.service_id = s.id AND o.generation = s.generation
                    LEFT JOIN catalog.outbox b ON b.operation_id = o.id
+                   LEFT JOIN catalog.archived_services a ON a.service_id = s.id
                    {LAST_BUILD}
-                   WHERE m.issuer = %s AND m.subject = %s
+                   WHERE m.issuer = %s AND m.subject = %s AND (a.service_id IS NOT NULL) = %s
                    ORDER BY s.created_at, s.id LIMIT %s OFFSET %s""",
-                (issuer, subject, limit, offset),
+                (issuer, subject, archived, limit, offset),
             ).fetchall()
         for row in rows:
             # The list says which steps are recorded. The result itself belongs to the single request.
@@ -300,10 +312,11 @@ class Catalog:
                           build.passed AS operation_tested, o.id AS operation_id, o.kind AS operation_kind,
                           o.request->>'trigger' AS operation_trigger,
                           o.request->>'version_of' AS operation_version_of,
-                          o.state AS operation_state, o.execution_step AS operation_step
+                          o.state AS operation_state, o.execution_step AS operation_step, a.archived_at
                    FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id
                    JOIN catalog.memberships m ON m.team_id = s.team_id
                    JOIN catalog.operations o ON o.service_id = s.id AND o.generation = s.generation
+                   LEFT JOIN catalog.archived_services a ON a.service_id = s.id
                    {LAST_BUILD}
                    WHERE s.id = %s AND m.issuer = %s AND m.subject = %s""",
                 (service_id, issuer, subject),
