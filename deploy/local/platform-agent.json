@@ -1,0 +1,43 @@
+{
+  "clientId": "platform-agent",
+  "name": "Coding agent",
+  "description": "Sees what you may see, and proposes changes. You decide in the portal.",
+  "enabled": true,
+  "protocol": "openid-connect",
+  "publicClient": true,
+  "standardFlowEnabled": true,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "serviceAccountsEnabled": false,
+  "consentRequired": true,
+  "redirectUris": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "webOrigins": [],
+  "attributes": {
+    "pkce.code.challenge.method": "S256",
+    "display.on.consent.screen": "false"
+  },
+  "protocolMappers": [
+    {
+      "name": "agent audience",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "config": {
+        "included.custom.audience": "http://127.0.0.1:58001/mcp",
+        "access.token.claim": "true",
+        "id.token.claim": "false"
+      }
+    }
+  ],
+  "defaultClientScopes": [
+    "basic"
+  ],
+  "optionalClientScopes": [
+    "platform:read",
+    "platform:propose",
+    "offline_access"
+  ],
+  "fullScopeAllowed": false
+}

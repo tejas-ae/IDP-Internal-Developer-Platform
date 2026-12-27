@@ -6,6 +6,9 @@
   "resetPasswordAllowed": false,
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 600,
+  "offlineSessionIdleTimeout": 604800,
+  "offlineSessionMaxLifespanEnabled": true,
+  "offlineSessionMaxLifespan": 2592000,
   "clients": [
     {
       "clientId": "platform-cli",
@@ -28,13 +31,14 @@
     }
   ],
   "clientScopes": [
-    {"name": "basic", "protocol": "openid-connect", "attributes": {"include.in.token.scope": "false"}, "protocolMappers": [{"name": "subject", "protocol": "openid-connect", "protocolMapper": "oidc-sub-mapper", "config": {"access.token.claim": "true", "id.token.claim": "true"}}]},
-    {"name": "platform:read", "protocol": "openid-connect", "attributes": {"include.in.token.scope": "true"}},
+    {"name": "basic", "protocol": "openid-connect", "attributes": {"include.in.token.scope": "false", "display.on.consent.screen": "false"}, "protocolMappers": [{"name": "subject", "protocol": "openid-connect", "protocolMapper": "oidc-sub-mapper", "config": {"access.token.claim": "true", "id.token.claim": "true"}}]},
+    {"name": "platform:read", "protocol": "openid-connect", "attributes": {"include.in.token.scope": "true", "display.on.consent.screen": "true", "consent.screen.text": "See the services of your teams, their health and what they cost"}},
+    {"name": "platform:propose", "protocol": "openid-connect", "attributes": {"include.in.token.scope": "true", "display.on.consent.screen": "true", "consent.screen.text": "Propose changes. Nothing happens before you confirm it in the portal"}},
     {"name": "platform:write", "protocol": "openid-connect", "attributes": {"include.in.token.scope": "true"}}
   ],
   "users": [
-    {"id": "a7912dd0-4c7d-4261-b61a-d31d737eb29d", "username": "developer", "enabled": true, "emailVerified": true, "email": "developer@example.test", "firstName": "Local", "lastName": "Developer"},
-    {"id": "3dc8fd79-3502-447e-9d8b-931bf6eceb63", "username": "outsider", "enabled": true, "emailVerified": true, "email": "outsider@example.test", "firstName": "Local", "lastName": "Outsider"},
-    {"id": "280b7669-83c4-440d-8daa-c3f88f3f6f99", "username": "reader", "enabled": true, "emailVerified": true, "email": "reader@example.test", "firstName": "Local", "lastName": "Reader"}
+    {"id": "a7912dd0-4c7d-4261-b61a-d31d737eb29d", "username": "developer", "enabled": true, "emailVerified": true, "email": "developer@example.test", "firstName": "Local", "lastName": "Developer", "realmRoles": ["offline_access"]},
+    {"id": "3dc8fd79-3502-447e-9d8b-931bf6eceb63", "username": "outsider", "enabled": true, "emailVerified": true, "email": "outsider@example.test", "firstName": "Local", "lastName": "Outsider", "realmRoles": ["offline_access"]},
+    {"id": "280b7669-83c4-440d-8daa-c3f88f3f6f99", "username": "reader", "enabled": true, "emailVerified": true, "email": "reader@example.test", "firstName": "Local", "lastName": "Reader", "realmRoles": ["offline_access"]}
   ]
 }
