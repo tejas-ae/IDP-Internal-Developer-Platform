@@ -50,7 +50,7 @@ describe("Asking the API", () => {
     expect(headers).not.toHaveProperty("Idempotency-Key");
   });
   it("reads the archive to its end, and the list without it", async () => {
-    const row = demoServices[0];
+    const row = { ...demoServices[0], archived_at: "2026-12-27T17:00:00Z" };
     const full = Array.from({ length: 100 }, () => row);
     const fetched = answers(full, [row], [row]);
     expect(await apiFor("local").archived(signal)).toHaveLength(101);
@@ -60,6 +60,10 @@ describe("Asking the API", () => {
       "/api/v1/services?archived=true&limit=100&offset=100",
       "/api/v1/services?limit=50&offset=0",
     ]);
+  });
+  it("does not take the list of an older API for the archive", async () => {
+    answers(demoServices);
+    expect(await apiFor("local").archived(signal)).toEqual([]);
   });
   it("says why something cannot be moved", async () => {
     const detail =

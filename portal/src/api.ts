@@ -125,7 +125,8 @@ export function apiFor(workspace: Workspace) {
           signal,
         );
         if (!Array.isArray(data)) throw Error("Unsupported service list");
-        all.push(...data.map(normalizeService));
+        // An API that does not know the archive yet answers with the whole list.
+        all.push(...data.filter((x) => x?.archived_at).map(normalizeService));
         if (data.length < 100) break;
       }
       return all;

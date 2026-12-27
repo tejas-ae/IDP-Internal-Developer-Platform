@@ -576,6 +576,7 @@ function WorkspaceApp({
         latestController.current?.abort();
         setConnected(false);
         setServices([]);
+        setArchive(null);
         setOperations([]);
         setTeams([]);
         setSelected("");
