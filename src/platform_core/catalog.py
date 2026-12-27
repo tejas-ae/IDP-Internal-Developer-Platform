@@ -23,6 +23,11 @@ LAST_BUILD = """LEFT JOIN LATERAL (SELECT a.app_commit, a.reason, a.reason IS NU
 STARTED_BY = """o.request->>'trigger' AS trigger, o.request->>'version_of' AS version_of,
     o.request->>'because' AS because,
     (SELECT p.agent FROM catalog.proposals p WHERE p.operation_id = o.id) AS proposed_by"""
+# What the program that takes requests says about one that waits. After `good_until`, nobody is looking any more.
+# NULL if no such program has ever run here, as in local development. Then nobody knows, and nobody says so.
+WAITS = """CASE WHEN o.state = 'accepted' AND o.execution_step = 'accepted' THEN (SELECT jsonb_build_object(
+        'by_itself', s.template = ANY (w.kinds), 'because', w.waits->>(o.id::text),
+        'watched', w.good_until > clock_timestamp(), 'looked_at', w.looked_at) FROM catalog.watch w) END AS waits"""
 # The database that an app uses, and the apps that use a database. NULL for every other kind of service.
 DATABASE = """CASE WHEN s.template = 'own-app' THEN (SELECT jsonb_build_object('id', d.id, 'name', d.name)
         FROM catalog.services d WHERE d.id::text = (SELECT c.request->>'database' FROM catalog.operations c
@@ -451,6 +456,17 @@ class Catalog:
         with self.pool.connection() as connection:
             return connection.execute(PAID, (issuer, subject)).fetchall()
 
+    def starts(self, kinds) -> dict[str, str | None]:
+        """How a request for each kind starts here: `by itself`, `by hand`, or `not now` while nobody is looking."""
+        with self.pool.connection() as connection:
+            row = connection.execute(
+                "SELECT kinds, good_until > clock_timestamp() AS watched FROM catalog.watch"
+            ).fetchone()
+        if row is None:
+            return dict.fromkeys(kinds)
+        soon = "by itself" if row["watched"] else "not now"
+        return {kind: soon if kind in row["kinds"] else "by hand" for kind in kinds}
+
     def service(self, issuer: str, subject: str, service_id: UUID) -> dict:
         with self.pool.connection() as connection:
             row = connection.execute(
@@ -480,7 +496,8 @@ class Catalog:
                 f"""SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                           o.finished_at, o.result, o.workflow_id, o.workflow_run_id,
                           o.execution_step, b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                          b.dispatch_state, {VERSION}, {SOURCE}, {STARTED_BY}, {CHOICE}, build.reason AS build_error,
+                          b.dispatch_state, {VERSION}, {SOURCE}, {STARTED_BY}, {CHOICE}, {WAITS},
+                          build.reason AS build_error,
                           build.passed AS tested,
                           CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                WHEN b.dispatch_state = 'held' THEN 'held'
@@ -511,7 +528,8 @@ class Catalog:
                      SELECT o.id, o.service_id, o.kind, o.generation, o.state, o.accepted_at,
                             o.finished_at, o.workflow_id, o.workflow_run_id, o.execution_step,
                             b.attempts AS delivery_attempts, b.last_error_code AS delivery_error,
-                            b.dispatch_state, o.result, {VERSION}, {STARTED_BY}, {CHOICE}, build.reason AS build_error,
+                            b.dispatch_state, o.result, {VERSION}, {STARTED_BY}, {CHOICE}, {WAITS},
+                            build.reason AS build_error,
                             build.passed AS tested,
                             CASE WHEN b.quarantined_at IS NOT NULL THEN 'quarantined'
                                  WHEN b.dispatch_state = 'held' THEN 'held'

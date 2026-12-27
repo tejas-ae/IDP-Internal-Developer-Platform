@@ -34,6 +34,9 @@ def owner(catalog_settings):
             # Other tests leave requests behind. Only the ones of this test may be waiting.
             c.execute("UPDATE catalog.outbox SET quarantined_at=now() WHERE delivered_at IS NULL")
         yield pool
+        with pool.connection() as c:
+            # The word of a program that no longer runs would be in the answers of all later tests.
+            c.execute("DELETE FROM catalog.watch")
 
 
 @pytest.fixture
@@ -408,6 +411,120 @@ def test_the_watch_says_each_reason_once_and_goes_on_after_a_stopped_request(com
     assert operation(asked["first"])["execution_step"] == "reconciliation_required"
 
 
+@pytest.fixture
+def starts(client, headers):
+    """What the form for a new service learns about each kind."""
+    return lambda: {t["name"]: t["starts"] for t in client.get("/v1/templates", headers=headers).json()}
+
+
+def test_everybody_can_read_why_a_request_waits(terraform, ask, operation, starts):
+    """The first request from an agent on a real installation was for a machine. The portal had promised that it
+    starts by itself, and nobody could see that it waited for a person."""
+    module, kinds = terraform.module, [*WEB, "storage-bucket"]
+    machine, first, second = ask("vm", template="virtual-machine"), ask("orders"), ask("later")
+    # Nobody has ever looked, as in local development. Then nothing is claimed.
+    assert operation(machine)["waits"] is None and set(starts().values()) == {None}
+
+    module.tell(LARGE, kinds, 10)
+    waits = operation(machine)["waits"]
+    assert waits["because"].endswith(f'starts it with "service_requests.py create {machine["name"]}".')
+    assert (waits["by_itself"], waits["watched"]) == (False, True)
+    # The one that is free to start has no reason to wait, and the one behind it has.
+    assert operation(first)["waits"] | {"looked_at": None} == {
+        "by_itself": True,
+        "because": None,
+        "watched": True,
+        "looked_at": None,
+    }
+    assert operation(second)["waits"]["because"] == module.ITS_TURN
+    known = starts()
+    assert (known["python-http"], known["storage-bucket"]) == ("by itself", "by itself")
+    assert known["virtual-machine"] == "by hand" and None not in known.values()
+
+    module.tell(1, kinds, 10)
+    assert operation(first)["waits"]["because"] == operation(second)["waits"]["because"] == module.TOO_MUCH
+    module.next_step(LARGE, WEB, first["name"])
+    assert operation(first)["waits"] is None
+
+
+def test_after_a_while_without_a_word_nobody_is_looking(terraform, ask, operation, owner, starts):
+    asked = ask("orders")
+    with owner.connection() as c:
+        requests.write_down(owner, WEB, {}, 60)
+        assert operation(asked)["waits"]["watched"] and starts()["python-http"] == "by itself"
+        c.execute("UPDATE catalog.watch SET good_until=clock_timestamp()-interval '1 second'")
+    waits = operation(asked)["waits"]
+    assert not waits["watched"] and waits["by_itself"] and waits["looked_at"]
+    assert starts()["python-http"] == "not now" and starts()["virtual-machine"] == "by hand"
+
+
+def test_the_word_is_good_until_the_work_is_done(terraform, ask, owner):
+    def minutes():
+        with owner.connection() as c:
+            left = c.execute("SELECT good_until-looked_at FROM catalog.watch").fetchone()[0]
+        return left.total_seconds() / 60
+
+    terraform.module.tell(LARGE, WEB, 60)
+    assert minutes() == pytest.approx(3, abs=0.1)
+    ask("orders")
+    terraform.module.tell(LARGE, WEB, 60)
+    assert minutes() == pytest.approx(60, abs=0.1)
+    # Nothing starts without a login, so the next look comes soon.
+    terraform.module.tell(LARGE, WEB, 60, "There is no valid AWS login.")
+    assert minutes() == pytest.approx(3, abs=0.1)
+
+
+def test_the_watch_tells_what_is_missing_and_takes_it_back(command, ask, operation, monkeypatch, capsys):
+    asked, seen = ask("orders"), []
+
+    def ready():
+        raise command.module.NotReady("There is no valid AWS login.")
+
+    class Enough(Exception):
+        pass
+
+    def pause(_):
+        seen.append(operation(asked))
+        monkeypatch.setattr(command.module, "ready", lambda: SOURCE)
+        if len(seen) == 2:
+            raise Enough
+
+    monkeypatch.setattr(command.module, "ready", ready)
+    with pytest.raises(Enough):
+        command.module.watch(LARGE, WEB, 10, pause)
+    assert seen[0]["waits"]["because"] == "Nothing can start right now. There is no valid AWS login."
+    assert seen[1]["waits"] is None and f"{asked['name']}: finished" in capsys.readouterr().out
+
+
+def test_a_deletion_that_waits_for_a_person_says_so_too(terraform, leave, operation):
+    left = leave("jobs", template="message-queue")
+    terraform.module.tell(LARGE, ["message-queue"], 10)
+    assert operation(left)["waits"]["because"] == terraform.module.ELSEWHERE
+    records = terraform.folder.parent / "operator/template" / left["service_id"]
+    records.mkdir(parents=True)
+    (records / "last-result.json").write_text("{}")
+    terraform.module.tell(LARGE, WEB, 10)
+    assert f'"service_requests.py delete {left["name"]}"' in operation(left)["waits"]["because"]
+    terraform.module.tell(LARGE, ["message-queue"], 10)
+    assert operation(left)["waits"]["because"] is None
+
+
+def test_a_creation_that_stopped_halfway_belongs_to_a_person(command, ask, operation, owner):
+    asked, command.fail = ask("orders"), "start"
+    with pytest.raises(command.module.Stopped):
+        command.module.next_step(LARGE, WEB)
+    with owner.connection() as c:
+        c.execute(
+            "UPDATE catalog.operations SET execution_step='accepted',state='accepted' WHERE id=%s",
+            (asked["operation_id"],),
+        )
+        c.execute(
+            "UPDATE catalog.outbox SET delivered_at=NULL WHERE operation_id=%s", (asked["operation_id"],)
+        )
+    command.module.tell(LARGE, WEB, 10)
+    assert operation(asked)["waits"]["because"] == command.module.HALFWAY
+
+
 def test_the_watch_survives_a_lost_database_and_goes_on(command, monkeypatch, capsys):
     answers = [psycopg.OperationalError("the laptop was asleep"), "Nothing is waiting."]
 
@@ -425,6 +542,7 @@ def test_the_watch_survives_a_lost_database_and_goes_on(command, monkeypatch, ca
             raise Enough
 
     monkeypatch.setattr(command.module, "next_step", step)
+    monkeypatch.setattr(command.module, "tell", lambda *_: None)
     with pytest.raises(Enough):
         command.module.watch(LARGE, WEB, 10, pause)
     said = capsys.readouterr().out

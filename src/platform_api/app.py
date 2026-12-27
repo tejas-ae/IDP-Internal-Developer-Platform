@@ -340,7 +340,8 @@ def create_app(
 
     @app.get("/v1/templates")
     def available_templates(user: Annotated[Principal, Depends(reader)]):
-        return [template.public() for template in templates.values()]
+        starts = catalog.starts(templates)
+        return [template.public() | {"starts": starts[name]} for name, template in templates.items()]
 
     @app.post("/v1/services", status_code=202)
     def create(

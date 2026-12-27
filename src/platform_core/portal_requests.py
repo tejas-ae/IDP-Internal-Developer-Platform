@@ -8,6 +8,7 @@ import json
 
 from psycopg.errors import RaiseException
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from platform_core.endpoint_verification import base_address
 from platform_core.templates import WEB
@@ -108,6 +109,18 @@ def _rows(pool, query) -> list[dict]:
 def waiting(pool) -> list[dict]:
     """Requests that nobody has started, oldest first."""
     return _rows(pool, WAITING)
+
+
+def write_down(pool, kinds: list[str], waits: dict[str, str], seconds: int) -> None:
+    """What the program that takes requests says about them, for the portal and for agents. Only the newest word counts."""
+    with pool.connection() as connection:
+        connection.execute(
+            """INSERT INTO catalog.watch (kinds, waits, good_until)
+               VALUES (%s, %s, clock_timestamp() + make_interval(secs => %s))
+               ON CONFLICT (only_one) DO UPDATE SET kinds = excluded.kinds, waits = excluded.waits,
+                   looked_at = clock_timestamp(), good_until = excluded.good_until""",
+            (list(kinds), Jsonb(waits), seconds),
+        )
 
 
 def stopped_creations(pool) -> list[dict]:

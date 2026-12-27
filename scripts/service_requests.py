@@ -63,6 +63,7 @@ from platform_core.portal_requests import (
     stopped_creations,
     unused_databases,
     wait_again,
+    write_down,
 )
 from platform_core.rollout import NotHealthy, why
 from platform_core.runner_contract import Rejected
@@ -91,11 +92,28 @@ REASONS = {
 
 
 FILES = "{}: its bucket still holds files. It is deleted when it is empty."
+# What the developer and their agent read about a request that waits. The portal adds since when.
+BY_HAND = (
+    "This kind of service does not start by itself here. "
+    'Whoever runs the platform starts it with "service_requests.py {} {}".'
+)
+HALFWAY = "The work on it began and stopped. Whoever runs the platform has to look at it."
+ELSEWHERE = "This installation did not create the service, so it does not change it either."
+TOO_MUCH = (
+    "It would go above the limit for all services together. It starts when there is room for it, "
+    "or when somebody raises the limit."
+)
+ITS_TURN = "Another request comes first. They are carried out one after the other."
+NOTHING_STARTS = "Nothing can start right now. {}"
 NO_DATABASE = "The database could not be reached, so nothing was changed. Try again in a few minutes."
 
 
 class NotYet(RuntimeError):
     """Nothing was started. The same request can be tried again later."""
+
+
+class NotReady(NotYet):
+    """Nothing can be started at all right now, whatever somebody has asked for."""
 
 
 class Stopped(RuntimeError):
@@ -192,7 +210,7 @@ def catalog():
         return release.select_existing_catalog(settings, settings.database)
     except psycopg.OperationalError:
         # A laptop that wakes up is often faster than its database.
-        raise NotYet("The catalog does not answer. Is Docker running?") from None
+        raise NotReady("The catalog does not answer. Is Docker running?") from None
 
 
 def signed_in():
@@ -201,7 +219,7 @@ def signed_in():
     try:
         identity(config()["account_id"])
     except RuntimeError, subprocess.SubprocessError:
-        raise NotYet(f"There is no valid AWS login. Sign in with: aws login --profile {profile}") from None
+        raise NotReady(f"There is no valid AWS login. Sign in with: aws login --profile {profile}") from None
 
 
 def ready():
@@ -210,7 +228,7 @@ def ready():
     try:
         source, _ = release.preflight()
     except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
-        raise NotYet(BEFORE.get(str(error), f"Not ready: {str(error).replace('_', ' ')}")) from None
+        raise NotReady(BEFORE.get(str(error), f"Not ready: {str(error).replace('_', ' ')}")) from None
     return source
 
 
@@ -931,6 +949,52 @@ def name(request):
     return f"{request['team']}/{request['name']}"
 
 
+def why_they_wait(requests, changes, spent, budget, kinds, settings):
+    """One sentence for each request that has to wait, and the IDs of those that are free to start."""
+    said, free = {}, []
+    for request in changes:
+        operation, command = request["operation_id"], request["kind"].replace("deletion", "delete")
+        if request["execution_step"] != "accepted":
+            continue
+        if not is_ours(request):
+            said[operation] = ELSEWHERE
+        elif request["template"] not in kinds:
+            said[operation] = BY_HAND.format(command, request["name"])
+        elif still_full(request):
+            said[operation] = FILES.format("Deleting waits")
+        else:
+            free.append(operation)
+    for request in requests:
+        operation = request["operation_id"]
+        if (FOLDER / request["service_id"]).exists():
+            said[operation] = HALFWAY
+        elif request["template"] not in kinds:
+            said[operation] = BY_HAND.format("create", request["name"])
+        elif reason := held_up(request, settings):
+            said[operation] = reason[0].upper() + reason[1:] + "."
+        elif spent + request["dollars"] > budget:
+            said[operation] = TOO_MUCH
+        else:
+            free.append(operation)
+    return said, free
+
+
+def tell(budget, kinds, pause, nothing=None):
+    """Write down what the watch takes by itself and why each request waits. The portal shows exactly this.
+
+    It is good until the next look. If something can start now, the work on it takes longer than that.
+    """
+    settings, _ = catalog()
+    requests, spent, changes = look(settings)
+    waits, free = why_they_wait(requests, changes, spent, budget, kinds, settings)
+    if nothing:
+        waits |= dict.fromkeys(free, NOTHING_STARTS.format(nothing))
+    else:
+        waits |= dict.fromkeys(free[1:], ITS_TURN)
+    with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
+        write_down(pool, kinds, waits, 3600 if free and not nothing else pause + 120)
+
+
 def next_step(budget, kinds, only=None):
     """Carry out the oldest request that fits, or say why nothing happens. Existing services go first."""
     settings, catalog_identity = catalog()
@@ -1060,8 +1124,12 @@ def watch(budget, kinds, pause, wait=time.sleep):
     """Work until somebody stops it. A request that stops halfway waits for a person, the others go on."""
     said = None
     while True:
+        nothing = None
         try:
+            tell(budget, kinds, pause)
             news = next_step(budget, kinds)
+        except NotReady as reason:
+            news = nothing = str(reason)
         except (NotYet, Stopped) as reason:
             news = str(reason)
         except Exception as error:
@@ -1071,6 +1139,10 @@ def watch(budget, kinds, pause, wait=time.sleep):
             news = (
                 f"Something unexpected happened: {type(error).__name__}. Read .local/cloud/watch-failure.log"
             )
+        if nothing:
+            # Without a catalog there is nobody to tell either.
+            with contextlib.suppress(NotReady, psycopg.Error):
+                tell(budget, kinds, pause, nothing)
         if news != said:
             say(news)
             said = news

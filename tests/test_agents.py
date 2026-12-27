@@ -593,6 +593,31 @@ def test_only_a_checked_result_is_proven(change, state, reason):
     assert said.proven is (state == "done") and (said.proof is not None) is said.proven
 
 
+@pytest.mark.parametrize(
+    ("waits", "said"),
+    [
+        (None, "Nobody has started it yet"),
+        ({"by_itself": True, "because": None, "watched": True}, "as soon as nothing else is at work"),
+        ({"by_itself": False, "because": "Somebody starts it by hand.", "watched": True}, "by hand"),
+        ({"by_itself": False, "because": None, "watched": True}, "has to start it"),
+        # What was right an hour ago may be wrong now.
+        ({"by_itself": True, "because": "Another one is first.", "watched": False}, "Nobody is looking"),
+    ],
+)
+def test_an_agent_can_say_what_a_request_waits_for(waits, said):
+    operation = {
+        "kind": "create",
+        "generation": 1,
+        "state": "accepted",
+        "execution_step": "accepted",
+        "result": None,
+        "accepted_at": "2026-12-27T12:00:00Z",
+        "finished_at": None,
+        "waits": waits,
+    }
+    assert said in request_of(operation, "virtual-machine").step
+
+
 def test_the_cost_so_far_is_the_price_for_the_time():
     from datetime import UTC, datetime, timedelta
 

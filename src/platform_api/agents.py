@@ -55,7 +55,8 @@ This platform runs services on AWS for a team. You work for one person of this t
 
 You see what this person may see, and you may propose changes. You cannot decide. Nothing starts, costs money \
 or changes before a person confirms your proposal in the portal. Give them the link in `confirm_at`, say what \
-it costs, and wait with `follow_proposal`.
+it costs, and wait with `follow_proposal`. Not every kind starts by itself after the yes. `list_kinds` says how \
+yours does, and if a person has to start it, say that too.
 
 Never say that something is online, changed or deleted before `proven` is true. Until then it was only asked \
 for. If something failed, `reason` says why in one sentence. If it is an app from a repository, correct the \
@@ -148,6 +149,10 @@ class Kind(BaseModel):
     cost: str
     settings: list[Setting]
     when_deleted: str
+    starts: str | None = Field(
+        description="After the yes: `by itself`, or `by hand` if somebody who runs the platform has to start it. "
+        "`not now` if nobody is looking for requests at the moment. Null if that is not known"
+    )
 
 
 class Rules(BaseModel):
@@ -243,6 +248,19 @@ def spent(monthly: float | None, since: datetime, until: datetime | None, now: d
     return round((monthly or 0) / MONTH * hours, 4)
 
 
+def why_it_waits(waits: dict | None) -> str:
+    """What the platform itself says about a request that nobody has started. An agent repeats it to its person."""
+    if waits is None:
+        return "Nobody has started it yet"
+    if not waits["watched"]:
+        return (
+            "Nobody is looking for requests right now, so it waits. Whoever runs the platform can change that"
+        )
+    if waits["because"] or not waits["by_itself"]:
+        return waits["because"] or "Whoever runs the platform has to start it"
+    return "The platform takes it as soon as nothing else is at work"
+
+
 def request_of(operation: dict, template: str) -> Request:
     """The state of a request in words that nobody can take for more than it says."""
     state, step, result = operation["state"], operation["execution_step"], operation.get("result")
@@ -257,7 +275,7 @@ def request_of(operation: dict, template: str) -> Request:
     elif step == "reconciliation_required" or operation.get("delivery_status") == "quarantined":
         said, text = "needs a person", "It stopped halfway. Whoever runs the platform has to look at it"
     elif state == "accepted" and step == "accepted":
-        said, text = "waiting", "The platform takes it as soon as nothing else is at work"
+        said, text = "waiting", why_it_waits(operation.get("waits"))
         if reason:
             text = "The last commit was not accepted. The next one is tried by itself"
     else:
@@ -513,6 +531,7 @@ def agent_server(
     def list_kinds() -> list[Kind]:
         """What can be created here, with its settings and what it costs. Look here before you propose a service."""
         person("list_kinds")
+        starts = catalog.starts(templates)
         return [
             Kind(
                 kind=t.name,
@@ -520,6 +539,7 @@ def agent_server(
                 summary=t.summary,
                 cost=t.cost,
                 when_deleted=t.removal,
+                starts=starts[t.name],
                 settings=[
                     Setting(
                         name=f["name"],
