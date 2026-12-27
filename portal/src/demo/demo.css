@@ -11,41 +11,39 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--blue);
-  color: #ffffff;
-  font-size: 0.9375rem;
+  border-bottom: 1px solid var(--strip-line);
+  --ground: var(--strip);
+  background: var(--strip);
+  font-size: 0.875rem;
 }
 .demo-strip > div {
   display: flex;
   align-items: center;
   gap: 14px;
   width: min(1240px, 100%);
-  min-height: 48px;
+  min-height: 44px;
   margin: 0 auto;
-  padding: 7px var(--gutter);
+  padding: 6px var(--gutter);
 }
 .demo-strip strong {
-  padding: 1px 9px;
-  border: 1px solid rgb(255 255 255 / 0.7);
-  border-radius: 6px;
-  font-weight: 620;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.demo-strip strong::before {
+  content: "";
+  width: 12px;
+  height: 3px;
+  background: var(--active);
 }
 .demo-strip p {
   flex: 1;
-  color: rgb(255 255 255 / 0.86);
+  color: var(--ink-2);
 }
 .demo-strip :is(button, a) {
-  min-height: 32px;
-  border-color: rgb(255 255 255 / 0.5);
-  border-radius: 9px;
-  color: #ffffff;
-  font-size: 0.875rem;
-}
-.demo-strip :is(button, a):hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.14);
-}
-.demo-strip :is(button, a):focus-visible {
-  outline-color: #ffffff;
+  min-height: 30px;
+  border-color: color-mix(in srgb, var(--ink) 26%, transparent);
+  font-size: 0.8125rem;
 }
 .demo-strip .start-over {
   padding: 0 11px;
@@ -55,56 +53,53 @@
   display: inline-flex;
   align-items: center;
   padding: 0 14px;
-  border: 1px solid rgb(255 255 255 / 0.5);
-  font-weight: 500;
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+  font-weight: 480;
   white-space: nowrap;
+  transition: background-color var(--quick) var(--ease);
+}
+.demo-strip a:hover {
+  background: var(--wash);
 }
 .speeds {
   display: flex;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.5);
-  border-radius: 9px;
+  gap: 2px;
+  padding: 2px;
+  background: var(--wash);
 }
 .speeds button {
+  min-height: 26px;
   padding: 0 11px;
   border: 0;
-  border-radius: 0;
-}
-.speeds button + button {
-  border-left: 1px solid rgb(255 255 255 / 0.34);
 }
 .speeds button[aria-pressed="true"],
 .speeds button[aria-pressed="true"]:hover {
-  background: #ffffff;
-  color: #14227e;
-  font-weight: 600;
+  background: var(--ink);
+  color: var(--strip);
+}
+:root[data-theme="dark"] .speeds button[aria-pressed="true"] {
+  background: #3a2a18;
+  color: var(--ink);
 }
 /* On a phone there is no room for words. */
 .speeds .tight {
   display: none;
 }
-.speeds button:focus-visible {
-  outline-offset: -4px;
-}
-.speeds button[aria-pressed="true"]:focus-visible {
-  outline-color: #14227e;
-}
 
 /* Five steps through the life of a service */
 .guide {
   position: relative;
-  margin: 6px 0 26px;
-  padding: 18px 60px 20px 24px;
-  border-radius: 20px;
+  margin: 28px 0 26px;
+  padding: 16px 60px 18px 24px;
+  border: 1px solid var(--edge);
   background: var(--sheet);
-  box-shadow: inset 0 0 0 1px var(--edge);
 }
 .guide ol {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 26px;
   color: var(--ink-3);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 .guide li {
   display: inline-flex;
@@ -114,25 +109,28 @@
 .guide li i {
   display: grid;
   place-items: center;
-  width: 23px;
-  height: 23px;
-  border: 1.5px solid currentColor;
+  width: 21px;
+  height: 21px;
+  border: 1px solid currentColor;
   border-radius: 50%;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-style: normal;
-  font-weight: 600;
+  font-weight: 540;
   line-height: 1;
+  transition:
+    background-color var(--calm) var(--ease),
+    color var(--calm) var(--ease);
 }
 .guide li.done i {
   color: var(--good);
 }
 .guide li.current {
   color: var(--ink);
-  font-weight: 560;
+  font-weight: 540;
 }
 .guide li.current i {
-  border-color: var(--ink);
-  background: var(--ink);
+  border-color: var(--solid);
+  background: var(--solid);
   color: var(--bg);
 }
 .guide > div {
@@ -174,7 +172,7 @@
 }
 .ticker span {
   margin-left: 14px;
-  color: color-mix(in srgb, var(--active) 74%, var(--ink));
+  color: var(--active-ink);
   white-space: nowrap;
 }
 
@@ -209,14 +207,12 @@
   height: 3px;
   margin-bottom: 24px;
   overflow: hidden;
-  border-radius: 3px;
   background: var(--line);
 }
 .run-bar i {
   display: block;
   height: 100%;
-  border-radius: 3px;
-  background: var(--ink);
+  background: var(--stroke);
 }
 .run-body {
   display: grid;
@@ -229,9 +225,8 @@
   min-height: 100%;
   overflow-y: auto;
   padding: 14px 18px 18px;
-  border-radius: 18px;
-  background: var(--sheet);
-  box-shadow: inset 0 0 0 1px var(--edge);
+  border: 1px solid var(--edge);
+  background: var(--pale);
   font-family: var(--mono);
   font-size: 0.7813rem;
   line-height: 1.5;
@@ -296,15 +291,14 @@
   display: flex;
   align-items: center;
   gap: 13px;
-  min-height: 54px;
-  padding: 6px 34px 6px 15px;
+  min-height: 50px;
+  padding: 5px 34px 5px 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 13px;
   background: var(--sheet);
   transition:
-    border-color 0.4s ease,
-    background 0.4s ease,
-    color 0.4s ease;
+    border-color var(--calm) var(--ease),
+    background-color var(--calm) var(--ease),
+    color var(--calm) var(--ease);
 }
 .infra li svg {
   flex: none;
@@ -315,7 +309,7 @@
   line-height: 1.3;
 }
 .infra li strong {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 .infra li small {
   overflow: hidden;
@@ -323,7 +317,7 @@
   font-size: 0.8125rem;
   text-overflow: ellipsis;
 }
-/* The same marks as everywhere: filled is there, blue is at work, dotted is not established. */
+/* The same marks as everywhere: green is there, orange is at work, dashed is not there yet. */
 .infra li::after {
   content: "";
   position: absolute;
@@ -346,10 +340,10 @@
 }
 .infra :is(.making, .changing, .removing) {
   border-color: var(--active);
-  background: color-mix(in srgb, var(--active) 11%, var(--sheet));
+  background: color-mix(in srgb, var(--active) 9%, var(--sheet));
 }
 .infra :is(.making, .changing, .removing) :is(svg, small) {
-  color: color-mix(in srgb, var(--active) 74%, var(--ink));
+  color: var(--active-ink);
 }
 .infra :is(.making, .changing, .removing)::after {
   background: var(--active);
@@ -382,7 +376,6 @@
 .browser {
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: 16px;
 }
 .browser-bar {
   display: flex;
@@ -426,7 +419,6 @@
 }
 .answers i {
   flex: 0 0 7px;
-  border-radius: 2px;
 }
 .answers .odd {
   background: var(--good);

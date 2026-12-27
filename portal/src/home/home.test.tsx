@@ -92,7 +92,8 @@ describe("the page", () => {
     expect(html).not.toMatch(/mailto:|[a-z0-9.]+@[a-z0-9]+\.[a-z]/i);
   });
   it("tells the way of a request in six short steps", () => {
-    const line = html.slice(html.indexOf('class="line"'));
+    const begin = html.indexOf('class="line"');
+    const line = html.slice(begin, html.indexOf("<section", begin));
     const names = ["Ask", "Hand over", "Prepare", "Build", "Start", "Check"];
     let last = 0;
     for (const name of names) {

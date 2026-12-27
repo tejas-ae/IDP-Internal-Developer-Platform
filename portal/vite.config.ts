@@ -1,15 +1,19 @@
 import { defineConfig, loadEnv } from "vite";
 import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { headersFor, hostFiles } from "./src/headers.ts";
 import { serverApiOrigin } from "./src/serverApiOrigin.ts";
 import { titles } from "./src/titles.ts";
 
-/** A plain file server knows no routes. So every entrance gets a file of its own, and any web host will do. */
-function entrances(): Plugin {
+/**
+ * A plain file server knows no routes. So every entrance gets a file of its own, and any web host will do.
+ * Next to them is what the host has to say with every page, in the words of the usual hosts.
+ */
+function entrances(identityServer?: string): Plugin {
   return {
     name: "entrances",
     enforce: "post",
-    generateBundle(_, bundle) {
+    async generateBundle(_, bundle) {
       const page = bundle["index.html"];
       if (page?.type !== "asset") this.error("The build has no index.html");
       for (const name of ["demo", "login", "app"] as const)
@@ -21,6 +25,9 @@ function entrances(): Plugin {
             `<title>${titles[name]}</title>`,
           ),
         });
+      const headers = await headersFor(String(page.source), identityServer);
+      for (const [fileName, source] of Object.entries(hostFiles(headers)))
+        this.emitFile({ type: "asset", fileName, source });
     },
   };
 }
@@ -35,8 +42,9 @@ export default defineConfig(({ mode }) => {
       env.PORTAL_AWS_API_ORIGIN ??
       localOrigin,
   );
+  const identityServer = loadEnv(mode, process.cwd(), "VITE_").VITE_OIDC_URL;
   return {
-    plugins: [react(), entrances()],
+    plugins: [react(), entrances(identityServer)],
     server: {
       host: "127.0.0.1",
       port: 5173,

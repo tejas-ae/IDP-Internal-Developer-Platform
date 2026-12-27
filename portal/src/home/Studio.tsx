@@ -1,6 +1,7 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Frame } from "./drawing";
+import { Swap } from "../ui";
 import { sheets } from "./sheets";
 
 const PAUSE = 4600;
@@ -98,34 +99,41 @@ export function Studio() {
           role="group"
           aria-label={tab + ", drawing"}
         >
-          <svg
-            className="drawing"
-            viewBox="0 0 960 600"
-            role="img"
-            aria-label={summary}
-          >
-            <Frame no={no} title={title}>
-              {draw(step)}
-            </Frame>
-          </svg>
+          <Swap id={no}>
+            <svg
+              className="drawing"
+              viewBox="0 0 960 600"
+              role="img"
+              aria-label={summary}
+            >
+              <Frame no={no} title={title}>
+                {draw(step)}
+              </Frame>
+            </svg>
+          </Swap>
         </div>
-        <ol className="legend">
-          {steps.map((one, index) => (
-            <li key={one.title} className={index + 1 === step ? "current" : ""}>
-              <button
-                aria-current={index + 1 === step ? "step" : undefined}
-                onClick={() => {
-                  setPlaying(false);
-                  setStep(index + 1);
-                }}
+        <Swap id={no}>
+          <ol className="legend">
+            {steps.map((one, index) => (
+              <li
+                key={one.title}
+                className={index + 1 === step ? "current" : ""}
               >
-                <b>{index + 1}</b>
-                {one.title}
-              </button>
-              <p>{one.text}</p>
-            </li>
-          ))}
-        </ol>
+                <button
+                  aria-current={index + 1 === step ? "step" : undefined}
+                  onClick={() => {
+                    setPlaying(false);
+                    setStep(index + 1);
+                  }}
+                >
+                  <b>{index + 1}</b>
+                  {one.title}
+                </button>
+                <p>{one.text}</p>
+              </li>
+            ))}
+          </ol>
+        </Swap>
       </div>
     </div>
   );
