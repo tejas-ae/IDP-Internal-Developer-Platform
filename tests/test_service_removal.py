@@ -745,6 +745,28 @@ def test_the_audit_finds_every_kind_of_leftover(removed, left, fact, check):
     assert facts[fact] and [name for name, value in checks.items() if not value] == [check]
 
 
+def test_the_audit_lets_the_removal_lock_the_user_of_the_app(removed):
+    """On AWS it took the locked user of a deleted app for a lost record, and the deletion could not end."""
+    open_row = {"operation_id": "o-2", "service_id": SID, "database_id": OTHER, "closed_at": None}
+    closed = open_row | {"closed_at": "2026-12-27T06:35:47+00:00"}
+    earlier = open_row | {"operation_id": "o-1", "closed_at": "2026-12-27T06:21:18+00:00"}
+    path = removed.prepared / "catalog-before.json"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"app_databases": [open_row, earlier]}))
+    for after, lost in (
+        ([closed, earlier], 0),
+        ([open_row, earlier], 0),
+        ([closed], 1),
+        ([earlier], 1),
+        ([closed | {"database_id": SID}, earlier], 1),
+        ([closed, earlier | {"closed_at": "2026-12-27T07:00:00+00:00"}], 1),
+        ([closed, earlier | {"closed_at": None}], 1),
+    ):
+        removed.catalog["app_databases"] = after
+        facts, checks = removed.audit()
+        assert facts["catalog_rows_lost"] == ["app_databases"] * lost
+        assert checks["history_and_backups_retained"] is (lost == 0)
+
+
 def test_the_audit_refuses_an_incomplete_list(removed):
     aws = removed.aws
     removed.aws = lambda args: {**aws(args), "NextToken": "more"}

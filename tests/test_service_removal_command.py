@@ -33,6 +33,7 @@ import service_removal as command
 from platform_core import removal_audit
 from platform_core.delete_execution import STEPS, DeleteCatalog
 from platform_core.deletion_inventory import catalog_boundary
+from platform_core.portal_requests import forget_database
 from platform_core.runner_contract import Rejected
 from platform_core.service_removal import RemovalCatalog
 
@@ -193,6 +194,25 @@ def test_the_commands_remove_the_service_and_keep_its_history(database, service,
     ]
     with pytest.raises(Rejected, match="removal_is_not_running"):
         command.remove(service, checksum)
+
+
+def test_an_app_that_used_a_database_is_removed_to_the_end(database, service, created):
+    """Its user is locked between the last step and the last look, and the catalog writes down when."""
+    with psycopg.connect(database.conninfo("owner")) as c:
+        c.execute(
+            "INSERT INTO catalog.app_databases(operation_id,service_id,database_id) VALUES(%s,%s,%s)",
+            (created["operation"], service.id, service.id),
+        )
+        before = command.preparation.catalog_rows(c)
+    (service.prepared / "catalog-before.json").write_text(json.dumps(before))
+    checksum = command.start(service, None)["plan_sha256"]
+    command.start(service, checksum)
+    command.block(service, checksum)
+    command.remove(service, checksum)
+    with ConnectionPool(database.conninfo("owner"), min_size=1, max_size=1) as pool:
+        forget_database(pool, created["operation"])
+    assert command.verify(service, checksum) == {"verified": True, "state": "succeeded"}
+    assert json.loads((service.folder / "audit.json").read_text())["catalog_rows_lost"] == []
 
 
 def test_the_inventory_fits_before_and_after_the_real_request(created, before, asked):

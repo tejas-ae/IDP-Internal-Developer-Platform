@@ -170,7 +170,12 @@ class RemovalAudit:
 
         lost = []
         for table in sorted(set(before) - CURRENT_TABLES):
-            kept = {checksum(lasting(row)) for row in after.get(table, [])}
+            found = after.get(table, [])
+            if table == "app_databases":
+                # The user of the app is locked during its removal, and its row says when. A row that had
+                # this time before keeps it, and nothing else may change.
+                found = found + [row | {"closed_at": None} for row in found]
+            kept = {checksum(lasting(row)) for row in found}
             lost += [
                 table
                 for row in before[table]
