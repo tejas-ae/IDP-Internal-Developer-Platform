@@ -8,9 +8,11 @@ it in the portal, and there is no tool for that. So an agent that was misled can
 """
 
 import re
+import subprocess
 import threading
 import time
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Literal
@@ -34,7 +36,7 @@ from platform_api.auth import TokenVerifier
 from platform_api.requests import CreateService, creation
 from platform_core.catalog import Conflict, Forbidden, NotFound
 from platform_core.operation_evidence import operation_evidence
-from platform_core.own_app import cannot_be_built
+from platform_core.own_app import cannot_be_built, newest_commit
 from platform_core.runner_contract import Rejected
 from platform_core.telemetry import event
 from platform_core.templates import FORMATS, OWN_APP, WEB
@@ -167,11 +169,29 @@ class Proposal(BaseModel):
 
 
 class Pace:
-    """An agent that has lost its way asks again and again. For each person, it gets so many calls a minute."""
+    """An agent that has lost its way asks again and again. For each person, it gets so many calls a minute.
 
-    def __init__(self, calls: int = 90, seconds: float = 60):
-        self.calls, self.seconds = calls, seconds
-        self.lock, self.seen = threading.Lock(), defaultdict(deque)
+    Only a few of them may wait at the same time, because everybody else needs the catalog as well.
+    """
+
+    def __init__(self, calls: int = 90, seconds: float = 60, waits: int = 3):
+        self.calls, self.seconds, self.waits = calls, seconds, waits
+        self.lock, self.seen, self.waiting = threading.Lock(), defaultdict(deque), Counter()
+
+    @contextmanager
+    def one_wait(self, who):
+        with self.lock:
+            if self.waiting[who] >= self.waits:
+                raise ToolError(
+                    "You are waiting in several places already. Wait for one thing after the other"
+                )
+            self.waiting[who] += 1
+        try:
+            yield
+        finally:
+            with self.lock:
+                self.waiting[who] -= 1
+                self.waiting += Counter()
 
     def allows(self, who, now=None) -> bool:
         now = time.monotonic() if now is None else now
@@ -261,7 +281,9 @@ def app_rules(root: Path) -> str:
     return text.split("\n## What an app has to do\n", 1)[1].split("\n## ", 1)[0].strip()
 
 
-def agent_server(settings, catalog, monitor, templates: dict, github, tokens=None, pace=None) -> MCPServer:
+def agent_server(
+    settings, catalog, monitor, templates: dict, github, tokens=None, pace=None, newest=newest_commit
+) -> MCPServer:
     """The server for agents. It has no rights of its own: every answer is what the catalog gives this person."""
     pace, rules = pace or Pace(), app_rules(settings.root)
     portal = settings.portal_url + "/app/"
@@ -402,9 +424,10 @@ def agent_server(settings, catalog, monitor, templates: dict, github, tokens=Non
                 if row["database"]
                 else f"{row['service']} stops using its database"
             )
-        return f"Release {row['service']}: " + (
-            f"back to the version of generation {row['version']}" if row["version"] else "the newest version"
-        )
+        if row["version"]:
+            return f"Release {row['service']}: back to the version of generation {row['version']}"
+        commit = request.get("commit")
+        return f"Release {row['service']}: " + (f"commit {commit}" if commit else "the newest version")
 
     def view(who, row: dict) -> Proposal:
         request = row["request"]
@@ -447,16 +470,30 @@ def agent_server(settings, catalog, monitor, templates: dict, github, tokens=Non
             )
         return row
 
+    def head_of(row: dict) -> str:
+        """The commit that a person can read before they say yes to it."""
+        source = row["source"]
+        try:
+            commit = newest(source["repository"], source["branch"])
+        except Rejected, OSError, subprocess.SubprocessError:
+            commit = None
+        if commit is None:
+            raise ToolError(f"Nobody can read branch {source['branch']} of {source['repository']} right now")
+        return commit
+
     async def until(who, settled, ask, wait_seconds: int):
         """Ask again every two seconds until something is settled or the time is over."""
-        end = time.monotonic() + min(max(wait_seconds, 0), LONGEST_WAIT)
-        while True:
-            found = await anyio.to_thread.run_sync(lambda: answered(ask))
-            if settled(found) or time.monotonic() >= end:
-                return found
-            await anyio.sleep(2)
-            # Somebody can switch agents off while one is waiting.
-            await anyio.to_thread.run_sync(still_wanted, who)
+        found = await anyio.to_thread.run_sync(lambda: answered(ask))
+        if not wait_seconds or settled(found):
+            return found
+        with pace.one_wait(who):
+            end = time.monotonic() + min(wait_seconds, LONGEST_WAIT)
+            while time.monotonic() < end and not settled(found):
+                await anyio.sleep(2)
+                # Somebody can switch agents off while one is waiting.
+                await anyio.to_thread.run_sync(still_wanted, who)
+                found = await anyio.to_thread.run_sync(lambda: answered(ask))
+        return found
 
     looks = ToolAnnotations(read_only_hint=True, open_world_hint=False)
     asks = ToolAnnotations(
@@ -592,7 +629,9 @@ def agent_server(settings, catalog, monitor, templates: dict, github, tokens=Non
     ) -> Proposal:
         """Propose to put the newest version online, or an earlier one.
 
-        If every push of an own app is released by itself, a push is enough and no proposal is needed.
+        For an own app, the proposal is about the commit that is the newest one now. Push first. If somebody
+        pushes again before the work starts, nothing goes online, and you have to propose again. If every push
+        is released by itself, a push is enough and no proposal is needed.
         """
         who = person("propose_release", PROPOSE)
 
@@ -606,6 +645,15 @@ def agent_server(settings, catalog, monitor, templates: dict, github, tokens=Non
                 if not history or history[0]["generation"] != earlier_generation:
                     raise NotFound()
                 request["version_of"] = history[0]["version_of"] or str(history[0]["id"])
+            elif row["template"] == OWN_APP:
+                request["commit"] = head_of(row)
+                if (
+                    request["commit"]
+                    == catalog.operation(*who, row["operation_id"])["requested_source_commit"]
+                ):
+                    raise ToolError(
+                        f"Commit {request['commit'][:12]} is the newest one, and it was released already"
+                    )
             made = catalog.propose(
                 *who, named(ctx), "release", row["team"], request, plain(why), service_id=row["id"]
             )

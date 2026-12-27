@@ -129,6 +129,21 @@ def upgrade():
         REVOKE ALL ON FUNCTION catalog.decide_proposal(text,text,uuid,text,text) FROM PUBLIC;
         GRANT EXECUTE ON FUNCTION catalog.decide_proposal(text,text,uuid,text,text) TO idp_catalog_api;
 
+        -- Release exactly this commit of an own app. If its branch has moved on when the work starts, nothing
+        -- goes online: the person has read another version.
+        CREATE FUNCTION catalog.accept_commit_release(p_issuer text,p_subject text,p_service uuid,p_key text,
+            p_generation bigint,p_commit text)
+        RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,catalog,pg_temp AS $$
+        BEGIN
+            IF p_commit IS NULL OR p_commit !~ '^[a-f0-9]{40}$' OR NOT EXISTS(
+                SELECT 1 FROM catalog.services WHERE id=p_service AND template='own-app')
+                THEN RAISE EXCEPTION 'SERVICE_CHANGE_PROFILE_UNSUPPORTED'; END IF;
+            RETURN catalog.accept_service_change(p_issuer,p_subject,p_service,p_key,'release',p_generation,NULL,
+                jsonb_build_object('only_commit',p_commit));
+        END $$;
+        REVOKE ALL ON FUNCTION catalog.accept_commit_release(text,text,uuid,text,bigint,text) FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION catalog.accept_commit_release(text,text,uuid,text,bigint,text) TO idp_catalog_api;
+
         -- Name the request that came out of a confirmed proposal. Both are saved in one transaction.
         CREATE FUNCTION catalog.fulfil_proposal(p_id uuid,p_operation uuid)
         RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,catalog,pg_temp AS $$

@@ -1293,6 +1293,36 @@ def test_a_broken_release_of_an_own_app_keeps_the_running_version(command, own, 
     assert kept(command, service)["app"]["commit"] == "3" * 40
 
 
+def test_a_yes_to_one_commit_is_no_yes_to_the_next_one(command, own, github, release, operation, owner):
+    service = own()
+    before = kept(command, service)
+
+    def confirmed(commit, generation):
+        """The request of a confirmed proposal names its commit from the beginning."""
+        asked = release(service, generation)
+        guard = "ALTER TABLE catalog.operations {} TRIGGER guard_operation_history"
+        with owner.connection() as connection:
+            connection.execute(guard.format("DISABLE"))
+            connection.execute(
+                "UPDATE catalog.operations SET request=request||%s::jsonb WHERE id=%s",
+                (json.dumps({"only_commit": commit}), asked["operation_id"]),
+            )
+            connection.execute(guard.format("ENABLE"))
+        return asked
+
+    # Somebody has pushed again since the person has read it.
+    asked, github.commit = confirmed("2" * 40, 1), "3" * 40
+    with pytest.raises(command.module.Stopped, match=f"was not released: Commit {'2' * 12} was confirmed"):
+        command.module.next_step(LARGE, KINDS)
+    seen = operation(asked)
+    assert seen["state"] == "failed" and f"the branch is at {'3' * 12} by now" in seen["result"]["reason"]
+    # Nothing was built for it, and the version from before still runs.
+    assert github.builds[1:] == [] and kept(command, service) == before
+    confirmed("3" * 40, 2)
+    assert "is online" in command.module.next_step(LARGE, KINDS)
+    assert kept(command, service)["app"]["commit"] == "3" * 40
+
+
 # A return takes the same way as a release, without a build.
 BACK = [step for step in STEPS if step != "build"]
 

@@ -18,6 +18,8 @@ export type Proposal = {
     database?: string | null;
     version_of?: string | null;
     expected_generation?: number;
+    /** The one commit that a release of an own app is about. */
+    commit?: string;
   };
   /** The checksum of all that. Whoever says yes says it to exactly this. */
   digest: string;
@@ -74,7 +76,10 @@ export function normalizeProposal(value: unknown): Proposal {
     typeof request !== "object" ||
     (x.kind === "create"
       ? !text(request.name, 40) || !text(request.template, 40)
-      : !x.service || !x.service_id)
+      : !x.service || !x.service_id) ||
+    !(
+      request.commit === undefined || /^[a-f0-9]{40}$/.test(`${request.commit}`)
+    )
   )
     throw Error("Unsupported proposal");
   const { id, team, service_id, service, agent, kind, digest, reason } = x;
@@ -117,9 +122,12 @@ export function headline(proposal: Proposal, templates: Template[] = []) {
     return proposal.database
       ? `Connect ${name} to the database ${proposal.database}`
       : `${name} stops using its database`;
-  return proposal.version === null
-    ? `Release the newest version of ${name}`
-    : `Put the version of generation ${proposal.version} of ${name} online again`;
+  if (proposal.version !== null)
+    return `Put the version of generation ${proposal.version} of ${name} online again`;
+  const { commit } = proposal.request;
+  return commit
+    ? `Release commit ${commit.slice(0, 7)} of ${name}`
+    : `Release the newest version of ${name}`;
 }
 export const outcome: Record<Proposal["state"], string> = {
   open: "Waiting for a decision",

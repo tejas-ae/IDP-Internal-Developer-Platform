@@ -31,6 +31,7 @@ from platform_api.saved_history import SavedHistories
 from platform_core.catalog import Catalog, Conflict, Forbidden, NotFound
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.operation_evidence import operation_evidence
+from platform_core.own_app import newest_commit
 from platform_core.report_artifacts import unavailable_artifacts
 from platform_core.runner_contract import Rejected
 from platform_core.telemetry import configure_logging, event
@@ -89,6 +90,7 @@ def create_app(
     monitor: HealthMonitor | None = None,
     github: httpx.Client | None = None,
     agent_tokens=None,
+    newest=newest_commit,
 ) -> FastAPI:
     settings = settings or Settings.load()
     configure_logging()
@@ -127,7 +129,7 @@ def create_app(
     # Without a sign-in for agents there is no entrance for them. A recorded catalog never has one.
     agents = None
     if settings.agent_client_id and not aws_only:
-        agents = agent_server(settings, catalog, monitor, templates, github, agent_tokens)
+        agents = agent_server(settings, catalog, monitor, templates, github, agent_tokens, newest=newest)
         agent_routes = agent_app(agents, settings)
 
     @asynccontextmanager

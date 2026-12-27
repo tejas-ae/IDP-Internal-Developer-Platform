@@ -69,6 +69,10 @@ describe("What a proposal is about", () => {
       "New service report-db: PostgreSQL database",
     );
     expect(of({})).toBe("Release the newest version of guestbook");
+    const commit = "2".repeat(40);
+    expect(of({ request: { commit } })).toBe(
+      "Release commit 2222222 of guestbook",
+    );
     expect(of({ version: 2 })).toBe(
       "Put the version of generation 2 of guestbook online again",
     );
@@ -212,6 +216,21 @@ describe("The dialog", () => {
     expect(html).toContain("What Release the newest version of guestbook");
     expect(html).toContain("Instead of What runs now, generation 4");
     expect(html).toContain("Cost Nothing on top");
+  });
+  it("leads to the code of the one commit that it is about", () => {
+    const commit = "2".repeat(40);
+    const one = { ...release, request: { expected_generation: 4, commit } };
+    const html = show(one, { repository: "tejas-ae/idp-example-app" });
+    expect(html).toContain(
+      `href="https://github.com/tejas-ae/idp-example-app/commit/${commit}"`,
+    );
+    expect(text(html)).toContain(
+      "If somebody pushes again before the work starts, nothing goes online",
+    );
+    expect(show(one)).toContain(`<code>${commit}</code>`);
+    expect(() =>
+      normalizeProposal({ ...one, request: { commit: "main" } }),
+    ).toThrow("Unsupported proposal");
   });
   it("offers no decision to a reader, and none about something that is over", () => {
     const reader = show(proposal, { allowed: false });

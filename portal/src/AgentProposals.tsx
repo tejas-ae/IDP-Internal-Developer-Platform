@@ -101,9 +101,11 @@ export function ProposalList({
 function Content({
   proposal,
   template,
+  repository,
 }: {
   proposal: Proposal;
   template?: Template;
+  repository?: string;
 }) {
   const { request, kind } = proposal;
   const settings = request.inputs ?? {};
@@ -119,6 +121,25 @@ function Content({
             ? costText(template, settings)
             : "Not known here"}
       </dd>
+      {request.commit && (
+        <>
+          <dt>Its code</dt>
+          <dd>
+            {repository ? (
+              <a
+                className="link"
+                href={`https://github.com/${repository}/commit/${request.commit}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Read this commit <ArrowUpRight size={14} />
+              </a>
+            ) : (
+              <code>{request.commit}</code>
+            )}
+          </dd>
+        </>
+      )}
       <dt>Team</dt>
       <dd>{proposal.team}</dd>
       {kind === "create" &&
@@ -152,6 +173,7 @@ function Content({
 export function ProposalDialog({
   proposal,
   template,
+  repository,
   demo,
   busy,
   error,
@@ -162,6 +184,8 @@ export function ProposalDialog({
 }: {
   proposal: Proposal;
   template?: Template;
+  /** Where the code of the app is, so that a person can read what they say yes to. */
+  repository?: string;
   demo: boolean;
   busy: boolean;
   error: string;
@@ -193,7 +217,11 @@ export function ProposalDialog({
           </figcaption>
         </figure>
         <div className="review">
-          <Content proposal={proposal} template={template} />
+          <Content
+            proposal={proposal}
+            template={template}
+            repository={repository}
+          />
         </div>
         <p>
           {open
@@ -242,6 +270,8 @@ export function ProposalDialog({
 const kindNote = ({ kind, request, expires_at }: Proposal) =>
   `Nothing has started yet. With a yes, exactly this becomes a request in your name${
     kind === "create" && isOwnApp(request.template ?? "")
-      ? ", and the app is built and tested first"
-      : ""
+      ? ", and the newest commit of the branch is built and tested first"
+      : request.commit
+        ? ". If somebody pushes again before the work starts, nothing goes online"
+        : ""
   }. Without an answer, it ends on ${dateLabel(expires_at)}.`;

@@ -374,6 +374,8 @@ class Catalog:
                         "accept_earlier_version(%s,%s,%s,%s,%s,%s::uuid)",
                         (*asked, request["version_of"]),
                     )
+                elif request.get("commit"):
+                    call, values = "accept_commit_release(%s,%s,%s,%s,%s,%s)", (*asked, request["commit"])
                 else:
                     call = "accept_service_change(%s,%s,%s,%s,'release',%s,NULL)"
                     values = asked

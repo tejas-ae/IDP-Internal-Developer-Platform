@@ -16,6 +16,7 @@ from conftest import DEVELOPER, OUTSIDER, READER, ROOT
 from fastapi.testclient import TestClient
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import Implementation
 from psycopg.types.json import Jsonb
 from test_proposals import nothing_waits  # noqa: F401
@@ -29,6 +30,8 @@ pytestmark = pytest.mark.integration
 URL = "http://127.0.0.1:58001/mcp"
 BOTH = "platform:read platform:propose"
 WHY = "The report needs a place for its files."
+# The newest commit of every branch, as long as a test does not say otherwise.
+HEAD = {"commit": "2" * 40}
 
 
 def keys(verifier, signing_key):
@@ -57,6 +60,7 @@ def make(catalog_settings, signing_key):
             keys(TokenVerifier(chosen), signing_key),
             github=httpx.Client(transport=answer),
             agent_tokens=AgentTokens(chosen, agents),
+            newest=lambda repository, branch: HEAD.get("commit"),
         )
 
     return app
@@ -363,6 +367,65 @@ def test_a_mistake_is_explained_so_that_the_agent_can_correct_it(use, change, an
     asked = {"kind": "storage-bucket", "name": new(), "why": WHY} | change
     said = use("propose_service", asked)
     assert isinstance(said, str) and answer in said
+
+
+@pytest.fixture
+def running_app(use, portal, signed, owner):
+    """An own app that is online with its first commit. How it got there is tested elsewhere."""
+    name = new("shop")
+    settings = {"repository": "tejas-ae/idp-example-app"}
+    made = yes(
+        portal,
+        signed,
+        use("propose_service", {"kind": "own-app", "name": name, "why": WHY, "settings": settings}),
+    ).json()
+    owner.execute("SELECT catalog.route_cloud_request(%s,'test-local','cloud-test')", (made["operation_id"],))
+    owner.execute(
+        "UPDATE catalog.outbox SET delivered_at=clock_timestamp() WHERE operation_id=%s",
+        (made["operation_id"],),
+    )
+    owner.execute("UPDATE catalog.operations SET state='running' WHERE id=%s", (made["operation_id"],))
+    owner.execute(
+        "UPDATE catalog.operations SET state='succeeded',execution_step='complete',finished_at=clock_timestamp(),"
+        'result=\'{"status":"synthetic-admission-fixture"}\' WHERE id=%s',
+        (made["operation_id"],),
+    )
+    return name
+
+
+def test_a_release_is_about_the_commit_that_a_person_can_read(
+    use, portal, signed, owner, running_app, monkeypatch
+):
+    asked = {"service": running_app, "why": WHY}
+    proposal = use("propose_release", asked)
+    assert proposal["what"] == f"Release {running_app}: commit {'2' * 40}"
+    # A push after that is another proposal. The first one still means what it meant.
+    monkeypatch.setitem(HEAD, "commit", "3" * 40)
+    assert use("propose_release", asked)["id"] != proposal["id"]
+    operation = yes(portal, signed, proposal).json()["operation_id"]
+    request = owner.execute("SELECT request FROM catalog.operations WHERE id=%s", (operation,)).fetchone()[0]
+    assert request["only_commit"] == "2" * 40 and request["source_commit"] is None
+    monkeypatch.setitem(HEAD, "commit", None)
+    assert "Something is going on" in use("propose_release", asked)
+
+
+def test_a_branch_that_nobody_can_read_is_no_version(use, running_app, monkeypatch):
+    monkeypatch.setitem(HEAD, "commit", None)
+    assert "Nobody can read branch main" in use("propose_release", {"service": running_app, "why": WHY})
+
+
+def test_an_agent_cannot_wait_everywhere_at_once():
+    pace = Pace(waits=2)
+    with pace.one_wait("a"), pace.one_wait("a"):
+        with pytest.raises(ToolError, match="waiting in several places"):
+            with pace.one_wait("a"):
+                pass
+        with pace.one_wait("b"):
+            assert pace.waiting == {"a": 2, "b": 1}
+    # Whoever has stopped waiting, also after a mistake, is forgotten.
+    with pytest.raises(ZeroDivisionError), pace.one_wait("a"):
+        1 / 0
+    assert not pace.waiting
 
 
 def test_the_switch_of_the_person_works_for_every_tool(use, talk, portal, signed):

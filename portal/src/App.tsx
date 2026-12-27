@@ -2244,6 +2244,10 @@ function WorkspaceApp({
             template={templates.find(
               (t) => t.name === proposal.request.template,
             )}
+            repository={
+              services.find((s) => s.id === proposal.service_id)?.source
+                ?.repository
+            }
             demo={demo}
             busy={busy}
             error={formError}

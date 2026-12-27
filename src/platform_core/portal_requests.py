@@ -41,7 +41,7 @@ RELEASES = """
     SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
            s.template, o.generation, o.state, o.execution_step, o.request->>'source_commit' AS source_commit,
            o.request->>'version_of' AS version_of, o.request->>'trigger' AS trigger,
-           o.request ? 'database' AS changes_database,
+           o.request->>'only_commit' AS only_commit, o.request ? 'database' AS changes_database,
            catalog.database_of(o.id)#>>'{database,service_id}' AS database,
            EXISTS(SELECT 1 FROM catalog.git_publications g WHERE g.operation_id = o.id) AS written
     FROM catalog.operations o

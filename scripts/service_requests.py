@@ -314,6 +314,12 @@ def tested(request, inputs, settings):
             f"{name(request)}: nobody can read branch {inputs['branch']} of {inputs['repository']} "
             "without signing in."
         )
+    # Somebody has read exactly one version and said yes to it. A later push is not part of that.
+    confirmed = request.get("only_commit")
+    if confirmed and commit != confirmed:
+        raise own_app.NotAccepted(
+            f"Commit {confirmed[:12]} was confirmed, but the branch is at {commit[:12]} by now."
+        )
     with ConnectionPool(settings.conninfo("owner"), min_size=1, max_size=1) as pool:
         last = own_app.last_build(pool, request["operation_id"])
         if own_app.still_there(last, commit):

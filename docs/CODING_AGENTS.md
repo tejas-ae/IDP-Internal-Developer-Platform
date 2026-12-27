@@ -71,9 +71,10 @@ Now say what you want: *"Put this repository online with a database."* Programs 
 | A text in a repository misleads the agent | It can only propose. The dialog shows what would be done in the words of the platform, line by line, and the sentence of the agent apart from it |
 | The agent wants to confirm its own proposal | Only the portal can say yes. The command line cannot, because an agent can often use the one of its person |
 | The proposal changes after you have read it | It cannot. Your yes carries the checksum of what you saw, and the catalog compares it |
+| Somebody pushes other code after you have read it | A release names one commit, and the dialog leads to its code. If the branch has moved on when the work starts, nothing goes online |
 | It claims that everything is online | `proven` is true only when a [separate check](OWN_APPS.md#what-keeps-this-safe) has said so |
 | Its token gets lost | It lives for five minutes and opens this one address. Every other part of the API refuses it |
-| It asks again and again | 90 calls a minute, five open proposals, and each one ends after a day |
+| It asks again and again | 90 calls a minute, three that wait at the same time, five open proposals, and each one ends after a day |
 | A website in your browser tries the address | Calls from other pages and under other names are refused |
 | You want to stop it | One switch in your account. Every agent of yours stops at once, also one that is waiting, and its open proposals are taken back |
 
@@ -82,6 +83,7 @@ An agent has the rights of its person and never more. If you may only read, it c
 ## What it does not protect from
 
 - **An agent that controls your browser is you.** If it can click in your signed-in portal, it can click *Yes*.
+- **A new app is a yes to its branch.** The newest commit is built when the work starts, and if it fails its test run, the next one is tried. Only a later release is about one commit.
 - **The name of an agent is its own claim.** It is shown as such, and nothing depends on it.
 - **An agent stays signed in** for a week without use and for a month at most. The switch works at once in any case.
 - **Programs that want to register themselves** at the sign-in server cannot. They need the client ID from above.
