@@ -156,6 +156,8 @@ A probe asked the address twice a second the whole time. **All 1,309 requests du
 
 An app can use a [PostgreSQL database](SERVICE_TEMPLATES.md) of its team. Several apps can share one. Each of them gets a user and a database of its own there and cannot look into the others.
 
+In the portal, the page of an app has a line called **Database**. **Use one** opens the list of your team's databases, and the form for a new app offers them too. The same on the command line:
+
 ```sh
 uv run --locked idp use-database APP_ID --database DATABASE_ID --expected-generation 3
 ```
