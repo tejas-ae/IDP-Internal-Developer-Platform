@@ -16,7 +16,7 @@ import type { Broken, DemoRequest, DemoService } from "./world";
  * says so.
  */
 type Line = [at: number, who: string, text: string];
-export type Phase = {
+export type Scene = {
   /** What is written first. Without another name, it is what the platform's own program prints. */
   say: string;
   who?: string;
@@ -25,13 +25,13 @@ export type Phase = {
   node: number;
   /** The same moment in the words of the catalog. */
   step: string;
-  /** When in the phase, from 0 to 1, who says something, and what. */
+  /** When in the scene, from 0 to 1, who says something, and what. */
   lines?: Line[];
-  /** Which parts of the infrastructure this phase works on, and when in the phase, from 0 to 1. */
+  /** Which parts of the infrastructure this scene works on, and when in the scene, from 0 to 1. */
   parts?: [part: string, from: number, to: number][];
-  /** From this moment of the phase on, the address answers with this version, or it no longer answers. */
+  /** From this moment of the scene on, the address answers with this version, or it no longer answers. */
   answers?: [at: number, on: boolean];
-  /** Somebody has to read and approve the plan before this phase begins. */
+  /** Somebody has to read and approve the plan before this scene begins. */
   gate?: boolean;
   /** The platform can continue here after it was stopped. Earlier, it would refuse. */
   resumes?: boolean;
@@ -82,7 +82,7 @@ const own = (service: DemoService) => isOwnApp(service.template);
 const path = (service: DemoService) => `${service.settings.health_path ?? "/"}`;
 
 /** From the accepted request to the service that answers. */
-function createWeb(service: DemoService, request: DemoRequest): Phase[] {
+function createWeb(service: DemoService, request: DemoRequest): Scene[] {
   const brought = own(service);
   const [tryOut, ...rest] = brought
     ? ownApp.created
@@ -211,7 +211,7 @@ function tryItOut(
   service: DemoService,
   request: DemoRequest,
   seconds: number,
-): Phase {
+): Scene {
   const broken = request.broken === "early";
   const commit = commitOf(service, request).slice(0, 7);
   const lines: Line[] = [
@@ -235,8 +235,8 @@ function finalCheck(
   service: DemoService,
   request: DemoRequest,
   seconds: number,
-  answers?: Phase["answers"],
-): Phase {
+  answers?: Scene["answers"],
+): Scene {
   const version = commitOf(service, request).slice(0, 7);
   return {
     say: "Checking the public address and recording the result",
@@ -267,7 +267,7 @@ export const brokenReason = (service: DemoService, broken?: Broken) =>
     : "The build on GitHub failed.";
 
 /** Its image was built and tested when it went online the first time, and it is still in the registry. */
-function bringBack(service: DemoService, request: DemoRequest): Phase[] {
+function bringBack(service: DemoService, request: DemoRequest): Scene[] {
   const [compare, git, replace, check] = request.trigger
     ? ownApp.cameBack
     : ownApp.broughtBack;
@@ -294,7 +294,7 @@ const writeVersion = (
   service: DemoService,
   digest: string,
   seconds: number,
-): Phase => ({
+): Scene => ({
   say: "Writing the new version to Git",
   seconds,
   node: own(service) ? 4 : 3,
@@ -304,7 +304,7 @@ const writeVersion = (
   parts: [["branch", 0.05, 0.4]],
 });
 /** It passed its test run, and only here it does not work. Nobody is ever sent to it. */
-const failToReplace = (service: DemoService, seconds: number): Phase => ({
+const failToReplace = (service: DemoService, seconds: number): Scene => ({
   say: "Replacing the running version with Argo CD",
   seconds,
   node: 4,
@@ -332,7 +332,7 @@ function replaceVersion(
   request: DemoRequest,
   digest: string,
   [git, replace, check]: number[],
-): Phase[] {
+): Scene[] {
   return [
     writeVersion(service, digest, git),
     {
@@ -358,7 +358,7 @@ function replaceVersion(
   ];
 }
 
-function releaseWeb(service: DemoService, request: DemoRequest): Phase[] {
+function releaseWeb(service: DemoService, request: DemoRequest): Scene[] {
   if (request.versionOf) return bringBack(service, request);
   const { broken } = request;
   const brought = own(service);
@@ -371,7 +371,7 @@ function releaseWeb(service: DemoService, request: DemoRequest): Phase[] {
   const digest = short(digestOf(service, request));
   if (broken === "early" && brought)
     return [tryItOut(service, request, tryOut)];
-  const comparing: Phase = {
+  const comparing: Scene = {
     say: "Checking that the service is still the one from the records",
     seconds: compare,
     node: 1,
@@ -397,7 +397,7 @@ function releaseWeb(service: DemoService, request: DemoRequest): Phase[] {
         parts: [["build", 0.05, 0.8]],
       },
     ];
-  const building: Phase = {
+  const building: Scene = {
     say: brought
       ? "Publishing the tested image on GitHub"
       : "Building and publishing the image on GitHub",
@@ -428,7 +428,7 @@ function releaseWeb(service: DemoService, request: DemoRequest): Phase[] {
 }
 
 /** Both writers are refused first. Then everything goes in an order in which nothing can come back. */
-function removeWeb(): Phase[] {
+function removeWeb(): Scene[] {
   const [backup, block, git, application, balancer, images, roles, search] =
     removed.parts.map((part) => part.seconds);
   const step = { node: 2, step: "deleting", resumes: true };
@@ -534,7 +534,7 @@ const PLAN = 8;
 /** For a kind that has not run on AWS yet. */
 const estimate = { report: null, created: 60, removed: 60 };
 
-function terraform(service: DemoService, removal: boolean): Phase[] {
+function terraform(service: DemoService, removal: boolean): Scene[] {
   const addresses = templateResources(service.template);
   const listed = removal ? [...addresses].reverse() : addresses;
   const run = terraformRuns[service.template] ?? estimate;
@@ -610,7 +610,7 @@ function terraform(service: DemoService, removal: boolean): Phase[] {
   ];
 }
 
-export function phasesOf(service: DemoService, request: DemoRequest): Phase[] {
+export function scenesOf(service: DemoService, request: DemoRequest): Scene[] {
   if (!isApplication(service.template))
     return terraform(service, request.kind === "delete");
   return request.kind === "create"

@@ -33,7 +33,7 @@ import {
   statesAt,
 } from "./run";
 import { settle, waitingPush } from "./automatic";
-import { outputsOf, phasesOf, PICKUP, timingOf } from "./script";
+import { outputsOf, scenesOf, PICKUP, timingOf } from "./script";
 import { outcomeOf } from "./format";
 import { guideOf } from "./guide";
 import {
@@ -109,7 +109,7 @@ const web = ["python-http", "own-app"];
 describe("The seconds of the demo", () => {
   const seconds = (world: World, kind?: string) => {
     const { service, request } = run(world, kind);
-    return phasesOf(service, request).map((phase) => phase.seconds);
+    return scenesOf(service, request).map((scene) => scene.seconds);
   };
   it("are those of the recorded runs on AWS", () => {
     const measured = (steps: { seconds: number }[]) =>
@@ -140,7 +140,7 @@ describe("The seconds of the demo", () => {
       broken: "early",
     });
     const back = run(goneBack(world, end).world);
-    expect(back.phases.map((phase) => phase.seconds)).toEqual(
+    expect(back.scenes.map((scene) => scene.seconds)).toEqual(
       measured(brought.earlier_version_by_hand.steps),
     );
     expect(PICKUP + run(closed).total).toBe(another.closed_release.seconds);
@@ -186,7 +186,7 @@ describe("The seconds of the demo", () => {
       // Somebody can add a kind before it has run on AWS.
       const added = { ...service, template: "another-kind" };
       expect(timingOf(added, request).report).toBeNull();
-      expect(phasesOf(added, request).at(-1)!.seconds).toBeGreaterThan(0);
+      expect(scenesOf(added, request).at(-1)!.seconds).toBeGreaterThan(0);
     }
   });
 });
@@ -196,7 +196,7 @@ describe.each(kinds)("From the request to the result: %s", (template) => {
     const { world, end } = finished(template);
     const one = run(world);
     const steps = visibleSteps("create", template);
-    expect([...new Set([0, ...one.phases.map((p) => p.node)])]).toEqual(steps);
+    expect([...new Set([0, ...one.scenes.map((p) => p.node)])]).toEqual(steps);
     let complete = 0;
     for (let at = T; at <= end + 1000; at += 1000) {
       const states = statesAt(one, at);
@@ -208,7 +208,7 @@ describe.each(kinds)("From the request to the result: %s", (template) => {
       expect(log.map((e) => e.time)).toEqual(ascending(log.map((e) => e.time)));
     }
     expect(complete).toBe(steps.length);
-    for (const { lines = [], parts = [], node } of one.phases) {
+    for (const { lines = [], parts = [], node } of one.scenes) {
       expect(steps).toContain(node);
       const shares = lines.map(([share]) => share);
       expect(shares).toEqual(ascending(shares));
@@ -290,7 +290,7 @@ describe("What the portal says about a request in the demo", () => {
     const cancelled = decide(world, s(2), run(world).request.id, "cancelled");
     const operation = operationAt(run(cancelled), s(3));
     expect(isGone(operation)).toBe(true);
-    expect(run(cancelled).phases).toEqual([]);
+    expect(run(cancelled).scenes).toEqual([]);
     const log = logAt(run(cancelled), s(9999));
     expect(new Set(log.map((e) => e.who))).toEqual(new Set(["API", "You"]));
     expect(log.at(-1)!.text).toBe("Cancelled before anything was created");
@@ -350,7 +350,7 @@ describe("The visitor as the operator", () => {
     expect(partsAt(one, asked).every((p) => p.state === "there")).toBe(true);
     const queue = finished("message-queue");
     const other = change(queue.world, queue.end, own(queue.world), "delete");
-    expect(JSON.stringify(run(other).phases)).not.toContain("bucket");
+    expect(JSON.stringify(run(other).scenes)).not.toContain("bucket");
   });
   it("can refuse it, and then nothing was created", () => {
     const world = asked("storage-bucket");
@@ -468,7 +468,7 @@ describe("Going back to an earlier version", () => {
     const { world: back, from } = goneBack(world, end);
     const one = run(back);
     const until = one.end!;
-    expect(one.phases.map((phase) => phase.step)).not.toContain("building");
+    expect(one.scenes.map((scene) => scene.step)).not.toContain("building");
     expect(
       logAt(one, until)
         .map((e) => e.text)
@@ -605,14 +605,14 @@ describe("A push", () => {
     );
     expect(ownApp.looked).toBe(look);
     expect((good.start! - good.request.accepted) / 1000).toBe(look);
-    expect(good.phases.map((phase) => phase.seconds)).toEqual(rest);
+    expect(good.scenes.map((scene) => scene.seconds)).toEqual(rest);
     const [, bad, back] = runsOfMine(
       later(push(world, from, own(world), "late"), from + DAY),
     );
-    expect(bad.phases.map((phase) => phase.seconds)).toEqual(
+    expect(bad.scenes.map((scene) => scene.seconds)).toEqual(
       measured(brought.broken_push.steps.slice(1)),
     );
-    expect(back.phases.map((phase) => phase.seconds)).toEqual(
+    expect(back.scenes.map((scene) => scene.seconds)).toEqual(
       measured(brought.way_back.steps),
     );
   });

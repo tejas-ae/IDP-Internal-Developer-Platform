@@ -440,7 +440,7 @@ function WorkspaceApp({
   const wantedNode =
     selectedNode ??
     (run
-      ? stageAt(run, moment).phase?.node
+      ? stageAt(run, moment).scene?.node
       : operation && nodeFor(operation)) ??
     0;
   const node = visibleNodes.includes(wantedNode) ? wantedNode : 0;

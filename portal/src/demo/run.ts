@@ -10,22 +10,22 @@ import {
   digestOf,
   outputsOf,
   partsOf,
-  phasesOf,
+  scenesOf,
   PICKUP,
   revisionOf,
 } from "./script";
-import type { Part, Phase } from "./script";
+import type { Part, Scene } from "./script";
 import type { DemoRequest, DemoService, World } from "./world";
 
 /** One request with a moment for everything that happens in it. */
-export type Placed = Phase & { from: number; to: number };
+export type Placed = Scene & { from: number; to: number };
 export type Run = {
   request: DemoRequest;
   service: DemoService;
   /** Null if the work never begins, because the request was cancelled first. */
   start: number | null;
-  /** The phases that are reached, as far as that is certain today. */
-  phases: Placed[];
+  /** The scenes that are reached, as far as that is certain today. */
+  scenes: Placed[];
   /** All the work there is, in seconds. */
   total: number;
   /** Null as long as somebody has to do something before it can end. */
@@ -54,23 +54,23 @@ function worked(from: number, to: number, stops: Stops = []) {
 }
 
 function place(request: DemoRequest, service: DemoService, start: number) {
-  const plan = phasesOf(service, request);
-  const phases: Placed[] = [];
+  const plan = scenesOf(service, request);
+  const scenes: Placed[] = [];
   let at = start;
-  for (const phase of plan) {
-    if (phase.gate) {
+  for (const scene of plan) {
+    if (scene.gate) {
       if (request.approved === undefined) break;
       at = Math.max(at, request.approved);
     }
-    const to = after(at, phase.seconds, request.stops);
-    phases.push({ ...phase, from: at, to });
+    const to = after(at, scene.seconds, request.stops);
+    scenes.push({ ...scene, from: at, to });
     if (to === Infinity) break;
     at = to;
   }
-  const finished = phases.length === plan.length && at === phases.at(-1)?.to;
+  const finished = scenes.length === plan.length && at === scenes.at(-1)?.to;
   return {
-    phases,
-    total: plan.reduce((sum, phase) => sum + phase.seconds, 0),
+    scenes,
+    total: plan.reduce((sum, scene) => sum + scene.seconds, 0),
     end: finished ? at : null,
   };
 }
@@ -94,7 +94,7 @@ export function runsOf(world: World): Run[] {
     const service = services.get(request.service)!;
     const placed =
       start === null
-        ? { phases: [], total: 0, end: null }
+        ? { scenes: [], total: 0, end: null }
         : place(request, service, start);
     const run: Run = {
       request,
@@ -158,7 +158,7 @@ export function busyUntil(runs: Run[]) {
     ...runs.map((run) => {
       if (run.start === null || run.request.refused !== undefined)
         return -Infinity;
-      const last = run.phases.at(-1);
+      const last = run.scenes.at(-1);
       return (
         run.end ??
         (last?.to === Infinity
@@ -196,19 +196,19 @@ export type Stage =
 export function stageAt(
   run: Run,
   at: number,
-): { stage: Stage; phase?: Placed } {
-  const { request, phases, start, end } = run;
+): { stage: Stage; scene?: Placed } {
+  const { request, scenes, start, end } = run;
   if (request.cancelled !== undefined && at >= request.cancelled)
     return { stage: "cancelled" };
   if (request.refused !== undefined && at >= request.refused)
     return { stage: "refused" };
   if (start === null || at < start) return { stage: "waiting" };
-  const phase = phases.filter((p) => p.from <= at).at(-1);
+  const scene = scenes.filter((p) => p.from <= at).at(-1);
   if (end !== null && at >= end)
-    return { stage: request.broken ? "failed" : "done", phase };
+    return { stage: request.broken ? "failed" : "done", scene };
   if (request.stops?.some((s) => s.at <= at && at < (s.on ?? Infinity)))
-    return { stage: "stopped", phase };
-  return { stage: phase && at >= phase.to ? "plan" : "working", phase };
+    return { stage: "stopped", scene };
+  return { stage: scene && at >= scene.to ? "plan" : "working", scene };
 }
 export const isOver = (stage: Stage) =>
   ["done", "failed", "cancelled", "refused"].includes(stage);
@@ -217,14 +217,14 @@ const endOf = ({ request, end }: Run) =>
 
 /** Seconds of work that are done, and how many there are in all. */
 export function progressAt(run: Run, at: number) {
-  const done = run.phases.reduce(
-    (sum, phase) =>
-      at <= phase.from
+  const done = run.scenes.reduce(
+    (sum, scene) =>
+      at <= scene.from
         ? sum
         : sum +
           Math.min(
-            phase.seconds,
-            worked(phase.from, Math.min(at, phase.to), run.request.stops),
+            scene.seconds,
+            worked(scene.from, Math.min(at, scene.to), run.request.stops),
           ),
     0,
   );
@@ -232,21 +232,21 @@ export function progressAt(run: Run, at: number) {
 }
 /** The platform continues only where every step can look at what is already there. */
 export function canStop(run: Run, at: number) {
-  const { stage, phase } = stageAt(run, at);
-  return stage === "working" && !!phase?.resumes;
+  const { stage, scene } = stageAt(run, at);
+  return stage === "working" && !!scene?.resumes;
 }
 
 const iso = (moment: number) => new Date(moment).toISOString();
 export function operationAt(run: Run, at: number): Operation {
   const { request, service } = run;
-  const { stage, phase } = stageAt(run, at);
+  const { stage, scene } = stageAt(run, at);
   const over = isOver(stage);
   const terraform = !isApplication(service.template);
   // Until a plan is approved or a commit has answered, the request is only accepted.
   const early =
     stage === "waiting" ||
-    phase?.step === "waiting_runner_approval" ||
-    (phase?.step === "building" && request.kind === "create");
+    scene?.step === "waiting_runner_approval" ||
+    (scene?.step === "building" && request.kind === "create");
   const end = endOf(run);
   return {
     id: request.id,
@@ -256,7 +256,7 @@ export function operationAt(run: Run, at: number): Operation {
     state: over
       ? ({ done: "succeeded", failed: "failed" }[stage as string] ??
         "cancelled")
-      : early || phase?.step === "preparing"
+      : early || scene?.step === "preparing"
         ? "accepted"
         : "running",
     accepted_at: iso(request.accepted),
@@ -267,7 +267,7 @@ export function operationAt(run: Run, at: number): Operation {
         ? "accepted"
         : stage === "stopped"
           ? "reconciliation_required"
-          : phase!.step,
+          : scene!.step,
     delivery_status: early ? (terraform ? "held" : "pending") : "delivered",
     dispatch_state: early && terraform ? "held" : "ready",
     delivery_attempts: early ? 0 : 1,
@@ -275,7 +275,7 @@ export function operationAt(run: Run, at: number): Operation {
     workflow_id: run.start === null || early ? null : `service-${request.id}`,
     workflow_run_id: null,
     requested_source_commit:
-      !terraform && phase && request.kind !== "delete"
+      !terraform && scene && request.kind !== "delete"
         ? commitOf(service, request)
         : null,
     trigger: request.trigger ?? null,
@@ -286,10 +286,10 @@ export function operationAt(run: Run, at: number): Operation {
 
 /** The demo makes every step happen, so it may show each of them. A real catalog knows less. */
 export function statesAt(run: Run, at: number): Status[] {
-  const { stage, phase } = stageAt(run, at);
+  const { stage, scene } = stageAt(run, at);
   const states: Status[] = Array(6).fill("unknown");
   const steps = visibleSteps(run.request.kind, run.service.template);
-  const current = phase ? steps.indexOf(phase.node) : 0;
+  const current = scene ? steps.indexOf(scene.node) : 0;
   for (const [index, step] of steps.entries())
     if (index === 0 || stage === "done") states[step] = "complete";
     else if (stage === "cancelled" || stage === "refused") continue;
@@ -331,7 +331,7 @@ function lastWords(run: Run, seconds: number) {
 }
 /** Everything that was written until this moment, in the order in which it happened. */
 export function logAt(run: Run, at: number): Entry[] {
-  const { request, service, phases, start, end } = run;
+  const { request, service, scenes, start, end } = run;
   const { kind, stops, approved, refused, cancelled } = request;
   const name = named(service);
   const log: Entry[] = [];
@@ -398,24 +398,24 @@ export function logAt(run: Run, at: number): Entry[] {
           : `${name}: starting, ${service.template}`,
     0,
   );
-  for (const phase of phases) {
-    if (phase.gate)
+  for (const scene of scenes) {
+    if (scene.gate)
       say(approved!, "You", "Plan approved, exactly this one", 2, true);
-    say(phase.from, phase.who ?? "Platform", phase.say, phase.node, true);
-    for (const [share, who, text] of phase.lines ?? [])
+    say(scene.from, scene.who ?? "Platform", scene.say, scene.node, true);
+    for (const [share, who, text] of scene.lines ?? [])
       say(
-        after(phase.from, share * phase.seconds, stops),
+        after(scene.from, share * scene.seconds, stops),
         who,
         text,
-        phase.node,
+        scene.node,
       );
-    if (phase.step === "waiting_runner_approval")
-      say(phase.to, "Platform", "Waiting for an operator to read it", 2);
+    if (scene.step === "waiting_runner_approval")
+      say(scene.to, "Platform", "Waiting for an operator to read it", 2);
   }
   if (refused !== undefined)
     say(refused, "You", "Plan refused. Nothing was created", 2, true);
   for (const { at: stopped, on } of stops ?? []) {
-    const node = phases.filter((p) => p.from <= stopped).at(-1)?.node ?? 0;
+    const node = scenes.filter((p) => p.from <= stopped).at(-1)?.node ?? 0;
     say(stopped, "You", "Program stopped on purpose", node, true);
     say(
       stopped,
@@ -438,7 +438,7 @@ export function logAt(run: Run, at: number): Entry[] {
       end,
       "Platform",
       lastWords(run, Math.round((end - start) / 1000)),
-      phases.at(-1)!.node,
+      scenes.at(-1)!.node,
       true,
     );
   // The order of things that are written in the same moment stays as it is.
@@ -456,11 +456,11 @@ export function partsAt(run: Run, at: number): (Part & { state: PartState })[] {
     delete: ["there", "removing", "gone"],
   }[kind] as PartState[];
   const states = new Map<string, PartState>();
-  for (const phase of run.phases)
-    for (const [part, from, to] of phase.parts ?? [])
-      if (at >= after(phase.from, to * phase.seconds, stops))
+  for (const scene of run.scenes)
+    for (const [part, from, to] of scene.parts ?? [])
+      if (at >= after(scene.from, to * scene.seconds, stops))
         states.set(part, afterwards);
-      else if (at >= after(phase.from, from * phase.seconds, stops))
+      else if (at >= after(scene.from, from * scene.seconds, stops))
         states.set(part, during);
   return (
     partsOf(run.service)
@@ -486,8 +486,8 @@ export function answerAt(
   const changes = runs
     .filter((run) => run.service.id === service)
     .sort((a, b) => a.request.generation - b.request.generation)
-    .flatMap(({ request, service: one, phases }) =>
-      phases.flatMap(({ from, seconds, answers }) =>
+    .flatMap(({ request, service: one, scenes }) =>
+      scenes.flatMap(({ from, seconds, answers }) =>
         answers
           ? {
               at: after(from, answers[0] * seconds, request.stops),
