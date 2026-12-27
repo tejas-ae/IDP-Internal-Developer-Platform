@@ -21,7 +21,8 @@ LAST_BUILD = """LEFT JOIN LATERAL (SELECT a.app_commit, a.reason, a.reason IS NU
     ORDER BY a.built_at DESC LIMIT 1) build ON true"""
 # What started a release: a push, or the platform itself, because the version after this one was not healthy.
 STARTED_BY = """o.request->>'trigger' AS trigger, o.request->>'version_of' AS version_of,
-    o.request->>'because' AS because"""
+    o.request->>'because' AS because,
+    (SELECT p.agent FROM catalog.proposals p WHERE p.operation_id = o.id) AS proposed_by"""
 # The database that an app uses, and the apps that use a database. NULL for every other kind of service.
 DATABASE = """CASE WHEN s.template = 'own-app' THEN (SELECT jsonb_build_object('id', d.id, 'name', d.name)
         FROM catalog.services d WHERE d.id::text = (SELECT c.request->>'database' FROM catalog.operations c
@@ -57,6 +58,18 @@ PAID = """SELECT s.id AS service_id, t.slug AS team, s.name, s.template,
         AND (b.workflow_type LIKE 'AwsService%%' OR b.workflow_type = 'TerraformServiceV1')
     ORDER BY since DESC, s.id LIMIT 1000"""
 
+# What agents have proposed for the teams of this user. `yours` says that the agent works for this user.
+PROPOSALS = """SELECT p.id, t.slug AS team, p.service_id, s.name AS service, p.agent, p.kind, p.request,
+        p.digest, p.reason, p.proposed_at, p.expires_at, p.decided_at, p.operation_id,
+        (p.issuer = m.issuer AND p.subject = m.subject) AS yours,
+        coalesce(p.decision, CASE WHEN p.expires_at <= clock_timestamp() THEN 'expired' ELSE 'open' END) AS state,
+        (SELECT d.name FROM catalog.services d WHERE d.id::text = p.request->>'database') AS database,
+        (SELECT v.generation FROM catalog.operations v WHERE v.id::text = p.request->>'version_of') AS version
+    FROM catalog.proposals p JOIN catalog.teams t ON t.id = p.team_id
+    JOIN catalog.memberships m ON m.team_id = p.team_id
+    LEFT JOIN catalog.services s ON s.id = p.service_id
+    WHERE m.issuer = %s AND m.subject = %s"""
+
 
 class Forbidden(Exception):
     pass
@@ -79,6 +92,10 @@ CONFLICTS = {
     "DATABASE_NOT_AVAILABLE": "Choose a PostgreSQL database of the same team that is ready",
     "DATABASE_UNCHANGED": "This is what the app uses already",
     "SERVICE_STILL_EXISTS": "Only a deleted or cancelled service can go into the archive",
+    "PROPOSAL_CLOSED": "This proposal is not open any more",
+    "PROPOSAL_CHANGED": "This is not the proposal that you have read. Load it again",
+    "TOO_MANY_PROPOSALS": "Five proposals are waiting for a decision already",
+    "AGENTS_SWITCHED_OFF": "The person you work for has switched agents off",
     "VERSION_NOT_AVAILABLE": "Only a version that was online before and is not online now can come back",
     "GIT_WRITER_UNRESOLVED": "Reconcile the pending Git write before changing the service",
     "APPLICATION_WRITER_UNRESOLVED": "Reconcile the pending Application write before changing the service",
@@ -92,7 +109,7 @@ def explained():
         yield
     except RaiseException as error:
         code = error.diag.message_primary
-        if code == "SERVICE_NOT_FOUND":
+        if code in {"SERVICE_NOT_FOUND", "PROPOSAL_NOT_FOUND"}:
             raise NotFound() from error
         if code == "TEAM_WRITE_REQUIRED":
             raise Forbidden() from error
@@ -103,6 +120,11 @@ def explained():
         if code in CONFLICTS:
             raise Conflict(CONFLICTS[code]) from error
         raise
+
+
+def digest(value) -> str:
+    """The checksum of a request, whatever the order of its fields is."""
+    return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def went_back(result) -> bool:
@@ -133,9 +155,14 @@ class Catalog:
             ).fetchone()["known"]
 
     def create(self, issuer: str, subject: str, key: str, request: dict) -> dict:
+        with explained(), self.pool.connection() as connection:
+            return self._create(connection, issuer, subject, key, request)
+
+    @staticmethod
+    def _create(connection, issuer: str, subject: str, key: str, request: dict) -> dict:
         canonical = json.dumps(request, sort_keys=True, separators=(",", ":"))
-        fingerprint = sha256(canonical.encode()).hexdigest()
-        with explained(), self.pool.connection() as connection, connection.transaction():
+        fingerprint = digest(request)
+        with connection.transaction():
             membership = connection.execute(
                 """SELECT t.id, m.role FROM catalog.teams t
                    JOIN catalog.memberships m ON m.team_id = t.id
@@ -242,6 +269,125 @@ class Catalog:
                 "SELECT catalog.accept_database_change(%s,%s,%s,%s,%s,%s) AS accepted",
                 (issuer, subject, service_id, key, expected_generation, database),
             ).fetchone()["accepted"]
+
+    def agents_allowed(self, issuer: str, subject: str) -> bool:
+        """Whether this person lets agents work. They do until they switch it off."""
+        with self.pool.connection() as connection:
+            return connection.execute(
+                "SELECT NOT EXISTS(SELECT 1 FROM catalog.agent_access WHERE issuer = %s AND subject = %s "
+                "AND NOT allowed) AS allowed",
+                (issuer, subject),
+            ).fetchone()["allowed"]
+
+    def allow_agents(self, issuer: str, subject: str, allowed: bool) -> bool:
+        """Let agents work for this person, or stop all of them and take back what they have proposed."""
+        with self.pool.connection() as connection:
+            return connection.execute(
+                "SELECT catalog.allow_agents(%s,%s,%s) AS allowed", (issuer, subject, allowed)
+            ).fetchone()["allowed"]
+
+    def propose(
+        self,
+        issuer: str,
+        subject: str,
+        agent: str,
+        kind: str,
+        team: str,
+        request: dict,
+        reason: str,
+        service_id: UUID | None = None,
+    ) -> dict:
+        """Write down what an agent wants to change. Nothing starts because of it."""
+        content = {"kind": kind, "team": team, "service": str(service_id or ""), "request": request}
+        with explained(), self.pool.connection() as connection:
+            made = connection.execute(
+                "SELECT catalog.propose(%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s) AS id",
+                (
+                    issuer,
+                    subject,
+                    agent,
+                    team,
+                    service_id,
+                    kind,
+                    json.dumps(request),
+                    digest(content),
+                    reason,
+                ),
+            ).fetchone()["id"]
+            # Only now is it certain that this user belongs to the team and may know its names.
+            if (
+                kind == "create"
+                and connection.execute(
+                    "SELECT EXISTS(SELECT 1 FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id "
+                    "WHERE t.slug = %s AND s.name = %s AND s.environment = %s) AS taken",
+                    (team, request["name"], request["environment"]),
+                ).fetchone()["taken"]
+            ):
+                raise Conflict("That service name is already reserved in this team and environment")
+        return self.proposal(issuer, subject, made)
+
+    def proposals(self, issuer: str, subject: str, limit: int = 50) -> list[dict]:
+        """The open ones first, then the newest."""
+        with self.pool.connection() as connection:
+            return connection.execute(
+                PROPOSALS + " ORDER BY (p.decision IS NULL AND p.expires_at > clock_timestamp()) DESC, "
+                "p.proposed_at DESC, p.id LIMIT %s",
+                (issuer, subject, limit),
+            ).fetchall()
+
+    def proposal(self, issuer: str, subject: str, proposal: UUID) -> dict:
+        with self.pool.connection() as connection:
+            row = connection.execute(PROPOSALS + " AND p.id = %s", (issuer, subject, proposal)).fetchone()
+        if row is None:
+            raise NotFound()
+        return row
+
+    def confirm(self, issuer: str, subject: str, proposal: UUID, read: str) -> dict:
+        """Make the request that was proposed, in the name of whoever says yes. A second yes changes nothing.
+
+        `read` is the checksum of what this person has seen. The decision and the request are saved together:
+        if the request is refused, the proposal stays open.
+        """
+        who, key = (issuer, subject), f"proposal-{proposal}"
+        with explained(), self.pool.connection() as connection, connection.transaction():
+            one = connection.execute(
+                "SELECT catalog.decide_proposal(%s,%s,%s,'confirmed',%s) AS one", (*who, proposal, read)
+            ).fetchone()["one"]
+            if one["operation_id"]:
+                return connection.execute(
+                    "SELECT id AS operation_id, service_id, state, accepted_at, true AS replayed "
+                    "FROM catalog.operations WHERE id = %s",
+                    (one["operation_id"],),
+                ).fetchone()
+            request, service = one["request"], one["service_id"]
+            if one["kind"] == "create":
+                made = self._create(connection, *who, key, request)
+            else:
+                asked = (*who, service, key, request["expected_generation"])
+                if one["kind"] == "database":
+                    call, values = (
+                        "accept_database_change(%s,%s,%s,%s,%s,%s::uuid)",
+                        (*asked, request["database"]),
+                    )
+                elif request.get("version_of"):
+                    call, values = (
+                        "accept_earlier_version(%s,%s,%s,%s,%s,%s::uuid)",
+                        (*asked, request["version_of"]),
+                    )
+                else:
+                    call = "accept_service_change(%s,%s,%s,%s,'release',%s,NULL)"
+                    values = asked
+                made = connection.execute(f"SELECT catalog.{call} AS made", values).fetchone()["made"]
+            connection.execute("SELECT catalog.fulfil_proposal(%s,%s)", (proposal, made["operation_id"]))
+            return made
+
+    def turn_down(self, issuer: str, subject: str, proposal: UUID, decision: str) -> dict:
+        """A person declines a proposal, or an agent withdraws its own."""
+        with explained(), self.pool.connection() as connection:
+            connection.execute(
+                "SELECT catalog.decide_proposal(%s,%s,%s,%s,NULL)", (issuer, subject, proposal, decision)
+            )
+        return self.proposal(issuer, subject, proposal)
 
     def release_every_push(self, issuer: str, subject: str, service_id: UUID, enabled: bool) -> dict:
         with explained(), self.pool.connection() as connection:

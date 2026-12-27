@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from dotenv import dotenv_values
 from psycopg.conninfo import make_conninfo
 
-CATALOG_REVISION = "catalog_service_archive"
+CATALOG_REVISION = "catalog_proposals"
 
 
 def secure_url(value: str) -> str:
@@ -34,6 +34,13 @@ class Settings:
     issuer: str
     audience: str
     client_id: str
+    # Decisions about what an agent has proposed are taken in the portal and nowhere else.
+    portal_client_id: str = "platform-portal"
+    portal_url: str = "http://127.0.0.1:5173"
+    # The sign-in of coding agents. Without it, there is no entrance for them.
+    agent_client_id: str | None = None
+    # The address at which agents connect. Their tokens are made for exactly this address.
+    agent_url: str = "http://127.0.0.1:58001/mcp"
 
     @classmethod
     def load(cls, root: Path | None = None) -> "Settings":
@@ -48,6 +55,10 @@ class Settings:
             issuer=secure_url(values.get("OIDC_ISSUER", "http://127.0.0.1:58080/realms/idp")),
             audience=values.get("OIDC_AUDIENCE", "platform-api"),
             client_id=values.get("OIDC_CLIENT_ID", "platform-cli"),
+            portal_client_id=values.get("OIDC_PORTAL_CLIENT_ID", "platform-portal"),
+            portal_url=secure_url(values.get("PORTAL_URL", "http://127.0.0.1:5173")),
+            agent_client_id=values.get("OIDC_AGENT_CLIENT_ID") or None,
+            agent_url=secure_url(values.get("AGENT_URL", "http://127.0.0.1:58001/mcp")),
         )
 
     def database_options(self, role: str = "api") -> dict:

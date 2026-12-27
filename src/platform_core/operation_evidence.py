@@ -54,6 +54,9 @@ def operation_evidence(operation: dict) -> dict:
         )
 
     record("acceptance", "Request acceptance", "accepted", "catalog", 0, operation["accepted_at"])
+    # An agent asked, and the person who sent this request said yes. The agent has chosen its name itself.
+    if operation.get("proposed_by"):
+        record("proposed_by", "Proposed by an agent", operation["proposed_by"], "catalog", 0)
     if operation["finished_at"] and operation["state"] in {"succeeded", "failed", "cancelled"}:
         record("outcome", "Recorded outcome", operation["state"], "catalog", 5, operation["finished_at"])
 
