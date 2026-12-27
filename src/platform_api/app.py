@@ -2,6 +2,7 @@
 
 import os
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -359,6 +360,19 @@ def create_app(
     ):
         found = catalog.services(user.issuer, user.subject, limit, offset)
         return [{**row, "health_check": monitor.state(row["id"])} for row in found]
+
+    @app.get("/v1/spending")
+    def spending(user: Annotated[Principal, Depends(reader)]):
+        """The monthly price of every service, since when it costs that, and until when.
+
+        Whoever reads this multiplies. It is an estimate from the prices in the templates, and the bill comes
+        from AWS. Without a price, this version has no such template any more.
+        """
+        items = []
+        for row in catalog.paid(user.issuer, user.subject):
+            template, inputs = templates.get(row["template"]), row.pop("inputs")
+            items.append(row | {"monthly": template.price(inputs) if template else None})
+        return {"as_of": datetime.now(UTC), "items": items}
 
     @app.post("/v1/services/{service_id}/releases", status_code=202)
     def release(

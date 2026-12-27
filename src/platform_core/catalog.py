@@ -42,6 +42,21 @@ SOURCE = """CASE WHEN s.template = 'own-app' THEN (SELECT jsonb_build_object(
         'repository', first.request#>>'{inputs,repository}', 'branch', first.request#>>'{inputs,branch}')
     FROM catalog.operations first WHERE first.service_id = s.id AND first.kind = 'create') END AS source"""
 
+# When a service began to cost something, and when that ended: from the moment in which the work on AWS began
+# until its removal was proven. A request that nobody has started costs nothing, and neither does one that
+# only ran in local development. The operator's program counts the same way before it starts another one.
+PAID = """SELECT s.id AS service_id, t.slug AS team, s.name, s.template,
+        coalesce(o.request->'inputs', '{}'::jsonb) AS inputs, coalesce(b.delivered_at, o.accepted_at) AS since,
+        (SELECT d.finished_at FROM catalog.operations d
+            WHERE d.service_id = s.id AND d.kind = 'delete' AND d.state = 'succeeded') AS until
+    FROM catalog.services s JOIN catalog.teams t ON t.id = s.team_id
+    JOIN catalog.memberships m ON m.team_id = s.team_id
+    JOIN catalog.operations o ON o.service_id = s.id AND o.kind = 'create'
+    JOIN catalog.outbox b ON b.operation_id = o.id
+    WHERE m.issuer = %s AND m.subject = %s AND b.attempts > 0
+        AND (b.workflow_type LIKE 'AwsService%%' OR b.workflow_type = 'TerraformServiceV1')
+    ORDER BY since DESC, s.id LIMIT 1000"""
+
 
 class Forbidden(Exception):
     pass
@@ -270,6 +285,11 @@ class Catalog:
                 bool(row.pop("operation_tested")),
             )
         return rows
+
+    def paid(self, issuer: str, subject: str) -> list[dict]:
+        """Every service that costs something or did so, with its settings and since when. The newest one first."""
+        with self.pool.connection() as connection:
+            return connection.execute(PAID, (issuer, subject)).fetchall()
 
     def service(self, issuer: str, subject: str, service_id: UUID) -> dict:
         with self.pool.connection() as connection:
