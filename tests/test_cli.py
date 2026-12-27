@@ -1,4 +1,5 @@
 import time
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -277,3 +278,33 @@ def test_create_sends_the_template_and_its_settings_in_their_own_types(monkeypat
     for broken in ("disk_gb", "=50", "disk_gb="):
         assert runner.invoke(main.app, command + ["--set", broken]).exit_code == 2
     assert len(sent) == 3
+
+
+def test_an_app_gets_a_database_or_none_but_never_by_accident(monkeypatch):
+    sent = []
+
+    def accept(method, path, **kwargs):
+        sent.append((method, path, kwargs["json"]))
+        return {"service_id": "s"}
+
+    monkeypatch.setattr(main, "request", accept)
+    app, database, runner = str(uuid4()), str(uuid4()), CliRunner()
+    command = ["use-database", app, "--expected-generation", "3"]
+    assert runner.invoke(main.app, command + ["--database", database]).exit_code == 0
+    assert runner.invoke(main.app, command + ["--none"]).exit_code == 0
+    path = f"/v1/services/{app}/database"
+    assert sent == [
+        ("PUT", path, {"expected_generation": 3, "database": database}),
+        ("PUT", path, {"expected_generation": 3, "database": None}),
+    ]
+    for unclear in ([], ["--none", "--database", database]):
+        assert runner.invoke(main.app, command + unclear).exit_code == 2
+    create = ["create", "shop", "--team", "demo-team", "--template", "own-app", "--database", database]
+    assert runner.invoke(main.app, create).exit_code == 0
+    assert sent[2:] == [
+        (
+            "POST",
+            "/v1/services",
+            {"name": "shop", "team": "demo-team", "template": "own-app", "database": database},
+        )
+    ]

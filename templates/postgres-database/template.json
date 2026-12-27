@@ -1,7 +1,7 @@
 {
   "name": "postgres-database",
   "title": "PostgreSQL database",
-  "summary": "A managed database with daily backups. A virtual machine of the platform can use it, an app not yet",
+  "summary": "A managed database with daily backups, for your apps and virtual machines",
   "cost": "From about $14 a month, also while it is idle",
   "monthly": 0,
   "delivery": "terraform",
@@ -52,11 +52,13 @@
   "creates": [
     "aws_db_subnet_group.database",
     "aws_security_group.database",
+    "aws_vpc_security_group_egress_rule.cluster",
     "aws_db_instance.database"
   ],
   "reads": [
     "aws_vpc.platform",
-    "aws_subnets.private"
+    "aws_subnets.private",
+    "aws_security_group.machines"
   ],
   "outputs": [
     {

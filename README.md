@@ -96,7 +96,7 @@ The [current status](docs/PROJECT_STATUS.md) says what is finished and what is o
 
 ## Contribute
 
-Ideas, new kinds of services and reports from your own installation are welcome. Say what you expected, what happened, and whether it was local or on AWS. Leave credentials out.
+Ideas, new kinds of services and reports from your own installation are welcome. Say what you expected, what happened, and whether it was local or on AWS. Leave credentials out. Please [report security problems privately](SECURITY.md), not as an issue.
 
 Before a pull request, run `make setup`, `make check` and `make test`, and in `portal/` also `npm test` and `npm run build`.
 

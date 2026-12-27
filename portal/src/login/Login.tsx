@@ -4,7 +4,7 @@ import { authenticate, configured } from "../auth";
 import { demoPath } from "../entry";
 import { DemoDoor, SiteFooter, SiteHeader } from "../home/Site";
 import { StepMark } from "../StepMark";
-import { isPublic } from "../repository";
+import { isPublic, repository } from "../repository";
 import { useTheme } from "../theme";
 import { Glide } from "../ui";
 import "./login.css";
@@ -16,8 +16,14 @@ export function Closed() {
       <strong>Sign-in is switched off at the moment.</strong>
       <p>
         This platform is not open to the public
-        {!isPublic && ", and its repository is currently private"}. Nothing you
-        typed was sent or saved.
+        {isPublic ? (
+          <>
+            , but <a href={repository}>its source code</a> is
+          </>
+        ) : (
+          ", and its repository is currently private"
+        )}
+        . Nothing you typed was sent or saved.
       </p>
       <p>
         <a href={demoPath}>The demo</a> shows all of it without an account.

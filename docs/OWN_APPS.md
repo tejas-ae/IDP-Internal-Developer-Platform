@@ -152,6 +152,52 @@ Then a person chose the first version in the history. It was back after 47 secon
 
 A probe asked the address twice a second the whole time. **All 1,309 requests during these five changes were answered, and none of them by the broken version.** For six to eight seconds of a change, the old and the new version answered in turn. [Report with 15 checks](../evidence/aws-install/push-check.json)
 
+## Use a database
+
+An app can use a [PostgreSQL database](SERVICE_TEMPLATES.md) of its team. Several apps can share one. Each of them gets a user and a database of its own there and cannot look into the others.
+
+```sh
+uv run --locked idp use-database APP_ID --database DATABASE_ID --expected-generation 3
+```
+
+The version that runs is started once more, without a new build. This time it finds:
+
+| Variable | Content |
+| --- | --- |
+| `DATABASE_URL` | `postgresql://user:password@address:5432/name?sslmode=verify-full&sslrootcert=/etc/platform/database-ca.pem` |
+| `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGSSLMODE`, `PGSSLROOTCERT` | The same in parts, as most drivers read them |
+
+`verify-full` means that the app checks who answers before it sends its password. The certificates of AWS are in that file.
+
+```mermaid
+flowchart LR
+    Choose["Somebody chooses<br/>a database"] --> User["A user and a database<br/>of its own on the server"]
+    User -->|no answer| Closed["The release is closed.<br/>The app was not touched"]
+    User -->|signed in once| Secret["Its password goes into<br/>one Secret in the cluster"]
+    Secret --> Start["The same version starts<br/>next to the running one"]
+    Start -->|healthy| Online["Online with<br/>its database"]
+    Start -->|not healthy| Back["The version without it<br/>comes back, its user is locked"]
+```
+
+- **The app makes its own tables.** The user owns its database and can do everything in it. A new version that changes tables runs next to the old one for a few seconds, so both have to get along with them.
+- **Every push is tested with a database too.** It is an empty PostgreSQL on GitHub, with the same variables, rights and encryption.
+- **An app that needs one to start** names it in its first request: `idp create shop --team demo-team --template own-app --set repository=… --database DATABASE_ID`.
+- **`--none` ends the use.** The user is locked and the data stays. Whoever connects the app to the same database again finds its data.
+- **A database that is in use cannot be deleted.** The answer names the apps. A deleted app leaves its data there, and the data goes with the database.
+
+| Risk | What prevents it |
+| --- | --- |
+| Somebody reads the password | It exists in one Secret in the cluster, for this app only. Git has the name of the Secret. The catalog, the portal, GitHub and the logs have nothing. The server gets a checksum of it |
+| The app becomes the administrator | It never gets that password. AWS keeps it and changes it every seven days |
+| An app reads the data of another one | Its user may enter only its own database |
+| The database gets a public address, so that the platform can reach it | A small Pod in the cluster passes bytes on for about a minute. The encryption goes through it, so it cannot read them |
+| A foreign app opens connections until nobody gets one | At most 20 for each app |
+| The program stops halfway | What it is about to make is on record first. The next look finishes it or takes it away |
+
+This has been tested with a real PostgreSQL and a simulated cluster, and not on AWS yet.
+
+[Rules](../src/platform_core/app_database.py) · [The way to the database](../src/platform_core/database_access.py) · [Catalog](../migrations/versions/catalog_app_databases.py) · [Tests of the users](../tests/test_app_database.py) · [Tests of the way](../tests/test_database_access.py) · [Tests of the catalog](../tests/test_app_database_catalog.py)
+
 ## What keeps this safe
 
 | Risk | What prevents it |
@@ -174,8 +220,10 @@ An app does not tell which version it is, so the platform does not ask. The [web
 ## Limits
 
 - Public repositories only. A private one needs an app on GitHub with read access.
-- One container, one port, HTTP. No database comes with it, but the [database template](SERVICE_TEMPLATES.md) can create one next to it.
-- Secrets cannot be passed to the app yet.
+- One container, one port, HTTP.
+- The password of a [database](#use-a-database) is the only secret that an app gets. It changes only when the app is disconnected and connected again.
+- A network rule in the cluster names addresses and no databases. An app with a database can therefore knock at the port of another one, but it has no user there.
+- A backup holds the whole server, so the data of one app cannot be restored alone.
 - A build costs two to four minutes of the GitHub Actions quota, also for each push that is released by itself.
 - For a few seconds of every change, both versions answer. A new one has to get along with the one before it.
 - Going back changes the code, not the data. An older version has to understand what a newer one has stored.

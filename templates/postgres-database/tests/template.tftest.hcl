@@ -5,6 +5,9 @@ mock_provider "aws" {
   mock_data "aws_subnets" {
     defaults = { ids = ["subnet-0bbb", "subnet-0aaa"] }
   }
+  mock_data "aws_security_group" {
+    defaults = { id = "sg-0feed" }
+  }
 }
 variables {
   account_id  = "111122223333"
@@ -26,6 +29,24 @@ run "private_database_with_backups" {
       [for rule in aws_security_group.database.ingress : rule.cidr_blocks] == [tolist(["10.42.0.0/16"])]
     )
     error_message = "The database must stay private and backed up, and Terraform must not know its password."
+  }
+}
+run "the_cluster_reaches_only_this_database" {
+  command = apply
+  override_resource {
+    target = aws_security_group.database
+    values = { id = "sg-0data" }
+  }
+  assert {
+    condition = (
+      aws_vpc_security_group_egress_rule.cluster.security_group_id == "sg-0feed" &&
+      aws_vpc_security_group_egress_rule.cluster.referenced_security_group_id == "sg-0data" &&
+      aws_vpc_security_group_egress_rule.cluster.cidr_ipv4 == null &&
+      aws_vpc_security_group_egress_rule.cluster.ip_protocol == "tcp" &&
+      aws_vpc_security_group_egress_rule.cluster.from_port == 5432 &&
+      aws_vpc_security_group_egress_rule.cluster.to_port == 5432
+    )
+    error_message = "The rule must lead from the machines of the cluster to this one database and to its port."
   }
 }
 run "reject_too_little_storage" {

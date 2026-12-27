@@ -46,6 +46,8 @@ class CreateService(BaseModel):
     template: str = Field(default=APPLICATION, pattern=r"^[a-z][a-z0-9-]{1,39}$")
     environment: Literal["dev"] = "dev"
     inputs: dict[str, StrictBool | StrictInt | StrictStr] = Field(default_factory=dict, max_length=20)
+    # A database of the team that your own app uses from the beginning.
+    database: UUID | None = None
 
     @field_validator("team", "name", mode="before")
     @classmethod
@@ -66,6 +68,13 @@ class ReleaseService(BaseModel):
         if self.source_commit and self.version_of:
             raise ValueError("Name a commit or an earlier version, not both")
         return self
+
+
+class UseDatabase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_generation: int = Field(ge=1, le=9223372036854775806, strict=True)
+    # Always named, so nobody disconnects an app by leaving something out. null ends the use.
+    database: UUID | None
 
 
 class EveryPush(BaseModel):
@@ -315,7 +324,7 @@ def create_app(
         template = templates.get(request.template)
         if template is None:
             raise HTTPException(422, "There is no template with this name")
-        accepted = request.model_dump(exclude={"inputs"})
+        accepted = request.model_dump(exclude={"inputs", "database"})
         try:
             inputs = check_inputs(template, request.inputs)
         except Rejected as error:
@@ -328,6 +337,10 @@ def create_app(
         # A web service has no settings. Its saved requests keep their original form.
         if template.inputs:
             accepted["inputs"] = inputs
+        if request.database:
+            if template.name != OWN_APP:
+                raise HTTPException(422, "Only your own app can use a database")
+            accepted["database"] = str(request.database)
         result = catalog.create(user.issuer, user.subject, key, accepted)
         event(
             "api",
@@ -364,6 +377,28 @@ def create_app(
         event(
             "api",
             "release_requested",
+            **{k: str(result[k]) for k in ("operation_id", "service_id")},
+            generation=result["generation"],
+            replayed=result["replayed"],
+            dispatch_state=result["dispatch_state"],
+        )
+        return result
+
+    @app.put("/v1/services/{service_id}/database", status_code=202)
+    def use_database(
+        service_id: UUID,
+        request: UseDatabase,
+        user: Annotated[Principal, Depends(writer)],
+        key: Annotated[
+            str, Header(alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+        ],
+    ):
+        """Connect an app to a database of its team, or end that. Its running version is started once more."""
+        who = (user.issuer, user.subject, service_id, key)
+        result = catalog.use_database(*who, request.expected_generation, request.database)
+        event(
+            "api",
+            "database_requested",
             **{k: str(result[k]) for k in ("operation_id", "service_id")},
             generation=result["generation"],
             replayed=result["replayed"],

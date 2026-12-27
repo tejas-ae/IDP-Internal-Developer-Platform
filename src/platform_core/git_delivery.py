@@ -73,6 +73,8 @@ def bundle(snapshot):
     }
     if app:
         resources["release.json"]["app"] = {"repository": app["repository"], "commit": app["commit"]}
+        if database := app.get("database"):
+            resources["release.json"]["app"]["database"] = database["service_id"]
     return {
         f"services/{service}/{name}": json.dumps(value, sort_keys=True, indent=2) + "\n"
         for name, value in sorted(resources.items())

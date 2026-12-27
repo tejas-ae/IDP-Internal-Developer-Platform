@@ -39,6 +39,11 @@ on:
         description: The app may call other addresses
         required: true
         type: boolean
+      database:
+        description: The app uses a database, so it gets an empty one for the test
+        required: false
+        default: false
+        type: boolean
 # The code that is built here is foreign. It gets no secret, and this job can never sign in to AWS.
 permissions:
   contents: read
@@ -72,6 +77,7 @@ jobs:
           APP_HEALTH_PATH: ${{ inputs.health_path }}
           APP_MEMORY: ${{ inputs.memory }}
           APP_INTERNET: ${{ inputs.internet }}
+          APP_DATABASE: ${{ inputs.database }}
         run: uv run --locked python scripts/build_own_app.py
       - name: Keep the report
         if: always()

@@ -14,6 +14,7 @@ NEW_TABLES = frozenset(
         "terraform_executions",
         "app_builds",
         "automatic_releases",
+        "app_databases",
     }
 )
 

@@ -2,6 +2,7 @@
 
 The code is foreign. This job therefore has no secrets and no identity for AWS. The container gets the same
 limits as later in the cluster, so an app that cannot live with them fails here, before anything is created.
+If the app uses a database, it finds an empty one here, with the same rights and the same encryption as later.
 
 The outcome is a small report, and the image if the app answered. The publishing job treats both as data.
 """
@@ -19,9 +20,16 @@ import sys
 import tempfile
 import threading
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
+
+from platform_core import app_database as access
 from platform_core.own_app import (
     ARCHIVE_BYTES,
     COMMIT,
@@ -49,12 +57,25 @@ print(c.getresponse().status)
 """
 
 
+# The database that an app finds in its test run. AWS runs the same major version.
+POSTGRES = "postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325"
+# Like on AWS, it takes only encrypted connections from others, and nobody gets in without a password.
+SERVE_DATABASE = """umask 077
+printf %s "$SERVER_KEY" > /tmp/server.key
+printf %s "$SERVER_CERTIFICATE" > /tmp/server.crt
+printf 'local all all trust\\nhostssl all all all scram-sha-256\\n' > /tmp/pg_hba.conf
+unset SERVER_KEY
+exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/server.crt \\
+  -c ssl_key_file=/tmp/server.key -c hba_file=/tmp/pg_hba.conf
+"""
+
+
 class NotAccepted(RuntimeError):
     """The app does not do what it has to do. The text is for its developer."""
 
 
-def docker(*arguments, seconds=60, check=True):
-    result = subprocess.run(["docker", *arguments], capture_output=True, text=True, timeout=seconds)
+def docker(*arguments, seconds=60, check=True, **more):
+    result = subprocess.run(["docker", *arguments], capture_output=True, text=True, timeout=seconds, **more)
     if check and result.returncode:
         raise RuntimeError("docker_step_failed_" + arguments[0])
     return result
@@ -151,6 +172,66 @@ def helper_image():
     return re.fullmatch(r"FROM (python:[0-9a-z.-]+@sha256:[0-9a-f]{64})", first)[1]
 
 
+def certificate(name):
+    """A key and a certificate for a server that lives for this test only."""
+    key, now = ec.generate_private_key(ec.SECP256R1()), datetime.now(UTC)
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)])
+    signed = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(subject)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=5))
+        .not_valid_after(now + timedelta(hours=2))
+        .add_extension(x509.SubjectAlternativeName([x509.DNSName(name)]), critical=False)
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .sign(key, hashes.SHA256())
+    )
+    private = key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    )
+    return private.decode(), signed.public_bytes(serialization.Encoding.PEM).decode()
+
+
+def start_database(name, service_id, folder, master=None, more=()):
+    """An empty PostgreSQL next to the app. Returns what the app finds in its environment, and its file.
+
+    The user is made with the same statements as later on AWS. So an app that wants to be more than the
+    owner of one database fails here.
+    """
+    server, address = name + "-database", "database"
+    key, certificates = certificate(address)
+    file = folder / access.CERTIFICATES
+    file.write_text(certificates)
+    file.chmod(0o644)
+    docker(
+        *["run", "-d", "--name", server, "--network", name, "--network-alias", address, "--user", "postgres"],
+        *["--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--memory=384m"],
+        *["--pids-limit=128", "--tmpfs", "/tmp:rw,size=512m,mode=1777"],
+        *["--tmpfs", "/var/run/postgresql:rw,size=1m,mode=1777", "-e", "PGDATA=/tmp/data"],
+        *["-e", "POSTGRES_USER=" + access.ADMINISTRATOR],
+        *["-e", "POSTGRES_PASSWORD=" + (master or access.new_password())],
+        *["-e", "SERVER_KEY", "-e", "SERVER_CERTIFICATE", *more],
+        *["--entrypoint", "sh", POSTGRES, "-c", SERVE_DATABASE],
+        seconds=180,
+        env=os.environ | {"SERVER_KEY": key, "SERVER_CERTIFICATE": certificates},
+    )
+    # While it prepares itself, it answers only inside its own container.
+    for _ in range(120):
+        if docker("exec", server, "pg_isready", "-q", "-h", "127.0.0.1", check=False).returncode == 0:
+            break
+        time.sleep(0.5)
+    else:
+        raise RuntimeError("the_database_of_the_test_did_not_start")
+    user, password = access.user_of(service_id), access.new_password()
+    docker(
+        *["exec", "-i", server, "psql", "-qX", "-v", "ON_ERROR_STOP=1", "-U", access.ADMINISTRATOR],
+        input=";\n".join(access.making(user, password)) + ";\n",
+    )
+    return access.settings(address, user, password), file
+
+
 def ended(state, memory, output):
     """Why a container is not running any more, in words that help."""
     if state["OOMKilled"] or state["ExitCode"] == 137:
@@ -163,10 +244,10 @@ def ended(state, memory, output):
     )
 
 
-def start(name, settings, identity, wait=READY_SECONDS):
+def start(name, settings, identity, folder, wait=READY_SECONDS):
     """Start the image with the limits of the cluster and wait for the answer that makes it ready.
 
-    The image, the container and its network have the same name.
+    The image, the container and its network have the same name. `folder` is for what the app gets to read.
     """
     memory = settings["memory"]
     network = ["network", "create", "--label", "OwnApp=" + name]
@@ -180,9 +261,14 @@ def start(name, settings, identity, wait=READY_SECONDS):
             *["--entrypoint", "sleep", helper_image(), "900"],
             seconds=180,
         )
-        settings_of_app = {"PORT": PORT, **identity}
+        settings_of_app, files = {"PORT": PORT, **identity}, []
+        if settings.get("database"):
+            found, file = start_database(name, identity["SERVICE_ID"], folder)
+            settings_of_app |= found
+            files = ["--volume", f"{file}:{access.FOLDER}/{access.CERTIFICATES}:ro"]
         run = docker(
             *["run", "-d", "--name", name, *limits, "--user", USER, "--tmpfs", "/tmp:rw,size=128m,mode=1777"],
+            *files,
             *[f"--memory={memory}m", f"--memory-swap={memory}m", "--cpus=0.5", "--pids-limit=256"],
             *[part for key, value in settings_of_app.items() for part in ("-e", f"{key}={value}")],
             name,
@@ -214,7 +300,7 @@ def start(name, settings, identity, wait=READY_SECONDS):
         output = docker("logs", "--tail", "200", name, check=False)
         with foreign_output():
             print(output.stdout + output.stderr)
-        docker("rm", "-f", name, name + "-ask", check=False)
+        docker("rm", "-f", name, name + "-ask", name + "-database", check=False)
         docker("network", "rm", name, check=False)
 
 
@@ -251,12 +337,12 @@ def attempt(report, settings, commit, folder, wait=READY_SECONDS):
                 },
             )
             report["build_seconds"] = round(time.monotonic() - began, 1)
-        identity = {
-            "SERVICE_ID": report["service_id"],
-            "SERVICE_GENERATION": report["generation"],
-            "APP_COMMIT": commit,
-        }
-        report["ready_seconds"] = start(name, settings, identity, wait)
+            identity = {
+                "SERVICE_ID": report["service_id"],
+                "SERVICE_GENERATION": report["generation"],
+                "APP_COMMIT": commit,
+            }
+            report["ready_seconds"] = start(name, settings, identity, Path(temporary), wait)
         report["archive_sha256"], report["image_config_digest"] = save(name, folder / (IMAGE + ".tar.gz"))
         report.update(passed=True, reason=None)
     except NotAccepted as error:
@@ -277,6 +363,8 @@ def main():
     commit = os.environ["APP_COMMIT"]
     if not re.fullmatch(COMMIT, commit):
         raise RuntimeError("a_complete_commit_is_required")
+    # Not a part of the form. The platform knows whether this app uses a database of its team.
+    settings["database"] = os.environ.get("APP_DATABASE") == "true"
     folder = ROOT / ".local/ci/own-app"
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     report = {
@@ -288,6 +376,7 @@ def main():
         "source_commit": os.environ["GITHUB_SHA"],
         "repository": settings["repository"],
         "app_commit": commit,
+        "database": settings["database"],
         "passed": False,
         "reason": "The build did not finish.",
     }

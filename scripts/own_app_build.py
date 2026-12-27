@@ -53,6 +53,7 @@ def dispatch(request, inputs, commit):
     """Start the job. It gets no secret, so starting it twice would only cost minutes."""
     values = {key: str(value) for key, value in inputs.items()} | {
         "internet": "true" if inputs["internet"] else "false",
+        "database": "true" if request.get("database") else "false",
         "service_id": request["service_id"],
         "operation_id": request["operation_id"],
         "generation": str(request["generation"]),
@@ -105,6 +106,7 @@ def build(pool, request, inputs, commit):
             "generation": request["generation"],
             "repository": inputs["repository"],
             "app_commit": commit,
+            "database": bool(request.get("database")),
         },
     ) or {"passed": False, "reason": UNFINISHED}
     write_private(PRIVATE / "app-builds" / f"{run['id']}.json", report)

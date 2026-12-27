@@ -66,11 +66,12 @@ def repository(tmp_path, monkeypatch):
     return commit
 
 
-def build(commit, folder, wait=30, **inputs):
+def build(commit, folder, wait=30, database=False, **inputs):
     settings = check_inputs(
         load_templates(job.ROOT)[OWN_APP],
         {"repository": "tejas-ae/idp-example-app", "health_path": "/ready"} | inputs,
     )
+    settings["database"] = database
     report = {"service_id": str(uuid4()), "operation_id": str(uuid4()), "generation": 1, "passed": False}
     return job.attempt(report, settings, commit, folder, wait)
 
@@ -146,12 +147,62 @@ HTTPServer(("0.0.0.0", int(os.environ["PORT"])), Handler).serve_forever()
     assert build(commit, tmp_path, internet=True)["passed"] is True
 
 
+# An app in a few lines of shell. The image of PostgreSQL has everything that it needs.
+SHELL = (
+    "FROM "
+    + job.POSTGRES
+    + """
+COPY app.py /app.sh
+ENTRYPOINT ["sh", "-eu", "/app.sh"]
+"""
+)
+STORES = """
+store() { psql -qtAX -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "$1"; }
+if [ "${1:-}" = answer ]; then
+  read -r request
+  store "INSERT INTO visits VALUES (now())" && status="200 OK" || status="503 Unavailable"
+  printf 'HTTP/1.1 %s\\r\\nConnection: close\\r\\n\\r\\n' "$status"
+  exit
+fi
+store "CREATE TABLE visits (at timestamptz)"
+exec nc -lk -p "$PORT" -e sh -eu /app.sh answer
+"""
+TRIES = """
+[ "${1:-}" = answer ] && { read -r request; printf 'HTTP/1.1 200 OK\\r\\n\\r\\n'; exit; }
+psql -qX "$DATABASE_URL" -c "SELECT 1" > /dev/null
+psql -qX -c "SELECT 1" > /dev/null
+refused() { if "$@" > /dev/null 2>&1; then echo "it was possible: $*"; exit 1; fi; }
+sql() { psql -qX -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "$1"; }
+refused env PGSSLMODE=disable psql -c "SELECT 1"
+refused env PGSSLROOTCERT=/etc/ssl/cert.pem psql -c "SELECT 1"
+refused env PGDATABASE=app psql -c "SELECT 1"
+refused env PGPASSWORD=wrong psql -c "SELECT 1"
+refused sql "CREATE DATABASE another"
+refused sql "CREATE ROLE somebody"
+refused sql "COPY (SELECT 1) TO PROGRAM 'id'"
+refused sh -c 'echo x > /etc/platform/database-ca.pem'
+exec nc -lk -p "$PORT" -e sh -eu /app.sh answer
+"""
+
+
+def test_an_app_that_needs_a_database_finds_an_empty_one(repository, tmp_path):
+    commit = repository(STORES, SHELL)
+    assert build(commit, tmp_path, database=True)["reason"] is None
+    reason = build(commit, tmp_path, wait=6)["reason"]
+    assert reason.startswith("The app ended with exit code") and "DATABASE_URL" in reason
+
+
+def test_the_database_of_the_test_allows_no_more_than_the_later_one(repository, tmp_path):
+    assert build(repository(TRIES, SHELL), tmp_path, database=True)["reason"] is None
+
+
 def test_nothing_is_left_on_the_machine_and_the_log_gives_no_orders(
     repository, tmp_path, capsys, monkeypatch
 ):
     mine = uuid4().hex
     monkeypatch.setattr(job.secrets, "token_hex", lambda size: mine)
-    build(repository("print('::error::from the app'); raise SystemExit(1)"), tmp_path, wait=6)
+    app = "print('::error::from the app'); raise SystemExit(1)"
+    build(repository(app), tmp_path, wait=6, database=True)
     for kind in (["ps", "-a"], ["network", "ls"], ["image", "ls"]):
         listed = subprocess.run(["docker", *kind], check=True, capture_output=True, text=True).stdout
         assert mine not in listed

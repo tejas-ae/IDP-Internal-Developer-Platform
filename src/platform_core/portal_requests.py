@@ -14,7 +14,7 @@ from platform_core.templates import WEB
 
 WAITING = """
     SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
-           s.template, coalesce(o.request->'inputs', '{}'::jsonb) AS inputs
+           s.template, coalesce(o.request->'inputs', '{}'::jsonb) AS inputs, o.request->>'database' AS database
     FROM catalog.operations o
     JOIN catalog.services s ON s.id = o.service_id AND s.generation = o.generation
     JOIN catalog.teams t ON t.id = s.team_id
@@ -41,6 +41,8 @@ RELEASES = """
     SELECT o.id::text AS operation_id, s.id::text AS service_id, s.name, t.slug AS team, o.accepted_at,
            s.template, o.generation, o.state, o.execution_step, o.request->>'source_commit' AS source_commit,
            o.request->>'version_of' AS version_of, o.request->>'trigger' AS trigger,
+           o.request ? 'database' AS changes_database,
+           catalog.database_of(o.id)#>>'{database,service_id}' AS database,
            EXISTS(SELECT 1 FROM catalog.git_publications g WHERE g.operation_id = o.id) AS written
     FROM catalog.operations o
     JOIN catalog.services s ON s.id = o.service_id AND s.generation = o.generation
@@ -140,6 +142,29 @@ def release_push(pool, service_id: str, commit: str) -> dict | None:
             ]
     except RaiseException:
         return None
+
+
+def unused_databases(pool, service_id: str | None = None) -> list[dict]:
+    """What was made for apps in their databases and no version needs any more.
+
+    Named by its service, also what a deleted app has left. Its own deletion asks for that.
+    """
+    with pool.connection() as connection, connection.cursor(row_factory=dict_row) as rows:
+        return rows.execute(
+            "SELECT operation_id::text, service_id::text, database_id::text, lock_user, close_way "
+            "FROM catalog.unused_app_databases(%s)",
+            (service_id,),
+        ).fetchall()
+
+
+def forget_database(pool, operation_id: str) -> None:
+    """The user is locked, and its Secret and its rule are gone. There is nothing left to do."""
+    with pool.connection() as connection:
+        connection.execute(
+            "UPDATE catalog.app_databases SET closed_at = clock_timestamp() "
+            "WHERE operation_id = %s AND closed_at IS NULL",
+            (operation_id,),
+        )
 
 
 def return_release(pool, operation_id: str, reason: str) -> bool:

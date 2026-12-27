@@ -146,6 +146,7 @@ def command(monkeypatch, tmp_path, catalog_settings, owner):
         }
         self.save()
 
+    world.real_write_version = session.write_version
     monkeypatch.setattr(session, "submit", step("submit", submitted))
     monkeypatch.setattr(session, "desired", lambda self: snapshot)
     world.real_state = session.state
@@ -1062,10 +1063,11 @@ KINDS = ["python-http", "own-app"]
 def github(command, monkeypatch):
     """GitHub as far as an own app needs it: the head of its branch, and a build that is good or bad."""
     module = command.module.own_app
-    world = SimpleNamespace(commit="1" * 40, reason=None, report=True, builds=[], runs=[])
+    world = SimpleNamespace(commit="1" * 40, reason=None, report=True, builds=[], runs=[], databases=[])
 
     def dispatch(request, inputs, commit):
         command.steps.append("test run")
+        world.databases.append(request.get("database"))
         world.builds.append(commit)
         world.runs.append(str(next(RUNS)))
         return int(world.runs[-1])
@@ -1486,3 +1488,211 @@ def test_repeating_an_accepted_request_gives_the_first_answer_even_without_its_r
         answers = [client.post("/v1/services", json=body, headers=keyed) for _ in range(3)]
     assert [answer.status_code for answer in answers] == [422, 202, 202] and there == []
     assert answers[2].json() == answers[1].json() | {"replayed": True}
+
+
+def finished_database(ask, owner, name="orders"):
+    """A database that Terraform has made."""
+    asked = ask(name, template="postgres-database")
+    result = json.dumps({"status": "verified", "resources": 4, "outputs": []})
+    with owner.connection() as c:
+        c.execute(
+            "SELECT catalog.begin_terraform(%s,%s,%s,%s)",
+            (asked["operation_id"], "a" * 64, "b" * 64, "c" * 40),
+        )
+        c.execute(
+            "SELECT catalog.finish_terraform(%s,%s,%s::jsonb)", (asked["operation_id"], "b" * 64, result)
+        )
+    return asked
+
+
+@pytest.fixture
+def database(command, own, ask, owner, client, headers, monkeypatch):
+    """An app and a database of its team. What would reach the database or the cluster is a note."""
+    module, session = command.module, command.module.PortalSession
+    # The step before the write to Git is the real one here.
+    monkeypatch.setattr(module.release.Session, "write_version", session.write_version)
+    monkeypatch.setattr(session, "write_version", command.real_write_version)
+    monkeypatch.setattr(module, "LEFT", {})
+    world = SimpleNamespace(done=[], silent=False, app=own(), orders=finished_database(ask, owner))
+
+    def reach(name):
+        def run(*args):
+            command.steps.append(name)
+            if world.silent:
+                raise module.database_access.NoAnswer("the_database_did_not_answer")
+            world.done.append((name, *args))
+
+        return run
+
+    for name in ("connect", "lock", "remove"):
+        monkeypatch.setattr(module.database_access, name, reach(name))
+
+    def use(chosen, generation, status=202):
+        answer = client.put(
+            f"/v1/services/{world.app['service_id']}/database",
+            json={"expected_generation": generation, "database": chosen},
+            headers=headers | {"Idempotency-Key": uuid4().hex},
+        )
+        assert answer.status_code == status, answer.text
+        return answer.json()
+
+    world.use = use
+    world.view = lambda service: client.get(f"/v1/services/{service['service_id']}", headers=headers).json()
+    world.step = lambda: module.next_step(LARGE, KINDS)
+    return world
+
+
+def clean_up(world, operation, rule=True):
+    """What is taken away after the last version that used it."""
+    app, orders = world.app["service_id"], world.orders["service_id"]
+    taken = [
+        ("lock", app, orders),
+        ("remove", "secret", "database-" + operation["operation_id"].replace("-", "")),
+    ]
+    return taken + ([("remove", "networkpolicy", "database-" + app.replace("-", ""))] if rule else [])
+
+
+def test_an_app_gets_its_database_before_its_version_is_written(command, database, operation):
+    asked = database.use(database.orders["service_id"], 1)
+    # GitHub and main have no part in it, so nothing there can be in the way.
+    command.module.ready = lambda: pytest.fail("The running version needs no check of main")
+    assert f"version {'d' * 12} is online with its database" in database.step()
+    assert command.steps == ["owned", "worker", "dispatch", "connect", "git", "deploy", "proof", "finish"]
+    ids = (database.app["service_id"], asked["operation_id"], database.orders["service_id"])
+    assert database.done == [("connect", *ids)]
+    assert database.view(database.app)["database"]["name"] == database.orders["name"]
+    assert operation(asked)["chosen_database"] == database.orders["name"]
+    assert database.step() == "Nothing is waiting."
+
+
+def test_a_push_of_such_an_app_is_tested_with_a_database(command, database, github, release):
+    release(database.app, 1)
+    database.step()
+    database.use(database.orders["service_id"], 2)
+    database.step()
+    github.commit = "3" * 40
+    release(database.app, 3)
+    assert "is online" in database.step()
+    assert github.databases == [None, database.orders["service_id"]]
+    # Its user is still the one that it had before.
+    assert [entry[0] for entry in database.done] == ["connect"]
+
+
+def test_an_app_that_begins_with_a_database_is_tested_with_one_too(
+    command, database, ask, github, monkeypatch
+):
+    command.head = SOURCE
+    monkeypatch.setattr(command.module.PortalSession, "query", lambda self, *_: {"value": {}})
+    ask("shop", template="own-app", inputs=APP, database=database.orders["service_id"])
+    assert "finished after" in database.step() and github.databases == [database.orders["service_id"]]
+
+
+def test_the_user_comes_after_the_image_and_before_the_version_in_git(command, database, monkeypatch):
+    """A creation publishes in one step. The order inside of it is the one of a release."""
+    module, app = command.module, database.app["service_id"]
+    monkeypatch.setattr(module.PortalSession, "build", lambda self: command.steps.append("build") or {})
+    monkeypatch.setattr(module.release.Session, "write_version", lambda self: command.steps.append("git"))
+    monkeypatch.setattr(
+        module.PortalSession, "query", lambda *_: {"value": {"service_id": app, "database_id": "d"}}
+    )
+    journal = {"directory": str(command.folder), "service_id": app, "operation_id": "o", "generation": 1}
+    session = module.PortalSession(None, journal | {"fixture": "f", "git_candidate": "b" * 40})
+    assert session.publish.__func__ is not module.release.Session.publish
+    module.release.Session.publish(session)
+    assert command.steps == ["build", "connect", "git"]
+
+
+def test_a_database_that_does_not_answer_changes_nothing(command, database, operation, capsys):
+    asked, database.silent = database.use(database.orders["service_id"], 1), True
+    with pytest.raises(command.module.Stopped, match="was not released: the database did not answer"):
+        database.step()
+    assert operation(asked)["result"]["reason"] == command.module.NO_DATABASE
+    assert "git" not in command.steps and database.view(database.app)["database"] is None
+    # The user may have been made all the same. It is locked as soon as that is possible.
+    assert database.step() == "Nothing is waiting." and database.done == []
+    assert "could not be locked yet: the database did not answer" in capsys.readouterr().out
+    database.silent, command.steps[:] = False, []
+    assert database.step() == "Nothing is waiting." and command.steps == []
+    command.module.LEFT.clear()
+    assert database.step() == "Nothing is waiting." and database.done == clean_up(database, asked)
+    assert database.step() == "Nothing is waiting." and len(database.done) == 3
+
+
+def test_an_app_that_is_not_healthy_with_its_database_loses_it_again(command, database, operation):
+    asked, command.unhealthy = database.use(database.orders["service_id"], 1), {2}
+    assert "is back online" in database.step()
+    assert operation(asked)["went_back"] is True and database.view(database.app)["database"] is None
+    assert database.done[1:] == clean_up(database, asked)
+    assert database.view(database.orders)["used_by"] == []
+
+
+@pytest.mark.parametrize("step", ["dispatch", "connect", "git", "deploy", "proof", "finish"])
+def test_a_connection_that_stops_is_continued_or_closed(command, database, operation, monkeypatch, step):
+    asked, command.fail = database.use(database.orders["service_id"], 1), step
+    if step == "connect":
+        database.silent = True
+    with pytest.raises(command.module.Stopped):
+        database.step()
+    command.fail, database.silent, command.steps[:] = None, False, []
+    if operation(asked)["state"] == "failed":
+        # Nothing was in Git. Somebody asks once more, and that is a request of its own.
+        assert step in ("dispatch", "connect", "git")
+        asked = database.use(database.orders["service_id"], 2)
+        assert "is online with its database" in database.step()
+    else:
+        assert "is online with its database" in command.module.release_named(database.app["name"])
+        # The password is in use by now, so nobody makes another one.
+        assert "connect" not in command.steps
+    assert database.view(database.app)["database"]["name"] == database.orders["name"]
+
+
+def test_an_app_can_do_without_its_database_again(command, database, client, headers):
+    asked = database.use(database.orders["service_id"], 1)
+    database.step()
+    path = f"/v1/services/{database.orders['service_id']}?expected_generation=1"
+    refused = client.delete(path, headers=headers | {"Idempotency-Key": uuid4().hex})
+    assert refused.status_code == 409
+    assert refused.json()["detail"].startswith(f"{database.app['name']} uses this database")
+    database.done.clear()
+    database.use(None, 2)
+    assert "is online without a database" in database.step()
+    assert database.done == clean_up(database, asked)
+    assert client.delete(path, headers=headers | {"Idempotency-Key": uuid4().hex}).status_code == 202
+
+
+def test_a_deleted_app_gives_its_user_back_before_the_last_look(command, database, leave, client, headers):
+    asked = database.use(database.orders["service_id"], 1)
+    database.step()
+    database.done.clear()
+    command.steps.clear()
+    answer = client.delete(
+        f"/v1/services/{database.app['service_id']}?expected_generation=2",
+        headers=headers | {"Idempotency-Key": uuid4().hex},
+    )
+    assert answer.status_code == 202
+    database.silent = True
+    with pytest.raises(command.module.Stopped, match="the database did not answer"):
+        database.step()
+    # Nobody says that the app is gone while its user can still sign in.
+    assert "verify" not in command.steps
+    database.silent, command.steps[:] = False, []
+    assert "deleted after" in command.module.delete_named(database.app["name"])
+    assert command.steps == ["backup", "start", "block", "remove", "lock", "remove", "remove", "verify"]
+    assert database.done == clean_up(database, asked)
+
+
+def test_the_choice_of_a_database_is_never_left_out(client, headers, ask):
+    path = f"/v1/services/{uuid4()}/database"
+    keyed = headers | {"Idempotency-Key": uuid4().hex}
+    for wrong in (
+        {"expected_generation": 1},
+        {"expected_generation": 1, "database": "orders"},
+        {"database": None},
+    ):
+        assert client.put(path, json=wrong, headers=keyed).status_code == 422
+    assert (
+        client.put(path, json={"expected_generation": 1, "database": None}, headers=keyed).status_code == 404
+    )
+    body = {"team": "demo-team", "name": "plain-" + uuid4().hex[:8], "database": str(uuid4())}
+    refused = client.post("/v1/services", json=body, headers=keyed)
+    assert (refused.status_code, refused.json()["detail"]) == (422, "Only your own app can use a database")
