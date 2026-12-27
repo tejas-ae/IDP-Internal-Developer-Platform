@@ -9,6 +9,7 @@ import { isPublic, repository } from "../repository";
 import { maker } from "../titles";
 import { Timeline, Trace } from "./charts";
 import { StepMark } from "../StepMark";
+import { AgentPlan } from "./AgentPlan";
 import { Line } from "./Line";
 import { DemoDoor, LoginDoor, SiteFooter, SiteHeader } from "./Site";
 import { Studio } from "./Studio";
@@ -45,31 +46,6 @@ const after = [
   ["The other two services", "Healthy"],
 ];
 const longest = Math.max(...removed.parts.map((part) => part.seconds));
-const asking = [
-  [
-    "It asks",
-    "A new service, a release, a database for your app. It says why, and nothing starts.",
-  ],
-  [
-    "You read",
-    "Line by line what would happen, what it costs, and the code that would go online.",
-  ],
-  [
-    "You decide",
-    "In the portal, with one click. Your yes counts for exactly what you have read.",
-  ],
-  [
-    "It learns the truth",
-    "It may call something done only after a separate check has said so.",
-  ],
-];
-const refused = [
-  ["Confirm its own proposal", "There is no tool for it"],
-  ["Delete a service", "Only a person can"],
-  ["Use its sign-in anywhere else", "Refused"],
-  ["See an AWS key or a password", "There is none to see"],
-  ["Go on after you switch it off", "It stops at once"],
-];
 
 function Section({
   id,
@@ -228,35 +204,7 @@ export default function Home() {
             </>
           }
         >
-          <div className="panels">
-            <div>
-              <p className="caption">
-                <span>How an agent puts your app online</span>
-              </p>
-              <ol className="records rules">
-                {asking.map(([title, text], index) => (
-                  <li key={title}>
-                    <b>{"0" + (index + 1)}</b>
-                    <h3>{title}</h3>
-                    <p>{text}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div>
-              <p className="caption">
-                <span>What it cannot do</span>
-              </p>
-              <dl className="after">
-                {refused.map(([what, answer]) => (
-                  <div key={what}>
-                    <dt>{what}</dt>
-                    <dd>{answer}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
+          <AgentPlan />
         </Section>
 
         <Section
