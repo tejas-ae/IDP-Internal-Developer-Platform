@@ -2457,7 +2457,7 @@ The portal named a price before a request, and nothing after it. Whoever forgot 
 
 **Why not ask AWS?** Its numbers are about a day old, every question costs a cent, and a single service only shows up after a tag was switched on in the billing settings. The price of each kind is already in its template, and the catalog knows the times. Both together answer at once. It is an estimate, and the page says what is missing in it.
 
-**When does a service begin to cost something?** Not with its request. One of ours waited two hours for a login. The catalog also keeps the moment in which the work on AWS began, for every kind of service, and that one counts. The end is the proof of the removal and not the click on *Delete*, because the load balancer is paid for until it is gone.
+**When does a service begin to cost something?** Not with its request. One of ours waited two hours, because the program that takes requests was still being written. The catalog also keeps the moment in which the work on AWS began, for every kind of service, and that one counts. The end is the proof of the removal and not the click on *Delete*, because the load balancer is paid for until it is gone.
 
 **Whose clock?** The API sends its own time with every answer, and the page counts on from there. The clock of a laptop can be wrong by hours, and here that would be dollars.
 
