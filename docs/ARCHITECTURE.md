@@ -2,6 +2,105 @@
 
 The API validates identity, team membership, and supported choices. PostgreSQL stores services and accepted operations. The dispatcher delivers committed outbox entries to Temporal. Workers execute integrations; restricted Jobs run Terraform. Trusted builds publish images to ECR, and workers publish desired application configuration to Git. Argo CD reconciles that configuration into Kubernetes.
 
+## The platform in four diagrams
+
+### Control plane and runtime
+
+The control plane accepts requests and coordinates work. A release reuses the service infrastructure. Creation can provision service-owned resources through a separately scoped Terraform job. The diagram shows the first recorded runs, in which an operator started each step. Today [a program](SERVICE_REQUESTS.md) does that for every request from the portal.
+
+```mermaid
+flowchart LR
+    Dev["Developer portal / CLI"] --> API["FastAPI"]
+    IdP["Keycloak"] -->|OIDC identity| API
+    API -->|Commit request and outbox together| Catalog[("PostgreSQL catalog + outbox")]
+    Catalog --> Dispatcher["Outbox dispatcher"]
+    Dispatcher --> Temporal["Temporal workflows"]
+    Temporal --> Worker["Platform workers"]
+    Operator["Reviewed operator execution"] --> Terraform["Restricted Terraform jobs"]
+    Operator --> Actions["GitHub Actions"]
+    Operator --> Git["Desired deployment in Git"]
+    Terraform --> EKS["Amazon EKS"]
+    Actions --> ECR["Amazon ECR"]
+    ECR -->|Pull digest-pinned image| EKS
+    Git --> Argo["Argo CD"]
+    Argo --> EKS
+    EKS --> Observer["Deployment and endpoint verifier"]
+    Observer -->|Verification result| Worker
+    Worker -->|Record operation result| Catalog
+```
+
+PostgreSQL owns the accepted request and team membership. Temporal owns execution history. Terraform state and inventories identify cloud resources. Git declares the desired deployment. Timestamped observations establish what the endpoint served. [Workflow contracts](WORKFLOWS.md)
+
+### Release and verification
+
+A release binds the requested source, the published image digest, and the observed endpoint to one service generation. This diagram follows the first recorded path. The steps of the operator are the ones that the program takes over today.
+
+```mermaid
+sequenceDiagram
+    actor Dev as Developer
+    participant API as API and catalog
+    actor Ops as Operator
+    participant Worker as Dispatcher and Temporal
+    participant Build as GitHub Actions and ECR
+    participant CD as Desired Git and Argo CD
+    participant Verify as Deployment and endpoint verifiers
+
+    Dev->>API: Request a release with source SHA and expected generation
+    API->>API: Validate team access and commit held request with outbox
+    API-->>Dev: Return accepted operation ID
+    Ops->>API: Review ownership and activate the release
+    API->>Worker: Deliver the activated request and start the release workflow
+    Ops->>Build: Dispatch a build for the exact selected revision
+    Build-->>Ops: Return image digest and publication evidence
+    Ops->>API: Admit the verified build result through the scoped verifier
+    Ops->>CD: Publish digest-pinned desired state
+    CD->>CD: Reconcile the named Kubernetes application
+    Ops->>Verify: Check the expected service, generation, and source
+    Verify->>API: Submit timestamped deployment and endpoint proof
+    Worker->>API: Validate admitted proof and commit the operation result
+    Dev->>API: Inspect the recorded result
+```
+
+The release experiment reused the service identity and infrastructure. Its report binds the source through to the endpoint and records recovery after interrupted completion. [Build result admission](BUILD_RESULTS.md) · [Release execution](RELEASE_EXECUTION.md) · [Endpoint completion](ENDPOINT_COMPLETION.md)
+
+### Identity and trust boundaries
+
+Each integration uses an identity scoped to its responsibility. The portal and CLI authenticate separately, and the API checks team membership before accepting requests.
+
+```mermaid
+flowchart TB
+    Browser["Portal OIDC client"] --> API["API · team authorization"]
+    CLI["CLI OIDC client"] --> API
+    API --> Catalog[("Catalog · restricted application role")]
+    Foreign["GitHub Actions · build of a developer's app, no identity at all"] -->|Image, compared by checksum| GH
+    GH["GitHub Actions · repository and main-branch trust"] -->|AWS OIDC| Publisher["Service publisher identity"]
+    Publisher --> ECR["Service ECR repository"]
+    Job["Scoped job on EKS"] -->|EKS Pod Identity| Runner["Service infrastructure identity"]
+    Runner --> State["Service Terraform state and intended resources"]
+    GitPublisher["Desired-state publisher"] -->|Expected parent revision| Git["GitOps repository"]
+    Argo["Argo CD · separate read access"] -->|Read desired revision| Git
+```
+
+[Browser identity](PORTAL_CONNECTION.md) · [Code of a developer](OWN_APPS.md#what-keeps-this-safe) · [Image publisher permissions](IMAGE_PUBLICATION.md) · [Runner permissions](RUNNER_PERMISSIONS.md) · [Git publication and recovery](GIT_PUBLICATION.md)
+
+### Interrupted writes and removal
+
+When a write loses its acknowledgement, recovery starts with the original operation and its recorded scope. The operator can only continue where resource identity and the available evidence support that decision.
+
+```mermaid
+flowchart TD
+    Record["Record intended change and ownership"] --> Write["Attempt external write"]
+    Write --> Reply{"Acknowledgement received?"}
+    Reply -->|Yes| Verify["Verify the resulting state"]
+    Reply -->|No| Read["Read the original resource and operation records"]
+    Read --> Match{"Exact outcome established and continuation allowed?"}
+    Match -->|Yes| Verify
+    Match -->|No| Block["Preserve the records and stop for review"]
+    Verify --> Result["Record verified result on the original operation"]
+```
+
+The removal protocol first blocks new service changes and reconciles outstanding work. It then orders deployment cleanup, resource removal, and independent absence checks before retaining a catalog tombstone. [Recovery contracts](WORKFLOWS.md) · [Removal guide](SERVICE_REMOVAL.md) · [Proof protocol](DELETION_EXECUTION.md)
+
 ## Facts and authority
 
 | Fact | Authority | Rule |

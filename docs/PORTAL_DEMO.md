@@ -3,8 +3,8 @@
 Somebody who hears about the platform should be able to try it before anything is installed. The demo is the portal itself, with a small platform behind it that exists only in the browser. It asks no server for anything and creates nothing on AWS.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="images/demo-light.jpg">
-  <img src="images/demo-dark.jpg" alt="The demo while a service is created: the log of the platform on the left, and next to it the parts of the infrastructure. Most of them exist, the load balancer is being created, and the public address is not there yet">
+  <source media="(prefers-color-scheme: dark)" srcset="images/demo-dark.jpg">
+  <img src="images/demo-light.jpg" alt="The demo while a service is created: the log of the platform on the left, and next to it the parts of the infrastructure. Most of them exist, the load balancer is being created, and the public address is not there yet">
 </picture>
 
 ## Four addresses
@@ -12,8 +12,8 @@ Somebody who hears about the platform should be able to try it before anything i
 | Address | What it is | Who it is for |
 | --- | --- | --- |
 | `/` | The home page. Both ways in are on its first screen and at the top | Everybody |
-| `/demo/` | The demo. A blue strip says so on every page | Everybody, without an account |
-| `/login/` | The sign-in | Your team |
+| `/demo/` | The demo. A strip at the top says so on every page | Everybody, without an account |
+| `/login/` | The sign-in. Where no platform is connected, it is closed and says so | Your team |
 | `/app/` | The portal with real services. Without a sign-in it shows the sign-in page instead | Your team |
 
 Before, one button called "Dashboard" opened a portal that was a demo until somebody found the switch in a dialog. Now the address decides, so nobody can take one for the other. Links from before still work: one that names the demo opens the demo, and one that names a real service opens the portal.
@@ -66,11 +66,31 @@ What the platform asks for by itself follows from the list as well. A push is re
 ```sh
 cd portal
 npm ci --ignore-scripts --no-audit --no-fund
-npm run build
+npm run build:public
 ```
 
 The folder `portal/dist` is the whole site. Any web host that serves files at the root of a domain will do, without rules for redirects, because every address has a file of its own. The home page and the demo work right away.
 
-Until an identity server is connected, the sign-in page says that nobody can sign in yet. To change that, set the three public `VITE_OIDC_*` values before the build, and let the host pass `/api` on to the platform API. The address of the site has to be registered [with the identity server](PORTAL_CONNECTION.md), and both have to use HTTPS. **Read [what is missing for production](../portal/README.md#connect-a-live-catalog) first.** The portal can create and delete real resources.
+**Upload only this folder.** Then the host needs no access to the repository. With Vercel it is one command:
 
-The home page links to this repository. As long as it is private, visitors cannot open those links.
+```sh
+npx vercel deploy dist --prod --project dist
+```
+
+`dist` is the name of the project as well, because Vercel named it after the folder on the first day. **[idp-tejas-ae.vercel.app](https://idp-tejas-ae.vercel.app)** is online this way since December 26, 2026.
+
+**The security headers come along.** The build writes them into `vercel.json`, and into `_headers` for Netlify and Cloudflare Pages. Another host needs the same lines in its own settings.
+
+| Header | What it does |
+| --- | --- |
+| `Content-Security-Policy` | The page loads its own files and nothing else. A script that somebody slips in does not run, and no other site can show the page in a frame |
+| `Strict-Transport-Security` | The browser stays with HTTPS |
+| The other three | No guessing of file types, no full addresses for other sites, no camera, microphone or location |
+
+They were checked on the live site from outside, by playing the demo and by trying to break in: a script that was slipped in did not run, another server could not be asked, and a frame on another site stayed empty. [How they are made](../portal/src/headers.ts)
+
+**Never open the development server to the internet**, for example through a tunnel. `npm run dev` is made for your own machine. Before version 8.3.7, its tool let strangers who could reach it [run programs there](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
+
+`build:public` works in an [installation](AWS_INSTALL.md) too, where the reports for the tests are missing. It leaves out the sign-in settings in your own `.env.local`. They lead to your machine, and a visitor would be sent to theirs. Instead, the form on the sign-in page is closed. It looks at nothing that somebody types, and both fields are empty again before the answer comes: the sign-in is switched off, nothing was sent or saved, and the source code and the demo are open to everybody. To connect a real identity server, set the three public `VITE_OIDC_*` values and build with `npx vite build`, and let the host pass `/api` on to the platform API. The address of the site has to be registered [with the identity server](PORTAL_CONNECTION.md), and both have to use HTTPS. **Read [what is missing for production](../portal/README.md#connect-a-live-catalog) first.** The portal can create and delete real resources.
+
+The home page, the sign-in page and the demo link to this repository. For a private copy of it, set `isPublic` in [repository.ts](../portal/src/repository.ts) to `false`. A visitor would only find "404" there, so these pages then leave the links out, and the demo has no page with the guides. The portal behind the sign-in always has the links.

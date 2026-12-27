@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 /** Some people get dizzy from movement and tell their system so. Then everything stands still. */
 export const still = () =>
@@ -24,3 +25,36 @@ export function useSeen<T extends Element>(share = 0.2) {
   }, [seen, share]);
   return [ref, seen] as const;
 }
+
+/**
+ * Let the whole page glide from one state to the next. style.css says how for each occasion: another page of
+ * the portal, another door of the site, or another theme. A browser that cannot do this just shows the next
+ * state. `after` finds the new page in place.
+ */
+export function smoothly(
+  occasion: "page" | "door" | "theme",
+  change: () => void,
+  after?: () => void,
+) {
+  const show = () => {
+    flushSync(change);
+    // A new page begins at its top.
+    if (occasion !== "theme") window.scrollTo({ top: 0, behavior: "instant" });
+    after?.();
+  };
+  if (still() || typeof document.startViewTransition !== "function") {
+    show();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.moving = occasion;
+  const mine = document.startViewTransition(show);
+  latest = mine;
+  void mine.finished
+    .catch(() => {})
+    .then(() => {
+      // Somebody may have clicked again in the meantime. Then the next one is still on its way.
+      if (latest === mine) delete root.dataset.moving;
+    });
+}
+let latest: ViewTransition | undefined;
