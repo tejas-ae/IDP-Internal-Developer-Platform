@@ -63,6 +63,8 @@ export const demo = {
     act((w, now) => actions.push(w, now, service, broken)),
   everyPush: (service: string, on: boolean) =>
     act((w, now) => actions.everyPush(w, now, service, on)),
+  archive: (services: string[], into: boolean) =>
+    act((w) => actions.archive(w, services, into)),
   remove: (service: string) =>
     act((w, now) => actions.change(w, now, service, "delete")),
   cancel: (request: string) =>
@@ -110,7 +112,11 @@ export function useDemo(active: boolean): Demo {
     };
   }, [stored, last]);
 }
-export const servicesOf = ({ world: w, runs, now }: Demo) =>
-  w.services.map((service) => serviceAt(runs, service, now));
+const listed = ({ world: w, runs, now }: Demo, archived: boolean) =>
+  w.services
+    .filter(({ id }) => !!w.archived?.includes(id) === archived)
+    .map((service) => serviceAt(runs, service, now));
+export const servicesOf = (demo: Demo) => listed(demo, false);
+export const archivedOf = (demo: Demo) => listed(demo, true);
 export const operationsOf = ({ runs, now }: Demo) =>
   runs.map((run) => operationAt(run, now));

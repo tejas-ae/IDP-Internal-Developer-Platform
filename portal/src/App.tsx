@@ -116,6 +116,7 @@ import {
   statesAt,
 } from "./demo/run";
 import {
+  archivedOf,
   demo as simulation,
   operationsOf,
   servicesOf,
@@ -238,7 +239,7 @@ const unchanged = ({ name, team, template }: Service): RequestDraft => ({
   settings: {},
 });
 /** Nobody should have to think of a name before they can look around. */
-function freeName(services: Service[]) {
+function freeName(services: { name: string }[]) {
   for (let i = 1; ; i++) {
     const name = i === 1 ? "hello-api" : `hello-api-${i}`;
     if (!services.some((s) => s.name === name)) return name;
@@ -327,6 +328,8 @@ function WorkspaceApp({
   const [liveTemplates, setLiveTemplates] = useState(webService);
   const [busy, setBusy] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [loadedArchive, setArchive] = useState<Service[] | null>(null);
+  const [moving, setMoving] = useState(false);
   const [pending, setPending] = useState<PendingRequest | null>(null);
   const [formError, setFormError] = useState("");
   const [toast, setToast] = useState("");
@@ -406,6 +409,7 @@ function WorkspaceApp({
     ? { ...readCurrent, value: evidenceAt(currentRun, played.now) }
     : readCurrent;
   const requests = currentRequests(services, operations);
+  const archived = demo ? archivedOf(played) : loadedArchive;
   const observedRequests = loadedRequests(services, requests);
   const workflowEvents = useOperationEvents(operation, !demo && connected, api);
   const artifacts = useOperationArtifacts(
@@ -797,6 +801,59 @@ function WorkspaceApp({
       setSwitching(false);
     }
   }
+  function openArchive() {
+    if (demo) return;
+    api
+      .archived(AbortSignal.timeout(15000))
+      .then(setArchive)
+      .catch(() => setToast("The archive could not be loaded."));
+  }
+  async function move(chosen: Service[], into: boolean) {
+    setMoving(true);
+    const ids = chosen.map((s) => s.id);
+    /** Whoever has a service open that leaves the list goes to the first one that is still there. */
+    const leave = (left: Service[]) => {
+      if (!into || !ids.includes(selected || (service?.id ?? ""))) return;
+      setTarget({ kind: "none" });
+      setSelected(left[0]?.id ?? "");
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
+    };
+    try {
+      if (demo)
+        smoothly("page", () => {
+          simulation.archive(ids, into);
+          leave(services.filter((s) => !ids.includes(s.id)));
+        });
+      else {
+        const signal = AbortSignal.timeout(15000);
+        await api.archive(ids, into, signal);
+        // An answer from before the move would bring them back for a moment.
+        latestController.current?.abort();
+        const [listed, kept] = await Promise.all([
+          api.services(signal, offset),
+          api.archived(signal),
+        ]);
+        smoothly("page", () => {
+          setServices(listed);
+          setArchive(kept);
+          leave(listed);
+        });
+      }
+      setToast(
+        !into
+          ? `${chosen[0].name} is back in the list.`
+          : `${chosen.length === 1 ? `${chosen[0].name} is` : `${chosen.length} services are`} in the archive now. Nothing was erased.`,
+      );
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "Nothing was moved.");
+    } finally {
+      setMoving(false);
+    }
+  }
   function copy(value: string) {
     // Without HTTPS a browser has no clipboard at all.
     Promise.resolve()
@@ -862,7 +919,7 @@ function WorkspaceApp({
     const chosen = services.find((s) => s.id === draft.database);
     const database = chosen ? { id: chosen.id, name: chosen.name } : null;
     if (modal === "new") {
-      if (services.some((s) => s.name === draft.name)) {
+      if (played.world.services.some((s) => s.name === draft.name)) {
         setFormError(
           `There is already a service called ${draft.name}. A name stays reserved, also after a deletion.`,
         );
@@ -1229,7 +1286,7 @@ function WorkspaceApp({
     {
       value: existing.length,
       label: existing.length === 1 ? "Service" : "Services",
-      note: gone ? `${gone} deleted` : "None deleted so far",
+      note: gone ? `${gone} deleted` : "In your teams",
       onOpen: () => go("Services"),
     },
     {
@@ -1339,43 +1396,44 @@ function WorkspaceApp({
             onStartOver={startOver}
           />
         )}
-        {contentPage === "Overview" && services.length > 0 && (
-          <div className="numbers" role="group" aria-label="All services">
-            {numbers.map((n) => (
-              <button
-                key={n.label}
-                className={n.alarm && n.value ? "calls" : undefined}
-                onClick={n.onOpen}
-              >
-                <strong key={n.value}>{n.value}</strong>
-                <span>{n.label}</span>
-                <small>{n.note}</small>
-              </button>
-            ))}
-            {spending && (
-              <button onClick={() => go("Spending")}>
-                <strong>
-                  <Counting
-                    spending={spending}
-                    of={(now) =>
-                      inMonth(
-                        spending.items,
-                        months(spending.items, now)[0],
-                        now,
-                      ).reduce((sum, { dollars }) => sum + dollars, 0)
-                    }
-                  />
-                </strong>
-                <span>Spent this month</span>
-                <small>
-                  {pace(spending.items)
-                    ? `${price(pace(spending.items))} in a whole month`
-                    : "Nothing is running right now"}
-                </small>
-              </button>
-            )}
-          </div>
-        )}
+        {contentPage === "Overview" &&
+          (services.length > 0 || !!spending?.items.length) && (
+            <div className="numbers" role="group" aria-label="All services">
+              {numbers.map((n) => (
+                <button
+                  key={n.label}
+                  className={n.alarm && n.value ? "calls" : undefined}
+                  onClick={n.onOpen}
+                >
+                  <strong key={n.value}>{n.value}</strong>
+                  <span>{n.label}</span>
+                  <small>{n.note}</small>
+                </button>
+              ))}
+              {spending && (
+                <button onClick={() => go("Spending")}>
+                  <strong>
+                    <Counting
+                      spending={spending}
+                      of={(now) =>
+                        inMonth(
+                          spending.items,
+                          months(spending.items, now)[0],
+                          now,
+                        ).reduce((sum, { dollars }) => sum + dollars, 0)
+                      }
+                    />
+                  </strong>
+                  <span>Spent this month</span>
+                  <small>
+                    {pace(spending.items)
+                      ? `${price(pace(spending.items))} in a whole month`
+                      : "Nothing is running right now"}
+                  </small>
+                </button>
+              )}
+            </div>
+          )}
         {contentPage === "Overview" ? (
           <Journey
             service={service}
@@ -1648,6 +1706,18 @@ function WorkspaceApp({
                 error={error}
                 templates={templates}
                 spending={spending}
+                archive={
+                  recorded || !(demo || connected)
+                    ? undefined
+                    : {
+                        services: archived,
+                        requests: currentRequests(archived ?? [], operations),
+                        busy: moving,
+                        may: mayAsk,
+                        onOpen: openArchive,
+                        onMove: move,
+                      }
+                }
                 statesFor={(s, o) => {
                   const shown = runOf(o);
                   const all = shown
@@ -2032,7 +2102,7 @@ function WorkspaceApp({
             pending={pending}
             busy={busy}
             error={formError}
-            suggestion={demo ? freeName(services) : ""}
+            suggestion={demo ? freeName(played.world.services) : ""}
             databases={teams.flatMap((t) => readyDatabases(services, t.slug))}
             maySubmit={maySubmit}
             onClose={() => setModal(null)}

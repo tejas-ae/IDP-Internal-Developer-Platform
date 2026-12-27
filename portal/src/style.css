@@ -1200,9 +1200,33 @@ button.mobile-menu {
   display: flex;
 }
 .deleted-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   margin-top: 18px;
   color: var(--ink-3);
   font-size: var(--note);
+}
+.archived {
+  margin-top: 16px;
+}
+.archived li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.archived li > span {
+  display: grid;
+  min-width: 0;
+}
+.archived strong {
+  overflow-wrap: anywhere;
+}
+.archived small {
+  color: var(--ink-3);
 }
 .service-card:hover:not(:disabled) {
   border-color: var(--line-strong);

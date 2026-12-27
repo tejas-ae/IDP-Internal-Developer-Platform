@@ -68,6 +68,8 @@ export type World = {
   requests: DemoRequest[];
   /** In the order in which they happened. */
   pushes: Push[];
+  /** The IDs of deleted services that somebody has taken out of the lists. */
+  archived?: string[];
   /** What the guide cannot see in the requests. */
   opened: boolean;
   guide: boolean;
@@ -286,6 +288,11 @@ export const everyPush = (
     return on ? { ...rest, everyPush: since } : rest;
   }),
 });
+/** Take deleted services out of the lists, or bring them back. Nothing about them is lost. */
+export function archive(world: World, ids: string[], into: boolean): World {
+  const others = (world.archived ?? []).filter((id) => !ids.includes(id));
+  return { ...world, archived: into ? [...others, ...ids] : others };
+}
 const edit = (
   world: World,
   id: string,

@@ -5,7 +5,7 @@ import { normalizeArtifacts } from "./reportArtifacts";
 import { APPLICATION, isOwnApp, normalizeTemplates } from "./templates";
 import type { Template } from "./templates";
 import { normalizeSpending } from "./spending";
-import type { Operation } from "./domain";
+import type { Operation, Service } from "./domain";
 import { normalizeOperation, normalizeService, validName } from "./domain";
 export class ApiError extends Error {
   constructor(
@@ -115,6 +115,25 @@ export function apiFor(workspace: Workspace) {
       );
       if (!Array.isArray(data)) throw Error("Unsupported service list");
       return data.map(normalizeService);
+    },
+    /** What was taken out of the list. It is read as a whole, because it is seldom opened. */
+    archived: async (signal: AbortSignal) => {
+      const all: Service[] = [];
+      for (let offset = 0; offset < 1000; offset += 100) {
+        const data = await request(
+          `/v1/services?archived=true&limit=100&offset=${offset}`,
+          signal,
+        );
+        if (!Array.isArray(data)) throw Error("Unsupported service list");
+        all.push(...data.map(normalizeService));
+        if (data.length < 100) break;
+      }
+      return all;
+    },
+    /** Sending it again changes nothing, so there is no request to remember. */
+    archive: async (ids: string[], archived: boolean, signal: AbortSignal) => {
+      const body = { services: ids, archived };
+      await request("/v1/archive", signal, "PUT", body);
     },
     teams: async (signal: AbortSignal) => {
       const data = await request(`${prefix}/teams`, signal);
@@ -261,6 +280,15 @@ export function validMutation(x: {
     new RegExp("^" + servicePath + "/every-push$").test(x.path)
   )
     return exact(["enabled"]) && typeof b!.enabled === "boolean";
+  if (x.method === "PUT" && x.path === "/v1/archive")
+    return (
+      exact(["services", "archived"]) &&
+      typeof b!.archived === "boolean" &&
+      Array.isArray(b!.services) &&
+      b!.services.length > 0 &&
+      b!.services.length <= 100 &&
+      b!.services.every((id) => new RegExp("^" + uuid + "$").test(`${id}`))
+    );
   return (
     x.method === "DELETE" &&
     new RegExp("^" + servicePath + "\\?expected_generation=[1-9][0-9]*$").test(

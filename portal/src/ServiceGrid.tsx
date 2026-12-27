@@ -1,8 +1,16 @@
-import { useState } from "react";
-import { ArrowRight, CircleArrowUp, Plus, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  Archive as ArchiveIcon,
+  ArrowRight,
+  CircleArrowUp,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { isCancellable, isGone, operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
 import { currentHealth, healthLine } from "./health";
+import { ServiceArchive } from "./ServiceArchive";
+import type { Archive } from "./ServiceArchive";
 import { CostLine } from "./SpendingPage";
 import type { Spending } from "./spending";
 import { templateTitle } from "./templates";
@@ -20,6 +28,7 @@ export function ServiceGrid({
   error,
   templates,
   spending,
+  archive,
   statesFor,
   mayRelease,
   mayDelete,
@@ -41,6 +50,8 @@ export function ServiceGrid({
   templates: Template[];
   /** Missing as long as nobody knows what the services cost. */
   spending?: Spending | null;
+  /** Missing where nothing can be moved. */
+  archive?: Archive;
   /** One entry for each step that the current request has. */
   statesFor: (service: Service, operation: Operation | null) => Status[];
   mayRelease: (service: Service, operation: Operation | null) => boolean;
@@ -53,12 +64,19 @@ export function ServiceGrid({
   paging: { page: number; onPrevious?: () => void; onNext?: () => void } | null;
 }) {
   const [showDeleted, setShowDeleted] = useState(false);
+  const fold = useRef<HTMLDetailsElement>(null);
   const latest = (s: Service) =>
     operations.find(
       (x) => x.service_id === s.id && x.generation === s.generation,
     ) ?? null;
   const gone = services.filter((s) => isGone(latest(s)));
   const cancelled = gone.some((s) => latest(s)?.state === "cancelled");
+  const movable = gone.filter((s) => archive?.may(s));
+  /** The button goes with the service, so whoever uses a keyboard goes on where it is now. */
+  const move = (chosen: Service[]) =>
+    archive
+      ?.onMove(chosen, true)
+      .then(() => fold.current?.querySelector("summary")?.focus());
   const shown = showDeleted
     ? services
     : services.filter((s) => !gone.includes(s));
@@ -106,6 +124,17 @@ export function ServiceGrid({
                   )}
                 </button>
                 <div className="card-actions">
+                  {movable.includes(s) && (
+                    <button
+                      className="icon-btn release"
+                      aria-label={`Archive ${s.name}`}
+                      title={`Archive ${s.name}`}
+                      disabled={archive!.busy}
+                      onClick={() => move([s])}
+                    >
+                      <ArchiveIcon size={18} strokeWidth={1.7} />
+                    </button>
+                  )}
                   {mayRelease(s, current) && (
                     <button
                       className="icon-btn release"
@@ -156,6 +185,15 @@ export function ServiceGrid({
           >
             {showDeleted ? "Hide" : "Show"}
           </button>
+          {movable.length > 0 && (
+            <button
+              className="link"
+              disabled={archive!.busy}
+              onClick={() => move(movable)}
+            >
+              Move {movable.length === 1 ? "it" : "all"} to the archive
+            </button>
+          )}
         </p>
       )}
       {!services.length && (
@@ -164,7 +202,7 @@ export function ServiceGrid({
             {demo
               ? "Your services will appear here"
               : connected
-                ? "No services yet"
+                ? "No services right now"
                 : "Connect your team workspace"}
           </h2>
           <p>
@@ -179,7 +217,7 @@ export function ServiceGrid({
               {demo
                 ? "Create a demo service"
                 : connected
-                  ? "Create your first service"
+                  ? "Create a service"
                   : "Connect workspace"}
               <ArrowRight size={16} />
             </button>
@@ -189,6 +227,9 @@ export function ServiceGrid({
             </p>
           )}
         </div>
+      )}
+      {archive && (
+        <ServiceArchive archive={archive} templates={templates} fold={fold} />
       )}
       {paging && (
         <div className="pagination">
