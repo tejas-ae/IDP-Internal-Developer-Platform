@@ -2,10 +2,10 @@
 export const repository =
   "https://github.com/tejas-ae/IDP-Internal-Developer-Platform";
 /**
- * As long as the repository is private, everybody else only finds "404" there. So the pages that anybody can
- * open do not lead to it. Set this to true on the day it becomes public.
+ * Everybody can open the repository since December 26, 2026. Should it ever become private again, set this to
+ * false. Others would only find "404" there, so the pages that anybody can open then stop leading to it.
  */
-export const isPublic: boolean = false;
+export const isPublic: boolean = true;
 /** The repository for people who can open it: the team behind the sign-in, or everybody once it is public. */
 export const sourceFor = (team: boolean) =>
   team || isPublic ? repository : null;

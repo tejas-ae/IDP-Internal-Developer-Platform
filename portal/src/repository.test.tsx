@@ -32,7 +32,7 @@ function visit(pathname: string, view?: Partial<ViewLink>) {
 }
 afterEach(() => vi.unstubAllGlobals());
 
-// All of this holds before and after the repository becomes public.
+// All of this holds for a public repository and for a private one.
 describe("The way into the repository", () => {
   it("is shown to a visitor only if the visitor can open it", () => {
     for (const html of [

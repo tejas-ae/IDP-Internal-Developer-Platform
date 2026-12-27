@@ -10,7 +10,7 @@ import type { World } from "./demo/world";
 import Login, { Closed } from "./login/Login";
 import { OperationHistory } from "./OperationHistory";
 import { viewLinkHash } from "./navigationModel";
-import { isPublic } from "./repository";
+import { isPublic, repository } from "./repository";
 import type { ViewLink } from "./navigationModel";
 import {
   demoTemplates,
@@ -236,6 +236,7 @@ describe("Nobody can mix up the demo and the portal", () => {
     const html = renderToStaticMarkup(<Closed />);
     expect(html).toMatch(/role="alert".*Sign-in is switched off/s);
     expect(html.includes("repository is currently private")).toBe(!isPublic);
+    expect(html.includes(`href="${repository}"`)).toBe(isPublic);
     expect(html).toContain("Nothing you typed was sent or saved.");
     expect(html).toContain('href="/demo/"');
   });
