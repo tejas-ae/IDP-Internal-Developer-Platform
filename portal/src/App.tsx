@@ -77,7 +77,7 @@ import {
   linkSteps,
   navigationCommands,
   parseViewLink,
-  restoredViewLink,
+  restoredLink,
   stepAvailable,
   viewLinkHash,
 } from "./navigationModel";
@@ -95,7 +95,10 @@ import {
   useOperationEvidence,
   useServiceHistory,
 } from "./useOperationRecords";
-import { useSpending } from "./useSpending";
+import { usePolled } from "./usePolled";
+import { AgentAsks, ProposalDialog, ProposalList } from "./AgentProposals";
+import { serviceName } from "./proposals";
+import type { AgentAccess, Proposal } from "./proposals";
 import { waitingPush } from "./demo/automatic";
 import { DemoBrowser } from "./demo/DemoBrowser";
 import { DemoGuide } from "./demo/DemoGuide";
@@ -118,6 +121,7 @@ import {
 import {
   archivedOf,
   demo as simulation,
+  proposalsOf,
   operationsOf,
   servicesOf,
   useDemo,
@@ -176,14 +180,14 @@ function initialNavigation(): ParsedLink {
     const raw = sessionStorage.getItem(pendingViewKey);
     sessionStorage.removeItem(pendingViewKey);
     if (!raw) return direct;
-    const restored = restoredViewLink(raw, Date.now());
+    const restored = restoredLink(raw, Date.now());
     if (restored) {
       history.replaceState(
         null,
         "",
-        location.pathname + location.search + viewLinkHash(restored),
+        location.pathname + location.search + restored.hash,
       );
-      return { kind: "view", value: restored };
+      return restored.link;
     }
   } catch {
     /* Invalid or unavailable session storage does not alter the destination. */
@@ -272,7 +276,9 @@ function WorkspaceApp({
     initialLink.kind === "view" &&
       (source || initialLink.value.page !== "Documentation")
       ? initialLink.value.page
-      : "Overview",
+      : initialLink.kind === "proposal"
+        ? "Requests"
+        : "Overview",
   );
   const [theme, toggleTheme] = useTheme();
   const [mobile, setMobile] = useState(false);
@@ -321,8 +327,15 @@ function WorkspaceApp({
     | "plan"
     | "browser"
     | "push"
+    | "proposal"
     | null
-  >(null);
+  >(initialLink.kind === "proposal" ? "proposal" : null);
+  /** The proposal of an agent that somebody is looking at. */
+  const [asking, setAsking] = useState(
+    initialLink.kind === "proposal" ? initialLink.proposal : "",
+  );
+  const [linkedProposal, setLinkedProposal] = useState<Proposal | null>(null);
+  const [agents, setAgents] = useState<AgentAccess | null>(null);
   /** The earlier version that the open release dialog is about. Null for the newest one. */
   const [earlier, setEarlier] = useState<Operation | null>(null);
   const [liveTemplates, setLiveTemplates] = useState(webService);
@@ -418,7 +431,13 @@ function WorkspaceApp({
     api,
   );
   // Whatever only a recorded catalog knows is over, so it costs nothing any more.
-  const asked = useSpending(!demo && connected && !recorded, api);
+  const live = !demo && connected && !recorded;
+  const asked = usePolled(live, api.spending);
+  const polledProposals = usePolled(live, api.proposals);
+  const proposals = demo ? proposalsOf(played) : (polledProposals.value ?? []);
+  const proposal =
+    proposals.find((one) => one.id === asking) ??
+    (linkedProposal?.id === asking ? linkedProposal : undefined);
   const spending: Spending | null = demo
     ? {
         items: paidAt(played.runs, played.now),
@@ -613,6 +632,26 @@ function WorkspaceApp({
     return () => controller.abort();
   }, [demo, connected, modal === "new"]);
   useEffect(() => {
+    // The link of an agent can lead to something that is not among the newest ones any more.
+    if (!live || !asking || proposal || !polledProposals.value) return;
+    api
+      .proposal(asking, AbortSignal.timeout(15000))
+      .then(setLinkedProposal)
+      .catch(() => {
+        setAsking("");
+        setModal((open) => (open === "proposal" ? null : open));
+        setToast("There is no such proposal for your teams.");
+      });
+  }, [live, asking, !proposal, !polledProposals.value]);
+  useEffect(() => {
+    if (!live || modal !== "account") return;
+    // An older API does not know agents. Then there is nothing to show.
+    api
+      .agents(AbortSignal.timeout(15000))
+      .then(setAgents)
+      .catch(() => setAgents(null));
+  }, [live, modal === "account"]);
+  useEffect(() => {
     if (demo || !connected) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -802,6 +841,82 @@ function WorkspaceApp({
       setSwitching(false);
     }
   }
+  function openProposal({ id }: Proposal) {
+    setAsking(id);
+    setFormError("");
+    setModal("proposal");
+  }
+  async function switchAgents(on: boolean) {
+    setSwitching(true);
+    try {
+      const allowed = await api.allowAgents(on, AbortSignal.timeout(15000));
+      setAgents((x) => x && { ...x, allowed });
+      polledProposals.refresh();
+      setToast(
+        allowed
+          ? "Agents may work for you again."
+          : "Every agent has stopped. What they asked for is taken back.",
+      );
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "The switch was not saved.");
+    } finally {
+      setSwitching(false);
+    }
+  }
+  /** Go to the service that came out of a proposal. */
+  async function followProposal(serviceId: string, operationId: string) {
+    const signal = AbortSignal.timeout(15000);
+    const [detail, op] = await Promise.all([
+      api.service(serviceId, signal),
+      api.operation(operationId, signal),
+    ]);
+    setServices((xs) =>
+      xs.some((x) => x.id === detail.id)
+        ? xs.map((x) => (x.id === detail.id ? detail : x))
+        : [...xs, detail],
+    );
+    setOperations((xs) => [
+      ...xs.filter((x) => x.service_id !== detail.id),
+      op,
+    ]);
+    go("Overview", () => {
+      select(detail);
+      setModal(null);
+    });
+  }
+  async function decide(one: Proposal, yes: boolean) {
+    setFormError("");
+    if (demo) {
+      const id = simulation.decideProposal(one.id, yes);
+      if (yes && id) follow(id);
+      else setModal(null);
+      setToast(yes ? "Confirmed. It starts by itself." : "Declined.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const signal = AbortSignal.timeout(15000);
+      if (yes) {
+        const made = await api.confirm(one.id, one.digest, signal);
+        polledProposals.refresh();
+        setToast(
+          `Confirmed. ${serviceName(one)} starts by itself, like a request of your own.`,
+        );
+        await followProposal(made.service_id, made.operation_id).catch(() =>
+          setModal(null),
+        );
+      } else {
+        await api.decline(one.id, signal);
+        polledProposals.refresh();
+        setModal(null);
+        setToast("Declined. The agent can see that.");
+      }
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "It was not saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
   function openArchive() {
     if (demo) return;
     api
@@ -889,6 +1004,14 @@ function WorkspaceApp({
           pendingViewKey,
           JSON.stringify({
             hash: viewLinkHash(requestedView),
+            expires: Date.now() + 600000,
+          }),
+        );
+      else if (target.kind === "proposal")
+        sessionStorage.setItem(
+          pendingViewKey,
+          JSON.stringify({
+            hash: `#proposal=${target.proposal}`,
             expires: Date.now() + 600000,
           }),
         );
@@ -1323,9 +1446,13 @@ function WorkspaceApp({
         arriving={arriving}
         message={
           error ||
-          (requestedView && !arriving
-            ? "Sign in to open this link. It shows only what your team may see."
-            : "")
+          (arriving
+            ? ""
+            : target.kind === "proposal"
+              ? "An agent asks for something. Sign in to see what it is and to decide."
+              : requestedView
+                ? "Sign in to open this link. It shows only what your team may see."
+                : "")
         }
         onSignIn={() => {
           rememberDestination();
@@ -1394,7 +1521,18 @@ function WorkspaceApp({
               const { one } = latestOf(id);
               if (one) openChange(kind, one);
             }}
+            onProposal={(id) => {
+              const one = proposals.find((p) => p.id === id);
+              if (one) openProposal(one);
+            }}
             onStartOver={startOver}
+          />
+        )}
+        {contentPage === "Overview" && (
+          <AgentAsks
+            proposals={proposals}
+            templates={templates}
+            onOpen={openProposal}
           />
         )}
         {contentPage === "Overview" &&
@@ -1821,6 +1959,11 @@ function WorkspaceApp({
           )}
           {contentPage === "Requests" && (
             <>
+              <ProposalList
+                proposals={proposals}
+                templates={templates}
+                onOpen={openProposal}
+              />
               <ObservedRequests
                 services={services}
                 operations={requests}
@@ -2000,6 +2143,53 @@ function WorkspaceApp({
                   </p>
                 </div>
               )}
+              {agents && (
+                <div>
+                  <h3>Coding agents</h3>
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={agents.allowed}
+                      disabled={switching}
+                      onChange={(e) => void switchAgents(e.target.checked)}
+                    />
+                    <span>
+                      <strong>Agents may work for you</strong>
+                      <small>
+                        They see what you see and propose changes. You decide
+                        about each one. Switched off, all of them stop at once.
+                      </small>
+                    </span>
+                  </label>
+                  <dl className="facts agent-address">
+                    {[
+                      ["Address", agents.address],
+                      ["Client ID", agents.client_id],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>
+                          <code>{value}</code>
+                          <button className="link" onClick={() => copy(value)}>
+                            Copy
+                          </button>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {source && (
+                    <a
+                      className="link small"
+                      href={source + "/blob/main/docs/CODING_AGENTS.md"}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      How to connect it <ArrowUpRight size={13} />
+                    </a>
+                  )}
+                </div>
+              )}
               <p className="small muted">
                 Your session stays in the memory of this page. After a reload
                 you sign in again.
@@ -2044,6 +2234,41 @@ function WorkspaceApp({
             onClose={() => setModal(null)}
             onPush={(everyPush, broken) =>
               pushInDemo(playedService.id, everyPush, broken)
+            }
+          />
+        )}
+        {modal === "proposal" && proposal && (
+          <ProposalDialog
+            key={proposal.id}
+            proposal={proposal}
+            template={templates.find(
+              (t) => t.name === proposal.request.template,
+            )}
+            demo={demo}
+            busy={busy}
+            error={formError}
+            allowed={demo || mayWrite(proposal.team, teams)}
+            onClose={() => {
+              setModal(null);
+              setAsking("");
+            }}
+            onDecide={(yes) => void decide(proposal, yes)}
+            onFollow={
+              proposal.operation_id
+                ? () => {
+                    const made = services.find(
+                      (s) =>
+                        s.id === proposal.service_id ||
+                        s.name === serviceName(proposal),
+                    );
+                    if (made)
+                      go("Overview", () => {
+                        select(made);
+                        setModal(null);
+                      });
+                    else setToast("Its service is not in the list any more.");
+                  }
+                : undefined
             }
           />
         )}

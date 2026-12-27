@@ -98,9 +98,10 @@ const labels: Record<string, string> = {
   image_digest: "Recorded image digest",
   reason: "Reason",
   database: "Database",
+  proposed_by: "Proposed by an agent",
 };
 /** What was asked for. It has no time of its own, it came with the request. */
-const asked = ["database"];
+const asked = ["database", "proposed_by"];
 /** What a developer needs to use a finished service. Its words come from the template. */
 const output = /^output_[a-z][a-z0-9_]{0,30}$/;
 const plain = (value: unknown, limit: number): value is string =>

@@ -6,7 +6,7 @@ import {
   moveCommand,
   navigationCommands,
   parseViewLink,
-  restoredViewLink,
+  restoredLink,
   stepAvailable,
   viewLinkHash,
 } from "./navigationModel";
@@ -127,7 +127,10 @@ describe("Bounded view destinations", () => {
     pending = (hash: string, expires = now + 300000) =>
       JSON.stringify({ hash, expires });
   it("restores only a validated short-lived live destination across sign-in", () =>
-    expect(restoredViewLink(pending(viewLinkHash(view)), now)).toEqual(view));
+    expect(restoredLink(pending(viewLinkHash(view)), now)).toEqual({
+      link: { kind: "view", value: view },
+      hash: viewLinkHash(view),
+    }));
   it.each([
     "expired",
     "too-far",
@@ -160,7 +163,7 @@ describe("Bounded view destinations", () => {
                   : change === "missing"
                     ? null
                     : "a".repeat(1501);
-    expect(restoredViewLink(raw, now)).toBeNull();
+    expect(restoredLink(raw, now)).toBeNull();
   });
 });
 describe("Loaded workspace command navigation", () => {

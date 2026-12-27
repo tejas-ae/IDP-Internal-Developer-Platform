@@ -214,6 +214,7 @@ describe("Around a push", () => {
           onOpen={nothing}
           onPush={nothing}
           onChange={nothing}
+          onProposal={nothing}
           onStartOver={nothing}
         />,
       );

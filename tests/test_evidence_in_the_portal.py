@@ -18,6 +18,7 @@ COMPLETE = {
     "source": {"repository": "tejas-ae/idp-example-app", "branch": "main"},
     "changes_database": True,
     "chosen_database": "orders",
+    "proposed_by": "Test editor",
     "result": {
         "status": "returned",
         "reason": "GET / answered 500",
@@ -47,5 +48,6 @@ def test_the_portal_knows_every_proof_that_the_api_sends():
     assert named == known, "Add the new proof to `labels` in portal/src/history.ts"
     # Only what was asked for comes without a time.
     assert {key for key in named if sent[key]["kind"] == "catalog" and not sent[key]["recorded_at"]} == {
-        "database"
+        "database",
+        "proposed_by",
     }

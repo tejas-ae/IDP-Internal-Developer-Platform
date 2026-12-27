@@ -16,7 +16,7 @@ import {
 import type { Paid, Spending } from "./spending";
 import { templateTitle } from "./templates";
 import type { Template } from "./templates";
-import { useNow } from "./useSpending";
+import { useNow } from "./usePolled";
 
 /** The part behind the cents only shows that something is counting. Nobody has to hear it. */
 export function Money({ dollars }: { dollars: number }) {

@@ -1,26 +1,30 @@
-import { useEffect, useState } from "react";
-import { api } from "./api";
-import type { Spending } from "./spending";
+import { useCallback, useEffect, useState } from "react";
 
-/** What everything costs, asked for again as often as the list of services. In between, the page counts by itself. */
-export function useSpending(active: boolean, client: typeof api = api) {
-  const [value, setValue] = useState<Spending | null>(null);
+/** Something that the API is asked for again and again, as often as for the list of services. */
+export function usePolled<T>(
+  active: boolean,
+  ask: (signal: AbortSignal) => Promise<T>,
+) {
+  const [value, setValue] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
+  const [round, setRound] = useState(0);
   useEffect(() => {
-    setValue(null);
-    setFailed(false);
-    if (!active) return;
+    if (!active) {
+      setValue(null);
+      setFailed(false);
+      return;
+    }
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
       if (!document.hidden)
         try {
-          const found = await client.spending(controller.signal);
+          const found = await ask(controller.signal);
           if (controller.signal.aborted) return;
           setValue(found);
           setFailed(false);
         } catch {
-          // The last prices are still right. Only a new or a deleted service would be missing.
+          // The last answer stays. It says itself from when it is.
           if (controller.signal.aborted) return;
           setFailed(true);
         }
@@ -31,8 +35,10 @@ export function useSpending(active: boolean, client: typeof api = api) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [active, client]);
-  return { value, failed };
+  }, [active, ask, round]);
+  /** Ask now, because something has just changed. */
+  const refresh = useCallback(() => setRound((x) => x + 1), []);
+  return { value, failed, refresh };
 }
 
 /** The time, once a second, as long as there is something to count. */

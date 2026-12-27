@@ -1818,7 +1818,8 @@ th small {
   width: min(580px, calc(100vw - 32px));
   max-height: calc(100svh - 32px);
   margin: auto;
-  padding: 28px 30px;
+  --pad: 28px;
+  padding: var(--pad) 30px;
   overflow-y: auto;
   border: 1px solid var(--edge);
   background: var(--sheet);
@@ -2019,6 +2020,58 @@ input[aria-invalid="true"] {
 .review h3 {
   margin: 14px 0 10px;
   outline: none;
+}
+/* What an agent asks for, and its own words, which are marked as such */
+.asks {
+  display: flex;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: clamp(20px, 3.4vh, 32px);
+  padding: 15px 20px;
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--active);
+  background: var(--sheet);
+}
+.asks > svg {
+  flex: none;
+  color: var(--active);
+}
+.asks p {
+  flex: 1;
+  color: var(--ink-2);
+}
+.asks strong {
+  color: var(--ink);
+}
+.said {
+  margin: 20px 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--line-strong);
+}
+.said blockquote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.said figcaption {
+  margin-top: 5px;
+  color: var(--ink-3);
+  font-size: var(--note);
+}
+.proposal .review :is(dt, dd) {
+  padding-block: 6px;
+}
+/* The decision stays in sight, however much there is to read. */
+.proposal .modal-actions {
+  position: sticky;
+  bottom: calc(var(--pad) * -1);
+  margin-bottom: calc(var(--pad) * -1);
+  padding: 14px 0 var(--pad);
+  background: var(--sheet);
+}
+.agent-address dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }
 .review p {
   margin-top: 16px;
@@ -2623,6 +2676,7 @@ kbd {
     flex-direction: column;
   }
   .modal {
-    padding: 22px 20px;
+    --pad: 22px;
+    padding: var(--pad) 20px;
   }
 }

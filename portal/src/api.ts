@@ -4,6 +4,8 @@ import { normalizeWorkflowEvents } from "./workflowEvents";
 import { normalizeArtifacts } from "./reportArtifacts";
 import { APPLICATION, isOwnApp, normalizeTemplates } from "./templates";
 import type { Template } from "./templates";
+import { normalizeProposal, normalizeProposals } from "./proposals";
+import type { AgentAccess } from "./proposals";
 import { normalizeSpending } from "./spending";
 import type { Operation, Service } from "./domain";
 import { normalizeOperation, normalizeService, validName } from "./domain";
@@ -167,6 +169,48 @@ export function apiFor(workspace: Workspace) {
         before,
       );
     },
+    /** Null if this installation has no entrance for agents, or is older than that. */
+    agents: async (signal: AbortSignal): Promise<AgentAccess | null> => {
+      const x = await request("/v1/agents", signal);
+      return typeof x?.address === "string" &&
+        /^https?:\/\/[^\s"<>]{1,200}$/.test(x.address) &&
+        validName(x.client_id) &&
+        typeof x.allowed === "boolean"
+        ? { address: x.address, client_id: x.client_id, allowed: x.allowed }
+        : null;
+    },
+    /** Off stops all of them at once. Sending it again changes nothing. */
+    allowAgents: async (allowed: boolean, signal: AbortSignal) => {
+      const saved = await request("/v1/agents", signal, "PUT", { allowed });
+      if (typeof saved?.allowed !== "boolean")
+        throw Error("Unsupported answer to the switch");
+      return saved.allowed as boolean;
+    },
+    proposals: async (signal: AbortSignal) =>
+      normalizeProposals(await request("/v1/proposals", signal)),
+    proposal: async (id: string, signal: AbortSignal) =>
+      normalizeProposal(
+        await request(`/v1/proposals/${encodeURIComponent(id)}`, signal),
+      ),
+    /** The checksum says what this person has read. Sending it again gives the same answer. */
+    confirm: async (id: string, digest: string, signal: AbortSignal) => {
+      const path = `/v1/proposals/${encodeURIComponent(id)}/confirm`;
+      const made = await request(path, signal, "POST", { digest });
+      if (
+        typeof made?.service_id !== "string" ||
+        typeof made.operation_id !== "string"
+      )
+        throw Error("Unsupported answer to a confirmation");
+      return made as { service_id: string; operation_id: string };
+    },
+    decline: async (id: string, signal: AbortSignal) =>
+      normalizeProposal(
+        await request(
+          `/v1/proposals/${encodeURIComponent(id)}/decline`,
+          signal,
+          "POST",
+        ),
+      ),
     spending: async (signal: AbortSignal) =>
       normalizeSpending(await request("/v1/spending", signal), Date.now()),
     /** Sending it again changes nothing, so there is no request to remember. */
@@ -281,6 +325,18 @@ export function validMutation(x: {
     new RegExp("^" + servicePath + "/every-push$").test(x.path)
   )
     return exact(["enabled"]) && typeof b!.enabled === "boolean";
+  if (
+    x.method === "POST" &&
+    new RegExp("^/v1/proposals/" + uuid + "/confirm$").test(x.path)
+  )
+    return exact(["digest"]) && /^[a-f0-9]{64}$/.test(`${b!.digest}`);
+  if (
+    x.method === "POST" &&
+    new RegExp("^/v1/proposals/" + uuid + "/decline$").test(x.path)
+  )
+    return x.body === undefined;
+  if (x.method === "PUT" && x.path === "/v1/agents")
+    return exact(["allowed"]) && typeof b!.allowed === "boolean";
   if (x.method === "PUT" && x.path === "/v1/archive")
     return (
       exact(["services", "archived"]) &&

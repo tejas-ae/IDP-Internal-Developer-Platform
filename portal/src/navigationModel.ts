@@ -37,6 +37,8 @@ export type ParsedLink =
   | { kind: "none" }
   | { kind: "invalid" }
   | { kind: "legacy"; service: string }
+  /** An agent has sent its person here to decide. */
+  | { kind: "proposal"; proposal: string }
   | { kind: "view"; value: ViewLink };
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 export function parseViewLink(hash: string): ParsedLink {
@@ -50,6 +52,12 @@ export function parseViewLink(hash: string): ParsedLink {
     uuid.test(entries[0][1])
   )
     return { kind: "legacy", service: entries[0][1] };
+  if (
+    entries.length === 1 &&
+    entries[0][0] === "proposal" &&
+    uuid.test(entries[0][1])
+  )
+    return { kind: "proposal", proposal: entries[0][1] };
   const allowed = [
     "workspace",
     "mode",
@@ -101,10 +109,8 @@ export function viewLinkHash(view: ViewLink): string {
   if (parseViewLink(hash).kind !== "view") throw Error("Unsupported view link");
   return hash;
 }
-export function restoredViewLink(
-  raw: string | null,
-  now: number,
-): ViewLink | null {
+/** Where somebody wanted to go before the sign-in. Only a short time ago, and only into the portal. */
+export function restoredLink(raw: string | null, now: number) {
   if (!raw || raw.length > 1500 || !Number.isFinite(now)) return null;
   try {
     const pending = JSON.parse(raw);
@@ -115,9 +121,10 @@ export function restoredViewLink(
       pending.expires > now + 600000
     )
       return null;
-    const parsed = parseViewLink(pending.hash);
-    return parsed.kind === "view" && parsed.value.mode === "live"
-      ? parsed.value
+    const link = parseViewLink(pending.hash);
+    return link.kind === "proposal" ||
+      (link.kind === "view" && link.value.mode === "live")
+      ? { link, hash: pending.hash as string }
       : null;
   } catch {
     return null;

@@ -70,6 +70,8 @@ export type Operation = {
   version_of?: string | null;
   /** This version was started and was not healthy, so the one from before came back. */
   went_back?: boolean;
+  /** The agent that asked for it, by the name that it gave itself. A person has confirmed the request. */
+  proposed_by?: string | null;
   /** The steps for which the catalog keeps a fact of its own. An older API does not say. */
   recorded_steps?: number[];
 };
@@ -584,6 +586,7 @@ export function normalizeOperation(v: unknown): Operation {
         "build_error",
         "trigger",
         "version_of",
+        "proposed_by",
         "chosen_database",
       ].map((k) => [k, typeof x[k] === "string" ? x[k] : null]),
     ),

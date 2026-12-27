@@ -56,6 +56,16 @@ export type DemoRequest = {
   /** When the program was stopped on purpose, and when it went on. */
   stops?: { at: number; on?: number }[];
 };
+/** What an agent has asked for, and what the visitor said to it. */
+export type DemoProposal = {
+  id: string;
+  at: number;
+  reason: string;
+  draft: Draft;
+  decision?: { at: number; yes: boolean };
+  /** The service that came out of a yes. */
+  service?: string;
+};
 export const speeds = [1, 10, 60] as const;
 export type Speed = (typeof speeds)[number];
 export type World = {
@@ -68,6 +78,8 @@ export type World = {
   requests: DemoRequest[];
   /** In the order in which they happened. */
   pushes: Push[];
+  /** The newest one is the last of the list. */
+  proposals?: DemoProposal[];
   /** The IDs of deleted services that somebody has taken out of the lists. */
   archived?: string[];
   /** What the guide cannot see in the requests. */
@@ -288,6 +300,60 @@ export const everyPush = (
     return on ? { ...rest, everyPush: since } : rest;
   }),
 });
+/** An agent has finished an app and wants it online. It may ask, and nothing more. */
+export function agentAsks(world: World, now: number, id = newId()): World {
+  const taken = world.services.map((s) => s.name);
+  let name = "release-notes";
+  for (let i = 2; taken.includes(name); i++) name = `release-notes-${i}`;
+  const store = world.services.find(
+    (s) => s.template === DATABASE && latest(world, s.id).kind !== "delete",
+  );
+  return {
+    ...world,
+    proposals: [
+      ...(world.proposals ?? []),
+      {
+        id,
+        at: now,
+        reason:
+          "The app is ready: it has a Dockerfile, answers at /healthz and keeps its entries in PostgreSQL. I tried it in a container with the limits of the platform.",
+        draft: {
+          name,
+          team: TEAM,
+          template: "own-app",
+          settings: {
+            repository: "tejas-ae/idp-example-app",
+            branch: "main",
+            health_path: "/healthz",
+            memory: "256",
+            internet: false,
+          },
+          ...(store ? { database: { id: store.id, name: store.name } } : {}),
+        },
+      },
+    ],
+  };
+}
+/** With a yes, exactly what was proposed becomes a request. */
+export function decideProposal(
+  world: World,
+  now: number,
+  id: string,
+  yes: boolean,
+  service = newId(),
+): World {
+  const one = world.proposals?.find((p) => p.id === id);
+  if (!one || one.decision) return world;
+  const next = yes ? create(world, now, one.draft, service) : world;
+  return {
+    ...next,
+    proposals: next.proposals!.map((p) =>
+      p.id === id
+        ? { ...p, decision: { at: now, yes }, ...(yes ? { service } : {}) }
+        : p,
+    ),
+  };
+}
 /** Take deleted services out of the lists, or bring them back. Nothing about them is lost. */
 export function archive(world: World, ids: string[], into: boolean): World {
   const others = (world.archived ?? []).filter((id) => !ids.includes(id));

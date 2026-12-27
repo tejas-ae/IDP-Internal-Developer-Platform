@@ -40,9 +40,11 @@ import { outputsOf, scenesOf, PICKUP, timingOf } from "./script";
 import { outcomeOf } from "./format";
 import { guideOf } from "./guide";
 import {
+  agentAsks,
   change,
   create,
   decide,
+  decideProposal,
   everyPush,
   goOn,
   isExample,
@@ -1237,11 +1239,16 @@ describe("The guide", () => {
     world = chooseDatabase(world, pushed, guestbook, teamDatabase);
     expect(at(world, pushed)).toMatchObject({ step: 5, underWay: true });
     const connected = pushed + 600_000;
-    expect(at(world, connected)).toMatchObject({ step: 6, target });
+    // An agent asks, and any answer will do.
+    expect(at(world, connected)).toMatchObject({ step: 6, underWay: false });
+    world = agentAsks(world, connected, "p");
+    expect(at(world, connected).step).toBe(6);
+    world = decideProposal(world, connected, "p", false);
+    expect(at(world, connected)).toMatchObject({ step: 7, target });
     world = change(world, connected, mine, "delete");
     // While it is deleted, nobody is asked to delete the next one.
-    expect(at(world, connected)).toMatchObject({ step: 6, underWay: true });
-    expect(at(world, last().end!).step).toBe(7);
+    expect(at(world, connected)).toMatchObject({ step: 7, underWay: true });
+    expect(at(world, last().end!).step).toBe(8);
   });
   it("wants a push to an app of the visitor, if there is one", () => {
     let world = asked("own-app", newWorld(T), s(60));

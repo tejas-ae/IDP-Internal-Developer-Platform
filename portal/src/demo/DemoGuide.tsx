@@ -7,7 +7,7 @@ import { demo } from "./store";
 import type { Demo } from "./store";
 
 type Change = "release" | "delete" | "database";
-/** Seven steps through the whole life of a service. It ticks them off by itself and always says what comes next. */
+/** Eight steps through the whole life of a service. It ticks them off by itself and always says what comes next. */
 export function DemoGuide({
   played,
   run,
@@ -17,6 +17,7 @@ export function DemoGuide({
   onOpen,
   onPush,
   onChange,
+  onProposal,
   onStartOver,
 }: {
   played: Demo;
@@ -28,10 +29,13 @@ export function DemoGuide({
   onOpen: (service: string) => void;
   onPush: (service: string) => void;
   onChange: (kind: Change, service: string) => void;
+  /** Look at what the agent asks for. */
+  onProposal: (id: string) => void;
   onStartOver: () => void;
 }) {
   const { step, target, underWay } = guideOf(played);
   const current = guideSteps[step];
+  const asks = played.world.proposals?.find((one) => !one.decision);
   const request = (
     <button className="primary" onClick={onNew}>
       New service
@@ -79,6 +83,15 @@ export function DemoGuide({
           </button>
         ),
     change("database", "Choose a database for"),
+    asks ? (
+      <button className="primary" onClick={() => onProposal(asks.id)}>
+        Look at it
+      </button>
+    ) : (
+      <button className="primary" onClick={() => demo.agentAsks()}>
+        Let it ask
+      </button>
+    ),
     change("delete", "Delete"),
     <button onClick={onStartOver}>Start over</button>,
   ];

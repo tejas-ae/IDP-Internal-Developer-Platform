@@ -111,6 +111,7 @@ export function OperationHistory({
               <span>
                 {dateLabel(o.accepted_at)} · Recorded interval: {duration(o)}
                 {origin(o)}
+                {o.proposed_by && ` · Proposed by ${o.proposed_by}`}
               </span>
             </span>
             <span className={"badge " + operationStatus(o).tone}>
