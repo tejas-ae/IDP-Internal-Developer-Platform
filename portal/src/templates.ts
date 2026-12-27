@@ -243,21 +243,25 @@ export function settingText(field: TemplateInput, value: Setting) {
   const unit = value === 1 ? field.unit?.replace(/days$/, "day") : field.unit;
   return [value, unit].filter((part) => part !== undefined).join(" ");
 }
+/** Dollars a month while a service with these settings exists. What is paid by use is not part of it. */
+export function priceOf(template: Template, settings: Settings | null) {
+  return template.inputs.reduce((total, field) => {
+    const value = settings?.[field.name];
+    if (field.type === "number")
+      return total + Number(value ?? field.default) * (field.monthly ?? 0);
+    return field.type === "choice"
+      ? total + (field.options.find((o) => o.value === value)?.monthly ?? 0)
+      : total;
+  }, template.monthly);
+}
 /** What these settings cost. Where use decides about the price, the sentence of the template stays. */
 export function costText(template: Template, settings: Settings | null) {
-  let varies = false;
-  let total = template.monthly;
-  for (const field of template.inputs) {
-    const value = settings?.[field.name];
-    if (field.type === "number" && field.monthly) {
-      varies = true;
-      total += Number(value) * field.monthly;
-    } else if (field.type === "choice") {
-      varies ||= field.options.some((option) => option.monthly);
-      total += field.options.find((o) => o.value === value)?.monthly ?? 0;
-    }
-  }
+  const varies = template.inputs.some(
+    (field) =>
+      (field.type === "number" && field.monthly) ||
+      (field.type === "choice" && field.options.some((o) => o.monthly)),
+  );
   return settings && varies
-    ? `About $${Math.round(total)} a month with these settings`
+    ? `About $${Math.round(priceOf(template, settings))} a month with these settings`
     : template.cost;
 }

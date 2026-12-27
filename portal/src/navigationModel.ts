@@ -4,6 +4,7 @@ import type { Operation, Service } from "./domain";
 export const portalPages = [
   "Overview",
   "Services",
+  "Spending",
   "Requests",
   "Activity",
   "Architecture",

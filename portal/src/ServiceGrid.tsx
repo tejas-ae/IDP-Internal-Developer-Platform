@@ -3,6 +3,8 @@ import { ArrowRight, CircleArrowUp, Plus, Trash2 } from "lucide-react";
 import { isCancellable, isGone, operationStatus } from "./domain";
 import type { Operation, Service, Status } from "./domain";
 import { currentHealth, healthLine } from "./health";
+import { CostLine } from "./SpendingPage";
+import type { Spending } from "./spending";
 import { templateTitle } from "./templates";
 import type { Template } from "./templates";
 import { Badge, StepGlyph } from "./ui";
@@ -17,6 +19,7 @@ export function ServiceGrid({
   mayCreate,
   error,
   templates,
+  spending,
   statesFor,
   mayRelease,
   mayDelete,
@@ -36,6 +39,8 @@ export function ServiceGrid({
   mayCreate: boolean;
   error: string;
   templates: Template[];
+  /** Missing as long as nobody knows what the services cost. */
+  spending?: Spending | null;
   /** One entry for each step that the current request has. */
   statesFor: (service: Service, operation: Operation | null) => Status[];
   mayRelease: (service: Service, operation: Operation | null) => boolean;
@@ -94,6 +99,11 @@ export function ServiceGrid({
                   >
                     {healthLine(s, recorded)}
                   </span>
+                  {spending && (
+                    <span className="card-health">
+                      <CostLine spending={spending} service={s.id} />
+                    </span>
+                  )}
                 </button>
                 <div className="card-actions">
                   {mayRelease(s, current) && (

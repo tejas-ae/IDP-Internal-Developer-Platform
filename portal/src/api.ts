@@ -4,6 +4,7 @@ import { normalizeWorkflowEvents } from "./workflowEvents";
 import { normalizeArtifacts } from "./reportArtifacts";
 import { APPLICATION, isOwnApp, normalizeTemplates } from "./templates";
 import type { Template } from "./templates";
+import { normalizeSpending } from "./spending";
 import type { Operation } from "./domain";
 import { normalizeOperation, normalizeService, validName } from "./domain";
 export class ApiError extends Error {
@@ -146,6 +147,8 @@ export function apiFor(workspace: Workspace) {
         before,
       );
     },
+    spending: async (signal: AbortSignal) =>
+      normalizeSpending(await request("/v1/spending", signal), Date.now()),
     /** Sending it again changes nothing, so there is no request to remember. */
     releaseEveryPush: async (
       id: string,

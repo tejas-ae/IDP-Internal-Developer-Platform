@@ -174,9 +174,9 @@ describe("Loaded workspace command navigation", () => {
       { ...prior, id: "future", generation: 3 },
     ],
   );
-  it("contains six pages, one service and two authorized-scope loaded requests without duplicates", () => {
-    expect(commands).toHaveLength(9);
-    expect(new Set(commands.map((c) => c.id)).size).toBe(9);
+  it("contains seven pages, one service and two authorized-scope loaded requests without duplicates", () => {
+    expect(commands).toHaveLength(10);
+    expect(new Set(commands.map((c) => c.id)).size).toBe(10);
     expect(
       commands.filter((c) => c.category === "Request").map((c) => c.operation),
     ).toEqual([current.id, prior.id]);
@@ -206,6 +206,7 @@ describe("Loaded workspace command navigation", () => {
         [
           "Overview",
           "Services",
+          "Spending",
           "Requests",
           "Activity",
           "Architecture",

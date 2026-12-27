@@ -50,6 +50,9 @@ import { Journey } from "./Journey";
 import { RequestDialog } from "./RequestDialog";
 import type { RequestDraft } from "./RequestDialog";
 import { ServiceGrid } from "./ServiceGrid";
+import { Counting, SpendingPage } from "./SpendingPage";
+import { inMonth, months, pace, price } from "./spending";
+import type { Spending } from "./spending";
 import { StepDetails } from "./StepDetails";
 import { TopBar } from "./TopBar";
 import { demoPath, entrance } from "./entry";
@@ -92,6 +95,7 @@ import {
   useOperationEvidence,
   useServiceHistory,
 } from "./useOperationRecords";
+import { useSpending } from "./useSpending";
 import { waitingPush } from "./demo/automatic";
 import { DemoBrowser } from "./demo/DemoBrowser";
 import { DemoGuide } from "./demo/DemoGuide";
@@ -107,6 +111,7 @@ import {
   evidenceAt,
   isOver,
   operationAt,
+  paidAt,
   stageAt,
   statesAt,
 } from "./demo/run";
@@ -122,6 +127,7 @@ import type { Broken } from "./demo/world";
 const leads: Record<string, string> = {
   Overview: "From an idea to a service. See every handoff along the way.",
   Services: "Your team’s services, what was asked for and what was last seen.",
+  Spending: "What each service costs while it exists, counted live.",
   Requests: "Every accepted request and how far it has come.",
   Activity: "Recorded facts, without filling in the gaps.",
   Architecture: "How the platform carries a request, and who may do what.",
@@ -407,6 +413,15 @@ function WorkspaceApp({
     !demo && connected && tab === "Evidence",
     api,
   );
+  // Whatever only a recorded catalog knows is over, so it costs nothing any more.
+  const asked = useSpending(!demo && connected && !recorded, api);
+  const spending: Spending | null = demo
+    ? {
+        items: paidAt(played.runs, played.now),
+        asOf: played.now,
+        seen: Date.now(),
+      }
+    : asked.value;
   const mayCreate =
     demo || (!recorded && connected && teams.some((t) => t.role === "writer"));
   const mayChange =
@@ -1214,19 +1229,19 @@ function WorkspaceApp({
     {
       value: existing.length,
       label: existing.length === 1 ? "Service" : "Services",
-      note: gone ? `${gone} deleted or cancelled` : "None deleted so far",
+      note: gone ? `${gone} deleted` : "None deleted so far",
       onOpen: () => go("Services"),
     },
     {
       value: existing.filter(seemsHealthy).length,
       label: "Healthy",
-      note: "Asked just now where possible",
+      note: "Asked just now",
       onOpen: () => go("Services"),
     },
     {
       value: count("operator"),
       label: "Waiting to start",
-      note: "Saved, and not started yet",
+      note: "Saved for later",
       onOpen: () => {
         setRequestFilter("operator");
         go("Requests");
@@ -1235,7 +1250,7 @@ function WorkspaceApp({
     {
       value: count("attention"),
       label: count("attention") === 1 ? "Needs attention" : "Need attention",
-      note: "Failed or unclear results",
+      note: "Failed or unclear",
       alarm: true,
       onOpen: () => {
         setRequestFilter("attention");
@@ -1337,6 +1352,28 @@ function WorkspaceApp({
                 <small>{n.note}</small>
               </button>
             ))}
+            {spending && (
+              <button onClick={() => go("Spending")}>
+                <strong>
+                  <Counting
+                    spending={spending}
+                    of={(now) =>
+                      inMonth(
+                        spending.items,
+                        months(spending.items, now)[0],
+                        now,
+                      ).reduce((sum, { dollars }) => sum + dollars, 0)
+                    }
+                  />
+                </strong>
+                <span>Spent this month</span>
+                <small>
+                  {pace(spending.items)
+                    ? `${price(pace(spending.items))} in a whole month`
+                    : "Nothing is running right now"}
+                </small>
+              </button>
+            )}
           </div>
         )}
         {contentPage === "Overview" ? (
@@ -1610,6 +1647,7 @@ function WorkspaceApp({
                 mayCreate={mayCreate}
                 error={error}
                 templates={templates}
+                spending={spending}
                 statesFor={(s, o) => {
                   const shown = runOf(o);
                   const all = shown
@@ -1648,6 +1686,7 @@ function WorkspaceApp({
                   services={services}
                   operation={currentOperation}
                   kind={templateTitle(service.template, templates)}
+                  spending={spending}
                   outputs={currentOutputs(
                     service,
                     currentOperation,
@@ -1693,6 +1732,21 @@ function WorkspaceApp({
                 />
               )}
             </>
+          )}
+          {contentPage === "Spending" && (
+            <SpendingPage
+              spending={spending}
+              missing={
+                recorded
+                  ? "This catalog is a record. Nothing in it costs anything any more."
+                  : asked.failed
+                    ? "The costs could not be loaded. The next try follows in half a minute."
+                    : "Loading what each service costs…"
+              }
+              templates={templates}
+              services={services}
+              onOpen={(s) => go("Services", () => select(s))}
+            />
           )}
           {contentPage === "Requests" && (
             <>

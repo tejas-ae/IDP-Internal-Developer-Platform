@@ -938,9 +938,10 @@ button.mobile-menu {
   margin-top: clamp(20px, 3.4vh, 32px);
   border-block: 1px solid var(--line);
 }
-.numbers button {
+.numbers > * {
   display: grid;
   grid-template-columns: auto 1fr;
+  align-content: center;
   align-items: center;
   justify-items: start;
   gap: 0 14px;
@@ -950,10 +951,14 @@ button.mobile-menu {
   text-align: left;
   white-space: normal;
 }
-.numbers button + button {
+/* Dollars need more room than a count. */
+.numbers:has(> :nth-child(5)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.55fr);
+}
+.numbers > * + * {
   border-left: 1px solid var(--line);
 }
-.numbers button:first-child {
+.numbers > :first-child {
   padding-left: 0;
 }
 .numbers button:hover:not(:disabled) {
@@ -981,6 +986,73 @@ button.mobile-menu {
   color: var(--ink-3);
   font-weight: 400;
   line-height: 1.35;
+}
+
+/* Dollars that count. What comes after the cents says only that they do. */
+.money {
+  font-variant-numeric: tabular-nums;
+}
+.money small {
+  color: var(--ink-3);
+  font-size: inherit;
+  font-weight: 400;
+}
+.numbers .money small {
+  font-size: 0.5em;
+  letter-spacing: -0.02em;
+}
+
+/* What each service costs: its name, its share and its dollars */
+.spending .numbers {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 clamp(36px, 6vh, 52px);
+}
+.cost {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 32px;
+  padding: var(--row) 0;
+  border-top: 1px solid var(--line);
+}
+.cost-of,
+.cost-money {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.cost-of > :first-child {
+  font-weight: 600;
+  text-align: left;
+}
+.cost small {
+  color: var(--ink-3);
+}
+.cost-money {
+  min-width: 9.5em;
+  justify-items: end;
+  text-align: right;
+}
+.cost-money > :first-child {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.cost-share {
+  height: 6px;
+  background: var(--wash);
+}
+.cost-share i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: var(--stroke);
+}
+.cost.over .cost-share i {
+  background: var(--line-strong);
+}
+.cost.platform {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 1px solid var(--line);
 }
 
 /* Rows */
@@ -2281,6 +2353,13 @@ kbd {
   :root {
     --mark: 62px;
   }
+  .numbers > * {
+    gap: 0 10px;
+    padding-inline: 14px;
+  }
+  .numbers strong {
+    font-size: 2rem;
+  }
   .topbar {
     gap: 26px;
   }
@@ -2381,14 +2460,16 @@ kbd {
   .control-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .numbers {
+  .numbers,
+  .numbers:has(> :nth-child(5)),
+  .spending .numbers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .numbers button:nth-child(odd) {
+  .numbers > :nth-child(odd) {
     padding-left: 0;
     border-left: 0;
   }
-  .numbers button:nth-child(n + 3) {
+  .numbers > :nth-child(n + 3) {
     border-top: 1px solid var(--line);
   }
   .guides a {
@@ -2428,8 +2509,43 @@ kbd {
   }
 }
 @media (max-width: 620px) {
-  .numbers small {
+  .numbers > * > small {
     display: none;
+  }
+  .numbers strong {
+    grid-row: auto;
+  }
+  /* Next to dollars there is no room for words. */
+  .numbers > :has(.money),
+  .spending .numbers > * {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .numbers > :nth-child(5),
+  .spending .numbers > :first-child {
+    grid-column: span 2;
+  }
+  .spending .numbers > :nth-child(2) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .spending .numbers > :nth-child(3) {
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+  }
+  .spending .numbers > * + * {
+    border-top: 1px solid var(--line);
+  }
+  .cost {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 16px;
+  }
+  .cost-share {
+    grid-area: 2 / 1 / auto / span 2;
+    height: 4px;
+  }
+  .cost-money {
+    min-width: 0;
   }
   .confirm-lists {
     grid-template-columns: 1fr;

@@ -2,7 +2,14 @@ import type { JourneyEvent, Operation, Service, Status } from "../domain";
 import { visibleSteps } from "../domain";
 import { ownApp } from "../facts";
 import type { OperationEvidence } from "../history";
-import { DATABASE, isApplication, isOwnApp } from "../templates";
+import type { Paid } from "../spending";
+import {
+  bundledTemplates,
+  DATABASE,
+  isApplication,
+  isOwnApp,
+  priceOf,
+} from "../templates";
 import {
   addressOf,
   brokenReason,
@@ -240,16 +247,16 @@ export function canStop(run: Run, at: number) {
 const changesDatabase = ({ kind, database }: DemoRequest) =>
   kind === "release" && database !== undefined;
 const iso = (moment: number) => new Date(moment).toISOString();
+/** Until a plan is approved or a commit has answered, a new service is only a request. */
+const before = ({ step }: Scene, { kind }: DemoRequest) =>
+  step === "waiting_runner_approval" ||
+  (step === "building" && kind === "create");
 export function operationAt(run: Run, at: number): Operation {
   const { request, service } = run;
   const { stage, scene } = stageAt(run, at);
   const over = isOver(stage);
   const terraform = !isApplication(service.template);
-  // Until a plan is approved or a commit has answered, the request is only accepted.
-  const early =
-    stage === "waiting" ||
-    scene?.step === "waiting_runner_approval" ||
-    (scene?.step === "building" && request.kind === "create");
+  const early = stage === "waiting" || (!!scene && before(scene, request));
   const end = endOf(run);
   return {
     id: request.id,
@@ -484,6 +491,31 @@ export function partsAt(run: Run, at: number): (Part & { state: PartState })[] {
       .filter((part) => kind !== "delete" || part.id !== "build")
       .map((part) => ({ ...part, state: states.get(part.id) ?? before }))
   );
+}
+
+/** What has cost something until this moment: from the first work on AWS until everything is gone again. */
+export function paidAt(runs: Run[], at: number): Paid[] {
+  return runs.flatMap(({ request, service, scenes }) => {
+    const since = scenes.find((scene) => !before(scene, request))?.from;
+    if (request.kind !== "create" || since === undefined || since > at)
+      return [];
+    const end = runs.find(
+      (run) => run.service.id === service.id && run.request.kind === "delete",
+    )?.end;
+    const { id, name, team, template, settings } = service;
+    const kind = bundledTemplates.find((t) => t.name === template)!;
+    return [
+      {
+        id,
+        name,
+        team,
+        template,
+        monthly: priceOf(kind, settings),
+        since,
+        until: end != null && end <= at ? end : null,
+      },
+    ];
+  });
 }
 
 type Answer = {

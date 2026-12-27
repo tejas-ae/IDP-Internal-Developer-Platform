@@ -16,6 +16,8 @@ import {
 import type { Operation, Service } from "./domain";
 import { currentHealth } from "./health";
 import type { OperationEvidence } from "./history";
+import { CostLine } from "./SpendingPage";
+import type { Spending } from "./spending";
 import { isApplication } from "./templates";
 import { Outputs } from "./StepDetails";
 import {
@@ -29,6 +31,7 @@ export function ServiceControlCenter({
   services,
   operation,
   kind,
+  spending,
   outputs,
   evidence,
   loading,
@@ -53,6 +56,8 @@ export function ServiceControlCenter({
   operation: Operation | null;
   /** The readable name of its template. */
   kind: string;
+  /** Missing as long as nobody knows what the services cost. */
+  spending?: Spending | null;
   outputs: { id: string; label: string; value: string }[];
   evidence: OperationEvidence | null;
   loading: boolean;
@@ -153,6 +158,14 @@ export function ServiceControlCenter({
           )}
           <dt>Created</dt>
           <dd>{dateLabel(service.created_at)}</dd>
+          {spending?.items.some((item) => item.id === service.id) && (
+            <>
+              <dt>Cost</dt>
+              <dd>
+                <CostLine spending={spending} service={service.id} />
+              </dd>
+            </>
+          )}
         </dl>
         <dl className="control-facts">
           <dt>Health</dt>

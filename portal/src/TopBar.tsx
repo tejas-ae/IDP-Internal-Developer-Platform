@@ -7,15 +7,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
-
-export const pages = [
-  "Overview",
-  "Services",
-  "Requests",
-  "Activity",
-  "Architecture",
-  "Documentation",
-] as const;
+import { portalPages } from "./navigationModel";
 
 export function TopBar({
   page,
@@ -87,7 +79,7 @@ export function TopBar({
         <a className="navigation-item" href="/">
           Home page
         </a>
-        {pages
+        {portalPages
           .filter((label) => docs || label !== "Documentation")
           .map((label) => (
             <button
