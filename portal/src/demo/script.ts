@@ -5,6 +5,7 @@ import {
   ownApp,
   removed,
   terraformRuns,
+  withDatabase,
 } from "../facts";
 import { isApplication, isOwnApp, templateResources } from "../templates";
 import type { Broken, DemoRequest, DemoService } from "./world";
@@ -158,6 +159,7 @@ function createWeb(service: DemoService, request: DemoRequest): Scene[] {
           ],
       parts: brought ? [] : [["build", 0.04, 0.84]],
     },
+    ...(request.database ? [openDatabase(request)] : []),
     {
       say: "Deploying it with Argo CD",
       seconds: deployment,
@@ -266,12 +268,53 @@ export const brokenReason = (service: DemoService, broken?: Broken) =>
     ? `GET ${path(service)} answered 500${broken === "late" ? " in the cluster" : ""}. It has to answer 200.`
     : "The build on GitHub failed.";
 
+/** Its own user and its own database, on a server that several apps share. */
+function openDatabase({ database, kind }: DemoRequest): Scene {
+  const server = database!.name;
+  const lines: Line[] = [
+    [0.3, "Cluster", "A way to the database opens for this moment only"],
+    [0.55, server, "User and database made. No other app gets in"],
+    [0.7, server, "The new user has signed in once, encrypted"],
+    [0.85, "Cluster", "Address and password are in a Secret of this app"],
+  ];
+  // An app that is new gets its first line in Git in the next step.
+  const running = kind === "release";
+  if (running)
+    lines.push([0.95, "Git", "The branch names this Secret, not the password"]);
+  return {
+    say: "Giving the app a user and a database of its own",
+    seconds: withDatabase.connected[1],
+    node: running ? 3 : 4,
+    step: "waiting_deployment",
+    lines,
+    parts: running ? [["branch", 0.9, 0.95]] : [],
+  };
+}
 /** Its image was built and tested when it went online the first time, and it is still in the registry. */
 function bringBack(service: DemoService, request: DemoRequest): Scene[] {
-  const [compare, git, replace, check] = request.trigger
-    ? ownApp.cameBack
-    : ownApp.broughtBack;
+  const { database, trigger } = request;
+  const { connected, ended } = withDatabase;
+  const [compare, git, replace, check] = database
+    ? connected
+    : database === null
+      ? ended
+      : trigger
+        ? ownApp.cameBack
+        : ownApp.broughtBack;
   const digest = short(digestOf(service, request));
+  const [write, ...rest] = replaceVersion(service, request, digest, [
+    git,
+    replace,
+    check,
+  ]);
+  if (database === null)
+    rest
+      .at(-1)!
+      .lines!.push([
+        0.95,
+        "Platform",
+        "Its user is locked now. The data stays there",
+      ]);
   return [
     {
       say: "Checking that the service is still the one from the records",
@@ -287,7 +330,8 @@ function bringBack(service: DemoService, request: DemoRequest): Scene[] {
         [0.8, "AWS", `${digest} is still there, so nothing is built`],
       ],
     },
-    ...replaceVersion(service, request, digest, [git, replace, check]),
+    database ? openDatabase(request) : write,
+    ...rest,
   ];
 }
 const writeVersion = (
@@ -715,6 +759,7 @@ const names: Record<string, string> = {
   aws_db_subnet_group: "Private network",
   aws_security_group: "Firewall",
   aws_db_instance: "Database",
+  aws_vpc_security_group_egress_rule: "Way from the cluster",
   aws_s3_bucket: "Bucket",
   aws_s3_bucket_ownership_controls: "Ownership",
   aws_s3_bucket_public_access_block: "No public access",
@@ -740,11 +785,13 @@ export function timingOf(
     report:
       request.kind === "delete"
         ? removed.report
-        : own(service) || request.versionOf
-          ? ownApp.report
-          : request.kind === "release"
-            ? answered.report
-            : created.report,
+        : request.kind === "release" && request.database !== undefined
+          ? withDatabase.report
+          : own(service) || request.versionOf
+            ? ownApp.report
+            : request.kind === "release"
+              ? answered.report
+              : created.report,
     steps: true,
   };
 }

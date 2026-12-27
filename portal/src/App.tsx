@@ -844,6 +844,8 @@ function WorkspaceApp({
     });
   }
   function submitInDemo(draft: RequestDraft, broken?: Broken) {
+    const chosen = services.find((s) => s.id === draft.database);
+    const database = chosen ? { id: chosen.id, name: chosen.name } : null;
     if (modal === "new") {
       if (services.some((s) => s.name === draft.name)) {
         setFormError(
@@ -851,12 +853,20 @@ function WorkspaceApp({
         );
         return;
       }
-      follow(simulation.create(draft));
+      follow(simulation.create({ ...draft, database }));
       setToast(
         "Request accepted. The platform looks for it every ten seconds.",
       );
     } else if (service) {
-      const may = modal === "release" ? mayRelease : mayDelete;
+      const users = (service.used_by ?? []).map((app) => app.name);
+      if (modal === "delete" && users.length) {
+        // The real catalog says the same.
+        setFormError(
+          `${users.join(" and ")} ${users.length === 1 ? "uses" : "use"} this database. Disconnect it there first`,
+        );
+        return;
+      }
+      const may = modal === "delete" ? mayDelete : mayRelease;
       if (!may(service, currentOperation)) {
         // The platform can begin by itself while somebody still reads the dialog.
         setFormError(
@@ -871,6 +881,8 @@ function WorkspaceApp({
             ? { versionOf: { id: earlier.id, generation: earlier.generation } }
             : { broken },
         );
+      else if (modal === "database")
+        simulation.chooseDatabase(service.id, database);
       else if (currentOperation && isCancellable(currentOperation))
         simulation.cancel(currentOperation.id);
       else simulation.remove(service.id);
@@ -1290,7 +1302,7 @@ function WorkspaceApp({
               const { one, request } = latestOf(id);
               return (
                 !!one &&
-                (kind === "release" ? mayRelease : mayDelete)(one, request)
+                (kind === "delete" ? mayDelete : mayRelease)(one, request)
               );
             }}
             onNew={openForm}
@@ -1670,9 +1682,7 @@ function WorkspaceApp({
                     openEvidence();
                   }}
                   onEveryPush={(enabled) => releaseEveryPush(service, enabled)}
-                  onDatabase={
-                    demo ? undefined : () => openChange("database", service)
-                  }
+                  onDatabase={() => openChange("database", service)}
                   onPush={
                     demo && isOwnApp(service.template) && service.health_check
                       ? () => setModal("push")
@@ -1933,6 +1943,7 @@ function WorkspaceApp({
           <DatabaseDialog
             service={service}
             databases={readyDatabases(services, service.team)}
+            demo={demo}
             busy={busy}
             error={formError}
             allowed={maySubmit(service.team)}
@@ -1968,9 +1979,7 @@ function WorkspaceApp({
             busy={busy}
             error={formError}
             suggestion={demo ? freeName(services) : ""}
-            databases={
-              demo ? [] : teams.flatMap((t) => readyDatabases(services, t.slug))
-            }
+            databases={teams.flatMap((t) => readyDatabases(services, t.slug))}
             maySubmit={maySubmit}
             onClose={() => setModal(null)}
             onSubmit={submit}

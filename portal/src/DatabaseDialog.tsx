@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Service } from "./domain";
 import { DATABASE } from "./templates";
-import { Modal } from "./ui";
+import { Badge, Modal } from "./ui";
 
 /** The databases of the same team that are ready. Only these can be chosen, and the catalog checks it again. */
 export const readyDatabases = (services: Service[], team: string) =>
@@ -20,6 +20,7 @@ const others = (names: string[]) =>
 export function DatabaseDialog({
   service,
   databases,
+  demo = false,
   busy,
   error,
   allowed,
@@ -29,6 +30,7 @@ export function DatabaseDialog({
 }: {
   service: Service;
   databases: Service[];
+  demo?: boolean;
   busy: boolean;
   error: string;
   allowed: boolean;
@@ -61,6 +63,9 @@ export function DatabaseDialog({
           if (allowed && !busy && chosen !== now) onChoose(chosen || null);
         }}
       >
+        {demo && (
+          <Badge tone="waiting">Demo, nothing leaves this browser</Badge>
+        )}
         {databases.length || now ? (
           <>
             <p>

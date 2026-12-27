@@ -124,7 +124,7 @@ describe("Rendered view boundaries and document identity", () => {
     const html = render({ service: idOf("inventory-api") });
     expect(html.indexOf('class="numbers"')).toBeLessThan(html.indexOf("<h1"));
     // The deleted one is not counted.
-    expect(html).toMatch(/<strong>5<\/strong><span>Services<\/span>/);
+    expect(html).toMatch(/<strong>6<\/strong><span>Services<\/span>/);
     // Something that needs a person stands out. A zero does not.
     expect(html).toMatch(/class="calls"><strong>1<\/strong><span>Needs/);
     expect(html).toContain('<a class="navigation-item" href="/">Home page</a>');

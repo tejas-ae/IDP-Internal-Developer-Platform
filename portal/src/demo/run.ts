@@ -2,7 +2,7 @@ import type { JourneyEvent, Operation, Service, Status } from "../domain";
 import { visibleSteps } from "../domain";
 import { ownApp } from "../facts";
 import type { OperationEvidence } from "../history";
-import { isApplication, isOwnApp } from "../templates";
+import { DATABASE, isApplication, isOwnApp } from "../templates";
 import {
   addressOf,
   brokenReason,
@@ -236,6 +236,9 @@ export function canStop(run: Run, at: number) {
   return stage === "working" && !!scene?.resumes;
 }
 
+/** A release that is only about the database. An app can also begin with one. */
+const changesDatabase = ({ kind, database }: DemoRequest) =>
+  kind === "release" && database !== undefined;
 const iso = (moment: number) => new Date(moment).toISOString();
 export function operationAt(run: Run, at: number): Operation {
   const { request, service } = run;
@@ -278,8 +281,11 @@ export function operationAt(run: Run, at: number): Operation {
       !terraform && scene && request.kind !== "delete"
         ? commitOf(service, request)
         : null,
-    trigger: request.trigger ?? null,
+    trigger: request.trigger ?? (changesDatabase(request) ? "database" : null),
     version_of: request.versionOf?.id ?? null,
+    ...(request.database === undefined
+      ? {}
+      : { chosen_database: request.database?.name ?? null }),
     went_back: over && request.broken === "late",
   };
 }
@@ -324,8 +330,14 @@ function lastWords(run: Run, seconds: number) {
     return `${name} was not released. The version from before keeps running`;
   if (request.kind === "delete")
     return `${name}: deleted after ${seconds} seconds. Its history stays`;
-  if (request.kind === "release")
-    return `${name}: version ${commitOf(service, request).slice(0, 12)} is online after ${seconds} seconds`;
+  if (request.kind === "release") {
+    const how = !changesDatabase(request)
+      ? "online"
+      : request.database
+        ? "online with its database"
+        : "online without a database";
+    return `${name}: version ${commitOf(service, request).slice(0, 12)} is ${how} after ${seconds} seconds`;
+  }
   const [label, value] = outputsOf(service)[0] ?? [];
   return `${name}: finished after ${seconds} seconds. ${isApplication(service.template) ? value : `${label}: ${value}`}`;
 }
@@ -344,7 +356,11 @@ export function logAt(run: Run, at: number): Entry[] {
   ) => time <= at && log.push({ time, who, text, node, main });
   const asked = {
     create: "New service",
-    release: request.versionOf ? "Way back" : "Release",
+    release: changesDatabase(request)
+      ? "Change of its database"
+      : request.versionOf
+        ? "Way back"
+        : "Release",
     delete: "Deletion",
   };
   const commit = commitOf(service, request).slice(0, 12);
@@ -392,7 +408,7 @@ export function logAt(run: Run, at: number): Entry[] {
     kind === "delete"
       ? `${name}: deleting`
       : kind === "release"
-        ? `${name}: releasing ${request.versionOf ? "an earlier version" : source}`
+        ? `${name}: releasing ${changesDatabase(request) ? `the running version, ${request.database ? "with a database" : "without its database"}` : request.versionOf ? "an earlier version" : source}`
         : isApplication(service.template)
           ? `${name}: starting, ${service.template}, ${source}`
           : `${name}: starting, ${service.template}`,
@@ -506,6 +522,40 @@ export function answerAt(
   );
 }
 
+/** The database that an app uses. A request that is still at work, or that failed, has changed nothing. */
+export function databaseAt(runs: Run[], service: string, at: number) {
+  const chosen = runs
+    .filter(
+      (run) =>
+        run.service.id === service &&
+        run.request.database !== undefined &&
+        stageAt(run, at).stage === "done",
+    )
+    .sort((a, b) => b.request.generation - a.request.generation)[0];
+  return chosen?.request.database ?? null;
+}
+/** The apps that use a database, or will as soon as their open request is finished. */
+export function usersOf(runs: Run[], database: string, at: number) {
+  const apps = new Map(
+    runs
+      .filter(
+        (run) =>
+          run.request.database?.id === database &&
+          run.request.accepted <= at &&
+          !["failed", "cancelled"].includes(stageAt(run, at).stage) &&
+          (stageAt(run, at).stage !== "done" ||
+            databaseAt(runs, run.service.id, at)?.id === database),
+      )
+      .map(({ service }) => [service.id, service.name]),
+  );
+  for (const run of runs)
+    if (run.request.kind === "delete" && stageAt(run, at).stage === "done")
+      apps.delete(run.service.id);
+  return [...apps]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 const CHECK = 30_000;
 export function serviceAt(
   runs: Run[],
@@ -557,6 +607,12 @@ export function serviceAt(
     every_push: isOwnApp(service.template)
       ? service.everyPush !== undefined
       : null,
+    ...(isOwnApp(service.template)
+      ? { database: databaseAt(runs, service.id, at) }
+      : {}),
+    ...(service.template === DATABASE
+      ? { used_by: usersOf(runs, service.id, at) }
+      : {}),
   };
 }
 

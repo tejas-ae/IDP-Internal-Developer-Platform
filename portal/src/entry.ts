@@ -21,7 +21,7 @@ export function anotherDoor(
     : null;
 }
 /** The examples of the demo have these IDs. No real service gets one. */
-const example = /^00000000-0000-4000-8000-0{11}[1-6]$/;
+const example = /^00000000-0000-4000-8000-0{11}[1-7]$/;
 
 /**
  * Which page an address opens, and the address it should have.

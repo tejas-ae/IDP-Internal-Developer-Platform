@@ -44,6 +44,14 @@ export const ownApp = {
   /** The way back that the platform asked for itself. Compare, Git, Argo CD, check. */
   cameBack: [5, 4, 18, 7],
 };
+/** An app that got a database of its team, and gave it back. Each starts the running version once more. */
+export const withDatabase = {
+  report: "evidence/aws-install/app-database-check.json",
+  /** Compare, its user and its database with the line in Git, Argo CD, check. */
+  connected: [5, 16, 21, 7],
+  /** Compare, Git, Argo CD, check. */
+  ended: [5, 3, 19, 8],
+};
 const others = "evidence/aws-install/other-kinds-check.json";
 /** The kinds that come from Terraform. The reports have the whole time from the approved plan to the result. */
 export const terraformRuns: Record<

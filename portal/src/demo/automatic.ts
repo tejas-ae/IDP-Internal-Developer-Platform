@@ -75,6 +75,15 @@ export function waitingPush(
   return { push: open.filter((push) => push.at < at).at(-1)!, at, behind };
 }
 
+/** The version that runs when nothing is at work: the newest one that was not given up. */
+export function runningVersion(runs: Run[], service: string) {
+  const { id, generation, versionOf } = runs
+    .map((run) => run.request)
+    .filter((r) => r.service === service && !r.broken)
+    .reduce((a, b) => (b.generation > a.generation ? b : a));
+  return versionOf ?? { id, generation };
+}
+
 /** An ID that is the same every time, since nobody was there to draw one. */
 function idOf(service: string, generation: number) {
   const hex = madeUp(`request ${service} ${generation}`, 32);
@@ -85,7 +94,7 @@ function idOf(service: string, generation: number) {
 export function nextByItself(world: World, runs: Run[]): DemoRequest | null {
   const found: DemoRequest[] = [];
   for (const service of world.services) {
-    const [last, ...before] = runs
+    const [last] = runs
       .filter((run) => run.service.id === service.id)
       .sort((a, b) => b.request.generation - a.request.generation);
     const generation = last.request.generation + 1;
@@ -95,19 +104,14 @@ export function nextByItself(world: World, runs: Run[]): DemoRequest | null {
       kind: "release" as const,
       generation,
     };
-    if (last.request.broken === "late" && last.end !== null) {
+    if (last.request.broken === "late" && last.end !== null)
       // It is asked for in the moment in which the bad release is closed, so one of the two is always on record.
-      const good = before.find((run) => !run.request.broken)!.request;
       found.push({
         ...next,
         accepted: last.end,
         trigger: "return",
-        versionOf: good.versionOf ?? {
-          id: good.id,
-          generation: good.generation,
-        },
+        versionOf: runningVersion(runs, service.id),
       });
-    }
     const at = waitingPush(world, runs, service.id)?.at;
     if (typeof at === "number")
       found.push({ ...next, accepted: at, trigger: "push" });

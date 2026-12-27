@@ -223,7 +223,9 @@ describe("Around a push", () => {
     // Until it is online there is nothing to press.
     const pushed = push(at(world, now).world, now, app.id);
     expect(guide(now + 1000, pushed)).not.toContain("Push to guestbook");
-    expect(guide(now + 400_000, pushed)).toContain("Delete mine");
+    expect(guide(now + 400_000, pushed)).toContain(
+      "Choose a database for guestbook",
+    );
   });
   it("the page of the app says which version answers", () => {
     const pushed = push(at(start).world, quiet, app.id);

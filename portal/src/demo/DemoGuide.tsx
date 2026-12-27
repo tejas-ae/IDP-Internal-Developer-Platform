@@ -6,7 +6,8 @@ import { stageAt } from "./run";
 import { demo } from "./store";
 import type { Demo } from "./store";
 
-/** Six steps through the whole life of a service. It ticks them off by itself and always says what comes next. */
+type Change = "release" | "delete" | "database";
+/** Seven steps through the whole life of a service. It ticks them off by itself and always says what comes next. */
 export function DemoGuide({
   played,
   run,
@@ -21,12 +22,12 @@ export function DemoGuide({
   played: Demo;
   /** The request that is on the page right now. */
   run?: Run;
-  mayChange: (kind: "release" | "delete", service: string) => boolean;
+  mayChange: (kind: Change, service: string) => boolean;
   onNew: () => void;
   onPlan: () => void;
   onOpen: (service: string) => void;
   onPush: (service: string) => void;
-  onChange: (kind: "release" | "delete", service: string) => void;
+  onChange: (kind: Change, service: string) => void;
   onStartOver: () => void;
 }) {
   const { step, target, underWay } = guideOf(played);
@@ -36,7 +37,7 @@ export function DemoGuide({
       New service
     </button>
   );
-  const change = (kind: "release" | "delete", word: string) => {
+  const change = (kind: Change, word: string) => {
     if (underWay) return null;
     if (!target) return request;
     const free = mayChange(kind, target.id);
@@ -77,6 +78,7 @@ export function DemoGuide({
             Push to {target.name}
           </button>
         ),
+    change("database", "Choose a database for"),
     change("delete", "Delete"),
     <button onClick={onStartOver}>Start over</button>,
   ];

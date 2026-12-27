@@ -28,6 +28,10 @@ export const guideSteps = [
     text: "An app of your own can follow its branch. You only push, and the platform does the rest. It also takes a bad version back.",
   },
   {
+    title: "Give it a database",
+    text: "Your team has one already. The app gets a user and a database of its own there, and nobody has to copy a password.",
+  },
+  {
     title: "Delete it",
     text: "It counts as deleted when a separate search finds nothing any more.",
   },
@@ -72,8 +76,12 @@ export function guideOf({ runs, world, now }: Demo): {
     () => false,
     ({ request }) => request.kind === "create",
     () => false,
-    ({ request }) => request.kind === "release" && !request.trigger,
+    ({ request }) =>
+      request.kind === "release" &&
+      !request.trigger &&
+      request.database === undefined,
     ({ request }) => !!request.trigger,
+    ({ request }) => !!request.database,
     ({ request }) => request.kind === "delete",
   ];
   const done = [
@@ -83,15 +91,17 @@ export function guideOf({ runs, world, now }: Demo): {
     sent.some((run) => steps[3](run) && ended(run)),
     sent.some((run) => steps[4](run) && ended(run)),
     sent.some((run) => steps[5](run) && ended(run)),
+    sent.some((run) => steps[6](run) && ended(run)),
   ];
   // What is done stays done, but the steps are shown in their order.
   const open = done.indexOf(false);
   const step = open < 0 ? done.length : open;
   const pushing = step === 4;
+  const connecting = step === 5;
   const underWay =
     sent.some(
       (run) => steps[step]?.(run) && !isOver(stageAt(run, now).stage),
     ) ||
     (pushing && !!app && !!waitingPush(world, runs, app.id)?.at);
-  return { step, target: pushing ? app : target, underWay };
+  return { step, target: pushing || connecting ? app : target, underWay };
 }

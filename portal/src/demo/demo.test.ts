@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import creation from "../../../evidence/aws-install/portal-request-check.json";
 import another from "../../../evidence/aws-install/portal-release-check.json";
+import connection from "../../../evidence/aws-install/app-database-check.json";
 import brought from "../../../evidence/aws-install/push-check.json";
 import others from "../../../evidence/aws-install/other-kinds-check.json";
 import queued from "../../../evidence/aws-install/queue-check.json";
@@ -19,6 +20,7 @@ import { bundledTemplates, startingDraft, readSettings } from "../templates";
 import {
   answerAt,
   canStop,
+  databaseAt,
   eventsAt,
   evidenceAt,
   logAt,
@@ -31,6 +33,7 @@ import {
   serviceAt,
   stageAt,
   statesAt,
+  usersOf,
 } from "./run";
 import { settle, waitingPush } from "./automatic";
 import { outputsOf, scenesOf, PICKUP, timingOf } from "./script";
@@ -47,6 +50,7 @@ import {
   newWorld,
   push,
   stop,
+  chooseDatabase,
 } from "./world";
 import type { World } from "./world";
 
@@ -102,6 +106,13 @@ function goneBack(world: World, end: number) {
     }),
   };
 }
+/** The one that the example team has from the beginning. */
+const teamDatabase = (() => {
+  const [{ id, name }] = newWorld(T).services.filter(
+    (one) => one.template === "postgres-database",
+  );
+  return { id, name };
+})();
 const ascending = (values: number[]) => [...values].sort((a, b) => a - b);
 const kinds = bundledTemplates.map((t) => t.name);
 const web = ["python-http", "own-app"];
@@ -135,6 +146,27 @@ describe("The seconds of the demo", () => {
         removed.parts.map((part) => part.seconds),
       );
     }
+    // An app gets a database and gives it back. What takes no whole second is part of the step after it.
+    const app = finished("own-app");
+    const connected = chooseDatabase(
+      app.world,
+      app.end,
+      own(app.world),
+      teamDatabase,
+    );
+    expect(seconds(connected)).toEqual(
+      measured(connection.connect.steps).filter(Boolean),
+    );
+    const ended = chooseDatabase(
+      connected,
+      run(connected).end!,
+      own(connected),
+      null,
+    );
+    // The user is locked after the result is on record.
+    expect(seconds(ended)).toEqual(
+      measured(connection.without_the_database.steps).slice(0, 4),
+    );
     const { world, end } = finished("python-http");
     const closed = change(world, end, own(world), "release", {
       broken: "early",
@@ -804,6 +836,93 @@ describe("A version that is broken", () => {
   });
 });
 
+describe("The database of an app", () => {
+  /** An app that is online, and the moment from which it can get a database. */
+  const start = () => {
+    const world = asked("own-app", newWorld(T));
+    return { world, app: own(world), online: run(world).end! + 1000 };
+  };
+  const at = (world: World, id: string, now: number) =>
+    serviceAt(
+      runsOf(world),
+      world.services.find((x) => x.id === id)!,
+      now,
+    );
+  it("is used from the moment in which the running version has started again", () => {
+    const { world: before, app, online } = start();
+    const first = run(before);
+    const world = chooseDatabase(before, online, app, teamDatabase);
+    const { request, end } = run(world);
+    expect(request.versionOf).toEqual({ id: first.request.id, generation: 1 });
+    expect(operationAt(run(world), end!)).toMatchObject({
+      kind: "release",
+      trigger: "database",
+      chosen_database: "team-database",
+      requested_source_commit: operationAt(first, online)
+        .requested_source_commit,
+    });
+    // The database cannot be deleted from the acceptance on, but nobody says too early that the app has it.
+    expect(at(world, app, end! - 1).database).toBeNull();
+    expect(at(world, app, end!).database).toEqual(teamDatabase);
+    for (const [now, users] of [
+      [online - 1, []],
+      [online, [{ id: app, name: "hello" }]],
+      [end!, [{ id: app, name: "hello" }]],
+    ] as const)
+      expect(at(world, teamDatabase.id, now).used_by, `${now}`).toEqual(users);
+    const log = logAt(run(world), end!).map((entry) => entry.text);
+    expect(log).toContain("Giving the app a user and a database of its own");
+    expect(log.join()).toContain(
+      "releasing the running version, with a database",
+    );
+    expect(log.at(-1)).toContain("is online with its database after");
+    expect(log.join()).not.toMatch(/Building|Publishing/);
+  });
+  it("stays with every later version, also after a bad one, until somebody ends it", () => {
+    const { world: before, app, online } = start();
+    let world = chooseDatabase(before, online, app, teamDatabase);
+    let now = run(world).end! + 1000;
+    for (const broken of [undefined, "early", "late"] as const) {
+      world = settle(change(world, now, app, "release", { broken }), now).world;
+      now = settle(world, now + 900_000).now;
+      world = settle(world, now).world;
+      expect(at(world, app, now).database, broken).toEqual(teamDatabase);
+    }
+    const running = answerAt(runsOf(world), app, now)!.commit;
+    world = chooseDatabase(world, now, app, null);
+    const { end } = run(world);
+    expect(at(world, app, end! - 1).database).toEqual(teamDatabase);
+    expect(at(world, app, end!).database).toBeNull();
+    expect(at(world, teamDatabase.id, end!).used_by).toEqual([]);
+    expect(operationAt(run(world), end!)).toMatchObject({
+      trigger: "database",
+      chosen_database: null,
+    });
+    expect(answerAt(runsOf(world), app, end!)!.commit).toBe(running);
+    const log = logAt(run(world), end!).map((entry) => entry.text);
+    expect(log.join()).toContain("The data stays there");
+    expect(log.join()).not.toContain("Giving the app a user");
+  });
+  it("can be there from the first day, and is free again when the app is gone", () => {
+    let world = create(newWorld(T), T, {
+      name: "orders",
+      team: "platform",
+      template: "own-app",
+      settings: settingsOf("own-app"),
+      database: teamDatabase,
+    });
+    const app = own(world);
+    const online = run(world).end!;
+    expect(world.services[0]).not.toHaveProperty("database");
+    expect(at(world, app, online - 1).database).toBeNull();
+    expect(at(world, app, online).database).toEqual(teamDatabase);
+    world = change(world, online, app, "delete");
+    const { end } = run(world);
+    expect(usersOf(runsOf(world), teamDatabase.id, end! - 1)).toHaveLength(1);
+    expect(usersOf(runsOf(world), teamDatabase.id, end!)).toEqual([]);
+  });
+});
+
 describe("What a person has decided", () => {
   it("stays: the platform does not release a push again after going back", () => {
     const { world, from } = following();
@@ -878,7 +997,8 @@ describe("However somebody looks at the demo", () => {
           .sort((a, b) => a.request.generation - b.request.generation);
         const last = operationAt(mine.at(-1)!, now);
         const service = serviceAt(runs, mine[0].service, now);
-        const action = roll(8);
+        const action = roll(9);
+        const { database } = service;
         const broken = ([undefined, undefined, "early", "late"] as const)[
           roll(4)
         ];
@@ -892,6 +1012,13 @@ describe("However somebody looks at the demo", () => {
           world = asked("python-http", next, now, `more-${i}`);
         else if (action === 7 && canStop(mine.at(-1)!, now))
           world = stop(next, now, last.id);
+        else if (action === 8 && isChangeable(last))
+          world = chooseDatabase(
+            next,
+            now,
+            app,
+            database ? null : teamDatabase,
+          );
         else if (operationStatus(last).label === "Needs reconciliation")
           world = goOn(next, now, last.id);
         world = { ...world, clock: { ...world.clock, base: now, since: real } };
@@ -900,6 +1027,7 @@ describe("However somebody looks at the demo", () => {
         for (const [id, log] of Object.entries(before))
           expect(after[id].slice(0, log.length)).toEqual(log);
         expect(answerAt(runs, app, now)).not.toBeNull();
+        expect(databaseAt(runsOf(world), app, now)).toEqual(database);
       }
       const runs = runsOf(settle(world, real + DAY).world);
       const ids = runs.map((run) => run.request.id);
@@ -1037,6 +1165,7 @@ describe("The first look at the demo", () => {
     vi.useFakeTimers({ now: T });
     expect(services.filter(seemsHealthy).map((one) => one.name)).toEqual([
       "guestbook",
+      "team-database",
       "build-machine",
       "payments-api",
       "search-api",
@@ -1102,11 +1231,17 @@ describe("The guide", () => {
     });
     const pushed = closed + 600_000;
     world = later(world, pushed);
-    expect(at(world, pushed)).toMatchObject({ step: 5, target });
-    world = change(world, pushed, mine, "delete");
-    // While it is deleted, nobody is asked to delete the next one.
+    // Only an app with code of its own can use a database.
+    expect(at(world, pushed)).toMatchObject({ step: 5, target: app });
+    const guestbook = at(world, pushed).target!.id;
+    world = chooseDatabase(world, pushed, guestbook, teamDatabase);
     expect(at(world, pushed)).toMatchObject({ step: 5, underWay: true });
-    expect(at(world, last().end!).step).toBe(6);
+    const connected = pushed + 600_000;
+    expect(at(world, connected)).toMatchObject({ step: 6, target });
+    world = change(world, connected, mine, "delete");
+    // While it is deleted, nobody is asked to delete the next one.
+    expect(at(world, connected)).toMatchObject({ step: 6, underWay: true });
+    expect(at(world, last().end!).step).toBe(7);
   });
   it("wants a push to an app of the visitor, if there is one", () => {
     let world = asked("own-app", newWorld(T), s(60));
@@ -1162,14 +1297,14 @@ describe("What the browser keeps", () => {
     expect(saved(items).services[0]).toEqual({ ...draft, id });
     expect(saved(items).clock.speed).toBe(60);
     (await load()).startOver();
-    expect(saved(items).services).toHaveLength(6);
+    expect(saved(items).services).toHaveLength(7);
   });
   it.each(["{", "null", '{"version":1}', '{"version":2,"requests":[{}]}'])(
     "starts again when it finds something else: %s",
     async (value) => {
       const items = storage({ "idp.demo": value });
       (await load()).opened();
-      expect(saved(items).services).toHaveLength(6);
+      expect(saved(items).services).toHaveLength(7);
       expect(saved(items).opened).toBe(true);
     },
   );

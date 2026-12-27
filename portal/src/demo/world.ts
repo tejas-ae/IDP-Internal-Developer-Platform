@@ -1,6 +1,8 @@
-import { isOwnApp } from "../templates";
+import type { Neighbour } from "../domain";
+import { DATABASE, isApplication, isOwnApp } from "../templates";
 import type { Settings } from "../templates";
-import { openPush, settle } from "./automatic";
+import { openPush, runningVersion, settle } from "./automatic";
+import { runsOf } from "./run";
 import { madeUp } from "./script";
 
 /**
@@ -49,6 +51,8 @@ export type DemoRequest = {
   trigger?: "push" | "return";
   /** An earlier version comes back: the request that brought it online the first time, and its generation. */
   versionOf?: { id: string; generation: number };
+  /** The database that the app uses from here on. Null if it stops using one, missing if nothing changes. */
+  database?: Neighbour | null;
   /** When the program was stopped on purpose, and when it went on. */
   stops?: { at: number; on?: number }[];
 };
@@ -105,9 +109,9 @@ export function newWorld(real: number): World {
         generation: i + 1,
         accepted,
         // Somebody read the plan two minutes later. The web services need nobody.
-        ...(template === "virtual-machine"
-          ? { approved: accepted + 120 * second }
-          : {}),
+        ...(isApplication(template)
+          ? {}
+          : { approved: accepted + 120 * second }),
         ...(broken ? { broken } : {}),
       });
     });
@@ -119,6 +123,12 @@ export function newWorld(real: number): World {
     health_path: "/healthz",
     memory: "256",
     internet: false,
+  });
+  // Its team has a database, and the guestbook does not use it yet.
+  add(7, "team-database", DATABASE, [["create", 30 * hour]], {
+    size: "db.t4g.micro",
+    storage_gb: 20,
+    backup_days: 7,
   });
   add(5, "build-machine", "virtual-machine", [["create", 2 * day + 3 * hour]], {
     size: "t4g.small",
@@ -174,10 +184,12 @@ const latest = (world: World, service: string) =>
     .filter((r) => r.service === service)
     .reduce((a, b) => (b.generation > a.generation ? b : a));
 
+/** What somebody fills in. An app can begin with a database. */
+export type Draft = Omit<DemoService, "id"> & { database?: Neighbour | null };
 export function create(
   world: World,
   now: number,
-  draft: Omit<DemoService, "id">,
+  { database, ...draft }: Draft,
   id = newId(),
 ): World {
   return {
@@ -192,6 +204,7 @@ export function create(
         kind: "create",
         generation: 1,
         accepted: now,
+        ...(database ? { database } : {}),
       },
     ],
   };
@@ -242,6 +255,22 @@ export function change(
         ...(versionOf ? { versionOf } : {}),
       },
     ],
+  };
+}
+/** The running version starts once more, connected to this database or to none. */
+export function chooseDatabase(
+  world: World,
+  now: number,
+  service: string,
+  database: Neighbour | null,
+): World {
+  const versionOf = runningVersion(runsOf(world), service);
+  const next = change(world, now, service, "release", { versionOf });
+  return {
+    ...next,
+    requests: next.requests.map((r, i, all) =>
+      i === all.length - 1 ? { ...r, database } : r,
+    ),
   };
 }
 export const everyPush = (

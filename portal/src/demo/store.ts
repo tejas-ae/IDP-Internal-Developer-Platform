@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { Neighbour } from "../domain";
 import { settle } from "./automatic";
 import { logAt, operationAt, serviceAt } from "./run";
 import type { Entry, Run } from "./run";
 import * as actions from "./world";
-import type { Broken, DemoRequest, DemoService, Speed, World } from "./world";
+import type { Broken, DemoRequest, Draft, Speed, World } from "./world";
 
 /**
  * The demo lives in this browser tab. It survives a reload and a look at the home page, and it ends with the tab.
@@ -47,7 +48,7 @@ function act(update: (world: World, now: number) => World) {
 }
 
 export const demo = {
-  create(draft: Omit<DemoService, "id">) {
+  create(draft: Draft) {
     const id = actions.newId();
     act((w, now) => actions.create(w, now, draft, id));
     return id;
@@ -56,6 +57,8 @@ export const demo = {
     service: string,
     more: Pick<DemoRequest, "broken" | "versionOf"> = {},
   ) => act((w, now) => actions.change(w, now, service, "release", more)),
+  chooseDatabase: (service: string, database: Neighbour | null) =>
+    act((w, now) => actions.chooseDatabase(w, now, service, database)),
   push: (service: string, broken?: Broken) =>
     act((w, now) => actions.push(w, now, service, broken)),
   everyPush: (service: string, on: boolean) =>

@@ -27,7 +27,8 @@ The visitor is the developer and the operator. A guide leads through the whole l
 3. **Open it.** The page of the service is drawn by the demo. It is asked again and again, so a gap would be visible.
 4. **Release a new version.** The old one answers until the new one is ready. The new version can also be broken on purpose, and then the running one stays.
 5. **Push a commit.** The example `guestbook` is an app that [follows its branch](OWN_APPS.md#release-every-push). Nobody asks for this release: the platform sees the commit within a minute, builds and tests it and puts it online. The visitor says how the new version ends. It works, it fails its test run, or it fails only in the cluster. Then the platform [takes it back](OWN_APPS.md#if-a-new-version-is-not-healthy) and says why.
-6. **Delete it.** Everything goes in the [real order](SERVICE_REMOVAL.md#order), and a last search finds nothing.
+6. **Give it a database.** The team of the example has one. `guestbook` gets [a user and a database of its own](OWN_APPS.md#use-a-database) there, and its running version starts once more.
+7. **Delete it.** Everything goes in the [real order](SERVICE_REMOVAL.md#order), and a last search finds nothing.
 
 More that is worth a try:
 
@@ -35,6 +36,7 @@ More that is worth a try:
 - Switch off **Release every push** under **Services**. The next commit then waits until somebody releases it.
 - [Go back to an earlier version](OWN_APPS.md#go-back-by-hand) from the history under **Requests**. The platform does not overrule this choice.
 - Approve or refuse the plan of a database or a bucket.
+- Try to delete the database while `guestbook` uses it. The portal refuses and names the app.
 - Stop a deletion halfway, look at what is left, and let it continue.
 - Request two web services at once and see the second one wait.
 - Reload the page in the middle.
@@ -57,7 +59,7 @@ The demo lives in one browser tab. A reload or a look at the home page loses not
 
 Only what somebody did is stored, with the moment on the clock of the demo: this request, this push, this approval, this stop. Everything on the screen is worked out from that list and the current time: how far a request is, what the log says, what exists, who answers at an address. So nothing can get out of step, whatever the speed, and an old moment can be shown again. That is what **Watch replay** does.
 
-What the platform asks for by itself follows from the list as well. A push is released at the next look at its branch, and the way back begins in the moment in which the bad release is closed. A tab that was in the background for an hour finds the same as one that was watched. [A test](../portal/src/demo/demo.test.ts) lets visitors push, release, stop and switch in random order, and nothing that was shown before may change.
+What the platform asks for by itself follows from the list as well. A push is released at the next look at its branch, and the way back begins in the moment in which the bad release is closed. A tab that was in the background for an hour finds the same as one that was watched. [A test](../portal/src/demo/demo.test.ts) lets visitors push, release, stop, switch and change the database in random order, and nothing that was shown before may change.
 
 [What each kind of request does](../portal/src/demo/script.ts) · [What is stored](../portal/src/demo/world.ts) · [What follows from it](../portal/src/demo/run.ts) · [What the platform asks for by itself](../portal/src/demo/automatic.ts) · [Clock and storage](../portal/src/demo/store.ts)
 
