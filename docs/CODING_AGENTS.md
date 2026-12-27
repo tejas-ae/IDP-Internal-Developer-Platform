@@ -30,7 +30,7 @@ It speaks the [Model Context Protocol](https://modelcontextprotocol.io), so any 
 
 | Tool | What it does |
 | --- | --- |
-| `list_kinds`, `prepare_app` | The kinds of services with their settings and prices. The [rules for an app](OWN_APPS.md#what-an-app-has-to-do), and whether its repository can be read |
+| `list_kinds`, `prepare_app` | The kinds of services with their settings and prices, and whether they [start by themselves](SERVICE_REQUESTS.md#why-something-waits) after the yes. The [rules for an app](OWN_APPS.md#what-an-app-has-to-do), and whether its repository can be read |
 | `list_services`, `follow_service` | Services, their health, addresses and costs. How far the last request is, and why it failed |
 | `propose_service`, `propose_release`, `propose_database` | Ask for a new service, a new or an earlier version, or a database for an app |
 | `follow_proposal`, `withdraw_proposal` | Wait for the answer of the person, or take the question back |

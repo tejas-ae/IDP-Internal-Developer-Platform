@@ -2498,3 +2498,17 @@ A coding agent can write an app in minutes. To put it online, it would have need
 **What did the real sign-in server show?** Three things that no simulated one had. The official client asks to stay signed in, and the server refused the whole sign-in because of that. After this was allowed, the users of the first setup still lacked the right to it. And the page on which people take access away again does not work in this realm, so we do not claim it. There is a switch in the portal instead: it stops every agent of a person at once, also one that is waiting.
 
 **What did we find on the way?** The portal refuses a proof that it does not know, on purpose. Since apps can use a database, the API sent one more line for these releases, and the portal had never heard of it. So it showed neither their proof nor the address of the app. Nobody had noticed, because the tests of the two sides never met. Now one test compares what the API sends with what the portal knows. The styles of the new drawing also had two names in common with older drawings, and changed their lettering. A comparison with the published site, part by part, showed it.
+
+## Say why something waits
+
+Date: December 27, 2026, America/New_York.
+
+The first request from an agent on a real installation was for a small machine. The agent proposed it, its person said yes 35 seconds later, and then nothing happened. After five minutes the person asked why it was stuck.
+
+**What was wrong?** Nothing was stuck. The program that carries out requests starts only the kinds that it was allowed to, and machines were not among them. But the portal had answered the yes with *starts by itself, like a request of your own*. That was true for the web services, for which the sentence was written, and wrong for the other four kinds. The agent said the same. And on the page stood *An operator has to start the work*, to somebody who did not know that they were the operator.
+
+**Who knows better?** Only the program. The portal had its own idea of what starts by itself, written into six sentences, and every one of them could become wrong by an option on a command line. Now the program writes down what it takes by itself, and one reason for each request that waits. The portal and the answers for agents read it there. A test gives the dialogs each of the three answers, and also the case that nobody knows: then it has to say nothing.
+
+**What if the program is not running?** Then its last word would stay forever, and *starts by itself* would be wrong again. So each word has an end. If the next look should have come and did not, the portal says that nobody is looking, and since when.
+
+**What did the same page show?** *1 healthy, asked just now*, for a machine that nobody can ask. The last check of its creation had been right. The words next to the number are now *At the last check*.

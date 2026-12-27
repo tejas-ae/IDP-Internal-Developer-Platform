@@ -56,8 +56,8 @@ The monthly cost comes from the prices in each [template](../templates), for the
 
 | Status | Meaning |
 | --- | --- |
-| Accepted | The request is saved. Nobody has started the work yet, with the time since when |
-| Awaiting operator | The same for every kind that only needs Terraform |
+| Accepted | The request is saved. Nobody has started the work yet, with the reason and the time since when |
+| Awaiting operator | The same, but somebody who runs the platform has to start this kind. The sentence says with which command |
 | Building | An own app is built on GitHub and started once as a test. Nothing exists on AWS yet |
 | Build failed | The app was not accepted. The first sentence says why, and the next commit is tried on its own |
 | Starting | The program has taken it and prepares the infrastructure |
@@ -66,6 +66,16 @@ The monthly cost comes from the prices in each [template](../templates), for the
 | Going back | An earlier version is put online again, by itself or because somebody asked for it |
 | Taken back | This version was started and was not healthy, so the one from before came back. The reason is next to it |
 | Needs reconciliation | A step failed or its result is unclear. A person has to look |
+
+### Why something waits
+
+Only this program knows what it takes by itself and what is in the way of a request. It writes both into the catalog with every look, and the portal and the [agents](CODING_AGENTS.md) read it there. So nobody has to guess, and nobody has to ask for the log:
+
+- **Before the request:** the form, the dialogs and the question of an agent say whether this kind starts by itself, whether somebody has to start it, or that nobody is looking right now.
+- **While it waits:** the sentence under its name says why. It is not its turn yet, it would go above the limit, the AWS login has ended, or this kind waits for a person.
+- **When the program does not run:** its last word is good until its next look should have come. After that, the portal says when the last look was.
+
+In local development there is no such program. Then the portal says that nobody has started the request yet, and promises nothing.
 
 ## What a service costs
 
