@@ -73,13 +73,14 @@ Inspection on October 16 confirms these routes in `src/platform_api/app.py` and 
 | Current contract | Portal use and limits |
 | --- | --- |
 | `GET /v1/teams` | Caller membership; authorization remains server-enforced. |
-| `GET /v1/services?limit=&offset=` | Visible service list; current maximum page size 100. It is not a global operations or event feed. |
+| `GET /v1/services?limit=&offset=&archived=` | Visible service list; current maximum page size 100. It is not a global operations or event feed. What is in the archive is left out, and `archived=true` shows only that. |
 | `GET /v1/services/{id}` | Desired/observed fields and current operation summary, including observation age. |
 | `GET /v1/operations/{id}` | One operation's state/step, generation, accepted/finished times, result, workflow IDs, handoff/attempt/error fields and selected source. It does not expose a complete chronological event stream. |
 | `GET /v1/services/{id}/operations?limit=&before_generation=` | Newest-first team-scoped operation snapshots, bounded generation cursor and explicit observation/coverage. |
 | `GET /v1/operations/{id}/evidence` | Allowlisted catalog timestamps and validated references; executor source links are fixed to the platform repository. No raw worker results or arbitrary artifact URLs. |
 | `GET /v1/templates` | The kinds of services that can be requested. The portal builds its form from this list. An older API without it still offers the web service. |
 | `GET /v1/spending` | The monthly price of every service of the user's teams, since when it costs that and until when, with the time of the API. The portal multiplies. It is [an estimate, not the bill](SERVICE_REQUESTS.md#what-a-service-costs). |
+| `PUT /v1/archive` | The IDs of up to 100 deleted or cancelled services, and whether they go into the archive or come back: all of them or none. It only changes the lists, and repeating it changes nothing. |
 | `POST /v1/services` | One of those templates with checked settings, the `dev` environment, real team/name validation and `Idempotency-Key`. No unsupported template options. |
 | `POST /v1/services/{id}/releases` | Exact expected generation and `Idempotency-Key`. A full lowercase 40-character source commit is optional, without it the newest checked version is taken. Acceptance is distinct from activation/execution. |
 | `PUT /v1/services/{id}/database` | Exact expected generation, `Idempotency-Key` and the ID of a ready database of the same team, or `null` to end its use. The running version is released once more with it. |

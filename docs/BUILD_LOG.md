@@ -2464,3 +2464,17 @@ The portal named a price before a request, and nothing after it. Whoever forgot 
 **What is a zero?** A bucket has no price of its own, it is paid by use. A zero next to it would be a claim, so there are words instead of a number. A request that only ran in local development is not in the list at all, because nothing of it was ever on AWS. The API could not see that, so it may now read one more column.
 
 **What did a copy of the real catalog say?** The fifteen services from the tests on AWS have cost about $1.50 together. That is less than the platform itself costs in five hours.
+
+## Keep the lists short without erasing anything
+
+Date: December 27, 2026, America/New_York.
+
+After three days of tests, seventeen deleted services stood in every list, and the overview opened on the oldest of them.
+
+**Why not clear the history?** The record of a deleted service is the proof that nothing of it is left on AWS, and its costs belong to the month in which it ran. So it goes into an archive. Everything is still on record there, and one click brings it back.
+
+**Who leaves it out?** The API, not the page. The list comes in parts of fifty. If the page hid the old ones by itself, a new service could end up on a second page, behind fifty that nobody can see.
+
+**What may go there?** Only what is deleted, or what was cancelled before anything was made. The catalog looks at the last request of each service and moves all of the chosen ones or none. A service that still runs has to stay in sight, because it costs money.
+
+**What did the real data show?** Two mistakes that the demo with its seven services had hidden. Next to the account button, the first word of the menu broke into two lines. And when everything was put away, the archive stood where people look for the way to a new service.

@@ -38,6 +38,7 @@ More that is worth a try:
 - Approve or refuse the plan of a database or a bucket.
 - Try to delete the database while `guestbook` uses it. The portal refuses and names the app.
 - Open **Spending** and see [what each service costs](SERVICE_REQUESTS.md#what-a-service-costs). The prices are real, and at 60 times the speed they are easy to watch.
+- Move the deleted `notifications` [into the archive](SERVICE_REQUESTS.md#keep-the-lists-short) under **Services**, and bring it back.
 - Stop a deletion halfway, look at what is left, and let it continue.
 - Request two web services at once and see the second one wait.
 - Reload the page in the middle.

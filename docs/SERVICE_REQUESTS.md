@@ -174,6 +174,14 @@ At the end, the workflow server and the workers of this service on the operator'
 
 The [first deletion on AWS](SERVICE_REMOVAL.md#the-first-live-removal) used this on December 25, 2026. It stopped three times before anything was deleted, was killed once on purpose, and continued at the same place each time.
 
+## Keep the lists short
+
+A deleted service stays in the list with its history. When there are too many of them, **Move all to the archive** under **Services** takes the deleted and cancelled ones out of every list, also out of the overview, the requests and the search. The button on a card does the same for a single one, and so does `idp archive ID`.
+
+Nothing is erased. The requests, the proof that nothing was left on AWS and [what it has cost](#what-a-service-costs) stay in the catalog, and the name stays reserved. **Archive** at the end of the page shows what is in there, and every writer of the team can bring a service back.
+
+What still exists cannot go there. Otherwise somebody would tidy away a service that costs money.
+
 ## The first one
 
 On December 25, 2026 the owner requested `test-service` in the portal, and this program created it on AWS. No command named the service.

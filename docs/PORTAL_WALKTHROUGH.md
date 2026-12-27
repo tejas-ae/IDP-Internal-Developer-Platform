@@ -7,6 +7,7 @@ This page says when, where and how the owner takes the final pictures. They foll
 - The portal API and the portal are running, and the AWS login is fresh.
 - The [watching program](SERVICE_REQUESTS.md#start-it) runs too, and for this round it may create databases by itself: `watch --kinds python-http own-app postgres-database`.
 - Open `http://127.0.0.1:5173/login/` and sign in as `developer`. Pictures of the demo prove nothing about AWS, so take none of them for this story.
+- Under **Services**, move what is left from earlier tests [to the archive](SERVICE_REQUESTS.md#keep-the-lists-short). Then the pictures show only this story.
 - Use a browser window of about 1440 by 900 points and the theme that the portal opens with, unless the list says otherwise.
 
 On a Mac press **Shift-Command-4**, then the **space bar**, and click the browser window. Move the pointer out of the way first.
@@ -33,12 +34,14 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 | 14 | **Requests**, then **Compare requests** | Both requests with their commits and images | What is different, without calling it better |
 | 15 | **Architecture**, **Trust boundaries** | The map and the text next to it | Who may do what. A design, not a live check |
 | 16 | Overview once in the black theme, and once in a narrow window | Both | The other theme and the phone layout |
-| 17 | **Delete** next to `guestbook-db`, type its name and confirm | The answer that `guestbook` uses it | Nobody loses data by a slip |
-| 18 | Delete `guestbook` and wait about nine minutes. Then **Services** and the link that shows deleted ones | The deleted service with its three steps | The removal was checked by a second program |
+| 17 | **Spending** | The page with both services | What each one costs, counted live. It is an estimate, not the bill |
+| 18 | **Delete** next to `guestbook-db`, type its name and confirm | The answer that `guestbook` uses it | Nobody loses data by a slip |
+| 19 | Delete `guestbook` and wait about nine minutes. Then **Services** and the link that shows deleted ones | The deleted service with its three steps | The removal was checked by a second program |
+| 20 | Delete `guestbook-db` as well and wait about six minutes. Then **Services**, **Move all to the archive**, and open **Archive** | The archive with both services | The lists are short again, and nothing was erased |
 
 **Pictures 10 and 12 without the address:** in Chrome, switch off **View → Always Show Toolbar in Full Screen** and make the window full screen.
 
-Now delete `guestbook-db` as well. AWS keeps one last snapshot of its data, for a few cents a month, until you delete it in the RDS console under **Snapshots**.
+AWS keeps one last snapshot of the data of `guestbook-db`, for a few cents a month, until you delete it in the RDS console under **Snapshots**.
 
 Both names stay reserved afterwards. For another round, choose others.
 
