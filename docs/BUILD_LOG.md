@@ -2432,3 +2432,19 @@ The platform was built for others to use, but only its owner could read it. Now 
 **What watches over it now?** GitHub stops a push that contains a known kind of key, and warns about packages with known vulnerabilities. The history of `main` can neither be overwritten nor deleted. [Security problems can be reported privately](../SECURITY.md).
 
 **What else changes?** The site links to the code again, the demo has its page with the guides, and the closed sign-in no longer calls the repository private. GitHub's standard machines are free for public repositories, so a complete check does not have to wait for the next month.
+
+## Connect an app with a database on AWS
+
+Date: December 27, 2026, America/New_York.
+
+The parts were built and tested a day earlier, with a real PostgreSQL and a simulated cluster. Now they met AWS: one database, one app and one virtual machine, all requested in the portal and all deleted afterwards.
+
+**What was tried?** Somebody chose the database in the portal, and 52 seconds later the app had a guestbook. Its lines survived a new version, a version that was taken back, and a while without the database. A second user could not read them. While the app used the database, nobody could delete it. The virtual machine reached it too, encrypted. [Numbers](OWN_APPS.md#the-first-app-with-a-database-on-aws) · [Report](../evidence/aws-install/app-database-check.json)
+
+**What went wrong?** Three things that no test had looked at.
+
+- **An app did not wait for its turn.** It was requested while an operator created the database by hand. Both need the same lock, and the app gave up after three seconds. No command could start it again, although nothing of it existed. An operation now waits for the one before it, and says so. And a request that stopped before its first plan can begin again, because without a plan nothing can have been created.
+- **The portal kept the reason to itself.** The API said that `guest-check` uses this database. The portal showed only that the request conflicts with the current state. Now it shows the sentence of the API.
+- **The deletion of the app could not end.** The last look compares every older record in the catalog with what is there now. That was right as long as a deletion changed none of them. An app with a database is different: its user is locked, and its record says when. The test with a real catalog even had a comment that its service never used a database.
+
+**How is a "no" tested?** Twice. After the use had ended, the app could not find the name of the database any more. That alone says nothing about the door, so it tried the address as well. And the same question had been answered with a yes before.

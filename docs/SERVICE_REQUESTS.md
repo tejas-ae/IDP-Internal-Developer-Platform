@@ -185,7 +185,7 @@ A dispatcher takes the oldest delivery that belongs to nobody. With one waiting 
 - After a release is recorded, nobody goes back by itself any more. The portal shows an unhealthy service, and a person decides.
 - A **Python web service** runs the [ready-made example](../templates/python-http/app.py). For code of your own, choose [Your own app](OWN_APPS.md).
 - The name of a deleted service stays reserved.
-- The other kinds have [run on AWS once each](SERVICE_TEMPLATES.md#the-first-run-of-each-kind), with the operator's commands. The connection of an [app with a database](OWN_APPS.md#use-a-database) has not run on AWS yet.
+- The other kinds have [run on AWS once each](SERVICE_TEMPLATES.md#the-first-run-of-each-kind), with the operator's commands. An [app with a database](OWN_APPS.md#the-first-app-with-a-database-on-aws) has run there once.
 - One request at a time, between 6 and 7 minutes for a new web service and 8 to 10 for its deletion. These are a few runs and no promise.
 - It runs where the operator is signed in. An installation for a team needs a machine that stays on, with an identity of its own.
 - All services share the three publishing secrets on GitHub. They only name the account. Each service has its own role, which can reach its own repository and nothing else.

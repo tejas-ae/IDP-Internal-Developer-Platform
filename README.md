@@ -23,7 +23,7 @@ Every platform team connects the same parts again: sign-in, templates, Terraform
 
 | Team | What it gets |
 | --- | --- |
-| **Developers** | One form for [six kinds of services](docs/SERVICE_TEMPLATES.md): a web service, [their own app from GitHub](docs/OWN_APPS.md), a machine, a database, a bucket, a queue. Every push can go online by itself, and a broken version goes back by itself |
+| **Developers** | One form for [six kinds of services](docs/SERVICE_TEMPLATES.md): a web service, [their own app from GitHub](docs/OWN_APPS.md), a machine, a database, a bucket, a queue. Every push can go online by itself, and a broken version goes back by itself. An app gets [a database of its own](docs/OWN_APPS.md#use-a-database) with one choice, and nobody copies a password |
 | **Platform** | Reviewed Terraform instead of tickets. A new kind of service is a folder with a form, a Terraform file and a list of what it may create |
 | **Security** | A separate, short-lived identity for each step and no stored cloud keys. Only the exact plan that was checked is applied |
 | **Operations** | Every step is on record. Work survives a killed program and is never repeated blindly. *Deleted* means that a separate search found nothing left |
@@ -75,6 +75,7 @@ What was asked for, what should run and what really runs are three different fac
 | From the request to a running web service | [7 minutes](evidence/aws-install/portal-request-check.json) |
 | Release of a new version | [70 seconds](docs/MEASUREMENTS.md#second-release-in-the-third-account) |
 | Requests answered during five changes in a row, a broken version among them | [1,309 of 1,309](evidence/aws-install/push-check.json) |
+| Connecting an app with a database of its own | [52 seconds](docs/OWN_APPS.md#the-first-app-with-a-database-on-aws) |
 | The way back, once a version turned out to be broken | [34 seconds](docs/OWN_APPS.md#the-first-pushes-on-aws) |
 | Deletion, until a separate search found nothing left | [8 minutes](evidence/aws-install/end-to-end-repeat-check.json) |
 

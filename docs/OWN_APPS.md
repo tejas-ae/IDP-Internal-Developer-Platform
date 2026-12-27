@@ -196,7 +196,31 @@ flowchart LR
 | A foreign app opens connections until nobody gets one | At most 20 for each app |
 | The program stops halfway | What it is about to make is on record first. The next look finishes it or takes it away |
 
-This has been tested with a real PostgreSQL and a simulated cluster, and not on AWS yet.
+### The first app with a database on AWS
+
+On December 27, 2026 the [guestbook](https://github.com/tejas-ae/idp-example-app) from the example repository ran on AWS without a database first. Then somebody chose one in the portal, and a visitor left a line.
+
+| What was changed | Seconds until it was recorded | What the visitor found |
+| --- | ---: | --- |
+| The database was connected | 52 | An empty guestbook |
+| A new version | 155 | The new version, and the line from before |
+| A version that answers 500, but only inside a cluster | 249, and 34 for the way back | Never the broken version. A line that was written meanwhile stayed as well |
+| No database | 31 | The app still ran, without a guestbook |
+| The same database again | 45 | All three lines again |
+
+A probe asked the address twice a second. **All 1,123 requests during these changes were answered.**
+
+Making the user and its database took 16 of the 52 seconds. Seen from inside the server, the app was signed in as its own user over TLS 1.3, without any special right. A second user, made for this test, got into its own database and was refused by the one of the guestbook. Without encryption nobody got in.
+
+While the app used the database, nobody could delete it. After the use had ended, the app no longer reached the server at all.
+
+Three things went wrong. All of them are corrected, and none of them touched the app or its data:
+
+- **The app did not wait for its turn.** It was requested while an operator still created the database, both needed the same lock, and it gave up. Nothing of it existed yet, and it was started again by hand. An operation now [waits for the one before it](SERVICE_REQUESTS.md#what-has-to-be-true-before-it-starts-one).
+- **The portal did not say why.** It only spoke of a conflict when the used database could not be deleted. Now it names the app, as the API does.
+- **The deletion could not end.** After 514 seconds everything of the app was gone. But its user had been locked, the catalog had noted when, and the last look took this for a lost record. After the correction the deletion was continued and ended in 11 seconds.
+
+[Report with 20 checks](../evidence/aws-install/app-database-check.json)
 
 [Rules](../src/platform_core/app_database.py) · [The way to the database](../src/platform_core/database_access.py) · [Catalog](../migrations/versions/catalog_app_databases.py) · [Tests of the users](../tests/test_app_database.py) · [Tests of the way](../tests/test_database_access.py) · [Tests of the catalog](../tests/test_app_database_catalog.py)
 

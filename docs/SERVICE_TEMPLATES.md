@@ -95,7 +95,7 @@ The database left its last snapshot behind, as the form says. It was deleted lat
 Two things were wrong that a simulated AWS could not show. Both are corrected:
 
 - **A full bucket lost its protection.** Its deletion was requested with a file inside. The file stayed, as promised. But Terraform removes the bucket last, so the public access block, the rule for encrypted connections and the versioning were gone already. Now S3 is asked first. The same bucket was then refused before anything started, emptied and deleted.
-- **Nobody could use the database.** It lets in the network of the platform, but the machines of the cluster and the virtual machines had no way out to it. A virtual machine has one now, for PostgreSQL and inside this network only. This part has not been tried on AWS yet.
+- **Nobody could use the database.** It lets in the network of the platform, but the machines of the cluster and the virtual machines had no way out to it. A virtual machine has one now, for PostgreSQL and inside this network only. A day later one of them reached a database this way, encrypted and with a checked certificate. An app [gets its own way](OWN_APPS.md#the-first-app-with-a-database-on-aws).
 
 [Report](../evidence/aws-install/other-kinds-check.json) · [Report on the queue](../evidence/aws-install/queue-check.json)
 

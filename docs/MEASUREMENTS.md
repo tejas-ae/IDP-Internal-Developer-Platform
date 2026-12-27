@@ -224,6 +224,24 @@ December 26, 2026. Requested in the portal, planned and applied by an operator w
 
 These are single runs. The time an operator needs to read a plan is not in them. [Report](../evidence/aws-install/other-kinds-check.json)
 
+## First app with a database
+
+Source `f39fb1e`, service `guest-check`, December 27, 2026. An app of its own from the [example repository](https://github.com/tejas-ae/idp-example-app) and the smallest database.
+
+| Interval | Seconds | Boundary |
+| --- | ---: | --- |
+| Database, creation | 475 | Start of the apply through the recorded result |
+| Connection | 52 | Catalog acceptance through the recorded result. The user and its database take 16 of them |
+| Release of a new version | 155 | The same boundary |
+| Broken version, until it is taken back | 249 | The same. Kubernetes waits two minutes for a healthy version |
+| Way back, by itself | 34 | The same |
+| End of the use | 31 | The same |
+| Connection to the same database again | 45 | The same |
+| App, deletion | 514 | Its start until the last look, which stopped it by mistake. The continuation after the correction took 11 more |
+| Database, deletion | 304 | Start of the apply through the recorded result, with the last snapshot |
+
+A probe asked the public address twice a second. All 1,123 requests during these six changes were answered, the slowest after 1,049 milliseconds. These are single runs of a small app that nobody else used. Active human time was not measured. [Report](../evidence/aws-install/app-database-check.json)
+
 ## First live removal
 
 Source `dcecd2d`, service `test-service`, December 25, 2026. One actual deletion after a confirmation in the portal, with the program killed once on purpose.

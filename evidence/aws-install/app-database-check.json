@@ -1,0 +1,444 @@
+{
+  "classification": "An app on AWS that got a database in the portal and kept its entries: through a new version, a version that was taken back, and a while without the database",
+  "collected": "Read from the catalog, the log of the program, the database itself, a shell on the virtual machine and a probe that asked the public address twice a second",
+  "repository": "tejas-ae/idp-example-app",
+  "service_id": "57b4caac-5aff-4406-b493-7635117d024c",
+  "database_id": "1445e5dc-e951-4104-b153-ca348867ddf4",
+  "database": {
+    "operation_id": "bfdf829f-953e-4bae-bd26-4293259e36b5",
+    "source_commit": "f39fb1e91c05d60715b79fcdd604dc7b371b667f",
+    "settings": {
+      "size": "db.t4g.micro",
+      "storage_gb": 20,
+      "backup_days": 1
+    },
+    "seconds_from_the_start_of_the_apply": 475,
+    "deleted_in_seconds": 304
+  },
+  "app": {
+    "operation_id": "e7803c5a-e330-4087-a5ca-b09b41d9ece3",
+    "requested_at": "2026-12-27T05:54:05+00:00",
+    "finished_at": "2026-12-27T06:09:35+00:00",
+    "app_commit": "ce04e4c9bea415d3e95ec7856f50a712cb70f057",
+    "first_start": {
+      "stopped_because": "Another operation was running",
+      "after_seconds": 3,
+      "existed_on_aws": 0,
+      "begun_again_by": "a person, after a look at the records"
+    },
+    "steps_of_the_second_start": [
+      {
+        "step": "Preparing the infrastructure and starting its workflow",
+        "seconds": 82
+      },
+      {
+        "step": "Connecting the publisher",
+        "seconds": 30
+      },
+      {
+        "step": "Publishing the tested image on GitHub",
+        "seconds": 83
+      },
+      {
+        "step": "Deploying it with Argo CD",
+        "seconds": 28
+      },
+      {
+        "step": "Creating the load balancer",
+        "seconds": 176
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 6
+      }
+    ]
+  },
+  "connect": {
+    "operation_id": "695694dc-d437-4c51-b6f5-8271dad7d019",
+    "generation": 2,
+    "requested_at": "2026-12-27T06:10:01+00:00",
+    "app_commit": "ce04e4c9bea415d3e95ec7856f50a712cb70f057",
+    "seconds": 52,
+    "steps": [
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 0
+      },
+      {
+        "step": "Giving the app a user and a database of its own",
+        "seconds": 16
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 21
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 7
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 103,
+      "not_answered": 0,
+      "slowest_answer_ms": 132,
+      "versions_seen": [
+        "ce04e4c"
+      ]
+    }
+  },
+  "new_version": {
+    "operation_id": "b8514a81-8a9d-4af8-9795-8fd1ffc06dde",
+    "generation": 3,
+    "requested_at": "2026-12-27T06:12:04+00:00",
+    "app_commit": "2af482d9b4a4e0d43c906be91883e0860a975510",
+    "seconds": 155,
+    "steps": [
+      {
+        "step": "Build the commit and try it out on GitHub",
+        "seconds": 46
+      },
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Publishing the tested image on GitHub",
+        "seconds": 51
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 2
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 21
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 17
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 305,
+      "not_answered": 0,
+      "slowest_answer_ms": 1049,
+      "versions_seen": [
+        "2af482d",
+        "ce04e4c"
+      ]
+    }
+  },
+  "broken_version": {
+    "operation_id": "2b7dbdb2-08e5-4fcd-a253-5a4d14969709",
+    "generation": 4,
+    "requested_at": "2026-12-27T06:15:24+00:00",
+    "app_commit": "f8d38eadb5b2ced17449b22e354142790e6763e2",
+    "seconds": 249,
+    "steps": [
+      {
+        "step": "Build the commit and try it out on GitHub",
+        "seconds": 51
+      },
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 4
+      },
+      {
+        "step": "Publishing the tested image on GitHub",
+        "seconds": 51
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 3
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 133
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 495,
+      "not_answered": 0,
+      "slowest_answer_ms": 103,
+      "versions_seen": [
+        "2af482d"
+      ]
+    },
+    "passed_its_test_run": true,
+    "reason": "GET /healthz answered 500 in the cluster. It has to answer 200."
+  },
+  "way_back": {
+    "operation_id": "d6d140ac-d3cc-432a-8372-8edd3d3ac531",
+    "generation": 5,
+    "requested_at": "2026-12-27T06:19:34+00:00",
+    "app_commit": "2af482d9b4a4e0d43c906be91883e0860a975510",
+    "seconds": 34,
+    "steps": [
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 3
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 19
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 7
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 68,
+      "not_answered": 0,
+      "slowest_answer_ms": 107,
+      "versions_seen": [
+        "2af482d"
+      ]
+    }
+  },
+  "without_the_database": {
+    "operation_id": "fd3cc2ae-dbd5-483a-bbe9-128724e2368e",
+    "generation": 6,
+    "requested_at": "2026-12-27T06:20:32+00:00",
+    "app_commit": "2af482d9b4a4e0d43c906be91883e0860a975510",
+    "seconds": 31,
+    "steps": [
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 3
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 19
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 8
+      },
+      {
+        "step": "Locking a user in a database that its app does not use any more",
+        "seconds": 8
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 62,
+      "not_answered": 0,
+      "slowest_answer_ms": 90,
+      "versions_seen": [
+        "2af482d"
+      ]
+    }
+  },
+  "the_same_database_again": {
+    "operation_id": "6da5bb9c-6937-470b-80c6-409649f80451",
+    "generation": 7,
+    "requested_at": "2026-12-27T06:22:32+00:00",
+    "app_commit": "2af482d9b4a4e0d43c906be91883e0860a975510",
+    "seconds": 45,
+    "steps": [
+      {
+        "step": "Checking that the service is still the one from the records",
+        "seconds": 5
+      },
+      {
+        "step": "Writing the new version to Git",
+        "seconds": 0
+      },
+      {
+        "step": "Giving the app a user and a database of its own",
+        "seconds": 13
+      },
+      {
+        "step": "Replacing the running version with Argo CD",
+        "seconds": 19
+      },
+      {
+        "step": "Checking the public address and recording the result",
+        "seconds": 7
+      }
+    ],
+    "asked_meanwhile": {
+      "requests": 90,
+      "not_answered": 0,
+      "slowest_answer_ms": 70,
+      "versions_seen": [
+        "2af482d"
+      ]
+    }
+  },
+  "what_a_visitor_found": {
+    "before the database": {
+      "app_commit": "ce04e4c",
+      "entries": null
+    },
+    "with the database": {
+      "app_commit": "ce04e4c",
+      "entries": []
+    },
+    "signed": {
+      "app_commit": "ce04e4c",
+      "entries": [
+        "Written before the next release First visitor"
+      ]
+    },
+    "after the new version": {
+      "app_commit": "2af482d",
+      "entries": [
+        "Written before the next release First visitor"
+      ]
+    },
+    "signed again": {
+      "app_commit": "2af482d",
+      "entries": [
+        "Written before a broken release Second visitor",
+        "Written before the next release First visitor"
+      ]
+    },
+    "while the broken version starts": {
+      "app_commit": "2af482d",
+      "entries": [
+        "Written while the broken version starts Third visitor",
+        "Written before a broken release Second visitor",
+        "Written before the next release First visitor"
+      ]
+    },
+    "after the way back": {
+      "app_commit": "2af482d",
+      "entries": [
+        "Written while the broken version starts Third visitor",
+        "Written before a broken release Second visitor",
+        "Written before the next release First visitor"
+      ]
+    },
+    "without the database": {
+      "app_commit": "2af482d",
+      "entries": null
+    },
+    "with the same database again": {
+      "app_commit": "2af482d",
+      "entries": [
+        "Written while the broken version starts Third visitor",
+        "Written before a broken release Second visitor",
+        "Written before the next release First visitor"
+      ]
+    }
+  },
+  "inside_the_database": {
+    "at": "2026-12-27T06:11:22+00:00",
+    "server_version": "17.9",
+    "connections_of_apps": [
+      {
+        "of_this_app": true,
+        "encrypted": true,
+        "how": "TLSv1.3",
+        "number": 1
+      }
+    ],
+    "user_of_the_app": {
+      "may_sign_in": true,
+      "superuser": false,
+      "makes_databases": false,
+      "makes_users": false,
+      "connections_at_most": 20
+    },
+    "password_is_kept_as": "not readable for the administrator either",
+    "second_app": {
+      "its_own_database": "gets in",
+      "database_of_the_first_app": "refused: DETAIL:  User does not have CONNECT privilege.",
+      "database_of_the_administrator": "refused: DETAIL:  User does not have CONNECT privilege.",
+      "first_app_with_a_wrong_password": "refused: password authentication failed for user \"<first app>\"",
+      "without_encryption": "refused: no pg_hba.conf entry for host <relay>, user \"<second app>\", database \"<second app>\", no encryption",
+      "after_it_was_locked": "refused: role \"<second app>\" is not permitted to log in"
+    }
+  },
+  "from_inside_the_app": {
+    "with_the_database": "open, the port answered after 48 ms",
+    "without_the_database": "closed: no name is resolved, and the port does not answer at its address either"
+  },
+  "deleting_the_database_while_it_is_used": {
+    "answer": "guest-check uses this database. Disconnect it there first",
+    "recorded": "nothing",
+    "said_by": "the API. The portal showed only a general sentence about a conflict, and names the app since then"
+  },
+  "from_a_virtual_machine": {
+    "reached_in_ms": 30,
+    "encryption": "TLSv1.3",
+    "certificate_checked_for_the_name": true,
+    "made_up_user": "is asked for a password",
+    "without_encryption": "refused",
+    "another_name": "refused, the certificate does not match",
+    "installed_on_the_machine": "nothing"
+  },
+  "delete": {
+    "operation_id": "3d33e329-8df7-42bf-9851-01b191ebc664",
+    "requested_at": "2026-12-27T06:27:06+00:00",
+    "finished_at": "2026-12-27T06:52:17+00:00",
+    "seconds_until_the_last_look_stopped_it": 514,
+    "found_by_the_last_look": {
+      "on_aws": 0,
+      "in_the_cluster": 0,
+      "records_that_differ": "the row that says which database the app used"
+    },
+    "seconds_of_the_continuation_after_the_correction": 11
+  },
+  "asked_during_the_six_changes": {
+    "requests": 1123,
+    "not_answered": 0,
+    "slowest_answer_ms": 1049
+  },
+  "checks": {
+    "the_app_ran_before_it_had_a_database": true,
+    "a_choice_in_the_portal_connected_it": true,
+    "a_change_of_the_database_built_nothing": true,
+    "the_app_signs_in_with_its_own_user_and_encrypted": true,
+    "this_user_can_do_nothing_but_its_work": true,
+    "a_second_app_gets_only_into_its_own_database": true,
+    "the_entries_survived_a_new_version": true,
+    "a_broken_version_was_taken_back_and_the_entries_stayed": true,
+    "nobody_was_sent_to_the_broken_version": true,
+    "without_the_database_the_app_still_ran": true,
+    "without_a_choice_the_way_to_the_database_is_closed": true,
+    "the_entries_were_found_again": true,
+    "each_connection_had_a_secret_of_its_own": true,
+    "a_database_in_use_could_not_be_deleted": true,
+    "a_virtual_machine_reached_it_encrypted": true,
+    "every_request_was_answered": true,
+    "the_address_stayed": true,
+    "the_last_look_found_nothing_of_the_app": true,
+    "app_and_database_are_deleted": true,
+    "aws_and_cluster_as_before": true
+  },
+  "found": {
+    "a_request_did_not_wait_for_its_turn": {
+      "what": "The app was requested while the database was created by hand. It stopped at its first step, because both need the same lock, and nothing of it existed on AWS. It was begun again by hand from the same request",
+      "corrected_in": "e6c7716. An operation now waits for the one before it"
+    },
+    "the_deletion_could_not_end": {
+      "what": "Nothing of the app was left. The last look compares every older record of the catalog, and took the time at which the user of the app was locked for a lost one",
+      "corrected_in": "1308947. The deletion was then continued, and nothing that was on record was done again"
+    },
+    "the_portal_did_not_say_why": {
+      "what": "The API named the app that uses the database. The portal showed only that the request conflicts with the current state",
+      "corrected_in": "c4b3cf3. Tried against the same API before the app was deleted"
+    }
+  },
+  "limits": [
+    "One run, one app and the smallest database. The times are no promise",
+    "The second app was a made-up user who signed in from the operator's machine, through the platform's own way",
+    "The database has one server without a standby, so its own failure was not tried",
+    "The virtual machine reached the database and was asked for a password. It did not sign in"
+  ],
+  "success": true
+}
