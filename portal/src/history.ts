@@ -97,7 +97,10 @@ const labels: Record<string, string> = {
   application_revision: "Recorded application revision",
   image_digest: "Recorded image digest",
   reason: "Reason",
+  database: "Database",
 };
+/** What was asked for. It has no time of its own, it came with the request. */
+const asked = ["database"];
 /** What a developer needs to use a finished service. Its words come from the template. */
 const output = /^output_[a-z][a-z0-9_]{0,30}$/;
 const plain = (value: unknown, limit: number): value is string =>
@@ -147,13 +150,14 @@ export function normalizeEvidence(
         href: null,
       };
     }
-    const catalog = ["acceptance", "outcome", "reason"].includes(key);
+    const dated = ["acceptance", "outcome", "reason"].includes(key);
+    const catalog = dated || asked.includes(key);
     const validValue =
       key === "acceptance"
         ? r.value === "accepted"
         : key === "outcome"
           ? ["succeeded", "failed", "cancelled"].includes(r.value)
-          : key === "reason"
+          : key === "reason" || asked.includes(key)
             ? plain(r.value, 300)
             : typeof r.value === "string" &&
               (key === "image_digest"
@@ -164,7 +168,7 @@ export function normalizeEvidence(
       r.id !== `${operation.id}:${key}` ||
       seen.has(key) ||
       !validValue ||
-      (catalog && !timestamp(r.recorded_at))
+      (dated ? !timestamp(r.recorded_at) : r.recorded_at !== null)
     )
       throw Error("Unsupported evidence reference");
     seen.add(key);
@@ -181,8 +185,9 @@ export function normalizeEvidence(
       label: labels[key],
       value: r.value,
       kind: catalog ? "catalog" : href ? "source" : "reference",
-      node: key === "acceptance" ? 0 : catalog ? 5 : null,
-      recorded_at: catalog ? r.recorded_at : null,
+      node:
+        key === "acceptance" || asked.includes(key) ? 0 : catalog ? 5 : null,
+      recorded_at: dated ? r.recorded_at : null,
       href,
     };
   });

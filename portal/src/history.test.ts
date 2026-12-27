@@ -126,6 +126,24 @@ describe("Operation evidence boundary", () => {
       node: 5,
     });
   });
+  it("shows which database a release has connected, with everything else about it", () => {
+    const shown = normalizeEvidence(
+      withRecords(
+        record("database", "orders", "any label"),
+        record("output_address", "http://app.example/", "Address"),
+      ),
+      operation,
+    ).records;
+    // The request says it, so it belongs to the first step and has no time of its own.
+    expect(shown[0]).toMatchObject({
+      label: "Database",
+      value: "orders",
+      kind: "catalog",
+      node: 0,
+      recorded_at: null,
+    });
+    expect(shown[1].value).toBe("http://app.example/");
+  });
   it("shows why an operator refused a request, with its date", () => {
     const reason = {
       ...record("reason", "Use the shared machine instead", "any label"),
