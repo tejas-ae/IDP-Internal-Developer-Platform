@@ -2,6 +2,7 @@
 """The entrance for coding agents, used with the official client of their protocol."""
 
 import json
+import re
 import threading
 import time
 from dataclasses import replace
@@ -187,6 +188,20 @@ def test_a_token_opens_one_door_only(portal, token, agent_token, catalog_setting
     assert rpc(portal, agent_token(scope="platform:propose")).status_code == 403
 
 
+def test_every_other_address_refuses_the_token_of_an_agent(portal, agent_token):
+    sign = {"Authorization": f"Bearer {agent_token(scope=BOTH + ' platform:write')}"}
+    tried = []
+    for route in portal.app.routes:
+        if not getattr(route, "methods", None) or not route.path.startswith("/v1/"):
+            continue
+        path = re.sub(r"{[a-z_]+}", str(uuid4()), route.path)
+        for method in route.methods:
+            answer = portal.request(method, path, headers=sign | {"Idempotency-Key": uuid4().hex})
+            assert answer.status_code == 401, (method, route.path)
+            tried.append((method, route.path))
+    assert len(tried) >= 30 and ("DELETE", "/v1/services/{service_id}") in tried
+
+
 def test_an_outage_of_the_sign_in_server_is_no_reason_to_sign_in_again(make, agent_token):
     app = make()
 
@@ -328,6 +343,20 @@ def test_it_knows_the_kinds_and_the_rules_for_an_app(use):
     assert empty["repository_can_be_read"] is False and "There is no Dockerfile" in empty["problem"]
     assert use("prepare_app")["repository_can_be_read"] is None
     assert "owner/name" in use("prepare_app", {"repository": "https://evil.example/x"})
+
+
+def test_a_person_can_start_the_whole_way_with_one_prompt(talk):
+    async def work(agent):
+        prompts = (await agent.list_prompts()).prompts
+        arguments = {"repository": "tejas-ae/idp-example-app"}
+        said = await agent.get_prompt("put_online", arguments)
+        return prompts, said.messages[0].content.text, {t.name for t in (await agent.list_tools()).tools}
+
+    prompts, said, tools = talk(work)
+    assert [(p.name, p.title) for p in prompts] == [("put_online", "Put this repository online")]
+    assert "tejas-ae/idp-example-app, branch main" in said and "until it is proven" in said
+    # Every tool that it names exists.
+    assert set(re.findall(r"[a-z]+_[a-z]+", said)) <= tools
 
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])

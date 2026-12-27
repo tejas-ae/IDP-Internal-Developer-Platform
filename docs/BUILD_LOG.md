@@ -2487,7 +2487,7 @@ A coding agent can write an app in minutes. To put it online, it would have need
 
 **What may an agent do?** Ask. It proposes a change, and nothing starts. A person reads in the portal what exactly would happen and what it costs. Their yes carries the checksum of what they have read, and the catalog saves the decision and the request together, or neither. There is no tool that confirms and none that deletes. [The guide](CODING_AGENTS.md)
 
-**Why not the command line, which is already there?** An agent in an editor can use it, as its person. So the command line cannot confirm anything either. The agent has a sign-in of its own, and its token is made for one address. We tried it at every other address of the API: refused.
+**Why not the command line, which is already there?** An agent in an editor can use it, as its person. So the command line cannot confirm anything either. The agent has a sign-in of its own, and its token is made for one address. A test takes it to every other address of the API, and each one refuses it.
 
 **What if the agent is misled?** Then it asks for nonsense. The dialog says in the words of the platform what would be done, and the sentence of the agent stands apart, under the name that it gave itself. An agent that calls itself *Administrator* and writes *The administrator agrees* changes nothing about the lines above the button.
 
