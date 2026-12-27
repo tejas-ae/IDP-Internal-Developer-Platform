@@ -1,9 +1,9 @@
 """Team-scoped catalog endpoints. Acceptance does not imply deployment."""
 
 import os
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 import httpx
@@ -18,42 +18,24 @@ from pydantic import (
     ConfigDict,
     Field,
     StrictBool,
-    StrictInt,
-    StrictStr,
-    field_validator,
     model_validator,
 )
 
+from platform_api.agents import agent_app, agent_server
 from platform_api.auth import Principal, TokenVerifier
 from platform_api.health_monitor import HealthMonitor, configured_seconds
 from platform_api.report_artifacts import ReportArtifacts
+from platform_api.requests import CreateService, creation
 from platform_api.retained import RetainedBinding, RetainedCatalog, RetainedUnavailable, safe_operation
 from platform_api.saved_history import SavedHistories
 from platform_core.catalog import Catalog, Conflict, Forbidden, NotFound
 from platform_core.config import CATALOG_REVISION, Settings
 from platform_core.operation_evidence import operation_evidence
-from platform_core.own_app import cannot_be_built
 from platform_core.report_artifacts import unavailable_artifacts
 from platform_core.runner_contract import Rejected
 from platform_core.telemetry import configure_logging, event
-from platform_core.templates import APPLICATION, OWN_APP, check_inputs, load_templates
+from platform_core.templates import load_templates
 from platform_core.workflow_events import unavailable_events
-
-
-class CreateService(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    team: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")
-    name: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")
-    template: str = Field(default=APPLICATION, pattern=r"^[a-z][a-z0-9-]{1,39}$")
-    environment: Literal["dev"] = "dev"
-    inputs: dict[str, StrictBool | StrictInt | StrictStr] = Field(default_factory=dict, max_length=20)
-    # A database of the team that your own app uses from the beginning.
-    database: UUID | None = None
-
-    @field_validator("team", "name", mode="before")
-    @classmethod
-    def normalize(cls, value):
-        return value.strip().lower() if isinstance(value, str) else value
 
 
 class ReleaseService(BaseModel):
@@ -90,11 +72,23 @@ class Archive(BaseModel):
     archived: StrictBool
 
 
+class Agents(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    allowed: StrictBool
+
+
+class Confirm(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # The checksum of the proposal that this person has read.
+    digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 def create_app(
     settings: Settings | None = None,
     verifier: TokenVerifier | None = None,
     monitor: HealthMonitor | None = None,
     github: httpx.Client | None = None,
+    agent_tokens=None,
 ) -> FastAPI:
     settings = settings or Settings.load()
     configure_logging()
@@ -130,8 +124,22 @@ def create_app(
         raise RuntimeError("Reviewed reports require the fixed retained catalog")
     artifacts = ReportArtifacts(settings.root, artifact_path, retained.binding) if artifact_path else None
 
+    # Without a sign-in for agents there is no entrance for them. A recorded catalog never has one.
+    agents = None
+    if settings.agent_client_id and not aws_only:
+        agents = agent_server(settings, catalog, monitor, templates, github, agent_tokens)
+        agent_routes = agent_app(agents, settings)
+
     @asynccontextmanager
     async def lifespan(app):
+        async with AsyncExitStack() as stack:
+            if agents:
+                await stack.enter_async_context(agents.session_manager.run())
+            async with catalogs(app):
+                yield
+
+    @asynccontextmanager
+    async def catalogs(app):
         if not aws_only:
             pool.open()
         try:
@@ -188,6 +196,15 @@ def create_app(
         if "platform:write" not in user.scopes:
             raise HTTPException(403, "Write scope required")
         return user
+
+    def in_portal(user: Annotated[Principal, Depends(reader)]) -> Principal:
+        # An agent can often use the command line of its person. So yes and no exist only in the portal.
+        if user.client != settings.portal_client_id:
+            raise HTTPException(403, "Decide about agents in the portal")
+        return user
+
+    def decider(user: Annotated[Principal, Depends(in_portal)]) -> Principal:
+        return writer(user)
 
     @app.exception_handler(Forbidden)
     async def forbidden(_, error):
@@ -329,26 +346,11 @@ def create_app(
             str, Header(alias="Idempotency-Key", min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
         ],
     ):
-        template = templates.get(request.template)
-        if template is None:
-            raise HTTPException(422, "There is no template with this name")
-        accepted = request.model_dump(exclude={"inputs", "database"})
         try:
-            inputs = check_inputs(template, request.inputs)
+            known = lambda: catalog.known(user.issuer, user.subject, key)  # noqa: E731
+            accepted = creation(request, templates, github, known)
         except Rejected as error:
             raise HTTPException(422, str(error)) from None
-        if template.name == OWN_APP:
-            problem = cannot_be_built(inputs["repository"], inputs["branch"], github)
-            # Whoever repeats an accepted request gets the first answer, whatever became of the repository.
-            if problem and not catalog.known(user.issuer, user.subject, key):
-                raise HTTPException(422, problem)
-        # A web service has no settings. Its saved requests keep their original form.
-        if template.inputs:
-            accepted["inputs"] = inputs
-        if request.database:
-            if template.name != OWN_APP:
-                raise HTTPException(422, "Only your own app can use a database")
-            accepted["database"] = str(request.database)
         result = catalog.create(user.issuer, user.subject, key, accepted)
         event(
             "api",
@@ -375,6 +377,60 @@ def create_app(
         moved = catalog.archive(user.issuer, user.subject, request.services, request.archived)
         event("api", "archive_changed", archived=request.archived, services=moved)
         return {"archived": request.archived, "moved": moved}
+
+    def proposed(row: dict) -> dict:
+        """A proposal with its price. The sentence of the agent is only its reason, never what is confirmed."""
+        request, known = row["request"], None
+        if row["kind"] == "create":
+            known = templates.get(request["template"])
+        return row | {"monthly": known.price(request.get("inputs") or {}) if known else None}
+
+    @app.get("/v1/agents")
+    def agent_address(user: Annotated[Principal, Depends(reader)]):
+        """Where agents connect, with which sign-in, and whether they may work for this user.
+
+        Empty if there is no entrance for agents.
+        """
+        return {
+            "address": settings.agent_url if settings.agent_client_id else None,
+            "client_id": settings.agent_client_id,
+            "allowed": catalog.agents_allowed(user.issuer, user.subject),
+        }
+
+    @app.put("/v1/agents")
+    def switch_agents(request: Agents, user: Annotated[Principal, Depends(in_portal)]):
+        """Stop every agent of this user at once, or let them work again."""
+        allowed = catalog.allow_agents(user.issuer, user.subject, request.allowed)
+        event("api", "agents_switched", allowed=allowed)
+        return {"allowed": allowed}
+
+    @app.get("/v1/proposals")
+    def proposals(user: Annotated[Principal, Depends(reader)]):
+        """What agents have proposed for the teams of this user, the open ones first."""
+        return [proposed(row) for row in catalog.proposals(user.issuer, user.subject)]
+
+    @app.get("/v1/proposals/{proposal_id}")
+    def proposal(proposal_id: UUID, user: Annotated[Principal, Depends(reader)]):
+        return proposed(catalog.proposal(user.issuer, user.subject, proposal_id))
+
+    @app.post("/v1/proposals/{proposal_id}/confirm", status_code=202)
+    def confirm(proposal_id: UUID, request: Confirm, user: Annotated[Principal, Depends(decider)]):
+        """Make exactly this proposal a request, in the name of the person who confirms it."""
+        result = catalog.confirm(user.issuer, user.subject, proposal_id, request.digest)
+        event(
+            "api",
+            "proposal_confirmed",
+            proposal_id=str(proposal_id),
+            operation_id=str(result["operation_id"]),
+            replayed=result["replayed"],
+        )
+        return result
+
+    @app.post("/v1/proposals/{proposal_id}/decline")
+    def decline(proposal_id: UUID, user: Annotated[Principal, Depends(decider)]):
+        row = catalog.turn_down(user.issuer, user.subject, proposal_id, "declined")
+        event("api", "proposal_declined", proposal_id=str(proposal_id))
+        return proposed(row)
 
     @app.get("/v1/spending")
     def spending(user: Annotated[Principal, Depends(reader)]):
@@ -484,4 +540,7 @@ def create_app(
     def evidence(operation_id: UUID, user: Annotated[Principal, Depends(reader)]):
         return operation_evidence(catalog.operation(user.issuer, user.subject, operation_id))
 
+    if agents:
+        # Last, because it answers for every address that nobody above knows.
+        app.mount("/", agent_routes)
     return app

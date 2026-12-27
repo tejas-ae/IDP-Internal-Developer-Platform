@@ -15,11 +15,18 @@ class Principal:
     issuer: str
     subject: str
     scopes: frozenset[str]
+    # The program that this person has signed in with.
+    client: str = ""
+    expires_at: int = 0
 
 
 class TokenVerifier:
-    def __init__(self, settings: Settings):
+    """Accept the tokens that one program got for one purpose. A token for the agents opens nothing else."""
+
+    def __init__(self, settings: Settings, *, audience: str | None = None, client_id: str | None = None):
         self.settings = settings
+        self.audience = audience or settings.audience
+        self.client_id = client_id or settings.client_id
         self.keys = PyJWKClient(f"{settings.issuer}/protocol/openid-connect/certs", timeout=3, lifespan=30)
 
     def verify(self, token: str) -> Principal:
@@ -29,11 +36,11 @@ class TokenVerifier:
                 token,
                 key.key,
                 algorithms=["RS256"],
-                audience=self.settings.audience,
+                audience=self.audience,
                 issuer=self.settings.issuer,
                 options={"require": ["exp", "iat", "sub", "iss", "aud"]},
             )
-            if claims.get("typ") != "Bearer" or claims.get("azp") != self.settings.client_id:
+            if claims.get("typ") != "Bearer" or claims.get("azp") != self.client_id:
                 raise jwt.InvalidTokenError()
             if not isinstance(claims.get("scope"), str) or not claims["sub"]:
                 raise jwt.InvalidTokenError()
@@ -43,4 +50,5 @@ class TokenVerifier:
             raise HTTPException(
                 401, "Invalid or expired access token", headers={"WWW-Authenticate": "Bearer"}
             ) from error
-        return Principal(claims["iss"], claims["sub"], frozenset(claims["scope"].split()))
+        scopes = frozenset(claims["scope"].split())
+        return Principal(claims["iss"], claims["sub"], scopes, claims["azp"], claims["exp"])
