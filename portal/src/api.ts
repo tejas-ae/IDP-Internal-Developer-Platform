@@ -10,14 +10,15 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public refused = status === 422,
   ) {
     super(message);
   }
 }
-/** Nothing was accepted, and the same request would be refused again. Every other failure leaves that open. */
+/** Nothing was accepted, so there is nothing to repeat. Every other failure leaves that open. */
 export const wasRefused = (error: unknown) =>
-  error instanceof ApiError && error.status === 422;
-/** The API explains a refused setting in one sentence. A list of field errors is not for readers. */
+  error instanceof ApiError && error.refused;
+/** The API explains a no in one sentence. A list of field errors is not for readers. */
 async function refusal(response: Response) {
   const detail = (await response.json().catch(() => null))?.detail;
   return typeof detail === "string" && detail.length <= 200 ? detail : null;
@@ -56,11 +57,16 @@ export async function request(
       422: "Check the request fields.",
       503: "The catalog is temporarily unavailable. Keep the same request key.",
     };
+    // The catalog looks for the key of a request first. So one that was accepted never gets this answer.
+    const no = [409, 422].includes(response.status)
+      ? await refusal(response)
+      : null;
     throw new ApiError(
       response.status,
-      (response.status === 422 && (await refusal(response))) ||
+      no ||
         messages[response.status] ||
         "The API request failed. Keep the same request key.",
+      response.status === 422 || !!no,
     );
   }
   return response.json();

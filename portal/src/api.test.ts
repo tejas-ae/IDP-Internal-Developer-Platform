@@ -247,7 +247,29 @@ describe("Request boundary", () => {
     } catch (e) {
       expect(e).toBeInstanceOf(ApiError);
       expect(String(e)).not.toContain("secret");
+      // Nobody knows who answered, so the same request is kept.
+      expect(wasRefused(e)).toBe(false);
     }
+  });
+  it("says why the catalog refuses a change, and forgets the request", async () => {
+    const detail = "shop and blog use this database. Disconnect it there first";
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ detail }), { status: 409 }),
+        ),
+    );
+    const refused = await request(
+      p.path,
+      new AbortController().signal,
+      p.method,
+      p.body,
+      p.key,
+    ).catch((e) => e);
+    expect(refused.message).toBe(detail);
+    expect(wasRefused(refused)).toBe(true);
   });
   it("ends the browser session when the API rejects its credentials", async () => {
     vi.stubGlobal(
