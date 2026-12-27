@@ -86,6 +86,7 @@ The root of the site explains the platform to somebody who has never seen it. Th
 - The line is the one from the portal, in six short words. It runs once, in about five seconds, and then rests. A click on a step explains it.
 - Below it, the platform is explained in technical drawings, with a frame and a title block on every sheet. Five sheets show the whole system, who may do what, what stands in the AWS account, what happens when an answer is lost, and how a service is deleted. Each has five to seven steps, and the current one is explained next to the drawing.
 - The sheets move on by themselves until somebody presses **Pause** or picks a step. Then nothing moves. With reduced motion they wait from the start.
+- What a [coding agent](CODING_AGENTS.md) may do is one more drawing, a house with its walls cut open. The rules are its walls and doors: the agent has one door, to a counter, its proposal goes on to your desk, and only your yes opens the workshop. First the plan is drawn, flat on the sheet. Then the walls stand up, and the paper sets out. A click on something that the agent cannot do shows the way it would try and the place where that ends. On a small screen, the drawing stays in sight and follows the story from room to room.
 - A section comes in once when somebody gets there, and its lines and bars draw themselves.
 - A drawing shows the design and says so in its title block. Everything that was measured has a report, and [a test compares every number](../portal/src/home/home.test.tsx) with it.
 - Costs and limits stand on the page, next to what an installation needs.
@@ -115,6 +116,8 @@ It is [the portal with a small platform in the browser](PORTAL_DEMO.md), so it l
 On December 26, 2026, after the entrances were separated, the automated WCAG 2.2 A and AA rules of axe-core were run on 110 views: the home page, both states of the sign-in page, every page of the demo, its states from running to deleted, and all its dialogs, in both themes at 1440 and 390 pixels. They first found two buttons that had no name on a phone. Corrected, they found nothing. Automated rules cover only a part of accessibility. A session with a screen reader is still open.
 
 After the move to white and navy on the same day, the rules were run again on 52 views: the home page, the sign-in page with and without its answer, every page of the demo, all three steps of the form for a new service and the search, in both themes, on a desktop and on a phone. They found nothing. The keyboard went through the whole form, and the focus always stood where the next step begins.
+
+The drawing for coding agents followed on December 27, 2026. The rules found nothing in 18 views of the home page, in both themes and at four widths, also while a step or a closed door was chosen. With reduced motion, the house stands there from the start and nothing in it moves. On a computer slowed down to a quarter of its speed, the browser still showed 58 pictures a second while the walls stood up.
 
 The demo was walked through in a real browser from the first request to the deletion, also from a plain file server without HTTPS. The sign-in was tested with a stand-in for the identity server and the API: signing in and out, a link into the portal, a refusal and a session that ends.
 

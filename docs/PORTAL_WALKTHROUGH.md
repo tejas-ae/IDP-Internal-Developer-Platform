@@ -20,7 +20,7 @@ Put the files into `evidence/developer-portal/screenshots/` with the names they 
 | # | Do this | Then take | What it shows |
 | --- | --- | --- | --- |
 | 1 | Open the home page and wait until the line has run through | The first screen | How a request becomes a running service |
-| 2 | Scroll to **Architecture**, choose drawing A-101 and one step | The drawing with its explanation | How the parts work together |
+| 2 | Scroll to **Architecture**, choose drawing A-101 and one step. Then scroll to **Coding agents** and choose **You read** | Both drawings with their explanations | How the parts work together, and what an agent may do |
 | 3 | In the portal: **New service**, **PostgreSQL database**. Name `guestbook-db`, keep the rest and send it | None yet. It takes eight minutes, and the app waits for its turn |  |
 | 4 | **New service**, **Your own app**. Name `guestbook`, repository `tejas-ae/idp-example-app` | The filled form | All that a developer has to know |
 | 5 | Send it and wait until it is its turn | Overview, while **Build and test** is in progress | The code is tried out before anything exists on AWS |

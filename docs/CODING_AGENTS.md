@@ -6,6 +6,10 @@ A coding agent writes an app in your editor. To put it online, it would usually 
 
 Here an agent gets a door of its own. It sees what you see and proposes changes. You read exactly what it wants, what it costs, and say yes or no in the portal. Then the platform does the work as for every other request, and the agent learns the result only after it was checked.
 
+![The way of a proposal, drawn as a house: the agent sits outside and has one door, to a counter. Its proposal lies on your desk now, and you read it. The door to the workshop is closed, and the new service in the AWS account is only planned](images/agents-house.jpg)
+
+On the [home page](PORTAL_DESIGN.md#the-home-page) this drawing moves, and it shows where each thing ends that an agent cannot do.
+
 ```mermaid
 sequenceDiagram
     participant A as Coding agent
