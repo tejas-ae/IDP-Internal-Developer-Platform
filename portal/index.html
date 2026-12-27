@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f2efe8" />
+    <meta name="theme-color" content="#004474" />
     <meta
       name="description"
       content="A free developer platform for your own AWS account. It turns a request into a running service and keeps a record of every step."
@@ -13,7 +13,7 @@
     <title>IDP · A developer platform you own</title>
     <style>
       html {
-        background: #f2efe8;
+        background: #fff;
       }
       html[data-theme="dark"] {
         background: #000;
@@ -21,7 +21,7 @@
     </style>
     <script>
       document.documentElement.dataset.theme =
-        localStorage.getItem("idp.theme") || "light";
+        localStorage.getItem("idp.chosen-theme") || "light";
     </script>
   </head>
   <body>

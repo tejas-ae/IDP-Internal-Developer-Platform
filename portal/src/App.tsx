@@ -59,6 +59,7 @@ import { useTheme } from "./theme";
 import { maker } from "./titles";
 import { Badge, Farewell, Modal, Toast } from "./ui";
 import { seemsHealthy } from "./health";
+import { sourceFor } from "./repository";
 import { requestSentence } from "./summary";
 import {
   APPLICATION,
@@ -118,7 +119,6 @@ import {
 import { isExample } from "./demo/world";
 import type { Broken } from "./demo/world";
 
-const repo = "https://github.com/tejas-ae/IDP-Internal-Developer-Platform";
 const leads: Record<string, string> = {
   Overview: "From an idea to a service. See every handoff along the way.",
   Services: "Your team’s services, what was asked for and what was last seen.",
@@ -254,13 +254,18 @@ function WorkspaceApp({
   const [api] = useState(() => apiFor(workspace));
   const [available, setAvailable] = useState<Workspace[]>(["local"]);
   const recorded = workspace === "aws";
+  // The guides are in the repository. Without a way into it, there is no page about them either.
+  const source = sourceFor(!demo);
   const [target, setTarget] = useState(initialLink);
   const requestedView = target.kind === "view" ? target.value : null;
   const requestedService =
     requestedView?.service ??
     (target.kind === "legacy" ? target.service : undefined);
   const [page, setPage] = useState<string>(
-    initialLink.kind === "view" ? initialLink.value.page : "Overview",
+    initialLink.kind === "view" &&
+      (source || initialLink.value.page !== "Documentation")
+      ? initialLink.value.page
+      : "Overview",
   );
   const [theme, toggleTheme] = useTheme();
   const [mobile, setMobile] = useState(false);
@@ -466,8 +471,8 @@ function WorkspaceApp({
   useEffect(() => {
     // A phone paints the edge of its screen like the top of the page.
     const [light, dark] = demo
-      ? ["#f6e6d2", "#20150a"]
-      : ["#f2efe8", "#000000"];
+      ? ["#00335c", "#20150a"]
+      : ["#004474", "#000000"];
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", theme === "light" ? light : dark);
@@ -1260,6 +1265,7 @@ function WorkspaceApp({
         }
         theme={theme}
         mayCreate={mayCreate}
+        docs={!!source}
         onPage={go}
         onOpen={() => {
           setMobile(true);
@@ -1456,7 +1462,7 @@ function WorkspaceApp({
               evidence={evidence}
               outputs={outputs}
               artifacts={artifacts}
-              repository={repo}
+              repository={source}
               onTab={setTab}
               onOpen={demo ? () => setModal("browser") : undefined}
             />
@@ -1741,13 +1747,13 @@ function WorkspaceApp({
               }}
             />
           )}
-          {contentPage === "Documentation" && (
+          {contentPage === "Documentation" && source && (
             <ul className="guides">
               {guides.map(([title, text, path]) => (
                 <li key={title}>
                   <a
                     href={
-                      repo +
+                      source +
                       (path === "evidence" ? "/tree/main/" : "/blob/main/") +
                       path
                     }
@@ -1772,9 +1778,11 @@ function WorkspaceApp({
           <span>
             Built by <a href={maker.link}>{maker.name}</a>
           </span>
-          <a href={repo} target="_blank" rel="noreferrer">
-            View source <ArrowUpRight size={14} />
-          </a>
+          {source && (
+            <a href={source} target="_blank" rel="noreferrer">
+              View source <ArrowUpRight size={14} />
+            </a>
+          )}
         </footer>
       </main>
       <Farewell open={!!toast}>{toast && <Toast>{toast}</Toast>}</Farewell>
@@ -1785,7 +1793,7 @@ function WorkspaceApp({
               commands={navigationCommands(services, [
                 ...operations,
                 ...(historyPage?.items ?? []),
-              ])}
+              ]).filter((c) => source || c.page !== "Documentation")}
               onSelect={(command) => {
                 const destination = services.find(
                   (s) => s.id === command.service,

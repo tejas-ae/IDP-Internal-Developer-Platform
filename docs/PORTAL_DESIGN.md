@@ -4,15 +4,16 @@ The portal has one story to tell: a request goes through six steps, and each ste
 
 ![The request journey](images/portal-light.jpg)
 
-## Paper and ink
+## White and navy, like a set of drawings
 
-The pages look like a well-kept notebook: warm paper, dark ink, very thin lines, and squares that show up behind the large sheet and fade out. Nothing on them shines. The eye should go to the one thing that moves, because that is what is at work.
+The site looks like a set of technical drawings: white sheets with a navy title, thin gray lines, a number for every part, and no round corners. The moon at the top turns it black. Nothing shines in either of them. The eye should go to the one thing that moves, because that is what is at work.
 
-- **Orange has one meaning.** Something is being done right now. Green is there, red needs somebody, and everything else is ink.
-- **Three typefaces, each with one job.** [Geist](https://github.com/vercel/geist-font) for everything that is read, its monospaced sister for logs and names from machines, and [Newsreader](https://github.com/productiontype/Newsreader) for titles, for large numbers and for the few words in italics that matter in a headline. All of them are free and part of the build, so the portal asks no other server for anything.
+- **Orange has one meaning in the portal.** Something is being done right now. Green is there, red needs somebody, navy is what can be pressed, and everything else is ink.
+- **Two typefaces, each with one job.** [Archivo](https://github.com/Omnibus-Type/Archivo) for everything that is read, and [IBM Plex Mono](https://github.com/IBM/plex) for the lettering on the drawings, for logs and for names from machines. Both are free and part of the build, so the portal asks no other server for anything.
+- **What stands on navy uses the same names for its colors.** They only have other values there, so a button or a link does not need to know where it is. [All of them are in one place](../portal/src/style.css).
 - **The overview is a stage, the other pages are for work.** There everything is a size smaller, with the same air around it.
 - **What matters stays open.** Everything else is folded in behind a line with a plus. Services had two screens of facts below the cards before, and the architecture page explained itself before it showed the drawing.
-- **There is a black theme too.** It is black and not gray, so an OLED screen switches those pixels off. Its ink stays warm.
+- **Black is black and not gray**, so an OLED screen switches those pixels off. The ink on it stays warm. The browser only remembers a theme that somebody has chosen.
 
 ## Six icons
 
@@ -33,7 +34,7 @@ The first version used six abstract shapes. They looked calm, but nobody could g
 
 | State | Icon | Mark next to the words |
 | --- | --- | --- |
-| Recorded | Ink, solid part filled | Filled circle |
+| Recorded | Navy, or white on black, solid part filled | Filled circle |
 | In progress | Orange, and it moves | Filled circle with a halo |
 | Waiting | Gray outline | Open circle |
 | Needs attention | Red | Diamond |
@@ -51,8 +52,25 @@ The [kinds of services](SERVICE_TEMPLATES.md) are drawn with the same line, such
 - The page opens on the step that the record names as the current one.
 - Text that explains a limit stays on the page, in plain words and next to the fact it limits.
 - Movement means something. The line draws itself once, in the order in which the work happens. After that only the step that is at work moves, with a signal on its way there. An icon also shows its movement while somebody points at it.
-- **Everything moves at one pace.** Things come in gently and leave a little faster. From one page to the next, the bar at the top stands still and the line in it glides to the new place. Dialogs and messages go the way they came, and folds open softly. [One file](../portal/src/style.css) has the speed and the curve for all of it. A browser that cannot do this shows the next page at once, and so does everybody who asks their system for less movement.
+- **Everything moves at one pace, like a spring.** It starts softly, never jumps and comes to rest. From one page to the next, the bar at the top stands still and the line in it glides to the new place. [One file](../portal/src/style.css) has the speed and the curve for all of it.
+- **Nothing changes in one single picture.** Home page, sign-in and demo glide into each other without loading a new page. A dialog grows and shrinks with its content. What leaves fades while the next thing comes. The exception is the list of the search: whoever types wants the answer at once.
+- A browser that cannot do this shows the next state at once, and so does everybody who asks their system for less movement.
 - The numbers leave out what was deleted. It stays in the history.
+
+## How smooth it is
+
+"It feels rough" was true, and the usual measurement did not see it: no picture ever came late. So every click was filmed, and the question was how much of the change happens in one single picture. All of it means a hard cut. A single movement with this curve cannot do better than about 8 %.
+
+| What somebody does | Before | Now |
+| --- | ---: | ---: |
+| From the home page to the demo | 57 % | 12 % |
+| From the home page to the sign-in | 61 % | 13 % |
+| The next step in a dialog | 100 % | 19 % |
+| Another kind of service in a dialog | 96 % | 9 % |
+| The menu on a phone | 100 % | 11 % |
+| Another tab in the details of a step | 81 % | 8 % |
+
+One film of each in the light theme, in the same browser on the same machine, December 26, 2026.
 
 ## Why it is not in 3D
 
@@ -96,7 +114,7 @@ It is [the portal with a small platform in the browser](PORTAL_DEMO.md), so it l
 
 On December 26, 2026, after the entrances were separated, the automated WCAG 2.2 A and AA rules of axe-core were run on 110 views: the home page, both states of the sign-in page, every page of the demo, its states from running to deleted, and all its dialogs, in both themes at 1440 and 390 pixels. They first found two buttons that had no name on a phone. Corrected, they found nothing. Automated rules cover only a part of accessibility. A session with a screen reader is still open.
 
-After the move to paper on the same day, the rules were run again on 40 views: the home page, the sign-in page, every page of the demo with all folds open, the form for a new service and the search, in both themes and both sizes. One small text in the search was too light and is darker now. The movement was looked at in a slowed-down browser, and three quick clicks in a row end on the last page. The sign-in works with the real Keycloak.
+After the move to white and navy on the same day, the rules were run again on 52 views: the home page, the sign-in page with and without its answer, every page of the demo, all three steps of the form for a new service and the search, in both themes, on a desktop and on a phone. They found nothing. The keyboard went through the whole form, and the focus always stood where the next step begins.
 
 The demo was walked through in a real browser from the first request to the deletion, also from a plain file server without HTTPS. The sign-in was tested with a stand-in for the identity server and the API: signing in and out, a link into the portal, a refusal and a session that ends.
 

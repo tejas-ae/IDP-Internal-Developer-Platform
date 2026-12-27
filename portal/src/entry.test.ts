@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entrance } from "./entry";
+import { anotherDoor, entrance } from "./entry";
 
 const at = (pathname: string, search = "", hash = "") =>
   entrance({ pathname, search, hash }).address;
@@ -54,5 +54,28 @@ describe("which page an address opens", () => {
   it("hands the answer of the identity server to the portal", () => {
     expect(at("/", "?state=a&code=b")).toBe("/app/?state=a&code=b");
     expect(at("/", "?state=a&error=denied")).toBe("/app/?state=a&error=denied");
+  });
+});
+
+describe("which links lead to another door", () => {
+  const here = { origin: "https://idp.example", pathname: "/" };
+  const to = (href: string, pathname = "/") =>
+    anotherDoor(href, { ...here, pathname })?.href.slice(here.origin.length);
+  it("finds the doors of this site, with everything the link carries", () => {
+    expect(to("/demo/")).toBe("/demo/");
+    expect(to("/login/")).toBe("/login/");
+    expect(to("/#recovery", "/login/")).toBe("/#recovery");
+    expect(to("/" + demo, "/demo/")).toBe("/" + demo);
+  });
+  it("leaves the rest to the browser", () => {
+    for (const href of [
+      "/#recovery",
+      "https://github.com/tejas-ae",
+      "https://elsewhere.example/demo/",
+      "/app/",
+      "/favicon.svg",
+      "mailto:somebody@idp.example",
+    ])
+      expect(to(href)).toBeUndefined();
   });
 });

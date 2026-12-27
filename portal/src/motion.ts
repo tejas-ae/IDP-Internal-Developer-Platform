@@ -27,18 +27,19 @@ export function useSeen<T extends Element>(share = 0.2) {
 }
 
 /**
- * Let the whole page glide from one state to the next. style.css says how for each of the two occasions.
- * A browser that cannot do this just shows the next state. `after` finds the new page in place.
+ * Let the whole page glide from one state to the next. style.css says how for each occasion: another page of
+ * the portal, another door of the site, or another theme. A browser that cannot do this just shows the next
+ * state. `after` finds the new page in place.
  */
 export function smoothly(
-  occasion: "page" | "theme",
+  occasion: "page" | "door" | "theme",
   change: () => void,
   after?: () => void,
 ) {
   const show = () => {
     flushSync(change);
     // A new page begins at its top.
-    if (occasion === "page") window.scrollTo({ top: 0, behavior: "instant" });
+    if (occasion !== "theme") window.scrollTo({ top: 0, behavior: "instant" });
     after?.();
   };
   if (still() || typeof document.startViewTransition !== "function") {

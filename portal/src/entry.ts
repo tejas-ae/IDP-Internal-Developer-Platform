@@ -8,6 +8,18 @@ export const portalPath = "/app/";
 
 export type Entrance = "home" | "demo" | "login" | "app";
 const paths = { demo: demoPath, login: loginPath, app: portalPath };
+/** Where a link leads, if it leads to another door of this site. The browser takes care of everything else. */
+export function anotherDoor(
+  href: string,
+  here: Pick<Location, "origin" | "pathname">,
+): URL | null {
+  const to = new URL(href, here.origin + here.pathname);
+  return to.origin === here.origin &&
+    to.pathname !== here.pathname &&
+    ["/", demoPath, loginPath].includes(to.pathname)
+    ? to
+    : null;
+}
 /** The examples of the demo have these IDs. No real service gets one. */
 const example = /^00000000-0000-4000-8000-0{11}[1-6]$/;
 

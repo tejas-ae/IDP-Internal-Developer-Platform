@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc --noEmit && tsc --noEmit -p qa/tsconfig.json && vite build",
+    "build:public": "VITE_OIDC_URL= VITE_OIDC_REALM= VITE_OIDC_CLIENT_ID= vite build",
     "qa:records": "vite --config qa/vite.config.ts",
     "test": "vitest run",
     "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
@@ -17,9 +18,8 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "6.0.0",
-    "@fontsource-variable/geist-mono": "5.3.1",
-    "@fontsource-variable/newsreader": "6.0.0",
+    "@fontsource-variable/archivo": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.0",
     "keycloak-js": "26.2.4",
     "lucide-react": "1.59.0",
     "react": "19.3.1",
@@ -31,7 +31,7 @@
     "@vitejs/plugin-react": "6.1.2",
     "prettier": "3.9.10",
     "typescript": "7.0.2",
-    "vite": "8.3.4",
+    "vite": "8.3.8",
     "vitest": "5.0.5"
   }
 }

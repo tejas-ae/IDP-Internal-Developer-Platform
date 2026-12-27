@@ -1,15 +1,12 @@
 import { ArrowRight, Moon, Sun } from "lucide-react";
 import type { ReactNode } from "react";
 import { demoPath, loginPath } from "../entry";
+import { guide, isPublic, repository } from "../repository";
 import { maker } from "../titles";
 import "../marks.css";
 import "./home.css";
 
 /** What all pages in front of the portal share: the top, the end and the two ways in. */
-export const repository =
-  "https://github.com/tejas-ae/IDP-Internal-Developer-Platform";
-export const guide = (path: string) => `${repository}/blob/main/${path}`;
-
 export function Brand() {
   return (
     <a className="brand" href="/" aria-label="IDP, home page">
@@ -74,10 +71,14 @@ export function SiteFooter({ children }: { children?: ReactNode }) {
         <nav aria-label="More">
           <a href={demoPath}>Demo</a>
           <a href={loginPath}>Sign in</a>
-          <a href={guide("docs/AWS_INSTALL.md")}>Install guide</a>
-          <a href={guide("docs/ARCHITECTURE.md")}>Architecture</a>
-          <a href={guide("docs/EVIDENCE.md")}>Evidence</a>
-          <a href={repository}>Source</a>
+          {isPublic && (
+            <>
+              <a href={guide("docs/AWS_INSTALL.md")}>Install guide</a>
+              <a href={guide("docs/ARCHITECTURE.md")}>Architecture</a>
+              <a href={guide("docs/EVIDENCE.md")}>Evidence</a>
+              <a href={repository}>Source</a>
+            </>
+          )}
         </nav>
         <p className="maker">
           Built by <a href={maker.link}>{maker.name}</a>

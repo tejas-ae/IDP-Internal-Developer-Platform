@@ -13,7 +13,7 @@ Somebody who hears about the platform should be able to try it before anything i
 | --- | --- | --- |
 | `/` | The home page. Both ways in are on its first screen and at the top | Everybody |
 | `/demo/` | The demo. A strip at the top says so on every page | Everybody, without an account |
-| `/login/` | The sign-in | Your team |
+| `/login/` | The sign-in. Where no platform is connected, it is closed and says so | Your team |
 | `/app/` | The portal with real services. Without a sign-in it shows the sign-in page instead | Your team |
 
 Before, one button called "Dashboard" opened a portal that was a demo until somebody found the switch in a dialog. Now the address decides, so nobody can take one for the other. Links from before still work: one that names the demo opens the demo, and one that names a real service opens the portal.
@@ -66,11 +66,31 @@ What the platform asks for by itself follows from the list as well. A push is re
 ```sh
 cd portal
 npm ci --ignore-scripts --no-audit --no-fund
-npm run build
+npm run build:public
 ```
 
 The folder `portal/dist` is the whole site. Any web host that serves files at the root of a domain will do, without rules for redirects, because every address has a file of its own. The home page and the demo work right away.
 
-Until an identity server is connected, the sign-in page says that nobody can sign in yet. To change that, set the three public `VITE_OIDC_*` values before the build, and let the host pass `/api` on to the platform API. The address of the site has to be registered [with the identity server](PORTAL_CONNECTION.md), and both have to use HTTPS. **Read [what is missing for production](../portal/README.md#connect-a-live-catalog) first.** The portal can create and delete real resources.
+**Upload only this folder.** Then the host needs no access to the repository. With Vercel it is one command:
 
-The home page links to this repository. As long as it is private, visitors cannot open those links.
+```sh
+npx vercel deploy dist --prod --project dist
+```
+
+`dist` is the name of the project as well, because Vercel named it after the folder on the first day. **[idp-tejas-ae.vercel.app](https://idp-tejas-ae.vercel.app)** is online this way since December 26, 2026.
+
+**The security headers come along.** The build writes them into `vercel.json`, and into `_headers` for Netlify and Cloudflare Pages. Another host needs the same lines in its own settings.
+
+| Header | What it does |
+| --- | --- |
+| `Content-Security-Policy` | The page loads its own files and nothing else. A script that somebody slips in does not run, and no other site can show the page in a frame |
+| `Strict-Transport-Security` | The browser stays with HTTPS |
+| The other three | No guessing of file types, no full addresses for other sites, no camera, microphone or location |
+
+They were checked on the live site from outside, by playing the demo and by trying to break in: a script that was slipped in did not run, another server could not be asked, and a frame on another site stayed empty. [How they are made](../portal/src/headers.ts)
+
+**Never open the development server to the internet**, for example through a tunnel. `npm run dev` is made for your own machine. Before version 8.3.7, its tool let strangers who could reach it [run programs there](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
+
+`build:public` works in an [installation](AWS_INSTALL.md) too, where the reports for the tests are missing. It leaves out the sign-in settings in your own `.env.local`. They lead to your machine, and a visitor would be sent to theirs. Instead, the form on the sign-in page is closed. It looks at nothing that somebody types, and both fields are empty again before the answer comes: the sign-in is switched off, the repository is private, nothing was sent or saved, and the demo is open to everybody. To connect a real identity server, set the three public `VITE_OIDC_*` values and build with `npx vite build`, and let the host pass `/api` on to the platform API. The address of the site has to be registered [with the identity server](PORTAL_CONNECTION.md), and both have to use HTTPS. **Read [what is missing for production](../portal/README.md#connect-a-live-catalog) first.** The portal can create and delete real resources.
+
+As long as this repository is private, a visitor would only find "404" here. So the home page, the sign-in page and the demo do not link to it, and the demo has no page with the guides. On the day it becomes public, set `isPublic` in [repository.ts](../portal/src/repository.ts) to `true`, and all of it is back. The portal behind the sign-in always has the links.

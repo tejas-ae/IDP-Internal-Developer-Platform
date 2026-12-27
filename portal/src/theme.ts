@@ -1,21 +1,26 @@
 import { useLayoutEffect, useState } from "react";
 import { smoothly } from "./motion";
 
-const key = "idp.theme";
-/** Paper or black, for all pages together. index.html reads the same key before anything is drawn. */
+/** Only what somebody has chosen is kept. index.html reads the same key before anything is drawn. */
+export const key = "idp.chosen-theme";
+/** White with navy, or black for whoever prefers it, for all pages together. */
 export function useTheme() {
   const [theme, setTheme] = useState(
     () => localStorage.getItem(key) || "light",
   );
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem(key, theme);
+    // On a phone, the browser around the page takes the same color.
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "dark" ? "#000000" : "#004474");
   }, [theme]);
   return [
     theme,
-    () =>
-      smoothly("theme", () =>
-        setTheme((now) => (now === "dark" ? "light" : "dark")),
-      ),
+    () => {
+      const next = theme === "dark" ? "light" : "dark";
+      localStorage.setItem(key, next);
+      smoothly("theme", () => setTheme(next));
+    },
   ] as const;
 }
