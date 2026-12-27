@@ -2418,3 +2418,17 @@ The demo knew every step of the platform except the newest one. The switch for e
 **Who asks for the release?** The platform, with the rules of the real program. It looks once a minute and only when nothing else is to do, takes the newest commit and gives each one try. After a version that is not healthy it goes back, and a person who went back by hand is not overruled. All of this is worked out from the pushes and the clock, so no timer has to run for it.
 
 **What was found on the way?** Visitors who push, release, stop and switch in random order were played against the demo, 300 of them with 70 actions each. After every action, nothing that had been shown before was allowed to change. This found an old mistake: with three services waiting, the log of the last one named the service directly before it, not the one that was at work. A small version of this check now runs with the other tests. And an address without a hyphen did not fit on a phone.
+
+## Open the repository to everybody
+
+Date: December 26, 2026, America/New_York.
+
+The platform was built for others to use, but only its owner could read it. Now everybody can.
+
+**What could go wrong?** A public repository shows everything that was ever in it: deleted files, old branches, comments, and the logs and saved results of every run. A clean folder says nothing about that. So all of it was searched before: 5,605 versions of files in 753 commits, 55 issues and pull requests, 152 pictures, the logs of 470 runs, and 165 saved results with the archives inside them. A known scanner and patterns of our own looked for secrets, and everything was compared with the real private values of this installation. No secret was found.
+
+**Can a stranger reach AWS through it?** Outside of a release, no role in the account accepts GitHub. The one that a release opens [accepts only runs on `main`](../infra/publisher-identity/main.tf) of this repository. A copy or a pull request has another identity. Checks of pull requests from outside start only after the maintainer has agreed, and the repository holds no secrets that they could read.
+
+**What watches over it now?** GitHub stops a push that contains a known kind of key, and warns about packages with known vulnerabilities. The history of `main` can neither be overwritten nor deleted. [Security problems can be reported privately](../SECURITY.md).
+
+**What else changes?** The site links to the code again, the demo has its page with the guides, and the closed sign-in no longer calls the repository private. GitHub's standard machines are free for public repositories, so a complete check does not have to wait for the next month.
