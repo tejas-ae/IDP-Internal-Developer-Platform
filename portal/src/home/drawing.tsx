@@ -122,24 +122,36 @@ export function Label({
 const columns = [1, 2, 3, 4, 5, 6, 7, 8];
 const rows = ["A", "B", "C", "D"];
 
-/** The border of a technical drawing, with its grid and the title block. */
+/**
+ * The border of a technical drawing, with its grid and the title block. Two drawings on one page need arrow
+ * tips of their own, because each has its own ink.
+ */
 export function Frame({
   no,
   title,
+  w = 960,
+  h = 600,
+  tip = "tip",
   children,
 }: {
   no: string;
   title: string;
+  w?: number;
+  h?: number;
+  tip?: string;
   children: ReactNode;
 }) {
+  const [column, row] = [(w - 56) / 8, (h - 56) / 4];
+  // The title block keeps its size and stays in the lower right corner.
+  const [r, b] = [w - 960, h - 600];
   return (
     <>
       <defs>
-        {["tip", "tip-on"].map((id) => (
+        {["tip", "tip-on"].map((ink) => (
           <marker
-            key={id}
-            id={id}
-            className={id}
+            key={ink}
+            id={ink.replace("tip", tip)}
+            className={ink}
             viewBox="0 0 8 8"
             refX="7"
             refY="4"
@@ -153,17 +165,19 @@ export function Frame({
         ))}
       </defs>
       <g className="frame">
-        <rect className="outer" x="8" y="8" width="944" height="584" />
-        <rect className="inner" x="28" y="28" width="904" height="544" />
+        <rect className="outer" x="8" y="8" width={w - 16} height={h - 16} />
+        <rect className="inner" x="28" y="28" width={w - 56} height={h - 56} />
         {columns.map((c, i) => (
           <g key={c}>
             {i > 0 && (
-              <path d={`M${28 + i * 113} 8 V28 M${28 + i * 113} 572 V592`} />
+              <path
+                d={`M${28 + i * column} 8 V28 M${28 + i * column} ${h - 28} V${h - 8}`}
+              />
             )}
-            <text x={84.5 + i * 113} y="22" textAnchor="middle">
+            <text x={28 + (i + 0.5) * column} y="22" textAnchor="middle">
               {c}
             </text>
-            <text x={84.5 + i * 113} y="586" textAnchor="middle">
+            <text x={28 + (i + 0.5) * column} y={h - 14} textAnchor="middle">
               {c}
             </text>
           </g>
@@ -171,51 +185,55 @@ export function Frame({
         {rows.map((r, i) => (
           <g key={r}>
             {i > 0 && (
-              <path d={`M8 ${28 + i * 136} H28 M932 ${28 + i * 136} H952`} />
+              <path
+                d={`M8 ${28 + i * row} H28 M${w - 28} ${28 + i * row} H${w - 8}`}
+              />
             )}
-            <text x="18" y={100 + i * 136} textAnchor="middle">
+            <text x="18" y={32 + (i + 0.5) * row} textAnchor="middle">
               {r}
             </text>
-            <text x="942" y={100 + i * 136} textAnchor="middle">
+            <text x={w - 18} y={32 + (i + 0.5) * row} textAnchor="middle">
               {r}
             </text>
           </g>
         ))}
-        <path d="M28 526 H932 M150 526 V572 M446 526 V572 M610 526 V572 M812 526 V572 M446 549 H812" />
-        <text className="mark" x="89" y="555" textAnchor="middle">
+        <path
+          d={`M28 ${526 + b} H${932 + r} M150 ${526 + b} v46 M${446 + r} ${526 + b} v46 m164 -46 v46 m202 -46 v46 M${446 + r} ${549 + b} h366`}
+        />
+        <text className="mark" x="89" y={555 + b} textAnchor="middle">
           IDP
         </text>
-        <text className="key" x="162" y="540">
+        <text className="key" x="162" y={540 + b}>
           THIS DRAWING SHOWS THE DESIGN,
         </text>
-        <text className="key" x="162" y="554">
+        <text className="key" x="162" y={554 + b}>
           NOT THE CURRENT STATE OF AN INSTALLATION.
         </text>
-        <text className="key" x="454" y="541">
+        <text className="key" x={454 + r} y={541 + b}>
           DRAWN BY
         </text>
-        <text className="value" x="602" y="541" textAnchor="end">
+        <text className="value" x={602 + r} y={541 + b} textAnchor="end">
           {maker.name.toUpperCase()}
         </text>
-        <text className="key" x="454" y="564">
+        <text className="key" x={454 + r} y={564 + b}>
           LICENSE
         </text>
-        <text className="value" x="602" y="564" textAnchor="end">
+        <text className="value" x={602 + r} y={564 + b} textAnchor="end">
           APACHE
         </text>
-        <text className="key" x="618" y="541">
+        <text className="key" x={618 + r} y={541 + b}>
           PROJECT
         </text>
-        <text className="value" x="804" y="541" textAnchor="end">
+        <text className="value" x={804 + r} y={541 + b} textAnchor="end">
           DEVELOPER PLATFORM
         </text>
-        <text className="key" x="618" y="564">
+        <text className="key" x={618 + r} y={564 + b}>
           TITLE
         </text>
-        <text className="value" x="804" y="564" textAnchor="end">
+        <text className="value" x={804 + r} y={564 + b} textAnchor="end">
           {title}
         </text>
-        <text className="number" x="872" y="556" textAnchor="middle">
+        <text className="number" x={872 + r} y={556 + b} textAnchor="middle">
           {no}
         </text>
       </g>

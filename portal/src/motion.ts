@@ -26,6 +26,30 @@ export function useSeen<T extends Element>(share = 0.2) {
   return [ref, seen] as const;
 }
 
+/** Whether something is on the screen right now, and whether it ever was. What nobody sees can rest. */
+export function useOnScreen<T extends Element>(share = 0) {
+  const ref = useRef<T>(null);
+  const [visible, setVisible] = useState(false);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!ref.current || typeof IntersectionObserver !== "function") {
+      setVisible(true);
+      setSeen(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setVisible(entry.isIntersecting);
+        if (entry.intersectionRatio >= share) setSeen(true);
+      },
+      { threshold: [0, share] },
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [share]);
+  return [ref, visible, seen] as const;
+}
+
 /**
  * Let the whole page glide from one state to the next. style.css says how for each occasion: another page of
  * the portal, another door of the site, or another theme. A browser that cannot do this just shows the next

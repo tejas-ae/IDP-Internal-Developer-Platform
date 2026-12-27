@@ -1,5 +1,6 @@
 import { Pause, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useOnScreen } from "../motion";
 import { Frame } from "./drawing";
 import { Swap } from "../ui";
 import { sheets } from "./sheets";
@@ -14,18 +15,9 @@ export function Studio() {
   const [sheet, setSheet] = useState(0);
   const [step, setStep] = useState(1);
   const [playing, setPlaying] = useState(() => !still());
-  const [visible, setVisible] = useState(true);
-  const window_ = useRef<HTMLDivElement>(null);
+  const [frame, visible] = useOnScreen<HTMLDivElement>();
   const { no, tab, title, summary, steps, draw } = sheets[sheet];
 
-  useEffect(() => {
-    if (!window_.current || typeof IntersectionObserver !== "function") return;
-    const observer = new IntersectionObserver(([entry]) =>
-      setVisible(entry.isIntersecting),
-    );
-    observer.observe(window_.current);
-    return () => observer.disconnect();
-  }, []);
   useEffect(() => {
     if (!playing || !visible) return;
     const next = setTimeout(() => {
@@ -45,7 +37,7 @@ export function Studio() {
   return (
     <div
       className={"studio" + (playing ? " playing" : "")}
-      ref={window_}
+      ref={frame}
       id="drawings"
     >
       <div className="studio-bar">
