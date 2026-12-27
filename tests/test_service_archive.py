@@ -27,8 +27,12 @@ def put(client, headers, services, archived=True):
 
 
 def listed(client, headers, archived=False):
-    query = "&archived=true" if archived else ""
-    rows = client.get("/v1/services?limit=100" + query, headers=headers).json()
+    """The whole list. The tests share one catalog, so nobody knows how long it is."""
+    rows, query = [], {"limit": 100} | ({"archived": True} if archived else {})
+    while len(
+        page := client.get("/v1/services", params=query | {"offset": len(rows)}, headers=headers).json()
+    ):
+        rows += page
     return {row["id"]: row for row in rows}
 
 
@@ -70,6 +74,16 @@ def test_what_is_gone_leaves_the_list_and_comes_back(client, headers, deleted, c
     assert listed(client, headers)[deleted] == before[deleted]
     assert cancelled in listed(client, headers, archived=True)
     assert put(client, headers, [deleted], archived=False).json()["moved"] == 0
+
+
+def test_a_page_of_the_list_has_no_holes(client, headers, deleted, cancelled):
+    # They are left out before the API counts. Otherwise a page could look empty with new services behind it.
+    before = list(listed(client, headers))
+    assert before[-2:] == [deleted, cancelled]
+    put(client, headers, [deleted])
+    left = [one for one in before if one != deleted]
+    last = client.get("/v1/services", params={"limit": 2, "offset": len(left) - 2}, headers=headers)
+    assert [row["id"] for row in last.json()] == left[-2:]
 
 
 def test_nothing_about_it_is_erased(client, headers, deleted, owner):  # noqa: F811
