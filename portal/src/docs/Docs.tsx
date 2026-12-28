@@ -14,7 +14,7 @@ import "./docs.css";
 /** One moment of a drawing, small and without its names. */
 function Sketch({ of: [scene, step] }: { of: Page["sketch"] }) {
   return (
-    <span className="plan ready sketch" aria-hidden="true">
+    <span className="plan ready drawn sketch" aria-hidden="true">
       <span className="blueprint">
         <svg viewBox={`40 44 ${SHEET.w - 80} ${SHEET.h - 124}`}>
           <Picture scene={scenes[scene]} turn={1} step={step} refusal={null} />

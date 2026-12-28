@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { guides } from "virtual:guides";
 import { anotherDoor, entrance } from "../entry";
+import styles from "../plan/plan.css?raw";
 import { scenes } from "../plan/scenes";
 import { repository } from "../repository";
 import Docs from "./Docs";
@@ -120,6 +121,18 @@ describe.each(pages)("The page $title", (page) => {
 });
 
 describe("The overview", () => {
+  it("shows its small drawings finished, also to somebody who sees things move", () => {
+    // A drawing hides what it has not drawn yet. Nothing ever draws the small ones, so they begin at the end.
+    const waits = [...styles.matchAll(/\.plan[.\w]*:not\(\.([\w-]+)\)/g)];
+    expect(new Set(waits.map(([, state]) => state))).toEqual(
+      new Set(["drawn", "ready"]),
+    );
+    const page = renderToStaticMarkup(<Docs page={null} />);
+    const small = [...page.matchAll(/class="([^"]*\bsketch\b[^"]*)"/g)];
+    expect(small).toHaveLength(pages.length);
+    for (const [, looks] of small)
+      for (const [, state] of waits) expect(looks.split(" ")).toContain(state);
+  });
   it("leads to every page, on the site and on GitHub", async () => {
     const html = renderToStaticMarkup(<Docs page={null} />);
     for (const page of pages) {
