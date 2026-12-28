@@ -3,9 +3,9 @@ name: Verify developer portal
 on:
   push:
     branches: [main]
-    paths: ['portal/**', 'templates/*/template.json', '.github/workflows/portal.yml']
+    paths: ['portal/**', 'docs/**', 'templates/*/template.json', '.github/workflows/portal.yml']
   pull_request:
-    paths: ['portal/**', 'templates/*/template.json', '.github/workflows/portal.yml']
+    paths: ['portal/**', 'docs/**', 'templates/*/template.json', '.github/workflows/portal.yml']
   workflow_dispatch:
 
 permissions:
