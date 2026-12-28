@@ -11,6 +11,7 @@ import { maker } from "../titles";
 import { Timeline, Trace } from "./charts";
 import { StepMark } from "../StepMark";
 import { agents } from "../plan/agents";
+import { Layers } from "../plan/Layers";
 import { Plan } from "../plan/Plan";
 import { Line } from "./Line";
 import { DemoDoor, LoginDoor, SiteFooter, SiteHeader } from "./Site";
@@ -121,6 +122,19 @@ export default function Home() {
             <Line minutes={minutes} />
           </div>
         </div>
+
+        <Section
+          id="overview"
+          label="Overview"
+          title={
+            <>
+              The platform, <em>taken apart.</em>
+            </>
+          }
+          tone="cover"
+        >
+          <Layers />
+        </Section>
 
         <Section
           id="architecture"

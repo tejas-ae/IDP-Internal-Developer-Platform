@@ -155,6 +155,10 @@
 .home main > section {
   counter-increment: part;
 }
+/* The sheet that shows everything lies on top of the set and has the number 0. */
+.home main > .cover {
+  counter-increment: none;
+}
 .home main > section .wide > .number {
   padding-top: 15px;
   border-top: 1px solid var(--ink);
