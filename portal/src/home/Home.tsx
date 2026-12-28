@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
+import { docsPath } from "../docs/pages";
 import { demoPath, loginPath } from "../entry";
 import { answered, costs, created, owned, released, removed } from "../facts";
 import { useSeen } from "../motion";
@@ -9,7 +10,8 @@ import { isPublic, repository } from "../repository";
 import { maker } from "../titles";
 import { Timeline, Trace } from "./charts";
 import { StepMark } from "../StepMark";
-import { AgentPlan } from "./AgentPlan";
+import { agents } from "../plan/agents";
+import { Plan } from "../plan/Plan";
 import { Line } from "./Line";
 import { DemoDoor, LoginDoor, SiteFooter, SiteHeader } from "./Site";
 import { Studio } from "./Studio";
@@ -204,7 +206,10 @@ export default function Home() {
             </>
           }
         >
-          <AgentPlan />
+          <Plan
+            scene={agents}
+            more={{ text: "Connect your own agent", to: "/docs/agents/" }}
+          />
         </Section>
 
         <Section
@@ -376,6 +381,9 @@ export default function Home() {
                 <div className="actions">
                   <a className="action" href={demoPath}>
                     Start the demo <ArrowRight size={17} />
+                  </a>
+                  <a className="action quiet" href={docsPath}>
+                    Read the docs
                   </a>
                   <a className="action quiet" href={loginPath}>
                     Sign in

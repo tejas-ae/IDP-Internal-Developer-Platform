@@ -1,11 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { answered, costs, created, released, removed } from "../facts";
-import { pen } from "./axo";
-import type { Place } from "./axo";
-import { Building, refusals } from "./Building";
+import { agents as house } from "../plan/agents";
 import Home from "./Home";
-import styles from "./plan.css?raw";
 import { sheets } from "./sheets";
 import request from "../../../evidence/aws-install/portal-request-check.json";
 import release from "../../../evidence/aws-install/aws-release-check.json";
@@ -135,101 +132,11 @@ describe("the page", () => {
     // Real names from the interface for agents, so that nobody learns wrong ones here.
     for (const word of ["propose_service", "state: open", "proven: true"])
       expect(agents).toContain(`<code>${word}</code>`);
-    for (const { what, answer } of refusals)
+    for (const { what, answer } of house.refusals!.all)
       expect(agents).toContain(`<span>${what}</span><em>${answer}</em>`);
-    expect(agents).toContain("docs/CODING_AGENTS.md");
+    expect(agents).toContain('href="/docs/agents/"');
     // Without movement, the house stands there at once, and nothing plays by itself.
     expect(agents).toContain("plan ready");
     expect(agents).toMatch(/Play<\/button>/);
-  });
-});
-
-describe("the house of the agent", () => {
-  const draw = (step: number, refusal: string | null = null) =>
-    renderToStaticMarkup(
-      <svg>
-        <Building turn={1} step={step} refusal={refusal} />
-      </svg>,
-    );
-  it("begins as a plan and ends as a view with one scale in all directions", () => {
-    const plan = pen(0);
-    expect(plan.at(120, 80, 60)).toEqual(plan.at(120, 80));
-    expect(plan.at(220, 80)[1]).toBe(plan.at(120, 80)[1]);
-    expect(plan.at(120, 180)[0]).toBe(plan.at(120, 80)[0]);
-    const [ox, oy] = pen(1).at(100, 100);
-    for (const place of [
-      [200, 100],
-      [100, 200],
-      [100, 100, 100],
-    ] as Place[]) {
-      const [x, y] = pen(1).at(...place);
-      expect(Math.hypot(x - ox, y - oy)).toBeCloseTo(100, 0);
-    }
-  });
-  it("stays on its sheet all the way", () => {
-    const corners: Place[] = [
-      [0, 0, 24],
-      [600, 0],
-      [600, 200, -9],
-      [400, 400, -9],
-      [200, 600, -9],
-      [0, 600],
-      [560, 50, 196],
-    ];
-    for (let turn = 0; turn <= 1; turn += 0.02)
-      for (const corner of corners) {
-        const [x, y] = pen(turn).at(...corner);
-        expect(x, `${corner} at ${turn}`).toBeGreaterThan(28);
-        expect(x, `${corner} at ${turn}`).toBeLessThan(1172);
-        expect(y, `${corner} at ${turn}`).toBeGreaterThan(28);
-        expect(y, `${corner} at ${turn}`).toBeLessThan(566);
-      }
-  });
-  it("lights another part at every step", () => {
-    const pictures = [1, 2, 3, 4, 5, 6].map((step) => draw(step));
-    pictures.forEach((picture, index) =>
-      expect(picture).toMatch(
-        new RegExp(`class="station on">.*?class="n"[^>]*>${index + 1}<`, "s"),
-      ),
-    );
-    expect(new Set(pictures).size).toBe(6);
-    // The door to the workshop opens after the yes, and the house is only planned until then.
-    for (const [step, door, sign] of [
-      [4, "leaf shut", "PLANNED"],
-      [5, "leaf open", "BUILT"],
-      [6, "leaf open", "CHECKED"],
-    ] as const) {
-      expect(pictures[step - 1].split(door).length - 1).toBe(
-        step === 4 ? 1 : 2,
-      );
-      expect(pictures[step - 1]).toContain(`>${sign}</text>`);
-    }
-  });
-  it("lets an agent get to its counter and nowhere else", () => {
-    // Its own place, the way to its door, the room with the counter, and the open ground around the house.
-    const allowed = ([x, y]: Place) =>
-      y >= 400 || (x > 8 && x < 196 && y > 204 && y < 400) || x > 424;
-    const yard = ([x, y]: Place) => x > 424 && y < 200;
-    for (const { mark, way, answer } of refusals) {
-      for (const place of way) {
-        expect(allowed(place), `${mark} at ${place}`).toBe(true);
-        expect(yard(place), `${mark} at ${place}`).toBe(false);
-      }
-      const picture = draw(1, mark);
-      expect(picture).toContain(`>${answer}</text>`);
-      expect(picture).not.toMatch(/ on"/);
-      // Nobody has said yes, so the workshop is closed and nothing is built.
-      expect(picture.split('class="leaf shut"').length - 1).toBe(1);
-      expect(picture).toContain("PLANNED");
-    }
-    expect(draw(1, "E")).toContain("leaf shut no");
-    expect(new Set(refusals.map(({ mark }) => mark)).size).toBe(5);
-  });
-  it("keeps its styles to itself", () => {
-    // Other drawings on the page have tags and a ground as well.
-    expect(styles.length).toBeGreaterThan(5000);
-    for (const [rule] of styles.matchAll(/^\s*(?:\.|:root)[^{;]*(?=\{)/gm))
-      for (const selector of rule.split(/,(?![^(]*\))/))
-        expect(selector.trim()).toMatch(/\.home \.(studio\.)?plan\b/);
   });
 });

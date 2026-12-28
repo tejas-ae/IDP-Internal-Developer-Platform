@@ -1,7 +1,8 @@
 import { ArrowRight, Moon, Sun } from "lucide-react";
 import type { ReactNode } from "react";
 import { demoPath, loginPath } from "../entry";
-import { guide, isPublic, repository } from "../repository";
+import { docsPath } from "../docs/pages";
+import { isPublic, repository } from "../repository";
 import { maker } from "../titles";
 import "../marks.css";
 import "./home.css";
@@ -21,7 +22,7 @@ export function SiteHeader({
   theme,
   onTheme,
 }: {
-  page: "home" | "login";
+  page: "home" | "login" | "docs";
   theme: string;
   onTheme: () => void;
 }) {
@@ -37,7 +38,17 @@ export function SiteHeader({
           <a href={home + "#recovery"}>Recovery</a>
           <a href={home + "#removal"}>Deleting</a>
           <a href={home + "#ownership"}>What you need</a>
+          <a
+            href={docsPath}
+            aria-current={page === "docs" ? "true" : undefined}
+          >
+            Docs
+          </a>
         </nav>
+        {/* Where there is no room for the menu, this one way stays. */}
+        <a className="docs-door" href={docsPath}>
+          Docs
+        </a>
         <button
           className="theme"
           aria-label={
@@ -72,14 +83,11 @@ export function SiteFooter({ children }: { children?: ReactNode }) {
         <nav aria-label="More">
           <a href={demoPath}>Demo</a>
           <a href={loginPath}>Sign in</a>
-          {isPublic && (
-            <>
-              <a href={guide("docs/AWS_INSTALL.md")}>Install guide</a>
-              <a href={guide("docs/ARCHITECTURE.md")}>Architecture</a>
-              <a href={guide("docs/EVIDENCE.md")}>Evidence</a>
-              <a href={repository}>Source</a>
-            </>
-          )}
+          <a href={docsPath}>Documentation</a>
+          <a href={docsPath + "install/"}>Install guide</a>
+          <a href={docsPath + "how-it-works/"}>Architecture</a>
+          <a href={docsPath + "measured/"}>Evidence</a>
+          {isPublic && <a href={repository}>Source</a>}
         </nav>
         <p className="maker">
           Built by <a href={maker.link}>{maker.name}</a>

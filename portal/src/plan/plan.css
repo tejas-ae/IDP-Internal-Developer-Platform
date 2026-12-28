@@ -42,8 +42,36 @@
   --near: #0e2b45;
   --far: #04111e;
 }
+/*
+ * The sheet fills the room that it gets. Where that would make the lettering too small, the eye follows the
+ * story from place to place instead.
+ */
+.home .plan .blueprint {
+  container-type: size;
+  aspect-ratio: 1200 / 640;
+  min-height: 350px;
+}
 .home .plan .drawing {
+  --w: max(100cqw, 1040px);
+  --h: calc(var(--w) * 640 / 1200);
+  width: var(--w);
   min-width: 0;
+  height: var(--h);
+  transform-origin: 0 0;
+  transform: translate(
+    clamp(100cqw - var(--w), 50cqw - var(--x) * var(--w), 0px),
+    clamp(100cqh - var(--h), 50cqh - var(--y) * var(--h), 0px)
+  );
+}
+/* It begins with the whole plan and comes closer when the walls stand. */
+@container (max-width: 1039px) {
+  .home .plan:not(.ready) .drawing {
+    transform: translate(
+        calc(50cqw - 0.38 * var(--w)),
+        calc(50cqh - 0.36 * var(--h))
+      )
+      scale(0.76);
+  }
 }
 
 /* Every solid has three faces. The cut through a wall is the brightest one, so the plan stays readable. */
@@ -92,7 +120,7 @@
 .home .plan .building .station.on .pole {
   stroke: var(--lit);
 }
-.home .plan .building .on:is(.desk, .machine, .storey) .top,
+.home .plan .building .on:is(.desk, .machine, .rising) .top,
 .home .plan .building .on .desk .top {
   fill: color-mix(in srgb, var(--paper) 62%, #fff);
 }
@@ -107,7 +135,7 @@
   fill: var(--ink);
   font-weight: 540;
 }
-.home .plan .ground text {
+.home .plan .building text.ground {
   fill: var(--ink-3);
   font-size: 13px;
   letter-spacing: 0.14em;
@@ -142,6 +170,51 @@
   fill: #fff;
 }
 
+.home .plan .building .group.on .left,
+.home .plan .building .group.on .right,
+.home .plan .building .group.on .top,
+.home .plan .building .on .panel {
+  stroke: var(--lit);
+}
+.home .plan .group.on .block .top,
+.home .plan .house.on .block .top,
+.home .plan .block.round.on .top {
+  fill: color-mix(in srgb, var(--paper) 62%, #fff);
+}
+.home .plan .building .panel {
+  fill: rgb(0 20 40 / 0.35);
+}
+.home .plan .file .left {
+  fill: color-mix(in srgb, var(--paper) 40%, #fff);
+}
+.home .plan .building .bright {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.home .plan .building .bad {
+  fill: var(--stop);
+}
+.home .plan .key circle {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+}
+.home .plan .building .key path {
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+}
+.home .plan .key.on circle {
+  stroke: var(--lit);
+}
+.home .plan .barrier.down > path {
+  stroke: var(--stop);
+  stroke-width: 2.4;
+}
+.home .plan .barrier.up > path {
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+
 /* The ways through the house */
 .home .plan .building .way {
   stroke: var(--ink-3);
@@ -173,14 +246,18 @@
   fill: var(--lit);
 }
 
-/* A storey comes down from the crane when it is its turn. */
-.home .plan .storey {
+/* What is built comes down from above when it is its turn. What goes sinks away. */
+.home .plan .rising {
   opacity: 0;
   transform: translateY(-46px);
 }
-.home .plan .storey.built {
+.home .plan .rising.built {
   opacity: 1;
   transform: none;
+}
+.home .plan .leaving.left-behind {
+  opacity: 0;
+  transform: translateY(26px);
 }
 /* Names on poles, and the marks of what is closed */
 .home .plan .notes {
@@ -240,7 +317,7 @@
   fill: #fff;
   stroke: var(--paper);
 }
-.home .plan .paper-sheet .text {
+.home .plan .traveller .text {
   stroke: #6d93b0;
 }
 .home .plan .building .yes {
@@ -251,7 +328,7 @@
 /* Below the drawing: the stations in words, and what stays closed. */
 .home .plan .stations {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(var(--columns, 6), 1fr);
 }
 .home .plan .stations li {
   padding: 18px 16px 24px;
@@ -316,7 +393,12 @@
   text-decoration: underline;
   text-underline-offset: 5px;
 }
-.home .plan .refusals h3 {
+.home .plan .refusals :is(h2, h3) {
+  max-width: none;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
   padding: 18px 14px 6px 16px;
 }
 .home .plan .refusals p {
@@ -326,7 +408,7 @@
 .home .plan .refusals ul {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(var(--closed, 5), 1fr);
 }
 .home .plan .refusals button {
   display: grid;
@@ -365,24 +447,20 @@
   .home .plan .notes {
     transition: opacity 0.7s var(--ease);
   }
-  .home .plan .storey {
+  .home .plan .rising {
     transition:
       opacity 0.25s var(--ease),
       transform 0s 0.3s;
   }
-  .home .plan .storey.built {
+  .home .plan .rising.built {
     transition:
-      opacity 0.35s var(--ease),
-      transform 0.8s var(--ease);
+      opacity 0.35s var(--ease) var(--late, 0s),
+      transform 0.8s var(--ease) var(--late, 0s);
   }
-  .home .plan .storey.built.s0 {
-    transition-delay: 1.9s;
-  }
-  .home .plan .storey.built.s1 {
-    transition-delay: 2.4s;
-  }
-  .home .plan .storey.built.s2 {
-    transition-delay: 2.9s;
+  .home .plan .leaving {
+    transition:
+      opacity 0.5s var(--ease) var(--late, 0s),
+      transform 0.8s var(--ease) var(--late, 0s);
   }
   .home .plan.playing .way.on {
     animation: walk 0.9s linear infinite;
@@ -441,41 +519,11 @@
 }
 
 /* Where the whole sheet would be too small to read, the eye follows the story from room to room. */
-@media (max-width: 1160px) {
+@media (max-width: 1040px) {
   /* Hidden would make a frame of its own, in which the drawing could not stay where it is. */
   .home .studio.plan {
     overflow: clip;
   }
-  .home .plan .blueprint {
-    --w: 1080px;
-    --h: calc(var(--w) * 640 / 1200);
-    --frame: clamp(350px, 60vw, 576px);
-    container-type: inline-size;
-    height: var(--frame);
-  }
-  .home .plan .drawing {
-    width: var(--w);
-    height: var(--h);
-    transform-origin: 0 0;
-    transform: translate(
-      clamp(100cqw - var(--w), 50cqw - var(--x) * var(--w), 0px),
-      clamp(
-        var(--frame) - var(--h),
-        var(--frame) / 2 - var(--y) * var(--h),
-        0px
-      )
-    );
-  }
-  /* It starts with the whole plan and comes closer when the walls stand. */
-  .home .plan:not(.ready) .drawing {
-    transform: translate(
-        calc(50cqw - 0.38 * var(--w)),
-        calc(var(--frame) / 2 - 0.36 * var(--h))
-      )
-      scale(0.76);
-  }
-}
-@media (max-width: 1040px) {
   .home .plan .stations {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -516,9 +564,11 @@
     grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
   }
 }
-@media (max-width: 1160px) and (prefers-reduced-motion: no-preference) {
-  .home .plan .drawing {
-    transition: transform 1.2s var(--ease);
+@media (prefers-reduced-motion: no-preference) {
+  @container (max-width: 1039px) {
+    .home .plan .drawing {
+      transition: transform 1.2s var(--ease);
+    }
   }
 }
 @media (max-width: 1040px) and (prefers-reduced-motion: no-preference) {

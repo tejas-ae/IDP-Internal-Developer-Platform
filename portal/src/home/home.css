@@ -56,8 +56,13 @@
   color: var(--ink-2);
   transition: color var(--quick) var(--ease);
 }
-.home > header nav a:hover {
+.home > header nav a:is(:hover, [aria-current]) {
   color: var(--ink);
+}
+.home .docs-door {
+  display: none;
+  margin-left: auto;
+  font-size: 0.875rem;
 }
 .home .theme {
   width: 36px;
@@ -1021,6 +1026,12 @@
   .home > header nav {
     display: none;
   }
+  .home .docs-door {
+    display: block;
+  }
+  .home .docs-door + .theme {
+    margin-left: 0;
+  }
   .home .studio-body,
   .home .panels,
   .home .try {
@@ -1076,7 +1087,16 @@
     display: none;
   }
   .home > header .wide {
-    gap: 12px;
+    gap: 8px;
+  }
+  .home > header .brand {
+    margin-right: 0;
+  }
+  .home > header .entrances {
+    gap: 0;
+  }
+  .home > header .action {
+    padding: 0 12px;
   }
   .home :is(.pair, .owners, .terms) {
     grid-template-columns: minmax(0, 1fr);
