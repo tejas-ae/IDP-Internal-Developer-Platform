@@ -41,3 +41,5 @@ Every number is from a single run on AWS in December 2026, taken from the clock 
 | Of that, the network and the cluster | 17 min | The same |
 
 What nobody has measured yet: how long a person is busy with it, and how it behaves with many teams at once.
+
+The reports of everything that was tried, also of what failed, are [listed by topic](../evidence/README.md).
