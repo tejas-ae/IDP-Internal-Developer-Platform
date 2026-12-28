@@ -33,7 +33,7 @@ These are single local samples. Dispatcher verification uses a two-second lease;
 Workflow: `service-5b782ca4-4f6a-43c1-8f37-e8dc69d0299f-generation-1`.
 Run: `01a13969-77e1-7acd-97bd-9d5cb9fe7983`.
 Operation: `15a1ef9d-5424-4259-a33f-e0c68921b52a`.
-Screenshots remain pending. [Capture instructions](../../docs/EVIDENCE.md) give the checkpoint, screen, and destination for CLI acceptance, waiting state, workflow recovery, and current health. Capture those views during a documented run and review them before publication.
+Screenshots remain pending. [Capture instructions](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/EVIDENCE.md) give the checkpoint, screen, and destination for CLI acceptance, waiting state, workflow recovery, and current health. Capture those views during a documented run and review them before publication.
 
 ## Cleanup and limits
 

@@ -11,7 +11,7 @@ Source `b5600d0d860cbfa6bdec2359b136b8e2d31aa7d3`, fixture `5e65b88521dc`, passe
 
 Release service `6e360c97-0adb-4480-8fec-141b61935168`, operation `b6fac7ff-0c9a-4aa8-90be-60e3a4d1f435`. Delete service `20756115-4870-4cf2-a3d2-3edd176296eb`, operation `b7f27fff-0ba2-4fb7-a96e-61d844b19098`. Original UTC bounds and full input checksums remain in the report. The requested source is synthetic; a valid-looking full commit does not establish trusted build admission.
 
-Release CLI response 0.184258s, delete CLI response 0.191905s and API stop/restart through replayed acceptance 0.684310s are single local request samples. [Exact boundaries](../../docs/MEASUREMENTS.md#later-service-request-samples) exclude any deployment/removal speed or availability claim. Human effort, a comparable manual baseline and actual bills are unknown.
+Release CLI response 0.184258s, delete CLI response 0.191905s and API stop/restart through replayed acceptance 0.684310s are single local request samples. [Exact boundaries](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/MEASUREMENTS.md#later-service-request-samples) exclude any deployment/removal speed or availability claim. Human effort, a comparable manual baseline and actual bills are unknown.
 
 The migration's 134,912-byte exported-snapshot archive and verified listing remain private. Migration/readback is 0.068560s, excluding archive creation/listing. Original columns are compared separately from new `dispatch_state`. The retained outbox has zero existing rows; the new SQL `ready` default is independently checked directly. Archive listing is not restoration.
 

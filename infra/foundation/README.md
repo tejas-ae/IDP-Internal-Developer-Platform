@@ -32,7 +32,7 @@ Alert configuration and the legacy-active recipient are verified. Before apply, 
 - [Node role and separate CNI permissions](https://docs.aws.amazon.com/eks/latest/userguide/create-node-role.html)
 - [S3 gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
 - [ECR endpoint policy and S3 layer bucket](https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html)
-- [Project cost assumptions and operator steps](../../docs/AWS_SETUP.md)
+- [Project cost assumptions and operator steps](../../docs/AWS_INSTALL.md)
 
 ## Cluster access and compute
 

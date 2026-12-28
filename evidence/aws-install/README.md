@@ -68,4 +68,4 @@ From the accepted request to the verified result, the first service took 7 minut
 
 ## What this does not show
 
-Services run over plain HTTP and with one copy. One of them needed a repair during its creation, which has no report of its own. The [build log](../../docs/BUILD_LOG.md#delete-a-service-from-the-portal) describes it. One machine and single copies of each controller are not high availability. The disk check does not cover restoring a backup or losing a zone. Active human time was not measured.
+Services run over plain HTTP and with one copy. One of them needed a repair during its creation, which has no report of its own. The [build log](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/BUILD_LOG.md#delete-a-service-from-the-portal) describes it. One machine and single copies of each controller are not high availability. The disk check does not cover restoring a backup or losing a zone. Active human time was not measured.

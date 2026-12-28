@@ -17,4 +17,4 @@ Every folder here is one kind of service that a developer can request.
 
 `python-http` uses a digest-pinned Python runtime, standard-library HTTP handling, health checks, and a baked version endpoint. Its container runs as an unprivileged user. Local deployment enforces a read-only filesystem, dropped capabilities, no service-account token, resource limits, and readiness/liveness probes.
 
-The local HTTP tests and [real delivery check](../docs/LOCAL_DELIVERY.md) verify its identity contract and rollout behavior. The compact server is a demonstration service, not a production application framework.
+The local HTTP tests and [real delivery check](../docs/DEVELOPMENT.md) verify its identity contract and rollout behavior. The compact server is a demonstration service, not a production application framework.

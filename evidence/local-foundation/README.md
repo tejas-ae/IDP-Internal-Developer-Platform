@@ -14,6 +14,6 @@ The [environment check](environment-check.json) also passed in a new virtual env
 
 Runtime inspection established the named volume idp-local_catalog_data at /var/lib/postgresql/data. The probe record was removed after verification; the volume remains available for development.
 
-The [tool version record](../../docs/TOOL_VERSIONS.md) lists the selected versions. Each current report's input_commit identifies a committed snapshot matching its input checksums. Earlier records retain original checksums separately when report labels were normalized.
+The [tool version record](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/TOOL_VERSIONS.md) lists the selected versions. Each current report's input_commit identifies a committed snapshot matching its input checksums. Earlier records retain original checksums separately when report labels were normalized.
 
 Reviewed results belong here. Private configuration, credentials, virtual environments, and raw sensitive material remain outside Git.

@@ -18,4 +18,4 @@ These timings describe one local sample using an already-installed environment a
 
 The test helper models local provider forms and loopback cookie behavior. Browser rendering, manual learner execution, provider outage recovery with live cached keys, catalog restoration from backup, and cloud behavior are outside this run. Synthetic token tests include unavailable key fetching; cached keys can continue validating tokens until their cache expires.
 
-Reproduce with `make catalog-check` after [local catalog setup](../../docs/CATALOG_API.md). It briefly restarts the shared local PostgreSQL container. Raw output stays under `.local`; review the resulting report before publication.
+Reproduce with `make catalog-check` after [local catalog setup](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/CATALOG_API.md). It briefly restarts the shared local PostgreSQL container. Raw output stays under `.local`; review the resulting report before publication.

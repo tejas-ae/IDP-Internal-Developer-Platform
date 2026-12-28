@@ -6,6 +6,6 @@ The access document grants the selected state/lock operations and creation/read/
 
 The trust document permits EKS Pod Identity only with the exact cluster ARN, namespace and `terraform` service-account request tags. The operator must attach the boundary, attach the access policy, create the association and protect service-account/Job creation. Rendering these documents does none of those actions.
 
-Run the local contract cases with `terraform test` from this directory. The AWS experiment is documented in [runner permissions](../../../docs/RUNNER_PERMISSIONS.md). Its temporary extra identity grants target harmless fixtures so the real boundary can be tested. It is a permission probe, not an admitted Terraform execution path.
+Run the local contract cases with `terraform test` from this directory. The AWS experiment is documented in [runner permissions](../../../docs/ACCESS.md). Its temporary extra identity grants target harmless fixtures so the real boundary can be tested. It is a permission probe, not an admitted Terraform execution path.
 
 References: [Pod Identity trust conditions](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-role.html), [permissions-boundary evaluation](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html), [ECR action/resource conditions](https://docs.aws.amazon.com/service-authorization/latest/reference/list_ecr.html).

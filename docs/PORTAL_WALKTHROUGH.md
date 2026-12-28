@@ -5,9 +5,9 @@ This page says when, where and how the owner takes the final pictures. They foll
 ## Before you start
 
 - The portal API and the portal are running, and the AWS login is fresh.
-- The [watching program](SERVICE_REQUESTS.md#start-it) runs too, and for this round it may create databases by itself: `watch --kinds python-http own-app postgres-database`.
+- The [watching program](SERVICE_REQUESTS.md#start-the-program) runs too, and for this round it may create databases by itself: `watch --kinds python-http own-app postgres-database`.
 - Open `http://127.0.0.1:5173/login/` and sign in as `developer`. Pictures of the demo prove nothing about AWS, so take none of them for this story.
-- The door for agents is open, and your coding agent is [connected](CODING_AGENTS.md#connect-an-agent).
+- The door for agents is open, and your coding agent is [connected](CODING_AGENTS.md#connect-one).
 - Under **Services**, move what is left from earlier tests [to the archive](SERVICE_REQUESTS.md#keep-the-lists-short). Then the pictures show only this story.
 - Use a browser window of about 1440 by 900 points and the theme that the portal opens with, unless the list says otherwise.
 
@@ -69,4 +69,4 @@ Chapters and the transcript come from the finished recording, never from this pl
 
 ## Still open
 
-A session with VoiceOver, since automated rules cover only a part of accessibility. [How the portal looks, and why](PORTAL_DESIGN.md#checks)
+A session with VoiceOver, since automated rules cover only a part of accessibility.
