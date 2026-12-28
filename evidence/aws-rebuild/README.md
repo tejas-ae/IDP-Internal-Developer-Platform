@@ -1,22 +1,36 @@
-# New-account foundation evidence
+# Everything once more, in a second AWS account
 
-The [verification receipt](verification.json) records actual new-account bootstrap storage, a 50-create initial EKS foundation apply, four exact system network policies and a separate two-create CoreDNS/EBS activation. Independent AWS and Kubernetes reads confirm one Ready private worker, all five pinned addons active and six system pods Ready. [Architecture and continuation boundaries](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/ACCOUNT_MIGRATION.md).
+November 2026. The question was whether the platform can be built again somewhere else. It can, up to the deletion. The account was taken down at the end of the month.
 
-The [price estimate](cost-estimate.json) uses current AWS Price List Query results for the complete intended one-node demo. It is not measured spending, a spending cap or a promise about the final bill.
+| What was tried | Result | Report |
+| --- | --- | --- |
+| Network and cluster | 50 new resources, one healthy machine, all six system Pods ready | [Report](verification.json) · [Prices](cost-estimate.json) |
+| Network rules and disk | 12 of 12 | [Check](runtime/verification.json) |
+| Argo CD, routing controller and catalog | Ready | [Check](delivery/verification.json) |
+| Create a service | 5 of 5, in 354 seconds from the request to the result | [Check](service-create/verification.json) |
+| Release its second version | 12 of 12, in 70 seconds. A worker was ended on purpose, and its replacement gave the result after 15.8 seconds | [Check](service-release/verification.json) |
+| Show both in the portal, only for reading | 43 of 43, directly and through the portal | [Direct](portal-connection/direct-http-check.json) · [Portal](portal-connection/proxy-http-check.json) |
+| Show their reports as well | 53 of 53, both ways | [Direct](report-cards/direct-http-check.json) · [Portal](report-cards/proxy-http-check.json) |
+| An inventory before the deletion, only reading | 20 of 20 | [Check](removal-preparation/verification.json) |
+| Look for parts that nobody uses | Nothing was deleted | [Report](retention/unused-resource-audit.json) |
 
-[Operator archives](operators/README.md) retain the exact helper bytes; the receipt includes Terraform source/plan hashes. Raw plans, state, identity responses, kubeconfig, account identifiers, addresses, private balances and notification recipients remain private.
+## Blocking the writers
 
-Policy presence is not pod-traffic enforcement. Addon/worker readiness is not persistent-volume recovery or application delivery. New service identities, publishing/GitOps, endpoint health and the unfinished writer/removal lifecycle still require their own actual proof. Historical old-account outcomes remain historical. No shared teardown is performed.
+Before a service is deleted, AWS has to refuse everybody who could write to it. The [way from October](../service-deletions/README.md) was repaired and tried again fifteen times between November 2 and 21, and it never got that far. Seven attempts ran into time limits of their own, most of them a minute or less. Others met a failed request, a missing folder or a wrong assumption. In none of them was a key handed out, and nothing of the service was deleted.
 
-[Actual workload runtime verification](runtime/README.md) now records the new-account DNS/traffic, encrypted-PVC Pod replacement and owned fixture-cleanup results separately from this initial foundation receipt. The later [service create](service-create/README.md), [release](service-release/README.md), [portal connection](portal-connection/README.md) and [direct reports](report-cards/README.md) establish their own bounded results. Writer/removal proof remains open.
+| Day | Attempts |
+| --- | --- |
+| November 2 and 3 | [1](writer-startup/live-window-execution.json) · [2](writer-startup/successor-window-result.json) · [3](writer-startup/fresh-source-window-result.json) |
+| November 5 to 11 | [4](writer-startup/combined-window-execution-result.json) · [5](writer-startup/successor-window-execution-result.json) · [6](writer-startup/prepared-startup-window-outcome.json) · [7](writer-startup/unstarted-helper-window-outcome.json) · [8](writer-startup/prepared-recovery-window-outcome.json) |
+| November 13 to 16 | [9](writer-startup/observed-window-cache-timeout-result.json) · [10](writer-startup/pending-helper-window-execution-result.json) · [11](writer-startup/pending-parent-window-execution-result.json) · [12](writer-startup/binding-helper-live-window-outcome.json) · [13](writer-startup/unsent-binding-window-live-outcome.json) |
+| November 18 and 21 | [14](writer-startup/retained-helper-fresh-observations.json) · [15](writer-startup/frozen-entry-observed-attempt.json) |
 
+What it taught: a check that needs three programs in three places at the same minute is too complicated. In the [way of today](../../docs/DELETING.md), one short job for each identity sends real requests, sees them work, and sees them refused after the block. It [worked in December](../aws-install/portal-deletion-check.json).
 
-The subsequent [native removal preparation](removal-preparation/README.md) passes twenty ownership/backup checks without changing intent or resources. Its SQL-only image passes eight offline checks; the [local first-gate proposal](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/RECREATED_WRITER_WINDOW.md) has seven isolated tests and actual read-only preflight, followed by one owner-approved [actual first-gate execution](removal-preparation/local-window-execution.json). Both the old-account approvals and this new one-use local approval are consumed; no writer proof or resource removal is established.
+## The folders
 
+`writer-startup`, `writer-selection` and `holder-publication` belong to these attempts. The folders called `operators` hold the programs that were used at that time. They are a record and not a tool, because they need private files of an account that is gone.
 
-The [maintained initial writer readers](writer-selection/README.md) now verify the same reserved action and original resources without creating recovery history. Full source verification passes 4,021 Python cases; actual resource/installation reads keep all twenty-five catalog table row sets unchanged. Current installation checks pass while missing historical service-account pin coverage remains explicit. The new holder image passes offline checks and is subsequently published under its separate approval below; live holder authentication/denial and removal remain unfinished.
+**What this does not show:** a deletion, HTTPS, and restoring a backup.
 
-
-The [holder publication proposal](holder-publication/README.md) now verifies its exact new-account destination and eleven-layer image, with full source verification at 4,031 Python cases and eleven controller cases. The separately approved [single repository/upload window](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/NEW_ACCOUNT_HOLDER_PUBLICATION.md) subsequently succeeds once. [Independent readback](holder-publication/publication-verification.json) verifies repository identity/ownership, immutable encryption, exact manifest/configuration and eleven available layers, preserving all twenty-five catalog row sets. Its approval is consumed. Holder installation, writer proof and removal remain unfinished.
-
-The [private writer-delivery preparation](writer-startup/README.md) now records the separate attachment input, actual local TLS handshake, resource/publication inventory and native cache/window preflights, plus fifteen isolated operational cases. All twenty-five catalog row sets and original creation/configuration bytes remain unchanged. The [combined live writer scope](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/NEW_ACCOUNT_LIVE_WRITER_WINDOW.md) awaits fresh explicit approval; no real startup, writer session, deny policy, proof or removal executes during preparation.
+The long texts: [overview](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/0566472/evidence/aws-rebuild/README.md), and one in [every folder](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/tree/0566472/evidence/aws-rebuild).
