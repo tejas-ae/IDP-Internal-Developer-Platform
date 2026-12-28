@@ -7,6 +7,7 @@ import Home from "./home/Home";
 import Login from "./login/Login";
 import { portalPages, viewLinkHash } from "./navigationModel";
 import type { ViewLink } from "./navigationModel";
+import { addressOf, pages } from "./docs/pages";
 import { isPublic, repository, sourceFor } from "./repository";
 
 function visit(pathname: string, view?: Partial<ViewLink>) {
@@ -43,11 +44,11 @@ describe("The way into the repository", () => {
       expect(html.includes(repository)).toBe(isPublic);
     expect(visit("/").includes("git clone")).toBe(isPublic);
   });
-  it("takes the page with the guides along", () => {
+  it("is not needed for the documentation, which is a part of the site", () => {
     const html = visit("/demo/", { page: "Documentation" });
-    expect(html.includes(">Docs</button>")).toBe(isPublic);
-    // An old link to that page does not end on an empty one.
-    expect(html).toMatch(/aria-current="page">(Overview|Docs)<\/button>/);
+    expect(html).toMatch(/aria-current="page">Docs<\/button>/);
+    for (const page of pages)
+      expect(html).toContain(`href="${addressOf(page)}"`);
   });
   it("is always open for the team behind the sign-in", () => {
     expect(sourceFor(true)).toBe(repository);
@@ -65,6 +66,6 @@ describe("The way into the repository", () => {
         onTimeline={() => {}}
       />,
     );
-    expect(html).toContain(`href="${repository}/blob/main/docs/`);
+    expect(html).toContain('href="/docs/');
   });
 });

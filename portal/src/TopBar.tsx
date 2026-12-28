@@ -16,7 +16,6 @@ export function TopBar({
   account,
   theme,
   mayCreate,
-  docs,
   onPage,
   onOpen,
   onClose,
@@ -32,8 +31,6 @@ export function TopBar({
   account: string | null;
   theme: string;
   mayCreate: boolean;
-  /** Whether there is a page with the guides. */
-  docs: boolean;
   onPage: (page: string) => void;
   onOpen: () => void;
   onClose: () => void;
@@ -79,18 +76,16 @@ export function TopBar({
         <a className="navigation-item" href="/">
           Home page
         </a>
-        {portalPages
-          .filter((label) => docs || label !== "Documentation")
-          .map((label) => (
-            <button
-              key={label}
-              className="navigation-item"
-              aria-current={page === label ? "page" : undefined}
-              onClick={() => onPage(label)}
-            >
-              {label === "Documentation" ? "Docs" : label}
-            </button>
-          ))}
+        {portalPages.map((label) => (
+          <button
+            key={label}
+            className="navigation-item"
+            aria-current={page === label ? "page" : undefined}
+            onClick={() => onPage(label)}
+          >
+            {label === "Documentation" ? "Docs" : label}
+          </button>
+        ))}
       </nav>
       <div className="top-actions">
         <button

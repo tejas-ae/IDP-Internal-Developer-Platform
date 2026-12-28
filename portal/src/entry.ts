@@ -1,3 +1,4 @@
+import { addressOf, docsPath, pageAt } from "./docs/pages";
 import { parseViewLink } from "./navigationModel";
 
 /** Every entrance has an address of its own, so a link says where it leads. */
@@ -6,7 +7,7 @@ export const loginPath = "/login/";
 /** The portal of the people who are signed in. */
 export const portalPath = "/app/";
 
-export type Entrance = "home" | "demo" | "login" | "app";
+export type Entrance = "home" | "demo" | "login" | "app" | "docs";
 const paths = { demo: demoPath, login: loginPath, app: portalPath };
 /** Where a link leads, if it leads to another door of this site. The browser takes care of everything else. */
 export function anotherDoor(
@@ -16,7 +17,8 @@ export function anotherDoor(
   const to = new URL(href, here.origin + here.pathname);
   return to.origin === here.origin &&
     to.pathname !== here.pathname &&
-    ["/", demoPath, loginPath].includes(to.pathname)
+    (["/", demoPath, loginPath].includes(to.pathname) ||
+      (to.pathname + "/").startsWith(docsPath))
     ? to
     : null;
 }
@@ -37,7 +39,7 @@ export function entrance({
   page: Entrance;
   address: string;
 } {
-  const at = (page: Exclude<Entrance, "home">) => ({
+  const at = (page: Exclude<Entrance, "home" | "docs">) => ({
     page,
     address: paths[page] + search + hash,
   });
@@ -51,6 +53,13 @@ export function entrance({
   if (link.kind === "legacy" && example.test(link.service)) return at("demo");
   for (const page of ["demo", "login", "app"] as const)
     if ((pathname + "/").startsWith(paths[page])) return at(page);
+  if ((pathname + "/").startsWith(docsPath)) {
+    const page = pageAt(pathname);
+    return {
+      page: "docs",
+      address: (page ? addressOf(page) : docsPath) + search + hash,
+    };
+  }
   if (link.kind === "legacy") return at("app");
   // What looks like a link to a view but is none is explained in the portal. Everything else is a place on this page.
   if (link.kind === "invalid" && hash.includes("="))

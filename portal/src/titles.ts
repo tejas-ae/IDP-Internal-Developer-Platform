@@ -4,6 +4,7 @@ export const titles = {
   demo: "IDP · Demo",
   login: "IDP · Sign in",
   app: "IDP · Portal",
+  docs: "IDP · Documentation",
 };
 /** Who made this, and where to find them. */
 export const maker = {

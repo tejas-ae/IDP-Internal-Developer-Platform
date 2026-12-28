@@ -1,3 +1,4 @@
+import { docsPath } from "./docs/pages";
 import type { JourneyEvent, Operation, Service } from "./domain";
 import type { OperationEvidence } from "./history";
 import { APPLICATION, isApplication } from "./templates";
@@ -11,6 +12,7 @@ export type ArchitectureNode = {
   role: string;
   boundary: string;
   limit: string;
+  /** The part of its address in the documentation. */
   guide: string;
   stage: number | null;
   slot: number;
@@ -26,7 +28,7 @@ const nodes: ArchitectureNode[] = [
       "A dedicated public PKCE client; API token validation remains separate from team authorization.",
     limit:
       "Sign-in does not grant cloud permissions or prove every downstream trust policy.",
-    guide: "docs/PORTAL_CONNECTION.md",
+    guide: "access",
     stage: null,
     slot: 0,
   },
@@ -38,7 +40,7 @@ const nodes: ArchitectureNode[] = [
     boundary:
       "Existing read/write scopes, membership, generation and immutable retry checks.",
     limit: "An accepted request is not a completed deployment or removal.",
-    guide: "docs/ARCHITECTURE.md",
+    guide: "how-it-works",
     stage: 0,
     slot: 1,
   },
@@ -51,7 +53,7 @@ const nodes: ArchitectureNode[] = [
       "Database constraints and scoped identities keep acceptance and delivery durable.",
     limit:
       "Catalog state and dated health do not establish current resource presence.",
-    guide: "docs/PORTAL_HISTORY.md",
+    guide: "how-it-works",
     stage: 0,
     slot: 2,
   },
@@ -64,7 +66,7 @@ const nodes: ArchitectureNode[] = [
       "Original operation/run identity and retry-safe integration contracts.",
     limit:
       "A workflow event does not independently verify cloud or workload state.",
-    guide: "docs/WORKFLOWS.md",
+    guide: "recovery",
     stage: 1,
     slot: 5,
   },
@@ -77,7 +79,7 @@ const nodes: ArchitectureNode[] = [
       "Runner authority is separate from image publishing and service observation.",
     limit:
       "A role in this design does not prove an active Job, effective IAM policy or current resource ownership.",
-    guide: "docs/TERRAFORM_JOBS.md",
+    guide: "access",
     stage: 2,
     slot: 4,
   },
@@ -90,7 +92,7 @@ const nodes: ArchitectureNode[] = [
       "Exact source/run checks, scoped publishing identity and immutable image digest.",
     limit:
       "Build admission is a separate handoff; this map does not imply unattended workflow dispatch.",
-    guide: "docs/BUILD_RESULTS.md",
+    guide: "own-apps",
     stage: null,
     slot: 3,
   },
@@ -103,7 +105,7 @@ const nodes: ArchitectureNode[] = [
       "Current-intent guards and original candidate identity surround uncertain Git writes.",
     limit:
       "A Git commit does not prove reconciliation, endpoint health or deletion.",
-    guide: "docs/GIT_PUBLICATION.md",
+    guide: "how-it-works",
     stage: null,
     slot: 6,
   },
@@ -116,7 +118,7 @@ const nodes: ArchitectureNode[] = [
       "Git access and cluster permissions are distinct from runner/publisher authority.",
     limit:
       "This view has no live controller, Pod, namespace or RBAC inventory.",
-    guide: "docs/AWS_GITOPS.md",
+    guide: "how-it-works",
     stage: 4,
     slot: 7,
   },
@@ -129,7 +131,7 @@ const nodes: ArchitectureNode[] = [
       "Endpoint/deployment identity and original result admission are checked separately.",
     limit:
       "Historical success or signal receipt cannot establish present health or future absence.",
-    guide: "docs/PUBLIC_ROUTING.md",
+    guide: "how-it-works",
     stage: 5,
     slot: 8,
   },
@@ -158,28 +160,28 @@ const resources = [
     "state",
     "Terraform state",
     0,
-    "docs/TERRAFORM_JOBS.md",
+    "access",
     "Record infrastructure ownership under its stable service scope.",
   ),
   resource(
     "namespace",
     "Kubernetes namespace",
     1,
-    "docs/AWS_GITOPS.md",
+    "how-it-works",
     "Separate the service's workload scope inside the cluster.",
   ),
   resource(
     "workload",
     "Deployment & Service",
     2,
-    "docs/AWS_GITOPS.md",
+    "how-it-works",
     "Run the desired application and expose its in-cluster endpoint.",
   ),
   resource(
     "repository",
     "Image repository",
     3,
-    "docs/BUILD_RESULTS.md",
+    "own-apps",
     "Hold the service's admitted image content.",
   ),
   {
@@ -191,7 +193,7 @@ const resources = [
       "Catalog identity is not a native-resource ownership attestation.",
     limit:
       "Desired generation and presence remain intent, not independent observations.",
-    guide: "docs/PORTAL_CONTROL_CENTER.md",
+    guide: "operate",
     stage: 0,
     slot: 4,
   },
@@ -199,33 +201,33 @@ const resources = [
     "role",
     "Runner / publisher roles",
     5,
-    "docs/AWS_SETUP.md",
+    "access",
     "Keep infrastructure and image-publishing authority separate.",
   ),
   resource(
     "gitpath",
     "Desired Git path",
     6,
-    "docs/GIT_PUBLICATION.md",
+    "how-it-works",
     "Bind desired configuration to its original publication scope.",
   ),
   resource(
     "routing",
     "Load balancer & targets",
     7,
-    "docs/PUBLIC_ROUTING.md",
+    "how-it-works",
     "Route traffic through separately owned network resources and registered targets.",
   ),
   resource(
     "workload_identity",
     "Workload identity",
     8,
-    "docs/AWS_GITOPS.md",
+    "how-it-works",
     "Bind workload runtime access independently of build and runner identities.",
   ),
 ];
 // A Terraform service has a shorter way: no build, no Git and no cluster.
-const templateGuide = "docs/SERVICE_TEMPLATES.md";
+const templateGuide = "services";
 const terraformNodes: ArchitectureNode[] = [
   ...nodes.slice(0, 3),
   {
@@ -428,11 +430,9 @@ export function architectureReferences(
     ? evidence.records.filter((r) => r.kind !== "catalog")
     : [];
 }
+/** The page of the documentation that explains this part. */
 export function architectureGuide(node: ArchitectureNode) {
-  return (
-    "https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/main/" +
-    node.guide
-  );
+  return `${docsPath}${node.guide}/`;
 }
 export function architecturePoint(slot: number) {
   return { x: 150 + (slot % 3) * 300, y: 90 + Math.floor(slot / 3) * 180 };

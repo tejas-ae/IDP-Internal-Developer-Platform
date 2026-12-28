@@ -1,0 +1,388 @@
+/* The documentation: the pages on the left, one drawing across the sheet, and words in lines that are easy to read. */
+.docs .wide {
+  width: min(1360px, 100% - 2 * var(--gutter));
+}
+.docs .sheets {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  gap: 0 56px;
+  padding-block: 44px 88px;
+}
+.home.docs .number {
+  font-size: 0.8125rem;
+}
+.docs .number span {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.home.docs h1 {
+  margin-top: 14px;
+  font-size: clamp(2.125rem, 3.6vw, 3rem);
+  line-height: 1.05;
+}
+.docs .lead {
+  max-width: 47rem;
+  margin: 18px 0 34px;
+  color: var(--ink-2);
+  font-size: 1.125rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.docs .lead p + p {
+  margin-top: 12px;
+}
+
+/* All pages, on the left */
+.docs .index {
+  position: sticky;
+  top: 100px;
+  align-self: start;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  font-size: 0.875rem;
+}
+.docs :is(.index, .index-small, .parts) p {
+  margin: 22px 0 6px;
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.docs :is(.index, .index-small, .parts) a {
+  display: block;
+  padding: 5px 0 5px 13px;
+  border-left: 1px solid var(--hair);
+  color: var(--ink-2);
+  transition:
+    color var(--quick) var(--ease),
+    border-color var(--quick) var(--ease);
+}
+.docs :is(.index, .index-small, .parts) a:hover {
+  border-left-color: var(--ink-3);
+  color: var(--ink);
+}
+.docs :is(.index, .index-small) a[aria-current] {
+  border-left-color: var(--accent);
+  color: var(--ink);
+  font-weight: 560;
+}
+.docs .index-small {
+  display: none;
+}
+
+/* The words */
+.docs .reading {
+  display: grid;
+  grid-template-columns: minmax(0, 47rem) 188px;
+  justify-content: space-between;
+  gap: 48px;
+  margin-top: 12px;
+}
+.docs .text {
+  color: color-mix(in srgb, var(--ink-2) 62%, var(--ink));
+  line-height: 1.65;
+}
+.docs .text > * + * {
+  margin-top: 16px;
+}
+.home.docs .text h2 {
+  max-width: none;
+  margin: 52px 0 0;
+  color: var(--ink);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+}
+.docs .text h3 {
+  margin-top: 32px;
+  color: var(--ink);
+}
+.docs .text :is(h2, h3) {
+  position: relative;
+  scroll-margin-top: 92px;
+}
+.docs .text :is(h2, h3) > a {
+  position: absolute;
+  left: -1.1em;
+  color: var(--ink-3);
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity var(--quick) var(--ease);
+}
+.docs .text :is(h2, h3):hover > a {
+  opacity: 1;
+}
+.docs .text :is(ul, ol) {
+  padding-left: 1.3em;
+  list-style: disc;
+}
+.docs .text ol {
+  list-style: decimal;
+}
+.docs .text li {
+  padding-left: 0.3em;
+}
+.docs .text li + li {
+  margin-top: 8px;
+}
+.docs .text li::marker {
+  color: var(--ink-3);
+}
+.docs :is(.text, .lead) strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.docs :is(.text, .lead) :is(p, li, td) a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 34%, transparent);
+  text-underline-offset: 4px;
+}
+.docs :is(.text, .lead) :is(p, li, td) a:hover {
+  text-decoration-color: currentColor;
+}
+.docs .text :is(p, li, td, th) code {
+  padding: 1px 5px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-family: var(--mono);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+.docs .table {
+  overflow-x: auto;
+}
+.docs table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.docs :is(th, td) {
+  padding: 11px 18px 11px 0;
+  border-top: 1px solid var(--hair);
+  text-align: left;
+  vertical-align: top;
+}
+.docs th {
+  border-top: 0;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.docs td:first-child {
+  color: var(--ink);
+}
+.docs :is(th, td).right {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.docs .code {
+  position: relative;
+}
+.docs .code pre {
+  padding-right: 54px;
+  border-color: var(--hair);
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+}
+.docs .code button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-color: transparent;
+  background: var(--bg);
+  color: var(--ink-3);
+}
+.docs .code button:hover {
+  border-color: var(--hair);
+  color: var(--ink);
+}
+.docs .parts {
+  position: sticky;
+  top: 100px;
+  align-self: start;
+  font-size: 0.8125rem;
+}
+.docs .parts p {
+  margin-top: 56px;
+}
+.docs .turn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  max-width: 47rem;
+  margin-top: 72px;
+}
+.docs .turn a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--hair);
+  transition: border-color var(--quick) var(--ease);
+}
+.docs .turn a:hover {
+  border-color: var(--accent);
+}
+.docs .turn a[rel="next"] {
+  grid-column: 2;
+  grid-template-columns: 1fr auto;
+}
+.docs .turn svg {
+  grid-row: span 2;
+  color: var(--accent);
+}
+.docs .turn [rel="next"] svg {
+  grid-area: 1 / 2 / 3;
+}
+.docs .turn span {
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+.docs .turn strong {
+  grid-column: 2;
+  font-weight: 560;
+}
+.docs .turn [rel="next"] strong {
+  grid-column: 1;
+}
+
+/* The overview: every page with a small drawing */
+.home.docs .overview section {
+  padding: 0;
+}
+.home.docs .overview h2 {
+  margin: 44px 0 16px;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+.docs .overview ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 14px;
+}
+.docs .overview a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: 2px 10px;
+  height: 100%;
+  padding-bottom: 18px;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+  transition: border-color var(--quick) var(--ease);
+}
+.docs .overview a:hover {
+  border-color: var(--accent);
+}
+.docs .overview .sketch {
+  grid-column: 1 / -1;
+  margin-bottom: 14px;
+}
+.home.docs .plan.sketch .blueprint {
+  display: block;
+  container-type: normal;
+  aspect-ratio: auto;
+  min-height: 0;
+}
+.docs .sketch svg {
+  display: block;
+  width: 100%;
+}
+.docs .sketch .notes {
+  display: none;
+}
+.docs .overview b {
+  padding-left: 16px;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.55rem;
+}
+.docs .overview strong {
+  font-weight: 600;
+}
+.docs .overview a > span:last-child {
+  grid-column: 1 / -1;
+  padding-inline: 16px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 1240px) {
+  .docs .reading {
+    grid-template-columns: minmax(0, 47rem);
+  }
+  .docs .parts {
+    display: none;
+  }
+}
+@media (max-width: 1040px) {
+  .docs .sheets {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 20px;
+  }
+  .docs .index {
+    display: none;
+  }
+  .docs .index-small {
+    display: block;
+    margin-bottom: 30px;
+    border: 1px solid var(--hair);
+    font-size: 0.9375rem;
+  }
+  .docs .index-small summary {
+    padding: 13px 16px;
+    font-weight: 560;
+    cursor: pointer;
+  }
+  .docs .index-small nav {
+    padding: 0 16px 20px;
+  }
+  .docs .index-small a {
+    padding-block: 8px;
+  }
+}
+@media (max-width: 720px) {
+  /* A row becomes a small card. The names of the columns move into it. */
+  .docs thead {
+    display: none;
+  }
+  .docs tr {
+    display: block;
+    padding: 12px 0;
+    border-top: 1px solid var(--hair);
+  }
+  .docs td {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+  .docs td:first-child {
+    font-weight: 560;
+  }
+  .docs td.right {
+    text-align: left;
+  }
+  .docs tr:has(td:nth-child(3)) td[data-column]::before {
+    content: attr(data-column) ": ";
+    color: var(--ink-3);
+  }
+  .docs .turn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs .turn a[rel="next"] {
+    grid-column: 1;
+  }
+  .docs .text :is(h2, h3) > a {
+    display: none;
+  }
+}

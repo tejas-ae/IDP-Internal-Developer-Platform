@@ -1,3 +1,4 @@
+import { addressOf, pages } from "./docs/pages";
 import { describe, expect, it } from "vitest";
 import { demoOperations, demoServices } from "./fixtures";
 import type { OperationEvidence } from "./history";
@@ -101,7 +102,7 @@ describe("Architecture roles and bounded evidence", () => {
         expect(ids).toContain(edge.to);
       }
       for (const node of nodes)
-        expect(architectureGuide(node)).toMatch(/\/docs\/[A-Z_]+\.md$/);
+        expect(architectureGuide(node)).toMatch(/^\/docs\/[a-z-]+\/$/);
     },
   );
   it("puts the operator between the catalog and AWS", () => {
@@ -241,12 +242,10 @@ describe("Architecture roles and bounded evidence", () => {
   );
   it("keeps references unavailable without a matching operation", () =>
     expect(architectureReferences(null, evidence)).toEqual([]));
-  it("uses maintained repository guides without resource-derived destinations", () => {
+  it("leads to a page of the documentation, whatever the resource is called", () => {
     for (const mode of ["systems", "trust", "resources"] as ArchitectureMode[])
       for (const node of architectureNodes(mode))
-        expect(architectureGuide(node)).toMatch(
-          /^https:\/\/github\.com\/tejas-ae\/IDP-Internal-Developer-Platform\/blob\/main\/docs\/[A-Z_]+\.md$/,
-        );
+        expect(pages.map(addressOf)).toContain(architectureGuide(node));
   });
   it("rejects self-connections rather than drawing invalid geometry", () => {
     const node = architectureNodes("systems")[0];

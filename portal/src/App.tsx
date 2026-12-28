@@ -62,6 +62,7 @@ import { useTheme } from "./theme";
 import { maker } from "./titles";
 import { Badge, Farewell, Modal, Toast } from "./ui";
 import { seemsHealthy } from "./health";
+import { addressOf, docsPath, pages as guides } from "./docs/pages";
 import { sourceFor } from "./repository";
 import { requestSentence } from "./summary";
 import {
@@ -138,38 +139,6 @@ const leads: Record<string, string> = {
   Architecture: "How the platform carries a request, and who may do what.",
   Documentation: "Run, understand and extend your platform.",
 };
-const guides = [
-  [
-    "Run the portal",
-    "Local startup, browser client configuration and the API boundary.",
-    "portal/README.md",
-  ],
-  [
-    "Install on AWS",
-    "Every command from an empty account to a second release.",
-    "docs/AWS_INSTALL.md",
-  ],
-  [
-    "Add a kind of service",
-    "A folder with a form, a Terraform file and a list of what it may create.",
-    "docs/SERVICE_TEMPLATES.md",
-  ],
-  [
-    "Understand the platform",
-    "Architecture, workflows and the maintained roadmap.",
-    "docs/ROADMAP.md",
-  ],
-  [
-    "Inspect the evidence",
-    "Original reports, screenshots and their source bindings.",
-    "evidence",
-  ],
-  [
-    "Explore the portal plan",
-    "Journey, timelines, replay and supported capabilities.",
-    "docs/DEVELOPER_PORTAL.md",
-  ],
-];
 const pendingViewKey = "idp.portal.pending-view";
 function initialNavigation(): ParsedLink {
   const direct = parseViewLink(location.hash);
@@ -265,7 +234,7 @@ function WorkspaceApp({
   const [api] = useState(() => apiFor(workspace));
   const [available, setAvailable] = useState<Workspace[]>(["local"]);
   const recorded = workspace === "aws";
-  // The guides are in the repository. Without a way into it, there is no page about them either.
+  /** The way into the repository, for whoever can open it. */
   const source = sourceFor(!demo);
   const [target, setTarget] = useState(initialLink);
   const requestedView = target.kind === "view" ? target.value : null;
@@ -273,8 +242,7 @@ function WorkspaceApp({
     requestedView?.service ??
     (target.kind === "legacy" ? target.service : undefined);
   const [page, setPage] = useState<string>(
-    initialLink.kind === "view" &&
-      (source || initialLink.value.page !== "Documentation")
+    initialLink.kind === "view"
       ? initialLink.value.page
       : initialLink.kind === "proposal"
         ? "Requests"
@@ -1480,7 +1448,6 @@ function WorkspaceApp({
         }
         theme={theme}
         mayCreate={mayCreate}
-        docs={!!source}
         onPage={go}
         onOpen={() => {
           setMobile(true);
@@ -2029,19 +1996,23 @@ function WorkspaceApp({
               }}
             />
           )}
-          {contentPage === "Documentation" && source && (
+          {contentPage === "Documentation" && (
             <ul className="guides">
-              {guides.map(([title, text, path]) => (
-                <li key={title}>
-                  <a
-                    href={
-                      source +
-                      (path === "evidence" ? "/tree/main/" : "/blob/main/") +
-                      path
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                  >
+              {[
+                ...guides.map((one) => [addressOf(one), one.title, one.text]),
+                ...(source
+                  ? [
+                      [
+                        source + "/tree/main/evidence",
+                        "Reports",
+                        "What was measured and checked on AWS, as the programs wrote it.",
+                      ],
+                    ]
+                  : []),
+              ].map(([to, title, text]) => (
+                <li key={to}>
+                  {/* In a new tab, because a session stays in the memory of this one. */}
+                  <a href={to} target="_blank" rel="noreferrer">
                     <strong>{title}</strong>
                     <span>{text}</span>
                     <ArrowUpRight size={26} strokeWidth={1.3} />
@@ -2075,7 +2046,7 @@ function WorkspaceApp({
               commands={navigationCommands(services, [
                 ...operations,
                 ...(historyPage?.items ?? []),
-              ]).filter((c) => source || c.page !== "Documentation")}
+              ])}
               onSelect={(command) => {
                 const destination = services.find(
                   (s) => s.id === command.service,
@@ -2182,18 +2153,16 @@ function WorkspaceApp({
                       </div>
                     ))}
                   </dl>
-                  {source && (
-                    <p className="small">
-                      <a
-                        className="link"
-                        href={source + "/blob/main/docs/CODING_AGENTS.md"}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        How to connect one <ArrowUpRight size={13} />
-                      </a>
-                    </p>
-                  )}
+                  <p className="small">
+                    <a
+                      className="link"
+                      href={docsPath + "agents/"}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      How to connect one <ArrowUpRight size={13} />
+                    </a>
+                  </p>
                 </div>
               )}
               <p className="small muted">

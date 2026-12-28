@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { configured } from "./auth";
 import { anotherDoor, entrance } from "./entry";
 import type { Entrance } from "./entry";
+import { pageAt } from "./docs/pages";
 import { smoothly } from "./motion";
 import { titles } from "./titles";
 import "@fontsource-variable/archivo/wght.css";
@@ -12,21 +13,36 @@ import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./style.css";
 
 // Every page has a bundle of its own. A visitor of the home page does not load the portal.
-const views: Record<Entrance, () => Promise<ReactNode>> = {
+const views: Record<Entrance, (path: string) => Promise<ReactNode>> = {
   home: () => import("./home/Home").then(({ default: Home }) => <Home />),
   login: () => import("./login/Login").then(({ default: Login }) => <Login />),
   demo: () =>
     import("./App").then(({ default: App }) => <App key="demo" demo />),
   app: () =>
     import("./App").then(({ default: App }) => <App key="app" demo={false} />),
+  docs: async (path) => {
+    const page = pageAt(path);
+    const [{ default: Docs }, { guides }] = await Promise.all([
+      import("./docs/Docs"),
+      import("virtual:guides"),
+    ]);
+    const text = page && (await guides[page.file]()).default;
+    return <Docs key={page?.slug ?? ""} page={page} source={text ?? ""} />;
+  },
+};
+const titleOf = (page: Entrance, path: string) => {
+  const guide = page === "docs" && pageAt(path);
+  return guide ? `IDP · ${guide.title}` : titles[page];
 };
 const root = createRoot(document.getElementById("root")!);
 let shown: Entrance;
+/** The address of the page on the screen. The documentation has many of them behind one door. */
+let place = location.pathname;
 let turn = 0;
 
 async function show(at: Pick<Location, "pathname" | "search" | "hash">) {
   const { page, address } = entrance(at);
-  const view = await views[page]();
+  const view = await views[page](at.pathname);
   return { page, address, view };
 }
 
@@ -44,7 +60,8 @@ async function go(to: URL, y?: number) {
     "door",
     () => {
       shown = page;
-      document.title = titles[page];
+      place = to.pathname;
+      document.title = titleOf(page, to.pathname);
       root.render(view);
     },
     () => {
@@ -91,11 +108,15 @@ addEventListener("click", (event) => {
 for (const sign of ["pointerover", "focusin"])
   addEventListener(sign, (event) => {
     const to = doorAt(event);
-    if (to) views[entrance(to).page]().catch(() => {});
+    if (to) views[entrance(to).page](to.pathname).catch(() => {});
   });
 addEventListener("popstate", (event) => {
   const to = new URL(location.href);
-  if (entrance(to).page === shown) return;
+  if (
+    entrance(to).page === shown &&
+    (shown !== "docs" || to.pathname === place)
+  )
+    return;
   if (!free()) return location.reload();
   go(to, event.state?.y ?? 0).catch(() => location.reload());
 });
@@ -104,6 +125,6 @@ void show(location).then(({ page, address, view }) => {
   shown = page;
   if (address !== location.pathname + location.search + location.hash)
     history.replaceState(null, "", address);
-  document.title = titles[page];
+  document.title = titleOf(page, location.pathname);
   root.render(view);
 });
