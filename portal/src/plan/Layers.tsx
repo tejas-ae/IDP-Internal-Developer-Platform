@@ -41,6 +41,12 @@ const mix = (from: number, to: number, part: number) =>
 const between = (value: number, from: number, to: number) =>
   Math.min(Math.max((value - from) / (to - from), 0), 1);
 
+/** How far somebody has scrolled to the pile: 0 when its sheet comes into the window, 1 when most of it is there. */
+export function arrived(top: number, height: number, room: number) {
+  const full = Math.min(height, room);
+  const from = 0.35 * full;
+  return between(room - top, from, from + Math.max(full / 2, 0.35 * room));
+}
 /** The gaps between the floors. A floor that somebody looks at gets more room, and the others give it. */
 export function gapsAt(open: number, chosen: number | null) {
   const more = chosen ? GAP.more * open : 0;
@@ -78,6 +84,8 @@ export function floorAt(tops: number[], across: number, down: number) {
 
 type Stage = {
   open: number;
+  /** From here on it opens to the end, wherever somebody stops. */
+  held: boolean;
   gaps: number[];
   /** Whether there is room for the words next to the pile. */
   wide: boolean;
@@ -96,8 +104,11 @@ const each = (
   root
     .querySelectorAll<SVGElement>(`[data-${name}]`)
     .forEach((one) => what(one, one.dataset[name]!));
-const middleOf = ({ open, wide }: Stage) =>
-  wide ? mix(MIDDLE.shut, MIDDLE.open, open) : MIDDLE.open;
+/** It is out of the way before the words appear. */
+const middleOf = ({ open, wide }: Pick<Stage, "open" | "wide">) => {
+  const part = wide ? between(open, 0, 0.7) : 1;
+  return mix(MIDDLE.shut, MIDDLE.open, part * part * (3 - 2 * part));
+};
 /** The styles put the words below the pile on smaller screens. */
 const isWide = () =>
   typeof matchMedia !== "function" || matchMedia("(min-width: 1041px)").matches;
@@ -210,6 +221,7 @@ export function Layers({ begin }: { begin?: number }) {
     for (let time = 0; time <= start; time += 100) moment = step(time);
     stage.current = {
       open,
+      held: resting,
       gaps: gapsAt(open, null),
       wide: isWide(),
       time: start,
@@ -244,9 +256,9 @@ export function Layers({ begin }: { begin?: number }) {
       const past = before ? Math.min(time - before, 60) : 16;
       before = time;
       const { top, height } = sheet.current!.getBoundingClientRect();
-      const wish = shut
-        ? 0
-        : 1 - between(top + height / 2, innerHeight * 0.6, innerHeight * 1.02);
+      const there = arrived(top, height, innerHeight);
+      now.held = there > (now.held ? 0.3 : 0.6);
+      const wish = shut ? 0 : now.held ? 1 : there;
       const near = (from: number, to: number, slack: number) =>
         Math.abs(to - from) < slack
           ? to
@@ -255,7 +267,7 @@ export function Layers({ begin }: { begin?: number }) {
       const gaps = gapsAt(open, chosen).map((gap, index) =>
         near(now.gaps[index], gap, 0.05),
       );
-      if (wanted && open > 0.98) {
+      if (wanted && open > 0.9) {
         now.time += past;
         now.moment = now.step(now.time);
       }
@@ -291,7 +303,10 @@ export function Layers({ begin }: { begin?: number }) {
     >
       <div className="studio-bar">
         <p>
-          <b>A-001</b>Six floors, one way<span> through</span>
+          <b>A-001</b>
+          <span>
+            Six floors, one way<i> through</i>
+          </span>
         </p>
         <div className="play-group">
           <button className="play pack" onClick={() => setShut(!shut)}>

@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest";
 import { floors } from "./floors";
 import { flow, GROUND, marks, placeAt, plots, requests, SIZE } from "./journey";
 import type { Request } from "./journey";
-import { DEEP, floorAt, gapsAt, Layers, onSheet, topsAt, WIDE } from "./Layers";
+import {
+  arrived,
+  DEEP,
+  floorAt,
+  gapsAt,
+  Layers,
+  onSheet,
+  topsAt,
+  WIDE,
+} from "./Layers";
 import styles from "./layers.css?raw";
 
 const first = (count: number) => {
@@ -87,6 +96,26 @@ describe("a request", () => {
 });
 
 describe("the pile", () => {
+  it("opens for everybody who stops at its heading, in every window", () => {
+    // How high the sheet and the window are, from a phone to a large screen
+    for (const [height, room] of [
+      [709, 1200],
+      [709, 900],
+      [709, 768],
+      [709, 620],
+      [558, 700],
+      [640, 1112],
+      [374, 844],
+      [320, 568],
+    ]) {
+      const where = `${height} in ${room}`;
+      // The heading is at the top of the window, and the sheet begins about 200 below it.
+      expect(arrived(200, height, room), where).toBeGreaterThan(0.6);
+      expect(arrived(-300, height, room), where).toBe(1);
+      expect(arrived(room, height, room), where).toBe(0);
+      expect(arrived(room - 60, height, room), where).toBe(0);
+    }
+  });
   it("is as high as before when one floor gets more room", () => {
     const sum = (gaps: number[]) => gaps.reduce((all, gap) => all + gap, 0);
     const [shut, open] = [gapsAt(0, null), gapsAt(1, null)];

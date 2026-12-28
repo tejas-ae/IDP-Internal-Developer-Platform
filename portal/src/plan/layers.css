@@ -51,7 +51,7 @@
   stroke: #fff;
 }
 /* What has no height lies on the paper already. Everything else gets up when there is room. */
-.home .plan .storey :is(.person, .level, .barrier, .key, text) {
+.home .plan .storey :is(.person, .level, .barrier, .key, .visits, text) {
   opacity: calc((var(--open) - 0.5) * 2);
 }
 .home .plan .storey .planned path {
@@ -161,7 +161,10 @@
 /* The names, and what happens on each floor. On a large sheet, they stand next to the pile. */
 .home .plan .names,
 .home .plan .floors {
-  opacity: calc((var(--open) - 0.6) * 2.5);
+  opacity: calc((var(--open) - 0.7) * 4);
+}
+.home .plan .studio-bar i {
+  font-style: normal;
 }
 .home .plan .pin-of circle {
   fill: var(--paper);
@@ -302,7 +305,7 @@
   }
 }
 @media (max-width: 720px) {
-  .home .plan.layers .studio-bar p span {
+  .home .plan.layers .studio-bar p i {
     display: none;
   }
   /* The sign is enough here. Its words are still read out. */
