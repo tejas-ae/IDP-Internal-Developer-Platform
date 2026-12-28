@@ -150,6 +150,19 @@ describe("the house of the agent", () => {
 });
 
 describe("the styles", () => {
+  it("write all colors of one movement in the same way", () => {
+    // Between #fff and a mixed color, Chrome counts wrong, and a white machine turns yellow on its way.
+    let mixed = 0;
+    for (const [, name, steps] of styles.matchAll(
+      /@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)/g,
+    )) {
+      const colors = [...steps.matchAll(/(?:fill|stroke|color): ([^;]+);/g)];
+      const ways = colors.map(([, color]) => color.startsWith("color-mix("));
+      expect(new Set(ways).size, name).toBeLessThan(2);
+      if (ways[0]) mixed++;
+    }
+    expect(mixed).toBe(1);
+  });
   it("belong to these drawings only", () => {
     // Other drawings on the page have tags and a ground as well.
     expect(styles.length).toBeGreaterThan(5000);

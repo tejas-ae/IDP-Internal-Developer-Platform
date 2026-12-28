@@ -504,9 +504,10 @@
     opacity: 0;
   }
 }
+/* White is written like the other color. Between two ways of writing, some browsers count wrong and show yellow. */
 @keyframes work {
   40% {
-    fill: #fff;
+    fill: color-mix(in srgb, #fff 100%, #fff);
   }
   80% {
     fill: color-mix(in srgb, var(--paper) 62%, #fff);
