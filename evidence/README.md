@@ -1,6 +1,6 @@
 # Reports
 
-Every number and every *it works* in this repository has a report here. The program that did the check wrote it, with the commit, the time and each single condition. Reports of attempts that failed stay next to the ones that passed.
+What was tried is on record here. Programs wrote the reports, usually with the commit, the time and each single condition. Reports of attempts that failed stay next to the ones that passed.
 
 ## The platform of today
 
