@@ -1,19 +1,15 @@
-# Local Foundation Checks
+# The catalog keeps what was written into it
 
-The latest [catalog check](local-catalog-check.json) passed on October 13, 2026, America/New_York. Its UTC timestamps fall on October 14. The report records the source commit, input checksums, PostgreSQL version, and recovery results.
+October 14, 2026, on one machine, before anything existed on AWS.
 
-| Check | Result | Duration |
-| --- | --- | --- |
-| Readiness of the existing catalog | Passed | 0.753 seconds |
-| Restart and record recovery | Passed | 0.403 seconds |
-| Container replacement and record recovery | Passed; container identity changed | 6.047 seconds |
+| What happened to the database | Result | Time |
+| --- | --- | ---: |
+| It was only asked | It answered | 0.75 s |
+| It was restarted | The record was still there | 0.40 s |
+| Its container was replaced by a new one | The record was still there | 6.05 s |
 
-These values describe one local run with the database already running. The [initial observation](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/993162f902afed858e7bc76466b18a6e0f549092/evidence/local-foundation/local-catalog-check.json) started under different conditions. Compare matching starting conditions before drawing a performance conclusion. Application deployment is not implemented, and active human effort was not timed.
+The reports are about [the database](local-catalog-check.json) and [a fresh Python environment](environment-check.json), in which every package of the project could be loaded.
 
-The [environment check](environment-check.json) also passed in a new virtual environment using the pinned downloaded Python interpreter and cached dependencies. All five project packages imported. The earlier installation used an empty cache and remains recorded in the build history.
+**What this does not show:** restoring a backup, and anything on AWS. The database was already running when the clock started.
 
-Runtime inspection established the named volume idp-local_catalog_data at /var/lib/postgresql/data. The probe record was removed after verification; the volume remains available for development.
-
-The [tool version record](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/a12821b/docs/TOOL_VERSIONS.md) lists the selected versions. Each current report's input_commit identifies a committed snapshot matching its input checksums. Earlier records retain original checksums separately when report labels were normalized.
-
-Reviewed results belong here. Private configuration, credentials, virtual environments, and raw sensitive material remain outside Git.
+[The long text](https://github.com/tejas-ae/IDP-Internal-Developer-Platform/blob/0566472/evidence/local-foundation/README.md)
