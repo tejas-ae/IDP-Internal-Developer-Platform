@@ -47,7 +47,7 @@ IDP gives developers self-service access to AWS and keeps platform teams in cont
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="docs/OWN_APPS.md"><img src="docs/images/plan-apps.jpg" alt="A new version is tested on GitHub and then starts next to the old one in the AWS account"></a>
+<a href="docs/OWN_APPS.md"><img src=".github/assets/feature-push-to-deploy.png" alt="A new version is tested on GitHub and then starts next to the old one in the AWS account"></a>
 
 **Push to deploy**
 
@@ -55,7 +55,7 @@ Connect a GitHub repository with a Dockerfile and turn on automatic releases. Ea
 
 </td>
 <td width="50%" valign="top">
-<a href="docs/DATABASES.md"><img src="docs/images/plan-databases.jpg" alt="A PostgreSQL server with a separate room for each app, and a key in a small safe"></a>
+<a href="docs/DATABASES.md"><img src=".github/assets/feature-databases.png" alt="A PostgreSQL server with a separate room for each app, and a key in a small safe"></a>
 
 **Databases for apps**
 
@@ -65,7 +65,7 @@ Attach a PostgreSQL database in one step. The app receives `DATABASE_URL`, and t
 </tr>
 <tr>
 <td valign="top">
-<a href="docs/CODING_AGENTS.md"><img src="docs/images/plan-agents.jpg" alt="An agent hands its proposal over at a counter, and a person reads it at a desk"></a>
+<a href="docs/CODING_AGENTS.md"><img src=".github/assets/feature-coding-agents.png" alt="An agent hands its proposal over at a counter, and a person reads it at a desk"></a>
 
 **MCP server for coding agents**
 
@@ -73,7 +73,7 @@ Agents list services, follow requests and propose changes. A person approves eve
 
 </td>
 <td valign="top">
-<a href="docs/ACCESS.md"><img src="docs/images/plan-identities.jpg" alt="A building with six rooms, each with its own door and its own key"></a>
+<a href="docs/ACCESS.md"><img src=".github/assets/feature-least-privilege.png" alt="A building with six rooms, each with its own door and its own key"></a>
 
 **Least privilege by design**
 
@@ -83,7 +83,7 @@ Builds, Terraform and deployments use separate identities. AWS access is short-l
 </tr>
 <tr>
 <td valign="top">
-<a href="docs/RECOVERY.md"><img src="docs/images/plan-recovery.jpg" alt="A second program reads the journal, finds the finished house and does not build it again"></a>
+<a href="docs/RECOVERY.md"><img src=".github/assets/feature-crash-recovery.png" alt="A second program reads the journal, finds the finished house and does not build it again"></a>
 
 **Crash recovery**
 
@@ -91,7 +91,7 @@ Every change is recorded before it runs. After a crash, the platform checks what
 
 </td>
 <td valign="top">
-<a href="docs/DELETING.md"><img src="docs/images/plan-deleting.jpg" alt="A service is taken away in a fixed order, and a surveyor checks the empty ground"></a>
+<a href="docs/DELETING.md"><img src=".github/assets/feature-verified-deletion.png" alt="A service is taken away in a fixed order, and a surveyor checks the empty ground"></a>
 
 **Verified deletion**
 
