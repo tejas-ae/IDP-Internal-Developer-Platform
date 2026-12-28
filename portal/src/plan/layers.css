@@ -1,0 +1,339 @@
+/*
+ * The platform as a pile of floors. It uses the ink of the other drawings. --open says how far it has come
+ * apart: 0 is a pile of paper, and at 1 every floor stands for itself.
+ */
+.home .plan.layers .blueprint {
+  aspect-ratio: 1200 / 700;
+}
+.home .plan.layers .drawing {
+  --h: calc(var(--w) * 700 / 1200);
+  transform: none;
+}
+.home .plan.layers .studio-bar > div {
+  display: flex;
+  gap: 8px;
+  padding-right: 14px;
+}
+.home .plan.layers .play {
+  margin-inline: 0;
+}
+.home .plan .pile {
+  position: relative;
+}
+
+/* The floors */
+.home .plan .drawing.pointed {
+  cursor: pointer;
+}
+.home .plan .storey .slab .top {
+  fill: color-mix(in srgb, var(--paper) 95%, #fff);
+}
+.home .plan .storey .slab path {
+  stroke: rgb(255 255 255 / 0.5);
+}
+.home .plan .building .shade {
+  fill: url(#layers-shade);
+  stroke: none;
+}
+.home .plan .building .cord {
+  stroke: rgb(255 255 255 / 0.36);
+  stroke-dasharray: 2 5;
+}
+.home .plan .storey .way {
+  marker-end: none;
+  stroke: rgb(255 255 255 / 0.3);
+  stroke-dasharray: 3 5;
+}
+.home .plan .storey.dim {
+  opacity: 0.36;
+}
+.home .plan .storey.chosen .slab path {
+  stroke: #fff;
+}
+/* What has no height lies on the paper already. Everything else gets up when there is room. */
+.home .plan .storey :is(.person, .level, .barrier, .key, text) {
+  opacity: calc((var(--open) - 0.5) * 2);
+}
+.home .plan .storey .planned path {
+  stroke: rgb(255 255 255 / 0.42);
+}
+.home .plan.layers .rising {
+  transform: translateY(-20px);
+}
+.home .plan.layers .rising.built {
+  transform: none;
+}
+
+/* What a light wakes up */
+.home .plan .storey .on .block .top {
+  fill: color-mix(in srgb, var(--paper) 62%, #fff);
+}
+/* The barrier is there twice, closed and open. */
+.home .plan .storey .passage:not(.on) .up,
+.home .plan .storey .passage.on .down {
+  opacity: 0;
+}
+/* A card gets its mark when the step is done. */
+.home .plan .building .card :is(.left, .right) {
+  transition-duration: 0.2s;
+}
+.home .plan .building .card .tick path {
+  opacity: 0;
+  stroke: #0b6b48;
+  stroke-width: 2.4;
+}
+.home .plan .building .card.on :is(.left, .right) {
+  fill: #fff;
+}
+.home .plan .building .card.on .tick path {
+  opacity: 1;
+}
+/* The program is gone, and only its place is left. */
+.home .plan .storey .program .bad,
+.home .plan .storey .program.on .machine text {
+  opacity: 0;
+}
+.home .plan .storey .program.on .bad {
+  opacity: 1;
+}
+.home .plan .building .program.on .machine path {
+  fill: none;
+  stroke: var(--stop);
+  stroke-dasharray: 0.02 0.016;
+}
+/* Every dot is somebody who uses the service. */
+.home .plan .building .visits {
+  stroke: rgb(255 255 255 / 0.8);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 9;
+}
+/* The check comes from outside and takes the same door. */
+.home .plan .building .calls {
+  opacity: 0;
+}
+.home .plan .building .calls.on {
+  opacity: 1;
+}
+.home .plan .storey .calls .way {
+  marker-end: url(#layers-tip-on);
+  stroke: #fff;
+  stroke-dasharray: 5 4;
+}
+
+/* Lights */
+.home .plan .lights {
+  opacity: calc((var(--open) - 0.8) * 5);
+  pointer-events: none;
+}
+.home .plan .light.out,
+.home .plan .light .body > g {
+  display: none;
+}
+.home .plan .light:is([data-shape="paper"], [data-shape="yes"]) .as-paper,
+.home .plan .light[data-shape="box"] .as-box,
+.home .plan .light[data-shape="proof"] .as-proof {
+  display: block;
+}
+.home .plan .building .trail {
+  stroke: rgb(255 255 255 / 0.35);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: none;
+}
+.home .plan .building .trail.short {
+  stroke: rgb(255 255 255 / 0.75);
+}
+.home .plan .light circle.page {
+  fill: #fff;
+}
+.home .plan .building .light .text {
+  stroke: #6d93b0;
+}
+.home .plan .building .light .yes {
+  stroke-width: 2.6;
+  animation: none;
+}
+.home .plan .light[data-shape="paper"] .yes {
+  display: none;
+}
+
+/* The names, and what happens on each floor. On a large sheet, they stand next to the pile. */
+.home .plan .names,
+.home .plan .floors {
+  opacity: calc((var(--open) - 0.6) * 2.5);
+}
+.home .plan .pin-of circle {
+  fill: var(--paper);
+  stroke: var(--ink-3);
+}
+.home .plan .building .pin-of text {
+  fill: #fff;
+  font-size: 10.5px;
+}
+.home .plan .pin-of.lit circle {
+  fill: #fff;
+}
+.home .plan .building .pin-of.lit text {
+  fill: var(--paper);
+  font-weight: 700;
+}
+.home .plan .building .leader {
+  stroke: rgb(255 255 255 / 0.4);
+}
+.home .plan .name-of.chosen .leader,
+.home .plan .name-of.chosen circle {
+  stroke: #fff;
+}
+.home .plan .floors li {
+  cursor: pointer;
+}
+.home .plan .floors button {
+  gap: 10px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: min(1.0625rem, 1.5vw);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.home .plan .floors p {
+  font-size: min(0.84375rem, 1.18vw);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+@media (min-width: 1041px) {
+  .home .plan .floors {
+    position: absolute;
+    inset: 0 4.4% 0 59.6%;
+    color: #fff;
+    pointer-events: none;
+  }
+  /* Nobody gets to a name that is not to be seen, with the keyboard either. */
+  .home .plan.shut .floors {
+    visibility: hidden;
+    transition: visibility 0.4s;
+  }
+  .home .plan .floors li {
+    position: absolute;
+    top: calc(var(--y) * 100%);
+    transform: translateY(-12px);
+    pointer-events: auto;
+  }
+  .home .plan .floors button:focus-visible {
+    outline-color: #fff;
+  }
+  .home .plan .floors b {
+    display: none;
+  }
+  .home .plan .floors li > div {
+    opacity: 0.74;
+  }
+  .home .plan .floors li > .lit,
+  .home .plan .floors .chosen > div {
+    opacity: 1;
+  }
+  .home .plan .floors .dim > div {
+    opacity: 0.5;
+  }
+}
+/* On a small one, only the pile is on the sheet, and the words follow below it. */
+@media (max-width: 1040px) {
+  .home .plan.layers .blueprint {
+    aspect-ratio: auto;
+    height: clamp(320px, 96vw, 640px);
+    min-height: 0;
+  }
+  .home .plan.layers .drawing {
+    --w: min(100cqw * 1200 / 640, 100cqh * 1200 / 604);
+    transform: translate(
+      calc(50cqw - var(--w) * 366 / 1200),
+      calc(50cqh - var(--w) * 330 / 1200)
+    );
+  }
+  .home .plan.layers .frame,
+  .home .plan .leader {
+    display: none;
+  }
+  .home .plan .floors {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    opacity: 1;
+  }
+  .home .plan .floors li {
+    border-bottom: 1px solid var(--hair);
+  }
+  .home .plan .floors li > div {
+    height: 100%;
+    padding: 12px 18px 16px 16px;
+    border-left: 2px solid transparent;
+  }
+  .home .plan .floors .chosen > div {
+    border-left-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+  .home .plan .floors button {
+    font-size: 1.0625rem;
+  }
+  /* The same sign as on the sheet */
+  .home .plan .floors b {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--draw);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+  }
+  .home .plan .floors .lit b {
+    border-color: var(--draw);
+    background: var(--draw);
+    color: var(--paper);
+  }
+  .home .plan .floors p {
+    margin-top: 3px;
+    padding-left: 32px;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 720px) {
+  .home .plan.layers .studio-bar p span {
+    display: none;
+  }
+  /* The sign is enough here. Its words are still read out. */
+  .home .plan .pack {
+    width: 42px;
+    padding: 0;
+  }
+  .home .plan .pack span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home .plan.layers.playing .visits {
+    animation: arrive 0.8s linear infinite;
+  }
+  .home .plan .storey,
+  .home .plan .floors b,
+  .home .plan .floors li > div {
+    transition:
+      opacity var(--calm) var(--ease),
+      background-color var(--calm) var(--ease),
+      border-color var(--calm) var(--ease);
+  }
+}
+@keyframes arrive {
+  to {
+    stroke-dashoffset: -9.1;
+  }
+}

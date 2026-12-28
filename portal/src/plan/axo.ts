@@ -4,7 +4,7 @@ export type Place = [x: number, y: number, z?: number];
 export const SHEET = { w: 1200, h: 640 };
 
 const rad = Math.PI / 180;
-const round = (value: number) => Math.round(value * 10) / 10;
+export const round = (value: number) => Math.round(value * 10) / 10;
 
 export type Site = {
   /** The outermost corners. The eye keeps all of them on the sheet, whatever way it takes. */
@@ -48,6 +48,14 @@ export function pen(turn: number, site: Site) {
       round(middle + scale * (down - centre[1])),
     ];
   };
+  return penFrom(at, -around);
+}
+/** Everything that draws, once somebody has said where a place lies on the sheet. */
+export function penFrom(
+  at: (x: number, y: number, z?: number) => [number, number],
+  /** Round things: where their outline turns from the front to the back. */
+  turning: number,
+) {
   const line = (...places: Place[]) =>
     "M" + places.map((place) => at(...place).join(" ")).join("L");
   /** Lettering that lies on the floor or hangs on a wall. `right` and `down` say where its lines run. */
@@ -59,8 +67,6 @@ export function pen(turn: number, site: Site) {
     };
     return `matrix(${[...way(right), ...way(down), ox, oy].join(" ")})`;
   };
-  /** Round things: the two places where their outline turns from the front to the back. */
-  const turning = -around;
   return { at, line, lettering, turning };
 }
-export type Pen = ReturnType<typeof pen>;
+export type Pen = ReturnType<typeof penFrom>;

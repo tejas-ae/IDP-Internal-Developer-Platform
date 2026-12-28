@@ -88,7 +88,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), guides(), entrances(identityServer)],
     // One test reads this stylesheet. Tests get empty ones otherwise.
-    test: { css: { include: [/plan\.css/] } },
+    test: { css: { include: [/(plan|layers)\.css/] } },
     server: {
       host: "127.0.0.1",
       port: 5173,
