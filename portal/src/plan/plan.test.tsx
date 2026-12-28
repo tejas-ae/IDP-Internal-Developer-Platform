@@ -157,7 +157,8 @@ describe("the styles", () => {
       /@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)/g,
     )) {
       const colors = [...steps.matchAll(/(?:fill|stroke|color): ([^;]+);/g)];
-      const ways = colors.map(([, color]) => color.startsWith("color-mix("));
+      // The build shortens a mixed color without a variable to a plain one.
+      const ways = colors.map(([, color]) => /^color-mix\(.*var\(/.test(color));
       expect(new Set(ways).size, name).toBeLessThan(2);
       if (ways[0]) mixed++;
     }

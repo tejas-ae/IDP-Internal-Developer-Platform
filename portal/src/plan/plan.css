@@ -504,10 +504,13 @@
     opacity: 0;
   }
 }
-/* White is written like the other color. Between two ways of writing, some browsers count wrong and show yellow. */
+/*
+ * White is written like the other color. Between two ways of writing, Chrome counts wrong and shows yellow. The
+ * build would shorten a plain white, and it cannot do that as long as a variable is in it.
+ */
 @keyframes work {
   40% {
-    fill: color-mix(in srgb, #fff 100%, #fff);
+    fill: color-mix(in srgb, var(--paper) 0%, #fff);
   }
   80% {
     fill: color-mix(in srgb, var(--paper) 62%, #fff);
