@@ -39,6 +39,20 @@ def write_private(path: Path, data: dict | str) -> None:
     path.chmod(0o600)
 
 
+def share_provider(env: dict, private: Path) -> dict:
+    """Let every run of Terraform link to one copy of the provider.
+
+    Each run has a data folder of its own, so that nothing gets mixed up. The provider in it is always the
+    same one. A copy for each folder takes 0.8 GB and another download, and a web service needs five of them.
+    Terraform compares the shared copy with the checksum in the lock file before it uses it. Two runs may not
+    fill it at the same moment, which the operation lock already prevents.
+    """
+    providers = private / "providers"
+    providers.mkdir(parents=True, exist_ok=True, mode=0o700)
+    env["TF_PLUGIN_CACHE_DIR"] = str(providers)
+    return env
+
+
 def signed_in_run(args: list[str], *, wait=time.sleep, **options):
     """Run a program that uses the operator's login, and start it again if only the login was in the way.
 

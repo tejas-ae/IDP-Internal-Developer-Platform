@@ -17,7 +17,16 @@ from datetime import UTC, datetime, timedelta
 from functools import wraps
 from pathlib import Path
 
-from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, config, identity, run, write_private
+from platform_core.cloud_bootstrap import (
+    PRIVATE,
+    ROOT,
+    aws,
+    config,
+    identity,
+    run,
+    share_provider,
+    write_private,
+)
 from platform_core.local_environment import state_backups
 
 # How long an operation waits for the one before it. The longest one, a database, takes about ten minutes.
@@ -73,7 +82,7 @@ def terraform_environment() -> dict:
     data_dir = PRIVATE / "foundation-data"
     data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     env["TF_DATA_DIR"] = str(data_dir)
-    return env
+    return share_provider(env, PRIVATE)
 
 
 SINGLE_RESOURCES = {

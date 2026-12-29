@@ -12,7 +12,7 @@ from pathlib import Path
 
 import cloud_runner_identity_check as identities
 
-from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run, write_private
+from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run, share_provider, write_private
 from platform_core.cloud_foundation import committed, serialized, state_snapshot
 from platform_core.cloud_system_network import PREFIX, check_policies
 from platform_core.runner_contract import digest, template_digest, validate_approval, validate_plan
@@ -56,7 +56,7 @@ def environment(directory):
     env.update(
         TF_DATA_DIR=str(directory / "operator-data"), TF_WORKSPACE="default", AWS_DEFAULT_REGION="us-east-1"
     )
-    return env
+    return share_provider(env, PRIVATE)
 
 
 def render_contract(selected, directory, service_id):

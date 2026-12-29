@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 import psycopg
 from psycopg_pool import ConnectionPool
 
-from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run, write_private
+from platform_core.cloud_bootstrap import PRIVATE, ROOT, aws, identity, run, share_provider, write_private
 from platform_core.cloud_foundation import committed, serialized, state_snapshot
 from platform_core.cloud_system_network import PREFIX
 from platform_core.config import CATALOG_REVISION, Settings
@@ -165,7 +165,7 @@ def environment(directory):
         AWS_DEFAULT_REGION="us-east-1",
         TF_IN_AUTOMATION="true",
     )
-    return env
+    return share_provider(env, PRIVATE)
 
 
 def operator(account):
